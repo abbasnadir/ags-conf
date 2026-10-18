@@ -362,19 +362,19 @@ window.calendar {
 
 
 progressbar.ai-laser-progress {
-  min-height: 2px;
-  margin-top: -6px; /* offset the toolbar bottom margin if needed */
+  min-height: 1px;
+  /*  */ /* offset the toolbar bottom margin if needed */
   margin-bottom: 4px;
 }
 
 progressbar.ai-laser-progress trough {
   background: transparent;
-  min-height: 2px;
+  min-height: 1px;
 }
 
 progressbar.ai-laser-progress progress {
   background: $green-accent;
-  min-height: 2px;
+  min-height: 1px;
   border-radius: 2px;
   /* Laser particles effect using background images/gradients */
 }
@@ -450,1698 +450,1698 @@ progressbar.ai-laser-progress progress {
 }
 
 .orb-c-1 {
-  animation: orbit1 21.4s infinite;
-  animation-delay: 18.91s;
+  animation: orbit1 32.10s infinite;
+  animation-delay: 28.36s;
   background-color: rgba(255, 165, 91, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 165, 91, 0.6);
 }
 @keyframes orbit1 {
   15% { opacity: 1; }
-  40% { transform: translateX(2027px) rotateZ(66deg) rotateY(1deg) translateX(30px) rotateZ(294deg); opacity: 1; }
-  70% { transform: translateX(2027px) rotateZ(66deg) rotateY(1deg) translateX(60px) rotateZ(294deg); opacity: 1; }
-  90% { transform: translateX(2027px) rotateZ(66deg) rotateY(1deg) translateX(90px) rotateZ(294deg); opacity: 0; }
-  100% { transform: translateX(2027px) rotateZ(66deg) rotateY(1deg) translateX(90px) rotateZ(294deg); opacity: 0; }
+  40% { transform: translate(2039.20px, 27.40px); opacity: 1; }
+  70% { transform: translate(2051.40px, 54.80px); opacity: 1; }
+  90% { transform: translate(2063.60px, 82.21px); opacity: 0; }
+  100% { transform: translate(2063.60px, 82.21px); opacity: 0; }
 }
 
 .orb-c-2 {
-  animation: orbit2 18.0s infinite;
-  animation-delay: 14.65s;
+  animation: orbit2 27.00s infinite;
+  animation-delay: 21.97s;
   background-color: rgba(255, 174, 62, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 174, 62, 0.6);
 }
 @keyframes orbit2 {
   15% { opacity: 1; }
-  40% { transform: translateX(1347px) rotateZ(45deg) rotateY(106deg) translateX(30px) rotateZ(315deg); opacity: 1; }
-  70% { transform: translateX(1347px) rotateZ(45deg) rotateY(106deg) translateX(60px) rotateZ(315deg); opacity: 1; }
-  90% { transform: translateX(1347px) rotateZ(45deg) rotateY(106deg) translateX(90px) rotateZ(315deg); opacity: 0; }
-  100% { transform: translateX(1347px) rotateZ(45deg) rotateY(106deg) translateX(90px) rotateZ(315deg); opacity: 0; }
+  40% { transform: translate(1341.15px, -5.85px); opacity: 1; }
+  70% { transform: translate(1335.31px, -11.69px); opacity: 1; }
+  90% { transform: translate(1329.46px, -17.54px); opacity: 0; }
+  100% { transform: translate(1329.46px, -17.54px); opacity: 0; }
 }
 
 .orb-c-3 {
-  animation: orbit3 22.4s infinite;
-  animation-delay: 19.72s;
+  animation: orbit3 33.60s infinite;
+  animation-delay: 29.58s;
   background-color: rgba(254, 135, 84, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 135, 84, 0.6);
 }
 @keyframes orbit3 {
   15% { opacity: 1; }
-  40% { transform: translateX(2169px) rotateZ(164deg) rotateY(197deg) translateX(30px) rotateZ(196deg); opacity: 1; }
-  70% { transform: translateX(2169px) rotateZ(164deg) rotateY(197deg) translateX(60px) rotateZ(196deg); opacity: 1; }
-  90% { transform: translateX(2169px) rotateZ(164deg) rotateY(197deg) translateX(90px) rotateZ(196deg); opacity: 0; }
-  100% { transform: translateX(2169px) rotateZ(164deg) rotateY(197deg) translateX(90px) rotateZ(196deg); opacity: 0; }
+  40% { transform: translate(2196.58px, -7.91px); opacity: 1; }
+  70% { transform: translate(2224.16px, -15.82px); opacity: 1; }
+  90% { transform: translate(2251.73px, -23.72px); opacity: 0; }
+  100% { transform: translate(2251.73px, -23.72px); opacity: 0; }
 }
 
 .orb-c-4 {
-  animation: orbit4 15.5s infinite;
-  animation-delay: 3.48s;
+  animation: orbit4 23.25s infinite;
+  animation-delay: 5.22s;
   background-color: rgba(255, 139, 94, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 139, 94, 0.6);
 }
 @keyframes orbit4 {
   15% { opacity: 1; }
-  40% { transform: translateX(876px) rotateZ(171deg) rotateY(303deg) translateX(30px) rotateZ(189deg); opacity: 1; }
-  70% { transform: translateX(876px) rotateZ(171deg) rotateY(303deg) translateX(60px) rotateZ(189deg); opacity: 1; }
-  90% { transform: translateX(876px) rotateZ(171deg) rotateY(303deg) translateX(90px) rotateZ(189deg); opacity: 0; }
-  100% { transform: translateX(876px) rotateZ(171deg) rotateY(303deg) translateX(90px) rotateZ(189deg); opacity: 0; }
+  40% { transform: translate(859.86px, 2.56px); opacity: 1; }
+  70% { transform: translate(843.72px, 5.11px); opacity: 1; }
+  90% { transform: translate(827.59px, 7.67px); opacity: 0; }
+  100% { transform: translate(827.59px, 7.67px); opacity: 0; }
 }
 
 .orb-c-5 {
-  animation: orbit5 24.3s infinite;
-  animation-delay: 12.43s;
+  animation: orbit5 36.45s infinite;
+  animation-delay: 18.64s;
   background-color: rgba(255, 91, 32, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 91, 32, 0.6);
 }
 @keyframes orbit5 {
   15% { opacity: 1; }
-  40% { transform: translateX(1920px) rotateZ(23deg) rotateY(164deg) translateX(30px) rotateZ(337deg); opacity: 1; }
-  70% { transform: translateX(1920px) rotateZ(23deg) rotateY(164deg) translateX(60px) rotateZ(337deg); opacity: 1; }
-  90% { transform: translateX(1920px) rotateZ(23deg) rotateY(164deg) translateX(90px) rotateZ(337deg); opacity: 0; }
-  100% { transform: translateX(1920px) rotateZ(23deg) rotateY(164deg) translateX(90px) rotateZ(337deg); opacity: 0; }
+  40% { transform: translate(1893.45px, -11.27px); opacity: 1; }
+  70% { transform: translate(1866.91px, -22.54px); opacity: 1; }
+  90% { transform: translate(1840.36px, -33.80px); opacity: 0; }
+  100% { transform: translate(1840.36px, -33.80px); opacity: 0; }
 }
 
 .orb-c-6 {
-  animation: orbit6 23.4s infinite;
-  animation-delay: 4.72s;
+  animation: orbit6 35.10s infinite;
+  animation-delay: 7.08s;
   background-color: rgba(255, 139, 24, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 139, 24, 0.6);
 }
 @keyframes orbit6 {
   15% { opacity: 1; }
-  40% { transform: translateX(2132px) rotateZ(249deg) rotateY(103deg) translateX(30px) rotateZ(111deg); opacity: 1; }
-  70% { transform: translateX(2132px) rotateZ(249deg) rotateY(103deg) translateX(60px) rotateZ(111deg); opacity: 1; }
-  90% { transform: translateX(2132px) rotateZ(249deg) rotateY(103deg) translateX(90px) rotateZ(111deg); opacity: 0; }
-  100% { transform: translateX(2132px) rotateZ(249deg) rotateY(103deg) translateX(90px) rotateZ(111deg); opacity: 0; }
+  40% { transform: translate(2134.42px, 6.30px); opacity: 1; }
+  70% { transform: translate(2136.84px, 12.60px); opacity: 1; }
+  90% { transform: translate(2139.26px, 18.90px); opacity: 0; }
+  100% { transform: translate(2139.26px, 18.90px); opacity: 0; }
 }
 
 .orb-c-7 {
-  animation: orbit7 23.5s infinite;
-  animation-delay: 12.71s;
+  animation: orbit7 35.25s infinite;
+  animation-delay: 19.07s;
   background-color: rgba(255, 62, 9, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 62, 9, 0.6);
 }
 @keyframes orbit7 {
   15% { opacity: 1; }
-  40% { transform: translateX(1475px) rotateZ(221deg) rotateY(189deg) translateX(30px) rotateZ(139deg); opacity: 1; }
-  70% { transform: translateX(1475px) rotateZ(221deg) rotateY(189deg) translateX(60px) rotateZ(139deg); opacity: 1; }
-  90% { transform: translateX(1475px) rotateZ(221deg) rotateY(189deg) translateX(90px) rotateZ(139deg); opacity: 0; }
-  100% { transform: translateX(1475px) rotateZ(221deg) rotateY(189deg) translateX(90px) rotateZ(139deg); opacity: 0; }
+  40% { transform: translate(1497.36px, 19.44px); opacity: 1; }
+  70% { transform: translate(1519.73px, 38.88px); opacity: 1; }
+  90% { transform: translate(1542.09px, 58.32px); opacity: 0; }
+  100% { transform: translate(1542.09px, 58.32px); opacity: 0; }
 }
 
 .orb-c-8 {
-  animation: orbit8 19.8s infinite;
-  animation-delay: 0.03s;
+  animation: orbit8 29.70s infinite;
+  animation-delay: 0.04s;
   background-color: rgba(254, 151, 5, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 151, 5, 0.6);
 }
 @keyframes orbit8 {
   15% { opacity: 1; }
-  40% { transform: translateX(1119px) rotateZ(169deg) rotateY(147deg) translateX(30px) rotateZ(191deg); opacity: 1; }
-  70% { transform: translateX(1119px) rotateZ(169deg) rotateY(147deg) translateX(60px) rotateZ(191deg); opacity: 1; }
-  90% { transform: translateX(1119px) rotateZ(169deg) rotateY(147deg) translateX(90px) rotateZ(191deg); opacity: 0; }
-  100% { transform: translateX(1119px) rotateZ(169deg) rotateY(147deg) translateX(90px) rotateZ(191deg); opacity: 0; }
+  40% { transform: translate(1143.70px, -4.80px); opacity: 1; }
+  70% { transform: translate(1168.40px, -9.60px); opacity: 1; }
+  90% { transform: translate(1193.09px, -14.40px); opacity: 0; }
+  100% { transform: translate(1193.09px, -14.40px); opacity: 0; }
 }
 
 .orb-c-9 {
-  animation: orbit9 20.5s infinite;
-  animation-delay: 19.30s;
+  animation: orbit9 30.75s infinite;
+  animation-delay: 28.95s;
   background-color: rgba(254, 136, 56, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 136, 56, 0.6);
 }
 @keyframes orbit9 {
   15% { opacity: 1; }
-  40% { transform: translateX(1243px) rotateZ(125deg) rotateY(122deg) translateX(30px) rotateZ(235deg); opacity: 1; }
-  70% { transform: translateX(1243px) rotateZ(125deg) rotateY(122deg) translateX(60px) rotateZ(235deg); opacity: 1; }
-  90% { transform: translateX(1243px) rotateZ(125deg) rotateY(122deg) translateX(90px) rotateZ(235deg); opacity: 0; }
-  100% { transform: translateX(1243px) rotateZ(125deg) rotateY(122deg) translateX(90px) rotateZ(235deg); opacity: 0; }
+  40% { transform: translate(1252.12px, -13.02px); opacity: 1; }
+  70% { transform: translate(1261.24px, -26.05px); opacity: 1; }
+  90% { transform: translate(1270.36px, -39.07px); opacity: 0; }
+  100% { transform: translate(1270.36px, -39.07px); opacity: 0; }
 }
 
 .orb-c-10 {
-  animation: orbit10 17.9s infinite;
-  animation-delay: 9.31s;
+  animation: orbit10 26.85s infinite;
+  animation-delay: 13.97s;
   background-color: rgba(254, 73, 13, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 73, 13, 0.6);
 }
 @keyframes orbit10 {
   15% { opacity: 1; }
-  40% { transform: translateX(2007px) rotateZ(141deg) rotateY(173deg) translateX(30px) rotateZ(219deg); opacity: 1; }
-  70% { transform: translateX(2007px) rotateZ(141deg) rotateY(173deg) translateX(60px) rotateZ(219deg); opacity: 1; }
-  90% { transform: translateX(2007px) rotateZ(141deg) rotateY(173deg) translateX(90px) rotateZ(219deg); opacity: 0; }
-  100% { transform: translateX(2007px) rotateZ(141deg) rotateY(173deg) translateX(90px) rotateZ(219deg); opacity: 0; }
+  40% { transform: translate(2030.14px, -18.74px); opacity: 1; }
+  70% { transform: translate(2053.28px, -37.48px); opacity: 1; }
+  90% { transform: translate(2076.42px, -56.22px); opacity: 0; }
+  100% { transform: translate(2076.42px, -56.22px); opacity: 0; }
 }
 
 .orb-c-11 {
-  animation: orbit11 21.6s infinite;
-  animation-delay: 17.67s;
+  animation: orbit11 32.40s infinite;
+  animation-delay: 26.51s;
   background-color: rgba(255, 168, 18, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 168, 18, 0.6);
 }
 @keyframes orbit11 {
   15% { opacity: 1; }
-  40% { transform: translateX(565px) rotateZ(46deg) rotateY(324deg) translateX(30px) rotateZ(314deg); opacity: 1; }
-  70% { transform: translateX(565px) rotateZ(46deg) rotateY(324deg) translateX(60px) rotateZ(314deg); opacity: 1; }
-  90% { transform: translateX(565px) rotateZ(46deg) rotateY(324deg) translateX(90px) rotateZ(314deg); opacity: 0; }
-  100% { transform: translateX(565px) rotateZ(46deg) rotateY(324deg) translateX(90px) rotateZ(314deg); opacity: 0; }
+  40% { transform: translate(581.86px, 17.46px); opacity: 1; }
+  70% { transform: translate(598.72px, 34.92px); opacity: 1; }
+  90% { transform: translate(615.58px, 52.38px); opacity: 0; }
+  100% { transform: translate(615.58px, 52.38px); opacity: 0; }
 }
 
 .orb-c-12 {
-  animation: orbit12 18.5s infinite;
-  animation-delay: 0.95s;
+  animation: orbit12 27.75s infinite;
+  animation-delay: 1.43s;
   background-color: rgba(255, 204, 53, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 204, 53, 0.6);
 }
 @keyframes orbit12 {
   15% { opacity: 1; }
-  40% { transform: translateX(1792px) rotateZ(356deg) rotateY(34deg) translateX(30px) rotateZ(4deg); opacity: 1; }
-  70% { transform: translateX(1792px) rotateZ(356deg) rotateY(34deg) translateX(60px) rotateZ(4deg); opacity: 1; }
-  90% { transform: translateX(1792px) rotateZ(356deg) rotateY(34deg) translateX(90px) rotateZ(4deg); opacity: 0; }
-  100% { transform: translateX(1792px) rotateZ(356deg) rotateY(34deg) translateX(90px) rotateZ(4deg); opacity: 0; }
+  40% { transform: translate(1816.78px, -2.17px); opacity: 1; }
+  70% { transform: translate(1841.55px, -4.34px); opacity: 1; }
+  90% { transform: translate(1866.33px, -6.50px); opacity: 0; }
+  100% { transform: translate(1866.33px, -6.50px); opacity: 0; }
 }
 
 .orb-c-13 {
-  animation: orbit13 18.4s infinite;
-  animation-delay: 0.28s;
+  animation: orbit13 27.60s infinite;
+  animation-delay: 0.42s;
   background-color: rgba(255, 121, 31, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 121, 31, 0.6);
 }
 @keyframes orbit13 {
   15% { opacity: 1; }
-  40% { transform: translateX(751px) rotateZ(193deg) rotateY(231deg) translateX(30px) rotateZ(167deg); opacity: 1; }
-  70% { transform: translateX(751px) rotateZ(193deg) rotateY(231deg) translateX(60px) rotateZ(167deg); opacity: 1; }
-  90% { transform: translateX(751px) rotateZ(193deg) rotateY(231deg) translateX(90px) rotateZ(167deg); opacity: 0; }
-  100% { transform: translateX(751px) rotateZ(193deg) rotateY(231deg) translateX(90px) rotateZ(167deg); opacity: 0; }
+  40% { transform: translate(769.40px, 4.25px); opacity: 1; }
+  70% { transform: translate(787.79px, 8.49px); opacity: 1; }
+  90% { transform: translate(806.19px, 12.74px); opacity: 0; }
+  100% { transform: translate(806.19px, 12.74px); opacity: 0; }
 }
 
 .orb-c-14 {
-  animation: orbit14 24.6s infinite;
-  animation-delay: 3.96s;
+  animation: orbit14 36.90s infinite;
+  animation-delay: 5.94s;
   background-color: rgba(255, 104, 49, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 104, 49, 0.6);
 }
 @keyframes orbit14 {
   15% { opacity: 1; }
-  40% { transform: translateX(796px) rotateZ(268deg) rotateY(33deg) translateX(30px) rotateZ(92deg); opacity: 1; }
-  70% { transform: translateX(796px) rotateZ(268deg) rotateY(33deg) translateX(60px) rotateZ(92deg); opacity: 1; }
-  90% { transform: translateX(796px) rotateZ(268deg) rotateY(33deg) translateX(90px) rotateZ(92deg); opacity: 0; }
-  100% { transform: translateX(796px) rotateZ(268deg) rotateY(33deg) translateX(90px) rotateZ(92deg); opacity: 0; }
+  40% { transform: translate(795.12px, -25.14px); opacity: 1; }
+  70% { transform: translate(794.24px, -50.29px); opacity: 1; }
+  90% { transform: translate(793.37px, -75.43px); opacity: 0; }
+  100% { transform: translate(793.37px, -75.43px); opacity: 0; }
 }
 
 .orb-c-15 {
-  animation: orbit15 22.8s infinite;
-  animation-delay: 8.21s;
+  animation: orbit15 34.20s infinite;
+  animation-delay: 12.32s;
   background-color: rgba(255, 128, 50, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 128, 50, 0.6);
 }
 @keyframes orbit15 {
   15% { opacity: 1; }
-  40% { transform: translateX(1648px) rotateZ(86deg) rotateY(156deg) translateX(30px) rotateZ(274deg); opacity: 1; }
-  70% { transform: translateX(1648px) rotateZ(86deg) rotateY(156deg) translateX(60px) rotateZ(274deg); opacity: 1; }
-  90% { transform: translateX(1648px) rotateZ(86deg) rotateY(156deg) translateX(90px) rotateZ(274deg); opacity: 0; }
-  100% { transform: translateX(1648px) rotateZ(86deg) rotateY(156deg) translateX(90px) rotateZ(274deg); opacity: 0; }
+  40% { transform: translate(1646.09px, -27.34px); opacity: 1; }
+  70% { transform: translate(1644.18px, -54.68px); opacity: 1; }
+  90% { transform: translate(1642.26px, -82.02px); opacity: 0; }
+  100% { transform: translate(1642.26px, -82.02px); opacity: 0; }
 }
 
 .orb-c-16 {
-  animation: orbit16 24.9s infinite;
-  animation-delay: 16.15s;
+  animation: orbit16 37.35s infinite;
+  animation-delay: 24.23s;
   background-color: rgba(255, 80, 36, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 80, 36, 0.6);
 }
 @keyframes orbit16 {
   15% { opacity: 1; }
-  40% { transform: translateX(2072px) rotateZ(9deg) rotateY(177deg) translateX(30px) rotateZ(351deg); opacity: 1; }
-  70% { transform: translateX(2072px) rotateZ(9deg) rotateY(177deg) translateX(60px) rotateZ(351deg); opacity: 1; }
-  90% { transform: translateX(2072px) rotateZ(9deg) rotateY(177deg) translateX(90px) rotateZ(351deg); opacity: 0; }
-  100% { transform: translateX(2072px) rotateZ(9deg) rotateY(177deg) translateX(90px) rotateZ(351deg); opacity: 0; }
+  40% { transform: translate(2042.41px, -4.69px); opacity: 1; }
+  70% { transform: translate(2012.82px, -9.37px); opacity: 1; }
+  90% { transform: translate(1983.23px, -14.06px); opacity: 0; }
+  100% { transform: translate(1983.23px, -14.06px); opacity: 0; }
 }
 
 .orb-c-17 {
-  animation: orbit17 24.6s infinite;
-  animation-delay: 18.07s;
+  animation: orbit17 36.90s infinite;
+  animation-delay: 27.10s;
   background-color: rgba(255, 185, 73, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 185, 73, 0.6);
 }
 @keyframes orbit17 {
   15% { opacity: 1; }
-  40% { transform: translateX(1883px) rotateZ(82deg) rotateY(278deg) translateX(30px) rotateZ(278deg); opacity: 1; }
-  70% { transform: translateX(1883px) rotateZ(82deg) rotateY(278deg) translateX(60px) rotateZ(278deg); opacity: 1; }
-  90% { transform: translateX(1883px) rotateZ(82deg) rotateY(278deg) translateX(90px) rotateZ(278deg); opacity: 0; }
-  100% { transform: translateX(1883px) rotateZ(82deg) rotateY(278deg) translateX(90px) rotateZ(278deg); opacity: 0; }
+  40% { transform: translate(1883.58px, 4.13px); opacity: 1; }
+  70% { transform: translate(1884.16px, 8.27px); opacity: 1; }
+  90% { transform: translate(1884.74px, 12.40px); opacity: 0; }
+  100% { transform: translate(1884.74px, 12.40px); opacity: 0; }
 }
 
 .orb-c-18 {
-  animation: orbit18 16.9s infinite;
-  animation-delay: 15.75s;
+  animation: orbit18 25.35s infinite;
+  animation-delay: 23.63s;
   background-color: rgba(254, 86, 48, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 86, 48, 0.6);
 }
 @keyframes orbit18 {
   15% { opacity: 1; }
-  40% { transform: translateX(1045px) rotateZ(358deg) rotateY(108deg) translateX(30px) rotateZ(2deg); opacity: 1; }
-  70% { transform: translateX(1045px) rotateZ(358deg) rotateY(108deg) translateX(60px) rotateZ(2deg); opacity: 1; }
-  90% { transform: translateX(1045px) rotateZ(358deg) rotateY(108deg) translateX(90px) rotateZ(2deg); opacity: 0; }
-  100% { transform: translateX(1045px) rotateZ(358deg) rotateY(108deg) translateX(90px) rotateZ(2deg); opacity: 0; }
+  40% { transform: translate(1035.76px, 0.81px); opacity: 1; }
+  70% { transform: translate(1026.53px, 1.62px); opacity: 1; }
+  90% { transform: translate(1017.29px, 2.42px); opacity: 0; }
+  100% { transform: translate(1017.29px, 2.42px); opacity: 0; }
 }
 
 .orb-c-19 {
-  animation: orbit19 15.7s infinite;
-  animation-delay: 12.06s;
+  animation: orbit19 23.55s infinite;
+  animation-delay: 18.09s;
   background-color: rgba(255, 168, 97, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 168, 97, 0.6);
 }
 @keyframes orbit19 {
   15% { opacity: 1; }
-  40% { transform: translateX(2109px) rotateZ(289deg) rotateY(294deg) translateX(30px) rotateZ(71deg); opacity: 1; }
-  70% { transform: translateX(2109px) rotateZ(289deg) rotateY(294deg) translateX(60px) rotateZ(71deg); opacity: 1; }
-  90% { transform: translateX(2109px) rotateZ(289deg) rotateY(294deg) translateX(90px) rotateZ(71deg); opacity: 0; }
-  100% { transform: translateX(2109px) rotateZ(289deg) rotateY(294deg) translateX(90px) rotateZ(71deg); opacity: 0; }
+  40% { transform: translate(2112.97px, -11.54px); opacity: 1; }
+  70% { transform: translate(2116.95px, -23.07px); opacity: 1; }
+  90% { transform: translate(2120.92px, -34.61px); opacity: 0; }
+  100% { transform: translate(2120.92px, -34.61px); opacity: 0; }
 }
 
 .orb-c-20 {
-  animation: orbit20 24.1s infinite;
-  animation-delay: 0.54s;
+  animation: orbit20 36.15s infinite;
+  animation-delay: 0.81s;
   background-color: rgba(255, 196, 80, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 196, 80, 0.6);
 }
 @keyframes orbit20 {
   15% { opacity: 1; }
-  40% { transform: translateX(552px) rotateZ(202deg) rotateY(227deg) translateX(30px) rotateZ(158deg); opacity: 1; }
-  70% { transform: translateX(552px) rotateZ(202deg) rotateY(227deg) translateX(60px) rotateZ(158deg); opacity: 1; }
-  90% { transform: translateX(552px) rotateZ(202deg) rotateY(227deg) translateX(90px) rotateZ(158deg); opacity: 0; }
-  100% { transform: translateX(552px) rotateZ(202deg) rotateY(227deg) translateX(90px) rotateZ(158deg); opacity: 0; }
+  40% { transform: translate(570.97px, 7.66px); opacity: 1; }
+  70% { transform: translate(589.94px, 15.33px); opacity: 1; }
+  90% { transform: translate(608.91px, 22.99px); opacity: 0; }
+  100% { transform: translate(608.91px, 22.99px); opacity: 0; }
 }
 
 .orb-c-21 {
-  animation: orbit21 16.1s infinite;
-  animation-delay: 19.59s;
+  animation: orbit21 24.15s infinite;
+  animation-delay: 29.39s;
   background-color: rgba(255, 131, 8, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 131, 8, 0.6);
 }
 @keyframes orbit21 {
   15% { opacity: 1; }
-  40% { transform: translateX(1240px) rotateZ(187deg) rotateY(237deg) translateX(30px) rotateZ(173deg); opacity: 1; }
-  70% { transform: translateX(1240px) rotateZ(187deg) rotateY(237deg) translateX(60px) rotateZ(173deg); opacity: 1; }
-  90% { transform: translateX(1240px) rotateZ(187deg) rotateY(237deg) translateX(90px) rotateZ(173deg); opacity: 0; }
-  100% { transform: translateX(1240px) rotateZ(187deg) rotateY(237deg) translateX(90px) rotateZ(173deg); opacity: 0; }
+  40% { transform: translate(1256.22px, 1.99px); opacity: 1; }
+  70% { transform: translate(1272.43px, 3.98px); opacity: 1; }
+  90% { transform: translate(1288.65px, 5.97px); opacity: 0; }
+  100% { transform: translate(1288.65px, 5.97px); opacity: 0; }
 }
 
 .orb-c-22 {
-  animation: orbit22 20.6s infinite;
-  animation-delay: 19.94s;
+  animation: orbit22 30.90s infinite;
+  animation-delay: 29.91s;
   background-color: rgba(255, 120, 17, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 120, 17, 0.6);
 }
 @keyframes orbit22 {
   15% { opacity: 1; }
-  40% { transform: translateX(861px) rotateZ(325deg) rotateY(276deg) translateX(30px) rotateZ(35deg); opacity: 1; }
-  70% { transform: translateX(861px) rotateZ(325deg) rotateY(276deg) translateX(60px) rotateZ(35deg); opacity: 1; }
-  90% { transform: translateX(861px) rotateZ(325deg) rotateY(276deg) translateX(90px) rotateZ(35deg); opacity: 0; }
-  100% { transform: translateX(861px) rotateZ(325deg) rotateY(276deg) translateX(90px) rotateZ(35deg); opacity: 0; }
+  40% { transform: translate(863.57px, -1.80px); opacity: 1; }
+  70% { transform: translate(866.14px, -3.60px); opacity: 1; }
+  90% { transform: translate(868.71px, -5.40px); opacity: 0; }
+  100% { transform: translate(868.71px, -5.40px); opacity: 0; }
 }
 
 .orb-c-23 {
-  animation: orbit23 20.2s infinite;
-  animation-delay: 3.34s;
+  animation: orbit23 30.30s infinite;
+  animation-delay: 5.01s;
   background-color: rgba(254, 196, 48, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 196, 48, 0.6);
 }
 @keyframes orbit23 {
   15% { opacity: 1; }
-  40% { transform: translateX(800px) rotateZ(5deg) rotateY(55deg) translateX(30px) rotateZ(355deg); opacity: 1; }
-  70% { transform: translateX(800px) rotateZ(5deg) rotateY(55deg) translateX(60px) rotateZ(355deg); opacity: 1; }
-  90% { transform: translateX(800px) rotateZ(5deg) rotateY(55deg) translateX(90px) rotateZ(355deg); opacity: 0; }
-  100% { transform: translateX(800px) rotateZ(5deg) rotateY(55deg) translateX(90px) rotateZ(355deg); opacity: 0; }
+  40% { transform: translate(817.14px, 1.50px); opacity: 1; }
+  70% { transform: translate(834.28px, 3.00px); opacity: 1; }
+  90% { transform: translate(851.43px, 4.50px); opacity: 0; }
+  100% { transform: translate(851.43px, 4.50px); opacity: 0; }
 }
 
 .orb-c-24 {
-  animation: orbit24 20.8s infinite;
-  animation-delay: 7.52s;
+  animation: orbit24 31.20s infinite;
+  animation-delay: 11.28s;
   background-color: rgba(255, 191, 53, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 191, 53, 0.6);
 }
 @keyframes orbit24 {
   15% { opacity: 1; }
-  40% { transform: translateX(1171px) rotateZ(47deg) rotateY(321deg) translateX(30px) rotateZ(313deg); opacity: 1; }
-  70% { transform: translateX(1171px) rotateZ(47deg) rotateY(321deg) translateX(60px) rotateZ(313deg); opacity: 1; }
-  90% { transform: translateX(1171px) rotateZ(47deg) rotateY(321deg) translateX(90px) rotateZ(313deg); opacity: 0; }
-  100% { transform: translateX(1171px) rotateZ(47deg) rotateY(321deg) translateX(90px) rotateZ(313deg); opacity: 0; }
+  40% { transform: translate(1186.90px, 17.05px); opacity: 1; }
+  70% { transform: translate(1202.80px, 34.10px); opacity: 1; }
+  90% { transform: translate(1218.70px, 51.15px); opacity: 0; }
+  100% { transform: translate(1218.70px, 51.15px); opacity: 0; }
 }
 
 .orb-c-25 {
-  animation: orbit25 16.9s infinite;
-  animation-delay: 6.71s;
+  animation: orbit25 25.35s infinite;
+  animation-delay: 10.06s;
   background-color: rgba(255, 185, 81, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 185, 81, 0.6);
 }
 @keyframes orbit25 {
   15% { opacity: 1; }
-  40% { transform: translateX(1625px) rotateZ(9deg) rotateY(177deg) translateX(30px) rotateZ(351deg); opacity: 1; }
-  70% { transform: translateX(1625px) rotateZ(9deg) rotateY(177deg) translateX(60px) rotateZ(351deg); opacity: 1; }
-  90% { transform: translateX(1625px) rotateZ(9deg) rotateY(177deg) translateX(90px) rotateZ(351deg); opacity: 0; }
-  100% { transform: translateX(1625px) rotateZ(9deg) rotateY(177deg) translateX(90px) rotateZ(351deg); opacity: 0; }
+  40% { transform: translate(1595.41px, -4.69px); opacity: 1; }
+  70% { transform: translate(1565.82px, -9.37px); opacity: 1; }
+  90% { transform: translate(1536.23px, -14.06px); opacity: 0; }
+  100% { transform: translate(1536.23px, -14.06px); opacity: 0; }
 }
 
 .orb-c-26 {
-  animation: orbit26 21.4s infinite;
-  animation-delay: 14.25s;
+  animation: orbit26 32.10s infinite;
+  animation-delay: 21.37s;
   background-color: rgba(255, 205, 98, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 205, 98, 0.6);
 }
 @keyframes orbit26 {
   15% { opacity: 1; }
-  40% { transform: translateX(843px) rotateZ(25deg) rotateY(21deg) translateX(30px) rotateZ(335deg); opacity: 1; }
-  70% { transform: translateX(843px) rotateZ(25deg) rotateY(21deg) translateX(60px) rotateZ(335deg); opacity: 1; }
-  90% { transform: translateX(843px) rotateZ(25deg) rotateY(21deg) translateX(90px) rotateZ(335deg); opacity: 0; }
-  100% { transform: translateX(843px) rotateZ(25deg) rotateY(21deg) translateX(90px) rotateZ(335deg); opacity: 0; }
+  40% { transform: translate(868.38px, 11.84px); opacity: 1; }
+  70% { transform: translate(893.77px, 23.67px); opacity: 1; }
+  90% { transform: translate(919.15px, 35.51px); opacity: 0; }
+  100% { transform: translate(919.15px, 35.51px); opacity: 0; }
 }
 
 .orb-c-27 {
-  animation: orbit27 23.7s infinite;
-  animation-delay: 10.59s;
+  animation: orbit27 35.55s infinite;
+  animation-delay: 15.89s;
   background-color: rgba(255, 82, 19, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 82, 19, 0.6);
 }
 @keyframes orbit27 {
   15% { opacity: 1; }
-  40% { transform: translateX(1337px) rotateZ(284deg) rotateY(125deg) translateX(30px) rotateZ(76deg); opacity: 1; }
-  70% { transform: translateX(1337px) rotateZ(284deg) rotateY(125deg) translateX(60px) rotateZ(76deg); opacity: 1; }
-  90% { transform: translateX(1337px) rotateZ(284deg) rotateY(125deg) translateX(90px) rotateZ(76deg); opacity: 0; }
-  100% { transform: translateX(1337px) rotateZ(284deg) rotateY(125deg) translateX(90px) rotateZ(76deg); opacity: 0; }
+  40% { transform: translate(1332.84px, 16.70px); opacity: 1; }
+  70% { transform: translate(1328.67px, 33.39px); opacity: 1; }
+  90% { transform: translate(1324.51px, 50.09px); opacity: 0; }
+  100% { transform: translate(1324.51px, 50.09px); opacity: 0; }
 }
 
 .orb-c-28 {
-  animation: orbit28 23.3s infinite;
-  animation-delay: 10.96s;
+  animation: orbit28 34.95s infinite;
+  animation-delay: 16.44s;
   background-color: rgba(255, 121, 25, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 121, 25, 0.6);
 }
 @keyframes orbit28 {
   15% { opacity: 1; }
-  40% { transform: translateX(1344px) rotateZ(127deg) rotateY(48deg) translateX(30px) rotateZ(233deg); opacity: 1; }
-  70% { transform: translateX(1344px) rotateZ(127deg) rotateY(48deg) translateX(60px) rotateZ(233deg); opacity: 1; }
-  90% { transform: translateX(1344px) rotateZ(127deg) rotateY(48deg) translateX(90px) rotateZ(233deg); opacity: 0; }
-  100% { transform: translateX(1344px) rotateZ(127deg) rotateY(48deg) translateX(90px) rotateZ(233deg); opacity: 0; }
+  40% { transform: translate(1331.92px, 16.03px); opacity: 1; }
+  70% { transform: translate(1319.84px, 32.06px); opacity: 1; }
+  90% { transform: translate(1307.76px, 48.10px); opacity: 0; }
+  100% { transform: translate(1307.76px, 48.10px); opacity: 0; }
 }
 
 .orb-c-29 {
-  animation: orbit29 17.8s infinite;
-  animation-delay: 19.55s;
+  animation: orbit29 26.70s infinite;
+  animation-delay: 29.33s;
   background-color: rgba(254, 214, 101, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 214, 101, 0.6);
 }
 @keyframes orbit29 {
   15% { opacity: 1; }
-  40% { transform: translateX(750px) rotateZ(266deg) rotateY(284deg) translateX(30px) rotateZ(94deg); opacity: 1; }
-  70% { transform: translateX(750px) rotateZ(266deg) rotateY(284deg) translateX(60px) rotateZ(94deg); opacity: 1; }
-  90% { transform: translateX(750px) rotateZ(266deg) rotateY(284deg) translateX(90px) rotateZ(94deg); opacity: 0; }
-  100% { transform: translateX(750px) rotateZ(266deg) rotateY(284deg) translateX(90px) rotateZ(94deg); opacity: 0; }
+  40% { transform: translate(749.49px, -7.24px); opacity: 1; }
+  70% { transform: translate(748.99px, -14.48px); opacity: 1; }
+  90% { transform: translate(748.48px, -21.72px); opacity: 0; }
+  100% { transform: translate(748.48px, -21.72px); opacity: 0; }
 }
 
 .orb-c-30 {
-  animation: orbit30 23.1s infinite;
-  animation-delay: 15.68s;
+  animation: orbit30 34.65s infinite;
+  animation-delay: 23.52s;
   background-color: rgba(255, 111, 15, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 111, 15, 0.6);
 }
 @keyframes orbit30 {
   15% { opacity: 1; }
-  40% { transform: translateX(1499px) rotateZ(100deg) rotateY(69deg) translateX(30px) rotateZ(260deg); opacity: 1; }
-  70% { transform: translateX(1499px) rotateZ(100deg) rotateY(69deg) translateX(60px) rotateZ(260deg); opacity: 1; }
-  90% { transform: translateX(1499px) rotateZ(100deg) rotateY(69deg) translateX(90px) rotateZ(260deg); opacity: 0; }
-  100% { transform: translateX(1499px) rotateZ(100deg) rotateY(69deg) translateX(90px) rotateZ(260deg); opacity: 0; }
+  40% { transform: translate(1497.13px, 10.59px); opacity: 1; }
+  70% { transform: translate(1495.27px, 21.18px); opacity: 1; }
+  90% { transform: translate(1493.40px, 31.76px); opacity: 0; }
+  100% { transform: translate(1493.40px, 31.76px); opacity: 0; }
 }
 
 .orb-c-31 {
-  animation: orbit31 23.8s infinite;
-  animation-delay: 17.17s;
+  animation: orbit31 35.70s infinite;
+  animation-delay: 25.76s;
   background-color: rgba(255, 185, 99, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 185, 99, 0.6);
 }
 @keyframes orbit31 {
   15% { opacity: 1; }
-  40% { transform: translateX(597px) rotateZ(71deg) rotateY(226deg) translateX(30px) rotateZ(289deg); opacity: 1; }
-  70% { transform: translateX(597px) rotateZ(71deg) rotateY(226deg) translateX(60px) rotateZ(289deg); opacity: 1; }
-  90% { transform: translateX(597px) rotateZ(71deg) rotateY(226deg) translateX(90px) rotateZ(289deg); opacity: 0; }
-  100% { transform: translateX(597px) rotateZ(71deg) rotateY(226deg) translateX(90px) rotateZ(289deg); opacity: 0; }
+  40% { transform: translate(590.22px, -19.70px); opacity: 1; }
+  70% { transform: translate(583.43px, -39.41px); opacity: 1; }
+  90% { transform: translate(576.65px, -59.11px); opacity: 0; }
+  100% { transform: translate(576.65px, -59.11px); opacity: 0; }
 }
 
 .orb-c-32 {
-  animation: orbit32 18.4s infinite;
-  animation-delay: 9.67s;
+  animation: orbit32 27.60s infinite;
+  animation-delay: 14.51s;
   background-color: rgba(255, 195, 85, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 195, 85, 0.6);
 }
 @keyframes orbit32 {
   15% { opacity: 1; }
-  40% { transform: translateX(717px) rotateZ(199deg) rotateY(82deg) translateX(30px) rotateZ(161deg); opacity: 1; }
-  70% { transform: translateX(717px) rotateZ(199deg) rotateY(82deg) translateX(60px) rotateZ(161deg); opacity: 1; }
-  90% { transform: translateX(717px) rotateZ(199deg) rotateY(82deg) translateX(90px) rotateZ(161deg); opacity: 0; }
-  100% { transform: translateX(717px) rotateZ(199deg) rotateY(82deg) translateX(90px) rotateZ(161deg); opacity: 0; }
+  40% { transform: translate(713.05px, -1.36px); opacity: 1; }
+  70% { transform: translate(709.10px, -2.72px); opacity: 1; }
+  90% { transform: translate(705.16px, -4.08px); opacity: 0; }
+  100% { transform: translate(705.16px, -4.08px); opacity: 0; }
 }
 
 .orb-c-33 {
-  animation: orbit33 17.6s infinite;
-  animation-delay: 9.77s;
+  animation: orbit33 26.40s infinite;
+  animation-delay: 14.65s;
   background-color: rgba(255, 100, 23, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 100, 23, 0.6);
 }
 @keyframes orbit33 {
   15% { opacity: 1; }
-  40% { transform: translateX(848px) rotateZ(108deg) rotateY(175deg) translateX(30px) rotateZ(252deg); opacity: 1; }
-  70% { transform: translateX(848px) rotateZ(108deg) rotateY(175deg) translateX(60px) rotateZ(252deg); opacity: 1; }
-  90% { transform: translateX(848px) rotateZ(108deg) rotateY(175deg) translateX(90px) rotateZ(252deg); opacity: 0; }
-  100% { transform: translateX(848px) rotateZ(108deg) rotateY(175deg) translateX(90px) rotateZ(252deg); opacity: 0; }
+  40% { transform: translate(857.24px, -28.42px); opacity: 1; }
+  70% { transform: translate(866.47px, -56.85px); opacity: 1; }
+  90% { transform: translate(875.71px, -85.27px); opacity: 0; }
+  100% { transform: translate(875.71px, -85.27px); opacity: 0; }
 }
 
 .orb-c-34 {
-  animation: orbit34 23.8s infinite;
-  animation-delay: 11.55s;
+  animation: orbit34 35.70s infinite;
+  animation-delay: 17.33s;
   background-color: rgba(254, 137, 87, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 137, 87, 0.6);
 }
 @keyframes orbit34 {
   15% { opacity: 1; }
-  40% { transform: translateX(708px) rotateZ(203deg) rotateY(285deg) translateX(30px) rotateZ(157deg); opacity: 1; }
-  70% { transform: translateX(708px) rotateZ(203deg) rotateY(285deg) translateX(60px) rotateZ(157deg); opacity: 1; }
-  90% { transform: translateX(708px) rotateZ(203deg) rotateY(285deg) translateX(90px) rotateZ(157deg); opacity: 0; }
-  100% { transform: translateX(708px) rotateZ(203deg) rotateY(285deg) translateX(90px) rotateZ(157deg); opacity: 0; }
+  40% { transform: translate(700.85px, -3.03px); opacity: 1; }
+  70% { transform: translate(693.71px, -6.07px); opacity: 1; }
+  90% { transform: translate(686.56px, -9.10px); opacity: 0; }
+  100% { transform: translate(686.56px, -9.10px); opacity: 0; }
 }
 
 .orb-c-35 {
-  animation: orbit35 24.7s infinite;
-  animation-delay: 3.08s;
+  animation: orbit35 37.05s infinite;
+  animation-delay: 4.62s;
   background-color: rgba(255, 213, 87, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 213, 87, 0.6);
 }
 @keyframes orbit35 {
   15% { opacity: 1; }
-  40% { transform: translateX(1920px) rotateZ(115deg) rotateY(313deg) translateX(30px) rotateZ(245deg); opacity: 1; }
-  70% { transform: translateX(1920px) rotateZ(115deg) rotateY(313deg) translateX(60px) rotateZ(245deg); opacity: 1; }
-  90% { transform: translateX(1920px) rotateZ(115deg) rotateY(313deg) translateX(90px) rotateZ(245deg); opacity: 0; }
-  100% { transform: translateX(1920px) rotateZ(115deg) rotateY(313deg) translateX(90px) rotateZ(245deg); opacity: 0; }
+  40% { transform: translate(1911.35px, 18.54px); opacity: 1; }
+  70% { transform: translate(1902.71px, 37.09px); opacity: 1; }
+  90% { transform: translate(1894.06px, 55.63px); opacity: 0; }
+  100% { transform: translate(1894.06px, 55.63px); opacity: 0; }
 }
 
 .orb-c-36 {
-  animation: orbit36 19.2s infinite;
-  animation-delay: 14.90s;
+  animation: orbit36 28.80s infinite;
+  animation-delay: 22.35s;
   background-color: rgba(255, 204, 52, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 204, 52, 0.6);
 }
 @keyframes orbit36 {
   15% { opacity: 1; }
-  40% { transform: translateX(2068px) rotateZ(310deg) rotateY(167deg) translateX(30px) rotateZ(50deg); opacity: 1; }
-  70% { transform: translateX(2068px) rotateZ(310deg) rotateY(167deg) translateX(60px) rotateZ(50deg); opacity: 1; }
-  90% { transform: translateX(2068px) rotateZ(310deg) rotateY(167deg) translateX(90px) rotateZ(50deg); opacity: 0; }
-  100% { transform: translateX(2068px) rotateZ(310deg) rotateY(167deg) translateX(90px) rotateZ(50deg); opacity: 0; }
+  40% { transform: translate(2049.21px, 22.39px); opacity: 1; }
+  70% { transform: translate(2030.42px, 44.78px); opacity: 1; }
+  90% { transform: translate(2011.63px, 67.18px); opacity: 0; }
+  100% { transform: translate(2011.63px, 67.18px); opacity: 0; }
 }
 
 .orb-c-37 {
-  animation: orbit37 21.1s infinite;
-  animation-delay: 19.51s;
+  animation: orbit37 31.65s infinite;
+  animation-delay: 29.27s;
   background-color: rgba(255, 190, 13, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 190, 13, 0.6);
 }
 @keyframes orbit37 {
   15% { opacity: 1; }
-  40% { transform: translateX(1912px) rotateZ(98deg) rotateY(352deg) translateX(30px) rotateZ(262deg); opacity: 1; }
-  70% { transform: translateX(1912px) rotateZ(98deg) rotateY(352deg) translateX(60px) rotateZ(262deg); opacity: 1; }
-  90% { transform: translateX(1912px) rotateZ(98deg) rotateY(352deg) translateX(90px) rotateZ(262deg); opacity: 0; }
-  100% { transform: translateX(1912px) rotateZ(98deg) rotateY(352deg) translateX(90px) rotateZ(262deg); opacity: 0; }
+  40% { transform: translate(1907.87px, 29.42px); opacity: 1; }
+  70% { transform: translate(1903.73px, 58.84px); opacity: 1; }
+  90% { transform: translate(1899.60px, 88.26px); opacity: 0; }
+  100% { transform: translate(1899.60px, 88.26px); opacity: 0; }
 }
 
 .orb-c-38 {
-  animation: orbit38 24.2s infinite;
-  animation-delay: 9.50s;
+  animation: orbit38 36.30s infinite;
+  animation-delay: 14.25s;
   background-color: rgba(255, 153, 98, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 153, 98, 0.6);
 }
 @keyframes orbit38 {
   15% { opacity: 1; }
-  40% { transform: translateX(1744px) rotateZ(342deg) rotateY(253deg) translateX(30px) rotateZ(18deg); opacity: 1; }
-  70% { transform: translateX(1744px) rotateZ(342deg) rotateY(253deg) translateX(60px) rotateZ(18deg); opacity: 1; }
-  90% { transform: translateX(1744px) rotateZ(342deg) rotateY(253deg) translateX(90px) rotateZ(18deg); opacity: 0; }
-  100% { transform: translateX(1744px) rotateZ(342deg) rotateY(253deg) translateX(90px) rotateZ(18deg); opacity: 0; }
+  40% { transform: translate(1735.66px, 2.71px); opacity: 1; }
+  70% { transform: translate(1727.32px, 5.42px); opacity: 1; }
+  90% { transform: translate(1718.97px, 8.13px); opacity: 0; }
+  100% { transform: translate(1718.97px, 8.13px); opacity: 0; }
 }
 
 .orb-c-39 {
-  animation: orbit39 16.1s infinite;
-  animation-delay: 10.01s;
+  animation: orbit39 24.15s infinite;
+  animation-delay: 15.01s;
   background-color: rgba(255, 203, 63, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 203, 63, 0.6);
 }
 @keyframes orbit39 {
   15% { opacity: 1; }
-  40% { transform: translateX(944px) rotateZ(235deg) rotateY(98deg) translateX(30px) rotateZ(125deg); opacity: 1; }
-  70% { transform: translateX(944px) rotateZ(235deg) rotateY(98deg) translateX(60px) rotateZ(125deg); opacity: 1; }
-  90% { transform: translateX(944px) rotateZ(235deg) rotateY(98deg) translateX(90px) rotateZ(125deg); opacity: 0; }
-  100% { transform: translateX(944px) rotateZ(235deg) rotateY(98deg) translateX(90px) rotateZ(125deg); opacity: 0; }
+  40% { transform: translate(946.39px, 3.42px); opacity: 1; }
+  70% { transform: translate(948.79px, 6.84px); opacity: 1; }
+  90% { transform: translate(951.18px, 10.26px); opacity: 0; }
+  100% { transform: translate(951.18px, 10.26px); opacity: 0; }
 }
 
 .orb-c-40 {
-  animation: orbit40 19.8s infinite;
-  animation-delay: 12.14s;
+  animation: orbit40 29.70s infinite;
+  animation-delay: 18.21s;
   background-color: rgba(254, 147, 85, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 147, 85, 0.6);
 }
 @keyframes orbit40 {
   15% { opacity: 1; }
-  40% { transform: translateX(942px) rotateZ(57deg) rotateY(156deg) translateX(30px) rotateZ(303deg); opacity: 1; }
-  70% { transform: translateX(942px) rotateZ(57deg) rotateY(156deg) translateX(60px) rotateZ(303deg); opacity: 1; }
-  90% { transform: translateX(942px) rotateZ(57deg) rotateY(156deg) translateX(90px) rotateZ(303deg); opacity: 0; }
-  100% { transform: translateX(942px) rotateZ(57deg) rotateY(156deg) translateX(90px) rotateZ(303deg); opacity: 0; }
+  40% { transform: translate(927.07px, -22.98px); opacity: 1; }
+  70% { transform: translate(912.15px, -45.97px); opacity: 1; }
+  90% { transform: translate(897.22px, -68.95px); opacity: 0; }
+  100% { transform: translate(897.22px, -68.95px); opacity: 0; }
 }
 
 .orb-c-41 {
-  animation: orbit41 19.0s infinite;
-  animation-delay: 14.04s;
+  animation: orbit41 28.50s infinite;
+  animation-delay: 21.06s;
   background-color: rgba(255, 194, 96, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 194, 96, 0.6);
 }
 @keyframes orbit41 {
   15% { opacity: 1; }
-  40% { transform: translateX(612px) rotateZ(127deg) rotateY(14deg) translateX(30px) rotateZ(233deg); opacity: 1; }
-  70% { transform: translateX(612px) rotateZ(127deg) rotateY(14deg) translateX(60px) rotateZ(233deg); opacity: 1; }
-  90% { transform: translateX(612px) rotateZ(127deg) rotateY(14deg) translateX(90px) rotateZ(233deg); opacity: 0; }
-  100% { transform: translateX(612px) rotateZ(127deg) rotateY(14deg) translateX(90px) rotateZ(233deg); opacity: 0; }
+  40% { transform: translate(594.48px, 23.25px); opacity: 1; }
+  70% { transform: translate(576.96px, 46.49px); opacity: 1; }
+  90% { transform: translate(559.45px, 69.74px); opacity: 0; }
+  100% { transform: translate(559.45px, 69.74px); opacity: 0; }
 }
 
 .orb-c-42 {
-  animation: orbit42 20.6s infinite;
-  animation-delay: 15.33s;
+  animation: orbit42 30.90s infinite;
+  animation-delay: 23.00s;
   background-color: rgba(255, 128, 86, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 128, 86, 0.6);
 }
 @keyframes orbit42 {
   15% { opacity: 1; }
-  40% { transform: translateX(1351px) rotateZ(158deg) rotateY(195deg) translateX(30px) rotateZ(202deg); opacity: 1; }
-  70% { transform: translateX(1351px) rotateZ(158deg) rotateY(195deg) translateX(60px) rotateZ(202deg); opacity: 1; }
-  90% { transform: translateX(1351px) rotateZ(158deg) rotateY(195deg) translateX(90px) rotateZ(202deg); opacity: 0; }
-  100% { transform: translateX(1351px) rotateZ(158deg) rotateY(195deg) translateX(90px) rotateZ(202deg); opacity: 0; }
+  40% { transform: translate(1377.87px, -10.86px); opacity: 1; }
+  70% { transform: translate(1404.74px, -21.71px); opacity: 1; }
+  90% { transform: translate(1431.60px, -32.57px); opacity: 0; }
+  100% { transform: translate(1431.60px, -32.57px); opacity: 0; }
 }
 
 .orb-c-43 {
-  animation: orbit43 20.7s infinite;
-  animation-delay: 6.76s;
+  animation: orbit43 31.05s infinite;
+  animation-delay: 10.14s;
   background-color: rgba(255, 134, 97, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 134, 97, 0.6);
 }
 @keyframes orbit43 {
   15% { opacity: 1; }
-  40% { transform: translateX(519px) rotateZ(42deg) rotateY(52deg) translateX(30px) rotateZ(318deg); opacity: 1; }
-  70% { transform: translateX(519px) rotateZ(42deg) rotateY(52deg) translateX(60px) rotateZ(318deg); opacity: 1; }
-  90% { transform: translateX(519px) rotateZ(42deg) rotateY(52deg) translateX(90px) rotateZ(318deg); opacity: 0; }
-  100% { transform: translateX(519px) rotateZ(42deg) rotateY(52deg) translateX(90px) rotateZ(318deg); opacity: 0; }
+  40% { transform: translate(532.73px, 12.36px); opacity: 1; }
+  70% { transform: translate(546.45px, 24.72px); opacity: 1; }
+  90% { transform: translate(560.18px, 37.08px); opacity: 0; }
+  100% { transform: translate(560.18px, 37.08px); opacity: 0; }
 }
 
 .orb-c-44 {
-  animation: orbit44 16.1s infinite;
-  animation-delay: 6.49s;
+  animation: orbit44 24.15s infinite;
+  animation-delay: 9.74s;
   background-color: rgba(254, 176, 8, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 176, 8, 0.6);
 }
 @keyframes orbit44 {
   15% { opacity: 1; }
-  40% { transform: translateX(1399px) rotateZ(50deg) rotateY(199deg) translateX(30px) rotateZ(310deg); opacity: 1; }
-  70% { transform: translateX(1399px) rotateZ(50deg) rotateY(199deg) translateX(60px) rotateZ(310deg); opacity: 1; }
-  90% { transform: translateX(1399px) rotateZ(50deg) rotateY(199deg) translateX(90px) rotateZ(310deg); opacity: 0; }
-  100% { transform: translateX(1399px) rotateZ(50deg) rotateY(199deg) translateX(90px) rotateZ(310deg); opacity: 0; }
+  40% { transform: translate(1380.77px, -21.73px); opacity: 1; }
+  70% { transform: translate(1362.53px, -43.46px); opacity: 1; }
+  90% { transform: translate(1344.30px, -65.19px); opacity: 0; }
+  100% { transform: translate(1344.30px, -65.19px); opacity: 0; }
 }
 
 .orb-c-45 {
-  animation: orbit45 18.9s infinite;
-  animation-delay: 13.43s;
+  animation: orbit45 28.35s infinite;
+  animation-delay: 20.15s;
   background-color: rgba(255, 165, 92, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 165, 92, 0.6);
 }
 @keyframes orbit45 {
   15% { opacity: 1; }
-  40% { transform: translateX(2019px) rotateZ(227deg) rotateY(113deg) translateX(30px) rotateZ(133deg); opacity: 1; }
-  70% { transform: translateX(2019px) rotateZ(227deg) rotateY(113deg) translateX(60px) rotateZ(133deg); opacity: 1; }
-  90% { transform: translateX(2019px) rotateZ(227deg) rotateY(113deg) translateX(90px) rotateZ(133deg); opacity: 0; }
-  100% { transform: translateX(2019px) rotateZ(227deg) rotateY(113deg) translateX(90px) rotateZ(133deg); opacity: 0; }
+  40% { transform: translate(2026.99px, 8.57px); opacity: 1; }
+  70% { transform: translate(2034.99px, 17.15px); opacity: 1; }
+  90% { transform: translate(2042.98px, 25.72px); opacity: 0; }
+  100% { transform: translate(2042.98px, 25.72px); opacity: 0; }
 }
 
 .orb-c-46 {
-  animation: orbit46 18.1s infinite;
-  animation-delay: 14.17s;
+  animation: orbit46 27.15s infinite;
+  animation-delay: 21.25s;
   background-color: rgba(254, 203, 47, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 203, 47, 0.6);
 }
 @keyframes orbit46 {
   15% { opacity: 1; }
-  40% { transform: translateX(1468px) rotateZ(97deg) rotateY(279deg) translateX(30px) rotateZ(263deg); opacity: 1; }
-  70% { transform: translateX(1468px) rotateZ(97deg) rotateY(279deg) translateX(60px) rotateZ(263deg); opacity: 1; }
-  90% { transform: translateX(1468px) rotateZ(97deg) rotateY(279deg) translateX(90px) rotateZ(263deg); opacity: 0; }
-  100% { transform: translateX(1468px) rotateZ(97deg) rotateY(279deg) translateX(90px) rotateZ(263deg); opacity: 0; }
+  40% { transform: translate(1467.43px, 4.66px); opacity: 1; }
+  70% { transform: translate(1466.86px, 9.32px); opacity: 1; }
+  90% { transform: translate(1466.28px, 13.97px); opacity: 0; }
+  100% { transform: translate(1466.28px, 13.97px); opacity: 0; }
 }
 
 .orb-c-47 {
-  animation: orbit47 17.3s infinite;
-  animation-delay: 4.46s;
+  animation: orbit47 25.95s infinite;
+  animation-delay: 6.69s;
   background-color: rgba(255, 211, 101, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 211, 101, 0.6);
 }
 @keyframes orbit47 {
   15% { opacity: 1; }
-  40% { transform: translateX(1785px) rotateZ(130deg) rotateY(37deg) translateX(30px) rotateZ(230deg); opacity: 1; }
-  70% { transform: translateX(1785px) rotateZ(130deg) rotateY(37deg) translateX(60px) rotateZ(230deg); opacity: 1; }
-  90% { transform: translateX(1785px) rotateZ(130deg) rotateY(37deg) translateX(90px) rotateZ(230deg); opacity: 0; }
-  100% { transform: translateX(1785px) rotateZ(130deg) rotateY(37deg) translateX(90px) rotateZ(230deg); opacity: 0; }
+  40% { transform: translate(1769.60px, 18.35px); opacity: 1; }
+  70% { transform: translate(1754.20px, 36.71px); opacity: 1; }
+  90% { transform: translate(1738.80px, 55.06px); opacity: 0; }
+  100% { transform: translate(1738.80px, 55.06px); opacity: 0; }
 }
 
 .orb-c-48 {
-  animation: orbit48 18.8s infinite;
-  animation-delay: 1.63s;
+  animation: orbit48 28.20s infinite;
+  animation-delay: 2.44s;
   background-color: rgba(254, 206, 74, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 206, 74, 0.6);
 }
 @keyframes orbit48 {
   15% { opacity: 1; }
-  40% { transform: translateX(862px) rotateZ(111deg) rotateY(340deg) translateX(30px) rotateZ(249deg); opacity: 1; }
-  70% { transform: translateX(862px) rotateZ(111deg) rotateY(340deg) translateX(60px) rotateZ(249deg); opacity: 1; }
-  90% { transform: translateX(862px) rotateZ(111deg) rotateY(340deg) translateX(90px) rotateZ(249deg); opacity: 0; }
-  100% { transform: translateX(862px) rotateZ(111deg) rotateY(340deg) translateX(90px) rotateZ(249deg); opacity: 0; }
+  40% { transform: translate(851.90px, 26.32px); opacity: 1; }
+  70% { transform: translate(841.79px, 52.64px); opacity: 1; }
+  90% { transform: translate(831.69px, 78.96px); opacity: 0; }
+  100% { transform: translate(831.69px, 78.96px); opacity: 0; }
 }
 
 .orb-c-49 {
-  animation: orbit49 22.6s infinite;
-  animation-delay: 18.22s;
+  animation: orbit49 33.90s infinite;
+  animation-delay: 27.33s;
   background-color: rgba(255, 162, 100, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 162, 100, 0.6);
 }
 @keyframes orbit49 {
   15% { opacity: 1; }
-  40% { transform: translateX(955px) rotateZ(227deg) rotateY(248deg) translateX(30px) rotateZ(133deg); opacity: 1; }
-  70% { transform: translateX(955px) rotateZ(227deg) rotateY(248deg) translateX(60px) rotateZ(133deg); opacity: 1; }
-  90% { transform: translateX(955px) rotateZ(227deg) rotateY(248deg) translateX(90px) rotateZ(133deg); opacity: 0; }
-  100% { transform: translateX(955px) rotateZ(227deg) rotateY(248deg) translateX(90px) rotateZ(133deg); opacity: 0; }
+  40% { transform: translate(962.66px, 8.22px); opacity: 1; }
+  70% { transform: translate(970.33px, 16.44px); opacity: 1; }
+  90% { transform: translate(977.99px, 24.66px); opacity: 0; }
+  100% { transform: translate(977.99px, 24.66px); opacity: 0; }
 }
 
 .orb-c-50 {
-  animation: orbit50 15.5s infinite;
-  animation-delay: 3.14s;
+  animation: orbit50 23.25s infinite;
+  animation-delay: 4.71s;
   background-color: rgba(255, 126, 14, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 126, 14, 0.6);
 }
 @keyframes orbit50 {
   15% { opacity: 1; }
-  40% { transform: translateX(999px) rotateZ(288deg) rotateY(329deg) translateX(30px) rotateZ(72deg); opacity: 1; }
-  70% { transform: translateX(999px) rotateZ(288deg) rotateY(329deg) translateX(60px) rotateZ(72deg); opacity: 1; }
-  90% { transform: translateX(999px) rotateZ(288deg) rotateY(329deg) translateX(90px) rotateZ(72deg); opacity: 0; }
-  100% { transform: translateX(999px) rotateZ(288deg) rotateY(329deg) translateX(90px) rotateZ(72deg); opacity: 0; }
+  40% { transform: translate(1006.95px, -24.46px); opacity: 1; }
+  70% { transform: translate(1014.89px, -48.91px); opacity: 1; }
+  90% { transform: translate(1022.84px, -73.37px); opacity: 0; }
+  100% { transform: translate(1022.84px, -73.37px); opacity: 0; }
 }
 
 .orb-c-51 {
-  animation: orbit51 21.4s infinite;
-  animation-delay: 18.00s;
+  animation: orbit51 32.10s infinite;
+  animation-delay: 27.00s;
   background-color: rgba(255, 146, 23, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 146, 23, 0.6);
 }
 @keyframes orbit51 {
   15% { opacity: 1; }
-  40% { transform: translateX(1587px) rotateZ(112deg) rotateY(263deg) translateX(30px) rotateZ(248deg); opacity: 1; }
-  70% { transform: translateX(1587px) rotateZ(112deg) rotateY(263deg) translateX(60px) rotateZ(248deg); opacity: 1; }
-  90% { transform: translateX(1587px) rotateZ(112deg) rotateY(263deg) translateX(90px) rotateZ(248deg); opacity: 0; }
-  100% { transform: translateX(1587px) rotateZ(112deg) rotateY(263deg) translateX(90px) rotateZ(248deg); opacity: 0; }
+  40% { transform: translate(1588.37px, -3.39px); opacity: 1; }
+  70% { transform: translate(1589.74px, -6.78px); opacity: 1; }
+  90% { transform: translate(1591.11px, -10.17px); opacity: 0; }
+  100% { transform: translate(1591.11px, -10.17px); opacity: 0; }
 }
 
 .orb-c-52 {
-  animation: orbit52 15.2s infinite;
-  animation-delay: 9.34s;
+  animation: orbit52 22.80s infinite;
+  animation-delay: 14.01s;
   background-color: rgba(254, 189, 37, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 189, 37, 0.6);
 }
 @keyframes orbit52 {
   15% { opacity: 1; }
-  40% { transform: translateX(965px) rotateZ(201deg) rotateY(171deg) translateX(30px) rotateZ(159deg); opacity: 1; }
-  70% { transform: translateX(965px) rotateZ(201deg) rotateY(171deg) translateX(60px) rotateZ(159deg); opacity: 1; }
-  90% { transform: translateX(965px) rotateZ(201deg) rotateY(171deg) translateX(90px) rotateZ(159deg); opacity: 0; }
-  100% { transform: translateX(965px) rotateZ(201deg) rotateY(171deg) translateX(90px) rotateZ(159deg); opacity: 0; }
+  40% { transform: translate(992.66px, 10.62px); opacity: 1; }
+  70% { transform: translate(1020.33px, 21.24px); opacity: 1; }
+  90% { transform: translate(1047.99px, 31.86px); opacity: 0; }
+  100% { transform: translate(1047.99px, 31.86px); opacity: 0; }
 }
 
 .orb-c-53 {
-  animation: orbit53 15.4s infinite;
-  animation-delay: 6.60s;
+  animation: orbit53 23.10s infinite;
+  animation-delay: 9.90s;
   background-color: rgba(255, 164, 100, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 164, 100, 0.6);
 }
 @keyframes orbit53 {
   15% { opacity: 1; }
-  40% { transform: translateX(1025px) rotateZ(202deg) rotateY(247deg) translateX(30px) rotateZ(158deg); opacity: 1; }
-  70% { transform: translateX(1025px) rotateZ(202deg) rotateY(247deg) translateX(60px) rotateZ(158deg); opacity: 1; }
-  90% { transform: translateX(1025px) rotateZ(202deg) rotateY(247deg) translateX(90px) rotateZ(158deg); opacity: 0; }
-  100% { transform: translateX(1025px) rotateZ(202deg) rotateY(247deg) translateX(90px) rotateZ(158deg); opacity: 0; }
+  40% { transform: translate(1035.87px, 4.39px); opacity: 1; }
+  70% { transform: translate(1046.74px, 8.78px); opacity: 1; }
+  90% { transform: translate(1057.61px, 13.17px); opacity: 0; }
+  100% { transform: translate(1057.61px, 13.17px); opacity: 0; }
 }
 
 .orb-c-54 {
-  animation: orbit54 20.6s infinite;
-  animation-delay: 15.03s;
+  animation: orbit54 30.90s infinite;
+  animation-delay: 22.54s;
   background-color: rgba(255, 204, 78, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 204, 78, 0.6);
 }
 @keyframes orbit54 {
   15% { opacity: 1; }
-  40% { transform: translateX(1424px) rotateZ(247deg) rotateY(348deg) translateX(30px) rotateZ(113deg); opacity: 1; }
-  70% { transform: translateX(1424px) rotateZ(247deg) rotateY(348deg) translateX(60px) rotateZ(113deg); opacity: 1; }
-  90% { transform: translateX(1424px) rotateZ(247deg) rotateY(348deg) translateX(90px) rotateZ(113deg); opacity: 0; }
-  100% { transform: translateX(1424px) rotateZ(247deg) rotateY(348deg) translateX(90px) rotateZ(113deg); opacity: 0; }
+  40% { transform: translate(1412.53px, -27.01px); opacity: 1; }
+  70% { transform: translate(1401.07px, -54.02px); opacity: 1; }
+  90% { transform: translate(1389.60px, -81.04px); opacity: 0; }
+  100% { transform: translate(1389.60px, -81.04px); opacity: 0; }
 }
 
 .orb-c-55 {
-  animation: orbit55 19.7s infinite;
-  animation-delay: 14.97s;
+  animation: orbit55 29.55s infinite;
+  animation-delay: 22.46s;
   background-color: rgba(255, 115, 16, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 115, 16, 0.6);
 }
 @keyframes orbit55 {
   15% { opacity: 1; }
-  40% { transform: translateX(716px) rotateZ(321deg) rotateY(293deg) translateX(30px) rotateZ(39deg); opacity: 1; }
-  70% { transform: translateX(716px) rotateZ(321deg) rotateY(293deg) translateX(60px) rotateZ(39deg); opacity: 1; }
-  90% { transform: translateX(716px) rotateZ(321deg) rotateY(293deg) translateX(90px) rotateZ(39deg); opacity: 0; }
-  100% { transform: translateX(716px) rotateZ(321deg) rotateY(293deg) translateX(90px) rotateZ(39deg); opacity: 0; }
+  40% { transform: translate(725.11px, -7.38px); opacity: 1; }
+  70% { transform: translate(734.22px, -14.75px); opacity: 1; }
+  90% { transform: translate(743.33px, -22.13px); opacity: 0; }
+  100% { transform: translate(743.33px, -22.13px); opacity: 0; }
 }
 
 .orb-c-56 {
-  animation: orbit56 18.1s infinite;
-  animation-delay: 8.18s;
+  animation: orbit56 27.15s infinite;
+  animation-delay: 12.27s;
   background-color: rgba(255, 169, 100, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 169, 100, 0.6);
 }
 @keyframes orbit56 {
   15% { opacity: 1; }
-  40% { transform: translateX(942px) rotateZ(203deg) rotateY(78deg) translateX(30px) rotateZ(157deg); opacity: 1; }
-  70% { transform: translateX(942px) rotateZ(203deg) rotateY(78deg) translateX(60px) rotateZ(157deg); opacity: 1; }
-  90% { transform: translateX(942px) rotateZ(203deg) rotateY(78deg) translateX(90px) rotateZ(157deg); opacity: 0; }
-  100% { transform: translateX(942px) rotateZ(203deg) rotateY(78deg) translateX(90px) rotateZ(157deg); opacity: 0; }
+  40% { transform: translate(936.26px, -2.44px); opacity: 1; }
+  70% { transform: translate(930.52px, -4.87px); opacity: 1; }
+  90% { transform: translate(924.78px, -7.31px); opacity: 0; }
+  100% { transform: translate(924.78px, -7.31px); opacity: 0; }
 }
 
 .orb-c-57 {
-  animation: orbit57 23.0s infinite;
-  animation-delay: 16.68s;
+  animation: orbit57 34.50s infinite;
+  animation-delay: 25.02s;
   background-color: rgba(255, 119, 40, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 119, 40, 0.6);
 }
 @keyframes orbit57 {
   15% { opacity: 1; }
-  40% { transform: translateX(1488px) rotateZ(258deg) rotateY(318deg) translateX(30px) rotateZ(102deg); opacity: 1; }
-  70% { transform: translateX(1488px) rotateZ(258deg) rotateY(318deg) translateX(60px) rotateZ(102deg); opacity: 1; }
-  90% { transform: translateX(1488px) rotateZ(258deg) rotateY(318deg) translateX(90px) rotateZ(102deg); opacity: 0; }
-  100% { transform: translateX(1488px) rotateZ(258deg) rotateY(318deg) translateX(90px) rotateZ(102deg); opacity: 0; }
+  40% { transform: translate(1483.36px, -21.81px); opacity: 1; }
+  70% { transform: translate(1478.73px, -43.61px); opacity: 1; }
+  90% { transform: translate(1474.09px, -65.42px); opacity: 0; }
+  100% { transform: translate(1474.09px, -65.42px); opacity: 0; }
 }
 
 .orb-c-58 {
-  animation: orbit58 23.8s infinite;
-  animation-delay: 1.99s;
+  animation: orbit58 35.70s infinite;
+  animation-delay: 2.98s;
   background-color: rgba(255, 191, 90, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 191, 90, 0.6);
 }
 @keyframes orbit58 {
   15% { opacity: 1; }
-  40% { transform: translateX(844px) rotateZ(282deg) rotateY(176deg) translateX(30px) rotateZ(78deg); opacity: 1; }
-  70% { transform: translateX(844px) rotateZ(282deg) rotateY(176deg) translateX(60px) rotateZ(78deg); opacity: 1; }
-  90% { transform: translateX(844px) rotateZ(282deg) rotateY(176deg) translateX(90px) rotateZ(78deg); opacity: 0; }
-  100% { transform: translateX(844px) rotateZ(282deg) rotateY(176deg) translateX(90px) rotateZ(78deg); opacity: 0; }
+  40% { transform: translate(837.78px, 29.27px); opacity: 1; }
+  70% { transform: translate(831.56px, 58.55px); opacity: 1; }
+  90% { transform: translate(825.33px, 87.82px); opacity: 0; }
+  100% { transform: translate(825.33px, 87.82px); opacity: 0; }
 }
 
 .orb-c-59 {
-  animation: orbit59 22.7s infinite;
-  animation-delay: 15.78s;
+  animation: orbit59 34.05s infinite;
+  animation-delay: 23.67s;
   background-color: rgba(255, 103, 3, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 103, 3, 0.6);
 }
 @keyframes orbit59 {
   15% { opacity: 1; }
-  40% { transform: translateX(2074px) rotateZ(226deg) rotateY(64deg) translateX(30px) rotateZ(134deg); opacity: 1; }
-  70% { transform: translateX(2074px) rotateZ(226deg) rotateY(64deg) translateX(60px) rotateZ(134deg); opacity: 1; }
-  90% { transform: translateX(2074px) rotateZ(226deg) rotateY(64deg) translateX(90px) rotateZ(134deg); opacity: 0; }
-  100% { transform: translateX(2074px) rotateZ(226deg) rotateY(64deg) translateX(90px) rotateZ(134deg); opacity: 0; }
+  40% { transform: translate(2064.86px, -9.46px); opacity: 1; }
+  70% { transform: translate(2055.73px, -18.92px); opacity: 1; }
+  90% { transform: translate(2046.59px, -28.38px); opacity: 0; }
+  100% { transform: translate(2046.59px, -28.38px); opacity: 0; }
 }
 
 .orb-c-60 {
-  animation: orbit60 20.0s infinite;
-  animation-delay: 1.70s;
+  animation: orbit60 30.00s infinite;
+  animation-delay: 2.55s;
   background-color: rgba(255, 189, 91, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 189, 91, 0.6);
 }
 @keyframes orbit60 {
   15% { opacity: 1; }
-  40% { transform: translateX(1849px) rotateZ(223deg) rotateY(195deg) translateX(30px) rotateZ(137deg); opacity: 1; }
-  70% { transform: translateX(1849px) rotateZ(223deg) rotateY(195deg) translateX(60px) rotateZ(137deg); opacity: 1; }
-  90% { transform: translateX(1849px) rotateZ(223deg) rotateY(195deg) translateX(90px) rotateZ(137deg); opacity: 0; }
-  100% { transform: translateX(1849px) rotateZ(223deg) rotateY(195deg) translateX(90px) rotateZ(137deg); opacity: 0; }
+  40% { transform: translate(1870.19px, 19.76px); opacity: 1; }
+  70% { transform: translate(1891.39px, 39.53px); opacity: 1; }
+  90% { transform: translate(1912.58px, 59.29px); opacity: 0; }
+  100% { transform: translate(1912.58px, 59.29px); opacity: 0; }
 }
 
 .orb-c-61 {
-  animation: orbit61 15.5s infinite;
-  animation-delay: 19.05s;
+  animation: orbit61 23.25s infinite;
+  animation-delay: 28.57s;
   background-color: rgba(255, 108, 76, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 108, 76, 0.6);
 }
 @keyframes orbit61 {
   15% { opacity: 1; }
-  40% { transform: translateX(870px) rotateZ(71deg) rotateY(192deg) translateX(30px) rotateZ(289deg); opacity: 1; }
-  70% { transform: translateX(870px) rotateZ(71deg) rotateY(192deg) translateX(60px) rotateZ(289deg); opacity: 1; }
-  90% { transform: translateX(870px) rotateZ(71deg) rotateY(192deg) translateX(90px) rotateZ(289deg); opacity: 0; }
-  100% { transform: translateX(870px) rotateZ(71deg) rotateY(192deg) translateX(90px) rotateZ(289deg); opacity: 0; }
+  40% { transform: translate(860.45px, -27.75px); opacity: 1; }
+  70% { transform: translate(850.89px, -55.49px); opacity: 1; }
+  90% { transform: translate(841.34px, -83.24px); opacity: 0; }
+  100% { transform: translate(841.34px, -83.24px); opacity: 0; }
 }
 
 .orb-c-62 {
-  animation: orbit62 18.0s infinite;
-  animation-delay: 6.31s;
+  animation: orbit62 27.00s infinite;
+  animation-delay: 9.46s;
   background-color: rgba(255, 86, 25, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 86, 25, 0.6);
 }
 @keyframes orbit62 {
   15% { opacity: 1; }
-  40% { transform: translateX(1379px) rotateZ(173deg) rotateY(122deg) translateX(30px) rotateZ(187deg); opacity: 1; }
-  70% { transform: translateX(1379px) rotateZ(173deg) rotateY(122deg) translateX(60px) rotateZ(187deg); opacity: 1; }
-  90% { transform: translateX(1379px) rotateZ(173deg) rotateY(122deg) translateX(90px) rotateZ(187deg); opacity: 0; }
-  100% { transform: translateX(1379px) rotateZ(173deg) rotateY(122deg) translateX(90px) rotateZ(187deg); opacity: 0; }
+  40% { transform: translate(1394.78px, -1.94px); opacity: 1; }
+  70% { transform: translate(1410.56px, -3.87px); opacity: 1; }
+  90% { transform: translate(1426.34px, -5.81px); opacity: 0; }
+  100% { transform: translate(1426.34px, -5.81px); opacity: 0; }
 }
 
 .orb-c-63 {
-  animation: orbit63 20.9s infinite;
-  animation-delay: 10.77s;
+  animation: orbit63 31.35s infinite;
+  animation-delay: 16.15s;
   background-color: rgba(255, 127, 16, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 127, 16, 0.6);
 }
 @keyframes orbit63 {
   15% { opacity: 1; }
-  40% { transform: translateX(652px) rotateZ(259deg) rotateY(144deg) translateX(30px) rotateZ(101deg); opacity: 1; }
-  70% { transform: translateX(652px) rotateZ(259deg) rotateY(144deg) translateX(60px) rotateZ(101deg); opacity: 1; }
-  90% { transform: translateX(652px) rotateZ(259deg) rotateY(144deg) translateX(90px) rotateZ(101deg); opacity: 0; }
-  100% { transform: translateX(652px) rotateZ(259deg) rotateY(144deg) translateX(90px) rotateZ(101deg); opacity: 0; }
+  40% { transform: translate(656.63px, 23.82px); opacity: 1; }
+  70% { transform: translate(661.26px, 47.65px); opacity: 1; }
+  90% { transform: translate(665.89px, 71.47px); opacity: 0; }
+  100% { transform: translate(665.89px, 71.47px); opacity: 0; }
 }
 
 .orb-c-64 {
-  animation: orbit64 20.6s infinite;
-  animation-delay: 7.87s;
+  animation: orbit64 30.90s infinite;
+  animation-delay: 11.81s;
   background-color: rgba(255, 194, 29, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 194, 29, 0.6);
 }
 @keyframes orbit64 {
   15% { opacity: 1; }
-  40% { transform: translateX(1188px) rotateZ(257deg) rotateY(192deg) translateX(30px) rotateZ(103deg); opacity: 1; }
-  70% { transform: translateX(1188px) rotateZ(257deg) rotateY(192deg) translateX(60px) rotateZ(103deg); opacity: 1; }
-  90% { transform: translateX(1188px) rotateZ(257deg) rotateY(192deg) translateX(90px) rotateZ(103deg); opacity: 0; }
-  100% { transform: translateX(1188px) rotateZ(257deg) rotateY(192deg) translateX(90px) rotateZ(103deg); opacity: 0; }
+  40% { transform: translate(1194.60px, 28.59px); opacity: 1; }
+  70% { transform: translate(1201.20px, 57.18px); opacity: 1; }
+  90% { transform: translate(1207.80px, 85.78px); opacity: 0; }
+  100% { transform: translate(1207.80px, 85.78px); opacity: 0; }
 }
 
 .orb-c-65 {
-  animation: orbit65 22.1s infinite;
-  animation-delay: 3.48s;
+  animation: orbit65 33.15s infinite;
+  animation-delay: 5.22s;
   background-color: rgba(255, 132, 50, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 132, 50, 0.6);
 }
 @keyframes orbit65 {
   15% { opacity: 1; }
-  40% { transform: translateX(1631px) rotateZ(163deg) rotateY(252deg) translateX(30px) rotateZ(197deg); opacity: 1; }
-  70% { transform: translateX(1631px) rotateZ(163deg) rotateY(252deg) translateX(60px) rotateZ(197deg); opacity: 1; }
-  90% { transform: translateX(1631px) rotateZ(163deg) rotateY(252deg) translateX(90px) rotateZ(197deg); opacity: 0; }
-  100% { transform: translateX(1631px) rotateZ(163deg) rotateY(252deg) translateX(90px) rotateZ(197deg); opacity: 0; }
+  40% { transform: translate(1639.87px, -2.71px); opacity: 1; }
+  70% { transform: translate(1648.73px, -5.42px); opacity: 1; }
+  90% { transform: translate(1657.60px, -8.13px); opacity: 0; }
+  100% { transform: translate(1657.60px, -8.13px); opacity: 0; }
 }
 
 .orb-c-66 {
-  animation: orbit66 19.7s infinite;
-  animation-delay: 9.55s;
+  animation: orbit66 29.55s infinite;
+  animation-delay: 14.33s;
   background-color: rgba(255, 178, 35, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 178, 35, 0.6);
 }
 @keyframes orbit66 {
   15% { opacity: 1; }
-  40% { transform: translateX(1617px) rotateZ(28deg) rotateY(260deg) translateX(30px) rotateZ(332deg); opacity: 1; }
-  70% { transform: translateX(1617px) rotateZ(28deg) rotateY(260deg) translateX(60px) rotateZ(332deg); opacity: 1; }
-  90% { transform: translateX(1617px) rotateZ(28deg) rotateY(260deg) translateX(90px) rotateZ(332deg); opacity: 0; }
-  100% { transform: translateX(1617px) rotateZ(28deg) rotateY(260deg) translateX(90px) rotateZ(332deg); opacity: 0; }
+  40% { transform: translate(1612.40px, -2.45px); opacity: 1; }
+  70% { transform: translate(1607.80px, -4.89px); opacity: 1; }
+  90% { transform: translate(1603.20px, -7.34px); opacity: 0; }
+  100% { transform: translate(1603.20px, -7.34px); opacity: 0; }
 }
 
 .orb-c-67 {
-  animation: orbit67 21.7s infinite;
-  animation-delay: 19.21s;
+  animation: orbit67 32.55s infinite;
+  animation-delay: 28.82s;
   background-color: rgba(255, 154, 30, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 154, 30, 0.6);
 }
 @keyframes orbit67 {
   15% { opacity: 1; }
-  40% { transform: translateX(1128px) rotateZ(153deg) rotateY(114deg) translateX(30px) rotateZ(207deg); opacity: 1; }
-  70% { transform: translateX(1128px) rotateZ(153deg) rotateY(114deg) translateX(60px) rotateZ(207deg); opacity: 1; }
-  90% { transform: translateX(1128px) rotateZ(153deg) rotateY(114deg) translateX(90px) rotateZ(207deg); opacity: 0; }
-  100% { transform: translateX(1128px) rotateZ(153deg) rotateY(114deg) translateX(90px) rotateZ(207deg); opacity: 0; }
+  40% { transform: translate(1138.87px, -5.54px); opacity: 1; }
+  70% { transform: translate(1149.74px, -11.08px); opacity: 1; }
+  90% { transform: translate(1160.62px, -16.62px); opacity: 0; }
+  100% { transform: translate(1160.62px, -16.62px); opacity: 0; }
 }
 
 .orb-c-68 {
-  animation: orbit68 16.0s infinite;
-  animation-delay: 2.51s;
+  animation: orbit68 24.00s infinite;
+  animation-delay: 3.76s;
   background-color: rgba(255, 162, 49, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 162, 49, 0.6);
 }
 @keyframes orbit68 {
   15% { opacity: 1; }
-  40% { transform: translateX(1465px) rotateZ(176deg) rotateY(312deg) translateX(30px) rotateZ(184deg); opacity: 1; }
-  70% { transform: translateX(1465px) rotateZ(176deg) rotateY(312deg) translateX(60px) rotateZ(184deg); opacity: 1; }
-  90% { transform: translateX(1465px) rotateZ(176deg) rotateY(312deg) translateX(90px) rotateZ(184deg); opacity: 0; }
-  100% { transform: translateX(1465px) rotateZ(176deg) rotateY(312deg) translateX(90px) rotateZ(184deg); opacity: 0; }
+  40% { transform: translate(1444.97px, 1.40px); opacity: 1; }
+  70% { transform: translate(1424.95px, 2.80px); opacity: 1; }
+  90% { transform: translate(1404.92px, 4.20px); opacity: 0; }
+  100% { transform: translate(1404.92px, 4.20px); opacity: 0; }
 }
 
 .orb-c-69 {
-  animation: orbit69 24.9s infinite;
-  animation-delay: 2.66s;
+  animation: orbit69 37.35s infinite;
+  animation-delay: 3.99s;
   background-color: rgba(254, 198, 84, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 198, 84, 0.6);
 }
 @keyframes orbit69 {
   15% { opacity: 1; }
-  40% { transform: translateX(930px) rotateZ(24deg) rotateY(273deg) translateX(30px) rotateZ(336deg); opacity: 1; }
-  70% { transform: translateX(930px) rotateZ(24deg) rotateY(273deg) translateX(60px) rotateZ(336deg); opacity: 1; }
-  90% { transform: translateX(930px) rotateZ(24deg) rotateY(273deg) translateX(90px) rotateZ(336deg); opacity: 0; }
-  100% { transform: translateX(930px) rotateZ(24deg) rotateY(273deg) translateX(90px) rotateZ(336deg); opacity: 0; }
+  40% { transform: translate(931.43px, 0.64px); opacity: 1; }
+  70% { transform: translate(932.87px, 1.28px); opacity: 1; }
+  90% { transform: translate(934.30px, 1.92px); opacity: 0; }
+  100% { transform: translate(934.30px, 1.92px); opacity: 0; }
 }
 
 .orb-c-70 {
-  animation: orbit70 20.6s infinite;
-  animation-delay: 1.40s;
+  animation: orbit70 30.90s infinite;
+  animation-delay: 2.10s;
   background-color: rgba(255, 66, 3, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 66, 3, 0.6);
 }
 @keyframes orbit70 {
   15% { opacity: 1; }
-  40% { transform: translateX(1897px) rotateZ(323deg) rotateY(99deg) translateX(30px) rotateZ(37deg); opacity: 1; }
-  70% { transform: translateX(1897px) rotateZ(323deg) rotateY(99deg) translateX(60px) rotateZ(37deg); opacity: 1; }
-  90% { transform: translateX(1897px) rotateZ(323deg) rotateY(99deg) translateX(90px) rotateZ(37deg); opacity: 0; }
-  100% { transform: translateX(1897px) rotateZ(323deg) rotateY(99deg) translateX(90px) rotateZ(37deg); opacity: 0; }
+  40% { transform: translate(1893.25px, 2.82px); opacity: 1; }
+  70% { transform: translate(1889.50px, 5.65px); opacity: 1; }
+  90% { transform: translate(1885.76px, 8.47px); opacity: 0; }
+  100% { transform: translate(1885.76px, 8.47px); opacity: 0; }
 }
 
 .orb-c-71 {
-  animation: orbit71 20.2s infinite;
-  animation-delay: 3.78s;
+  animation: orbit71 30.30s infinite;
+  animation-delay: 5.67s;
   background-color: rgba(255, 135, 49, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 135, 49, 0.6);
 }
 @keyframes orbit71 {
   15% { opacity: 1; }
-  40% { transform: translateX(1748px) rotateZ(255deg) rotateY(221deg) translateX(30px) rotateZ(105deg); opacity: 1; }
-  70% { transform: translateX(1748px) rotateZ(255deg) rotateY(221deg) translateX(60px) rotateZ(105deg); opacity: 1; }
-  90% { transform: translateX(1748px) rotateZ(255deg) rotateY(221deg) translateX(90px) rotateZ(105deg); opacity: 0; }
-  100% { transform: translateX(1748px) rotateZ(255deg) rotateY(221deg) translateX(90px) rotateZ(105deg); opacity: 0; }
+  40% { transform: translate(1753.86px, 21.87px); opacity: 1; }
+  70% { transform: translate(1759.72px, 43.74px); opacity: 1; }
+  90% { transform: translate(1765.58px, 65.61px); opacity: 0; }
+  100% { transform: translate(1765.58px, 65.61px); opacity: 0; }
 }
 
 .orb-c-72 {
-  animation: orbit72 15.5s infinite;
-  animation-delay: 7.40s;
+  animation: orbit72 23.25s infinite;
+  animation-delay: 11.10s;
   background-color: rgba(255, 114, 79, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 114, 79, 0.6);
 }
 @keyframes orbit72 {
   15% { opacity: 1; }
-  40% { transform: translateX(2107px) rotateZ(141deg) rotateY(308deg) translateX(30px) rotateZ(219deg); opacity: 1; }
-  70% { transform: translateX(2107px) rotateZ(141deg) rotateY(308deg) translateX(60px) rotateZ(219deg); opacity: 1; }
-  90% { transform: translateX(2107px) rotateZ(141deg) rotateY(308deg) translateX(90px) rotateZ(219deg); opacity: 0; }
-  100% { transform: translateX(2107px) rotateZ(141deg) rotateY(308deg) translateX(90px) rotateZ(219deg); opacity: 0; }
+  40% { transform: translate(2092.65px, 11.62px); opacity: 1; }
+  70% { transform: translate(2078.29px, 23.25px); opacity: 1; }
+  90% { transform: translate(2063.94px, 34.87px); opacity: 0; }
+  100% { transform: translate(2063.94px, 34.87px); opacity: 0; }
 }
 
 .orb-c-73 {
-  animation: orbit73 20.3s infinite;
-  animation-delay: 14.40s;
+  animation: orbit73 30.45s infinite;
+  animation-delay: 21.60s;
   background-color: rgba(254, 79, 10, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 79, 10, 0.6);
 }
 @keyframes orbit73 {
   15% { opacity: 1; }
-  40% { transform: translateX(884px) rotateZ(227deg) rotateY(72deg) translateX(30px) rotateZ(133deg); opacity: 1; }
-  70% { transform: translateX(884px) rotateZ(227deg) rotateY(72deg) translateX(60px) rotateZ(133deg); opacity: 1; }
-  90% { transform: translateX(884px) rotateZ(227deg) rotateY(72deg) translateX(90px) rotateZ(133deg); opacity: 0; }
-  100% { transform: translateX(884px) rotateZ(227deg) rotateY(72deg) translateX(90px) rotateZ(133deg); opacity: 0; }
+  40% { transform: translate(877.68px, -6.78px); opacity: 1; }
+  70% { transform: translate(871.36px, -13.56px); opacity: 1; }
+  90% { transform: translate(865.03px, -20.34px); opacity: 0; }
+  100% { transform: translate(865.03px, -20.34px); opacity: 0; }
 }
 
 .orb-c-74 {
-  animation: orbit74 21.0s infinite;
-  animation-delay: 13.69s;
+  animation: orbit74 31.50s infinite;
+  animation-delay: 20.54s;
   background-color: rgba(255, 123, 47, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 123, 47, 0.6);
 }
 @keyframes orbit74 {
   15% { opacity: 1; }
-  40% { transform: translateX(1203px) rotateZ(152deg) rotateY(16deg) translateX(30px) rotateZ(208deg); opacity: 1; }
-  70% { transform: translateX(1203px) rotateZ(152deg) rotateY(16deg) translateX(60px) rotateZ(208deg); opacity: 1; }
-  90% { transform: translateX(1203px) rotateZ(152deg) rotateY(16deg) translateX(90px) rotateZ(208deg); opacity: 0; }
-  100% { transform: translateX(1203px) rotateZ(152deg) rotateY(16deg) translateX(90px) rotateZ(208deg); opacity: 0; }
+  40% { transform: translate(1177.54px, 13.54px); opacity: 1; }
+  70% { transform: translate(1152.08px, 27.08px); opacity: 1; }
+  90% { transform: translate(1126.61px, 40.62px); opacity: 0; }
+  100% { transform: translate(1126.61px, 40.62px); opacity: 0; }
 }
 
 .orb-c-75 {
-  animation: orbit75 15.5s infinite;
-  animation-delay: 19.64s;
+  animation: orbit75 23.25s infinite;
+  animation-delay: 29.46s;
   background-color: rgba(255, 152, 68, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 152, 68, 0.6);
 }
 @keyframes orbit75 {
   15% { opacity: 1; }
-  40% { transform: translateX(933px) rotateZ(58deg) rotateY(174deg) translateX(30px) rotateZ(302deg); opacity: 1; }
-  70% { transform: translateX(933px) rotateZ(58deg) rotateY(174deg) translateX(60px) rotateZ(302deg); opacity: 1; }
-  90% { transform: translateX(933px) rotateZ(58deg) rotateY(174deg) translateX(90px) rotateZ(302deg); opacity: 0; }
-  100% { transform: translateX(933px) rotateZ(58deg) rotateY(174deg) translateX(90px) rotateZ(302deg); opacity: 0; }
+  40% { transform: translate(917.19px, -25.30px); opacity: 1; }
+  70% { transform: translate(901.38px, -50.60px); opacity: 1; }
+  90% { transform: translate(885.57px, -75.91px); opacity: 0; }
+  100% { transform: translate(885.57px, -75.91px); opacity: 0; }
 }
 
 .orb-c-76 {
-  animation: orbit76 19.7s infinite;
-  animation-delay: 2.89s;
+  animation: orbit76 29.55s infinite;
+  animation-delay: 4.34s;
   background-color: rgba(255, 163, 43, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 163, 43, 0.6);
 }
 @keyframes orbit76 {
   15% { opacity: 1; }
-  40% { transform: translateX(564px) rotateZ(141deg) rotateY(6deg) translateX(30px) rotateZ(219deg); opacity: 1; }
-  70% { transform: translateX(564px) rotateZ(141deg) rotateY(6deg) translateX(60px) rotateZ(219deg); opacity: 1; }
-  90% { transform: translateX(564px) rotateZ(141deg) rotateY(6deg) translateX(90px) rotateZ(219deg); opacity: 0; }
-  100% { transform: translateX(564px) rotateZ(141deg) rotateY(6deg) translateX(90px) rotateZ(219deg); opacity: 0; }
+  40% { transform: translate(540.81px, 18.78px); opacity: 1; }
+  70% { transform: translate(517.63px, 37.55px); opacity: 1; }
+  90% { transform: translate(494.44px, 56.33px); opacity: 0; }
+  100% { transform: translate(494.44px, 56.33px); opacity: 0; }
 }
 
 .orb-c-77 {
-  animation: orbit77 17.7s infinite;
-  animation-delay: 7.22s;
+  animation: orbit77 26.55s infinite;
+  animation-delay: 10.83s;
   background-color: rgba(254, 177, 94, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 177, 94, 0.6);
 }
 @keyframes orbit77 {
   15% { opacity: 1; }
-  40% { transform: translateX(1009px) rotateZ(27deg) rotateY(53deg) translateX(30px) rotateZ(333deg); opacity: 1; }
-  70% { transform: translateX(1009px) rotateZ(27deg) rotateY(53deg) translateX(60px) rotateZ(333deg); opacity: 1; }
-  90% { transform: translateX(1009px) rotateZ(27deg) rotateY(53deg) translateX(90px) rotateZ(333deg); opacity: 0; }
-  100% { transform: translateX(1009px) rotateZ(27deg) rotateY(53deg) translateX(90px) rotateZ(333deg); opacity: 0; }
+  40% { transform: translate(1025.09px, 8.20px); opacity: 1; }
+  70% { transform: translate(1041.17px, 16.39px); opacity: 1; }
+  90% { transform: translate(1057.26px, 24.59px); opacity: 0; }
+  100% { transform: translate(1057.26px, 24.59px); opacity: 0; }
 }
 
 .orb-c-78 {
-  animation: orbit78 22.0s infinite;
-  animation-delay: 17.32s;
+  animation: orbit78 33.00s infinite;
+  animation-delay: 25.98s;
   background-color: rgba(255, 138, 76, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 138, 76, 0.6);
 }
 @keyframes orbit78 {
   15% { opacity: 1; }
-  40% { transform: translateX(1623px) rotateZ(24deg) rotateY(7deg) translateX(30px) rotateZ(336deg); opacity: 1; }
-  70% { transform: translateX(1623px) rotateZ(24deg) rotateY(7deg) translateX(60px) rotateZ(336deg); opacity: 1; }
-  90% { transform: translateX(1623px) rotateZ(24deg) rotateY(7deg) translateX(90px) rotateZ(336deg); opacity: 0; }
-  100% { transform: translateX(1623px) rotateZ(24deg) rotateY(7deg) translateX(90px) rotateZ(336deg); opacity: 0; }
+  40% { transform: translate(1650.20px, 12.11px); opacity: 1; }
+  70% { transform: translate(1677.40px, 24.22px); opacity: 1; }
+  90% { transform: translate(1704.61px, 36.33px); opacity: 0; }
+  100% { transform: translate(1704.61px, 36.33px); opacity: 0; }
 }
 
 .orb-c-79 {
-  animation: orbit79 23.6s infinite;
-  animation-delay: 12.29s;
+  animation: orbit79 35.40s infinite;
+  animation-delay: 18.43s;
   background-color: rgba(254, 192, 45, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 192, 45, 0.6);
 }
 @keyframes orbit79 {
   15% { opacity: 1; }
-  40% { transform: translateX(883px) rotateZ(233deg) rotateY(155deg) translateX(30px) rotateZ(127deg); opacity: 1; }
-  70% { transform: translateX(883px) rotateZ(233deg) rotateY(155deg) translateX(60px) rotateZ(127deg); opacity: 1; }
-  90% { transform: translateX(883px) rotateZ(233deg) rotateY(155deg) translateX(90px) rotateZ(127deg); opacity: 0; }
-  100% { transform: translateX(883px) rotateZ(233deg) rotateY(155deg) translateX(90px) rotateZ(127deg); opacity: 0; }
+  40% { transform: translate(899.36px, 21.71px); opacity: 1; }
+  70% { transform: translate(915.73px, 43.43px); opacity: 1; }
+  90% { transform: translate(932.09px, 65.14px); opacity: 0; }
+  100% { transform: translate(932.09px, 65.14px); opacity: 0; }
 }
 
 .orb-c-80 {
-  animation: orbit80 19.1s infinite;
-  animation-delay: 19.49s;
+  animation: orbit80 28.65s infinite;
+  animation-delay: 29.23s;
   background-color: rgba(254, 177, 82, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 177, 82, 0.6);
 }
 @keyframes orbit80 {
   15% { opacity: 1; }
-  40% { transform: translateX(924px) rotateZ(1deg) rotateY(126deg) translateX(30px) rotateZ(359deg); opacity: 1; }
-  70% { transform: translateX(924px) rotateZ(1deg) rotateY(126deg) translateX(60px) rotateZ(359deg); opacity: 1; }
-  90% { transform: translateX(924px) rotateZ(1deg) rotateY(126deg) translateX(90px) rotateZ(359deg); opacity: 0; }
-  100% { transform: translateX(924px) rotateZ(1deg) rotateY(126deg) translateX(90px) rotateZ(359deg); opacity: 0; }
+  40% { transform: translate(906.37px, -0.31px); opacity: 1; }
+  70% { transform: translate(888.74px, -0.62px); opacity: 1; }
+  90% { transform: translate(871.11px, -0.92px); opacity: 0; }
+  100% { transform: translate(871.11px, -0.92px); opacity: 0; }
 }
 
 .orb-c-81 {
-  animation: orbit81 20.0s infinite;
-  animation-delay: 15.84s;
+  animation: orbit81 30.00s infinite;
+  animation-delay: 23.76s;
   background-color: rgba(255, 203, 74, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 203, 74, 0.6);
 }
 @keyframes orbit81 {
   15% { opacity: 1; }
-  40% { transform: translateX(2022px) rotateZ(225deg) rotateY(185deg) translateX(30px) rotateZ(135deg); opacity: 1; }
-  70% { transform: translateX(2022px) rotateZ(225deg) rotateY(185deg) translateX(60px) rotateZ(135deg); opacity: 1; }
-  90% { transform: translateX(2022px) rotateZ(225deg) rotateY(185deg) translateX(90px) rotateZ(135deg); opacity: 0; }
-  100% { transform: translateX(2022px) rotateZ(225deg) rotateY(185deg) translateX(90px) rotateZ(135deg); opacity: 0; }
+  40% { transform: translate(2043.13px, 21.13px); opacity: 1; }
+  70% { transform: translate(2064.26px, 42.26px); opacity: 1; }
+  90% { transform: translate(2085.40px, 63.40px); opacity: 0; }
+  100% { transform: translate(2085.40px, 63.40px); opacity: 0; }
 }
 
 .orb-c-82 {
-  animation: orbit82 19.3s infinite;
-  animation-delay: 12.89s;
+  animation: orbit82 28.95s infinite;
+  animation-delay: 19.34s;
   background-color: rgba(255, 140, 91, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 140, 91, 0.6);
 }
 @keyframes orbit82 {
   15% { opacity: 1; }
-  40% { transform: translateX(644px) rotateZ(228deg) rotateY(330deg) translateX(30px) rotateZ(132deg); opacity: 1; }
-  70% { transform: translateX(644px) rotateZ(228deg) rotateY(330deg) translateX(60px) rotateZ(132deg); opacity: 1; }
-  90% { transform: translateX(644px) rotateZ(228deg) rotateY(330deg) translateX(90px) rotateZ(132deg); opacity: 0; }
-  100% { transform: translateX(644px) rotateZ(228deg) rotateY(330deg) translateX(90px) rotateZ(132deg); opacity: 0; }
+  40% { transform: translate(626.62px, -19.31px); opacity: 1; }
+  70% { transform: translate(609.23px, -38.61px); opacity: 1; }
+  90% { transform: translate(591.85px, -57.92px); opacity: 0; }
+  100% { transform: translate(591.85px, -57.92px); opacity: 0; }
 }
 
 .orb-c-83 {
-  animation: orbit83 21.9s infinite;
-  animation-delay: 16.82s;
+  animation: orbit83 32.85s infinite;
+  animation-delay: 25.23s;
   background-color: rgba(255, 148, 18, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 148, 18, 0.6);
 }
 @keyframes orbit83 {
   15% { opacity: 1; }
-  40% { transform: translateX(589px) rotateZ(127deg) rotateY(229deg) translateX(30px) rotateZ(233deg); opacity: 1; }
-  70% { transform: translateX(589px) rotateZ(127deg) rotateY(229deg) translateX(60px) rotateZ(233deg); opacity: 1; }
-  90% { transform: translateX(589px) rotateZ(127deg) rotateY(229deg) translateX(90px) rotateZ(233deg); opacity: 0; }
-  100% { transform: translateX(589px) rotateZ(127deg) rotateY(229deg) translateX(90px) rotateZ(233deg); opacity: 0; }
+  40% { transform: translate(600.84px, -15.72px); opacity: 1; }
+  70% { transform: translate(612.69px, -31.44px); opacity: 1; }
+  90% { transform: translate(624.53px, -47.16px); opacity: 0; }
+  100% { transform: translate(624.53px, -47.16px); opacity: 0; }
 }
 
 .orb-c-84 {
-  animation: orbit84 22.8s infinite;
-  animation-delay: 10.14s;
+  animation: orbit84 34.20s infinite;
+  animation-delay: 15.21s;
   background-color: rgba(255, 177, 75, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 177, 75, 0.6);
 }
 @keyframes orbit84 {
   15% { opacity: 1; }
-  40% { transform: translateX(957px) rotateZ(119deg) rotateY(191deg) translateX(30px) rotateZ(241deg); opacity: 1; }
-  70% { transform: translateX(957px) rotateZ(119deg) rotateY(191deg) translateX(60px) rotateZ(241deg); opacity: 1; }
-  90% { transform: translateX(957px) rotateZ(119deg) rotateY(191deg) translateX(90px) rotateZ(241deg); opacity: 0; }
-  100% { transform: translateX(957px) rotateZ(119deg) rotateY(191deg) translateX(90px) rotateZ(241deg); opacity: 0; }
+  40% { transform: translate(971.28px, -25.76px); opacity: 1; }
+  70% { transform: translate(985.55px, -51.51px); opacity: 1; }
+  90% { transform: translate(999.83px, -77.27px); opacity: 0; }
+  100% { transform: translate(999.83px, -77.27px); opacity: 0; }
 }
 
 .orb-c-85 {
-  animation: orbit85 15.3s infinite;
-  animation-delay: 15.82s;
+  animation: orbit85 22.95s infinite;
+  animation-delay: 23.73s;
   background-color: rgba(255, 147, 65, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 147, 65, 0.6);
 }
 @keyframes orbit85 {
   15% { opacity: 1; }
-  40% { transform: translateX(2142px) rotateZ(57deg) rotateY(224deg) translateX(30px) rotateZ(303deg); opacity: 1; }
-  70% { transform: translateX(2142px) rotateZ(57deg) rotateY(224deg) translateX(60px) rotateZ(303deg); opacity: 1; }
-  90% { transform: translateX(2142px) rotateZ(57deg) rotateY(224deg) translateX(90px) rotateZ(303deg); opacity: 0; }
-  100% { transform: translateX(2142px) rotateZ(57deg) rotateY(224deg) translateX(90px) rotateZ(303deg); opacity: 0; }
+  40% { transform: translate(2130.25px, -18.10px); opacity: 1; }
+  70% { transform: translate(2118.49px, -36.20px); opacity: 1; }
+  90% { transform: translate(2106.74px, -54.30px); opacity: 0; }
+  100% { transform: translate(2106.74px, -54.30px); opacity: 0; }
 }
 
 .orb-c-86 {
-  animation: orbit86 18.7s infinite;
-  animation-delay: 14.99s;
+  animation: orbit86 28.05s infinite;
+  animation-delay: 22.49s;
   background-color: rgba(255, 89, 38, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 89, 38, 0.6);
 }
 @keyframes orbit86 {
   15% { opacity: 1; }
-  40% { transform: translateX(1643px) rotateZ(339deg) rotateY(137deg) translateX(30px) rotateZ(21deg); opacity: 1; }
-  70% { transform: translateX(1643px) rotateZ(339deg) rotateY(137deg) translateX(60px) rotateZ(21deg); opacity: 1; }
-  90% { transform: translateX(1643px) rotateZ(339deg) rotateY(137deg) translateX(90px) rotateZ(21deg); opacity: 0; }
-  100% { transform: translateX(1643px) rotateZ(339deg) rotateY(137deg) translateX(90px) rotateZ(21deg); opacity: 0; }
+  40% { transform: translate(1622.52px, 7.86px); opacity: 1; }
+  70% { transform: translate(1602.03px, 15.73px); opacity: 1; }
+  90% { transform: translate(1581.55px, 23.59px); opacity: 0; }
+  100% { transform: translate(1581.55px, 23.59px); opacity: 0; }
 }
 
 .orb-c-87 {
-  animation: orbit87 19.8s infinite;
-  animation-delay: 10.27s;
+  animation: orbit87 29.70s infinite;
+  animation-delay: 15.40s;
   background-color: rgba(255, 158, 49, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 158, 49, 0.6);
 }
 @keyframes orbit87 {
   15% { opacity: 1; }
-  40% { transform: translateX(958px) rotateZ(259deg) rotateY(330deg) translateX(30px) rotateZ(101deg); opacity: 1; }
-  70% { transform: translateX(958px) rotateZ(259deg) rotateY(330deg) translateX(60px) rotateZ(101deg); opacity: 1; }
-  90% { transform: translateX(958px) rotateZ(259deg) rotateY(330deg) translateX(90px) rotateZ(101deg); opacity: 0; }
-  100% { transform: translateX(958px) rotateZ(259deg) rotateY(330deg) translateX(90px) rotateZ(101deg); opacity: 0; }
+  40% { transform: translate(953.04px, -25.50px); opacity: 1; }
+  70% { transform: translate(948.09px, -51.01px); opacity: 1; }
+  90% { transform: translate(943.13px, -76.51px); opacity: 0; }
+  100% { transform: translate(943.13px, -76.51px); opacity: 0; }
 }
 
 .orb-c-88 {
-  animation: orbit88 20.4s infinite;
-  animation-delay: 14.26s;
+  animation: orbit88 30.60s infinite;
+  animation-delay: 21.39s;
   background-color: rgba(255, 82, 48, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 82, 48, 0.6);
 }
 @keyframes orbit88 {
   15% { opacity: 1; }
-  40% { transform: translateX(1516px) rotateZ(293deg) rotateY(121deg) translateX(30px) rotateZ(67deg); opacity: 1; }
-  70% { transform: translateX(1516px) rotateZ(293deg) rotateY(121deg) translateX(60px) rotateZ(67deg); opacity: 1; }
-  90% { transform: translateX(1516px) rotateZ(293deg) rotateY(121deg) translateX(90px) rotateZ(67deg); opacity: 0; }
-  100% { transform: translateX(1516px) rotateZ(293deg) rotateY(121deg) translateX(90px) rotateZ(67deg); opacity: 0; }
+  40% { transform: translate(1509.96px, 14.22px); opacity: 1; }
+  70% { transform: translate(1503.93px, 28.45px); opacity: 1; }
+  90% { transform: translate(1497.89px, 42.67px); opacity: 0; }
+  100% { transform: translate(1497.89px, 42.67px); opacity: 0; }
 }
 
 .orb-c-89 {
-  animation: orbit89 15.4s infinite;
-  animation-delay: 17.87s;
+  animation: orbit89 23.10s infinite;
+  animation-delay: 26.81s;
   background-color: rgba(255, 159, 96, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 159, 96, 0.6);
 }
 @keyframes orbit89 {
   15% { opacity: 1; }
-  40% { transform: translateX(1445px) rotateZ(131deg) rotateY(99deg) translateX(30px) rotateZ(229deg); opacity: 1; }
-  70% { transform: translateX(1445px) rotateZ(131deg) rotateY(99deg) translateX(60px) rotateZ(229deg); opacity: 1; }
-  90% { transform: translateX(1445px) rotateZ(131deg) rotateY(99deg) translateX(90px) rotateZ(229deg); opacity: 0; }
-  100% { transform: translateX(1445px) rotateZ(131deg) rotateY(99deg) translateX(90px) rotateZ(229deg); opacity: 0; }
+  40% { transform: translate(1448.08px, -3.54px); opacity: 1; }
+  70% { transform: translate(1451.16px, -7.08px); opacity: 1; }
+  90% { transform: translate(1454.24px, -10.63px); opacity: 0; }
+  100% { transform: translate(1454.24px, -10.63px); opacity: 0; }
 }
 
 .orb-c-90 {
-  animation: orbit90 22.0s infinite;
-  animation-delay: 2.26s;
+  animation: orbit90 33.00s infinite;
+  animation-delay: 3.39s;
   background-color: rgba(254, 165, 56, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 165, 56, 0.6);
 }
 @keyframes orbit90 {
   15% { opacity: 1; }
-  40% { transform: translateX(1704px) rotateZ(132deg) rotateY(322deg) translateX(30px) rotateZ(228deg); opacity: 1; }
-  70% { transform: translateX(1704px) rotateZ(132deg) rotateY(322deg) translateX(60px) rotateZ(228deg); opacity: 1; }
-  90% { transform: translateX(1704px) rotateZ(132deg) rotateY(322deg) translateX(90px) rotateZ(228deg); opacity: 0; }
-  100% { transform: translateX(1704px) rotateZ(132deg) rotateY(322deg) translateX(90px) rotateZ(228deg); opacity: 0; }
+  40% { transform: translate(1688.18px, 17.57px); opacity: 1; }
+  70% { transform: translate(1672.36px, 35.14px); opacity: 1; }
+  90% { transform: translate(1656.54px, 52.70px); opacity: 0; }
+  100% { transform: translate(1656.54px, 52.70px); opacity: 0; }
 }
 
 .orb-c-91 {
-  animation: orbit91 22.3s infinite;
-  animation-delay: 12.62s;
+  animation: orbit91 33.45s infinite;
+  animation-delay: 18.93s;
   background-color: rgba(254, 206, 93, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 206, 93, 0.6);
 }
 @keyframes orbit91 {
   15% { opacity: 1; }
-  40% { transform: translateX(635px) rotateZ(215deg) rotateY(145deg) translateX(30px) rotateZ(145deg); opacity: 1; }
-  70% { transform: translateX(635px) rotateZ(215deg) rotateY(145deg) translateX(60px) rotateZ(145deg); opacity: 1; }
-  90% { transform: translateX(635px) rotateZ(215deg) rotateY(145deg) translateX(90px) rotateZ(145deg); opacity: 0; }
-  100% { transform: translateX(635px) rotateZ(215deg) rotateY(145deg) translateX(90px) rotateZ(145deg); opacity: 0; }
+  40% { transform: translate(655.13px, 14.10px); opacity: 1; }
+  70% { transform: translate(675.26px, 28.19px); opacity: 1; }
+  90% { transform: translate(695.39px, 42.29px); opacity: 0; }
+  100% { transform: translate(695.39px, 42.29px); opacity: 0; }
 }
 
 .orb-c-92 {
-  animation: orbit92 16.9s infinite;
-  animation-delay: 19.61s;
+  animation: orbit92 25.35s infinite;
+  animation-delay: 29.41s;
   background-color: rgba(255, 178, 36, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 178, 36, 0.6);
 }
 @keyframes orbit92 {
   15% { opacity: 1; }
-  40% { transform: translateX(1535px) rotateZ(225deg) rotateY(36deg) translateX(30px) rotateZ(135deg); opacity: 1; }
-  70% { transform: translateX(1535px) rotateZ(225deg) rotateY(36deg) translateX(60px) rotateZ(135deg); opacity: 1; }
-  90% { transform: translateX(1535px) rotateZ(225deg) rotateY(36deg) translateX(90px) rotateZ(135deg); opacity: 0; }
-  100% { transform: translateX(1535px) rotateZ(225deg) rotateY(36deg) translateX(90px) rotateZ(135deg); opacity: 0; }
+  40% { transform: translate(1517.84px, -17.16px); opacity: 1; }
+  70% { transform: translate(1500.68px, -34.32px); opacity: 1; }
+  90% { transform: translate(1483.51px, -51.49px); opacity: 0; }
+  100% { transform: translate(1483.51px, -51.49px); opacity: 0; }
 }
 
 .orb-c-93 {
-  animation: orbit93 20.8s infinite;
-  animation-delay: 16.36s;
+  animation: orbit93 31.20s infinite;
+  animation-delay: 24.54s;
   background-color: rgba(254, 191, 101, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 191, 101, 0.6);
 }
 @keyframes orbit93 {
   15% { opacity: 1; }
-  40% { transform: translateX(1648px) rotateZ(308deg) rotateY(138deg) translateX(30px) rotateZ(52deg); opacity: 1; }
-  70% { transform: translateX(1648px) rotateZ(308deg) rotateY(138deg) translateX(60px) rotateZ(52deg); opacity: 1; }
-  90% { transform: translateX(1648px) rotateZ(308deg) rotateY(138deg) translateX(90px) rotateZ(52deg); opacity: 0; }
-  100% { transform: translateX(1648px) rotateZ(308deg) rotateY(138deg) translateX(90px) rotateZ(52deg); opacity: 0; }
+  40% { transform: translate(1634.27px, 17.57px); opacity: 1; }
+  70% { transform: translate(1620.55px, 35.14px); opacity: 1; }
+  90% { transform: translate(1606.82px, 52.70px); opacity: 0; }
+  100% { transform: translate(1606.82px, 52.70px); opacity: 0; }
 }
 
 .orb-c-94 {
-  animation: orbit94 16.8s infinite;
-  animation-delay: 13.68s;
+  animation: orbit94 25.20s infinite;
+  animation-delay: 20.52s;
   background-color: rgba(254, 93, 53, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 93, 53, 0.6);
 }
 @keyframes orbit94 {
   15% { opacity: 1; }
-  40% { transform: translateX(2059px) rotateZ(236deg) rotateY(66deg) translateX(30px) rotateZ(124deg); opacity: 1; }
-  70% { transform: translateX(2059px) rotateZ(236deg) rotateY(66deg) translateX(60px) rotateZ(124deg); opacity: 1; }
-  90% { transform: translateX(2059px) rotateZ(236deg) rotateY(66deg) translateX(90px) rotateZ(124deg); opacity: 0; }
-  100% { transform: translateX(2059px) rotateZ(236deg) rotateY(66deg) translateX(90px) rotateZ(124deg); opacity: 0; }
+  40% { transform: translate(2052.18px, -10.12px); opacity: 1; }
+  70% { transform: translate(2045.35px, -20.23px); opacity: 1; }
+  90% { transform: translate(2038.53px, -30.35px); opacity: 0; }
+  100% { transform: translate(2038.53px, -30.35px); opacity: 0; }
 }
 
 .orb-c-95 {
-  animation: orbit95 22.1s infinite;
-  animation-delay: 0.93s;
+  animation: orbit95 33.15s infinite;
+  animation-delay: 1.40s;
   background-color: rgba(254, 139, 93, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 139, 93, 0.6);
 }
 @keyframes orbit95 {
   15% { opacity: 1; }
-  40% { transform: translateX(1601px) rotateZ(193deg) rotateY(33deg) translateX(30px) rotateZ(167deg); opacity: 1; }
-  70% { transform: translateX(1601px) rotateZ(193deg) rotateY(33deg) translateX(60px) rotateZ(167deg); opacity: 1; }
-  90% { transform: translateX(1601px) rotateZ(193deg) rotateY(33deg) translateX(90px) rotateZ(167deg); opacity: 0; }
-  100% { transform: translateX(1601px) rotateZ(193deg) rotateY(33deg) translateX(90px) rotateZ(167deg); opacity: 0; }
+  40% { transform: translate(1576.48px, -5.66px); opacity: 1; }
+  70% { transform: translate(1551.97px, -11.32px); opacity: 1; }
+  90% { transform: translate(1527.45px, -16.98px); opacity: 0; }
+  100% { transform: translate(1527.45px, -16.98px); opacity: 0; }
 }
 
 .orb-c-96 {
-  animation: orbit96 24.3s infinite;
-  animation-delay: 7.63s;
+  animation: orbit96 36.45s infinite;
+  animation-delay: 11.44s;
   background-color: rgba(255, 134, 90, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 134, 90, 0.6);
 }
 @keyframes orbit96 {
   15% { opacity: 1; }
-  40% { transform: translateX(1457px) rotateZ(261deg) rotateY(55deg) translateX(30px) rotateZ(99deg); opacity: 1; }
-  70% { transform: translateX(1457px) rotateZ(261deg) rotateY(55deg) translateX(60px) rotateZ(99deg); opacity: 1; }
-  90% { transform: translateX(1457px) rotateZ(261deg) rotateY(55deg) translateX(90px) rotateZ(99deg); opacity: 0; }
-  100% { transform: translateX(1457px) rotateZ(261deg) rotateY(55deg) translateX(90px) rotateZ(99deg); opacity: 0; }
+  40% { transform: translate(1454.31px, -17.00px); opacity: 1; }
+  70% { transform: translate(1451.62px, -33.99px); opacity: 1; }
+  90% { transform: translate(1448.92px, -50.99px); opacity: 0; }
+  100% { transform: translate(1448.92px, -50.99px); opacity: 0; }
 }
 
 .orb-c-97 {
-  animation: orbit97 18.7s infinite;
-  animation-delay: 0.79s;
+  animation: orbit97 28.05s infinite;
+  animation-delay: 1.19s;
   background-color: rgba(254, 151, 66, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 151, 66, 0.6);
 }
 @keyframes orbit97 {
   15% { opacity: 1; }
-  40% { transform: translateX(1238px) rotateZ(147deg) rotateY(340deg) translateX(30px) rotateZ(213deg); opacity: 1; }
-  70% { transform: translateX(1238px) rotateZ(147deg) rotateY(340deg) translateX(60px) rotateZ(213deg); opacity: 1; }
-  90% { transform: translateX(1238px) rotateZ(147deg) rotateY(340deg) translateX(90px) rotateZ(213deg); opacity: 0; }
-  100% { transform: translateX(1238px) rotateZ(147deg) rotateY(340deg) translateX(90px) rotateZ(213deg); opacity: 0; }
+  40% { transform: translate(1214.36px, 15.35px); opacity: 1; }
+  70% { transform: translate(1190.71px, 30.71px); opacity: 1; }
+  90% { transform: translate(1167.07px, 46.06px); opacity: 0; }
+  100% { transform: translate(1167.07px, 46.06px); opacity: 0; }
 }
 
 .orb-c-98 {
-  animation: orbit98 19.5s infinite;
-  animation-delay: 0.04s;
+  animation: orbit98 29.25s infinite;
+  animation-delay: 0.06s;
   background-color: rgba(255, 50, 9, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 50, 9, 0.6);
 }
 @keyframes orbit98 {
   15% { opacity: 1; }
-  40% { transform: translateX(1238px) rotateZ(81deg) rotateY(91deg) translateX(30px) rotateZ(279deg); opacity: 1; }
-  70% { transform: translateX(1238px) rotateZ(81deg) rotateY(91deg) translateX(60px) rotateZ(279deg); opacity: 1; }
-  90% { transform: translateX(1238px) rotateZ(81deg) rotateY(91deg) translateX(90px) rotateZ(279deg); opacity: 0; }
-  100% { transform: translateX(1238px) rotateZ(81deg) rotateY(91deg) translateX(90px) rotateZ(279deg); opacity: 0; }
+  40% { transform: translate(1237.92px, -0.52px); opacity: 1; }
+  70% { transform: translate(1237.84px, -1.03px); opacity: 1; }
+  90% { transform: translate(1237.75px, -1.55px); opacity: 0; }
+  100% { transform: translate(1237.75px, -1.55px); opacity: 0; }
 }
 
 .orb-c-99 {
-  animation: orbit99 15.4s infinite;
-  animation-delay: 10.22s;
+  animation: orbit99 23.10s infinite;
+  animation-delay: 15.33s;
   background-color: rgba(255, 72, 0, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 72, 0, 0.6);
 }
 @keyframes orbit99 {
   15% { opacity: 1; }
-  40% { transform: translateX(1771px) rotateZ(138deg) rotateY(17deg) translateX(30px) rotateZ(222deg); opacity: 1; }
-  70% { transform: translateX(1771px) rotateZ(138deg) rotateY(17deg) translateX(60px) rotateZ(222deg); opacity: 1; }
-  90% { transform: translateX(1771px) rotateZ(138deg) rotateY(17deg) translateX(90px) rotateZ(222deg); opacity: 0; }
-  100% { transform: translateX(1771px) rotateZ(138deg) rotateY(17deg) translateX(90px) rotateZ(222deg); opacity: 0; }
+  40% { transform: translate(1749.68px, 19.20px); opacity: 1; }
+  70% { transform: translate(1728.36px, 38.39px); opacity: 1; }
+  90% { transform: translate(1707.04px, 57.59px); opacity: 0; }
+  100% { transform: translate(1707.04px, 57.59px); opacity: 0; }
 }
 
 .orb-c-100 {
-  animation: orbit100 15.0s infinite;
-  animation-delay: 18.61s;
+  animation: orbit100 22.50s infinite;
+  animation-delay: 27.91s;
   background-color: rgba(255, 106, 72, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 106, 72, 0.6);
 }
 @keyframes orbit100 {
   15% { opacity: 1; }
-  40% { transform: translateX(1680px) rotateZ(99deg) rotateY(324deg) translateX(30px) rotateZ(261deg); opacity: 1; }
-  70% { transform: translateX(1680px) rotateZ(99deg) rotateY(324deg) translateX(60px) rotateZ(261deg); opacity: 1; }
-  90% { transform: translateX(1680px) rotateZ(99deg) rotateY(324deg) translateX(90px) rotateZ(261deg); opacity: 0; }
-  100% { transform: translateX(1680px) rotateZ(99deg) rotateY(324deg) translateX(90px) rotateZ(261deg); opacity: 0; }
+  40% { transform: translate(1676.20px, 23.97px); opacity: 1; }
+  70% { transform: translate(1672.41px, 47.94px); opacity: 1; }
+  90% { transform: translate(1668.61px, 71.92px); opacity: 0; }
+  100% { transform: translate(1668.61px, 71.92px); opacity: 0; }
 }
 
 .orb-c-101 {
-  animation: orbit101 20.2s infinite;
-  animation-delay: 0.43s;
+  animation: orbit101 30.30s infinite;
+  animation-delay: 0.64s;
   background-color: rgba(255, 154, 40, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 154, 40, 0.6);
 }
 @keyframes orbit101 {
   15% { opacity: 1; }
-  40% { transform: translateX(1980px) rotateZ(222deg) rotateY(256deg) translateX(30px) rotateZ(138deg); opacity: 1; }
-  70% { transform: translateX(1980px) rotateZ(222deg) rotateY(256deg) translateX(60px) rotateZ(138deg); opacity: 1; }
-  90% { transform: translateX(1980px) rotateZ(222deg) rotateY(256deg) translateX(90px) rotateZ(138deg); opacity: 0; }
-  100% { transform: translateX(1980px) rotateZ(222deg) rotateY(256deg) translateX(90px) rotateZ(138deg); opacity: 0; }
+  40% { transform: translate(1985.39px, 4.86px); opacity: 1; }
+  70% { transform: translate(1990.79px, 9.71px); opacity: 1; }
+  90% { transform: translate(1996.18px, 14.57px); opacity: 0; }
+  100% { transform: translate(1996.18px, 14.57px); opacity: 0; }
 }
 
 .orb-c-102 {
-  animation: orbit102 23.8s infinite;
-  animation-delay: 18.13s;
+  animation: orbit102 35.70s infinite;
+  animation-delay: 27.19s;
   background-color: rgba(255, 149, 29, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 149, 29, 0.6);
 }
 @keyframes orbit102 {
   15% { opacity: 1; }
-  40% { transform: translateX(1208px) rotateZ(323deg) rotateY(52deg) translateX(30px) rotateZ(37deg); opacity: 1; }
-  70% { transform: translateX(1208px) rotateZ(323deg) rotateY(52deg) translateX(60px) rotateZ(37deg); opacity: 1; }
-  90% { transform: translateX(1208px) rotateZ(323deg) rotateY(52deg) translateX(90px) rotateZ(37deg); opacity: 0; }
-  100% { transform: translateX(1208px) rotateZ(323deg) rotateY(52deg) translateX(90px) rotateZ(37deg); opacity: 0; }
+  40% { transform: translate(1222.75px, -11.12px); opacity: 1; }
+  70% { transform: translate(1237.50px, -22.23px); opacity: 1; }
+  90% { transform: translate(1252.25px, -33.35px); opacity: 0; }
+  100% { transform: translate(1252.25px, -33.35px); opacity: 0; }
 }
 
 .orb-c-103 {
-  animation: orbit103 19.6s infinite;
-  animation-delay: 18.34s;
+  animation: orbit103 29.40s infinite;
+  animation-delay: 27.51s;
   background-color: rgba(255, 150, 46, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 150, 46, 0.6);
 }
 @keyframes orbit103 {
   15% { opacity: 1; }
-  40% { transform: translateX(2072px) rotateZ(140deg) rotateY(320deg) translateX(30px) rotateZ(220deg); opacity: 1; }
-  70% { transform: translateX(2072px) rotateZ(140deg) rotateY(320deg) translateX(60px) rotateZ(220deg); opacity: 1; }
-  90% { transform: translateX(2072px) rotateZ(140deg) rotateY(320deg) translateX(90px) rotateZ(220deg); opacity: 0; }
-  100% { transform: translateX(2072px) rotateZ(140deg) rotateY(320deg) translateX(90px) rotateZ(220deg); opacity: 0; }
+  40% { transform: translate(2054.40px, 14.77px); opacity: 1; }
+  70% { transform: translate(2036.79px, 29.54px); opacity: 1; }
+  90% { transform: translate(2019.19px, 44.32px); opacity: 0; }
+  100% { transform: translate(2019.19px, 44.32px); opacity: 0; }
 }
 
 .orb-c-104 {
-  animation: orbit104 19.3s infinite;
-  animation-delay: 4.52s;
+  animation: orbit104 28.95s infinite;
+  animation-delay: 6.78s;
   background-color: rgba(255, 161, 10, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 161, 10, 0.6);
 }
 @keyframes orbit104 {
   15% { opacity: 1; }
-  40% { transform: translateX(621px) rotateZ(84deg) rotateY(241deg) translateX(30px) rotateZ(276deg); opacity: 1; }
-  70% { transform: translateX(621px) rotateZ(84deg) rotateY(241deg) translateX(60px) rotateZ(276deg); opacity: 1; }
-  90% { transform: translateX(621px) rotateZ(84deg) rotateY(241deg) translateX(90px) rotateZ(276deg); opacity: 0; }
-  100% { transform: translateX(621px) rotateZ(84deg) rotateY(241deg) translateX(90px) rotateZ(276deg); opacity: 0; }
+  40% { transform: translate(619.48px, -14.46px); opacity: 1; }
+  70% { transform: translate(617.96px, -28.93px); opacity: 1; }
+  90% { transform: translate(616.44px, -43.39px); opacity: 0; }
+  100% { transform: translate(616.44px, -43.39px); opacity: 0; }
 }
 
 .orb-c-105 {
-  animation: orbit105 16.1s infinite;
-  animation-delay: 11.72s;
+  animation: orbit105 24.15s infinite;
+  animation-delay: 17.58s;
   background-color: rgba(255, 121, 25, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 121, 25, 0.6);
 }
 @keyframes orbit105 {
   15% { opacity: 1; }
-  40% { transform: translateX(530px) rotateZ(150deg) rotateY(144deg) translateX(30px) rotateZ(210deg); opacity: 1; }
-  70% { transform: translateX(530px) rotateZ(150deg) rotateY(144deg) translateX(60px) rotateZ(210deg); opacity: 1; }
-  90% { transform: translateX(530px) rotateZ(150deg) rotateY(144deg) translateX(90px) rotateZ(210deg); opacity: 0; }
-  100% { transform: translateX(530px) rotateZ(150deg) rotateY(144deg) translateX(90px) rotateZ(210deg); opacity: 0; }
+  40% { transform: translate(551.02px, -12.14px); opacity: 1; }
+  70% { transform: translate(572.04px, -24.27px); opacity: 1; }
+  90% { transform: translate(593.06px, -36.41px); opacity: 0; }
+  100% { transform: translate(593.06px, -36.41px); opacity: 0; }
 }
 
 .orb-c-106 {
-  animation: orbit106 21.6s infinite;
-  animation-delay: 9.67s;
+  animation: orbit106 32.40s infinite;
+  animation-delay: 14.51s;
   background-color: rgba(255, 117, 71, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 117, 71, 0.6);
 }
 @keyframes orbit106 {
   15% { opacity: 1; }
-  40% { transform: translateX(1982px) rotateZ(162deg) rotateY(276deg) translateX(30px) rotateZ(198deg); opacity: 1; }
-  70% { transform: translateX(1982px) rotateZ(162deg) rotateY(276deg) translateX(60px) rotateZ(198deg); opacity: 1; }
-  90% { transform: translateX(1982px) rotateZ(162deg) rotateY(276deg) translateX(90px) rotateZ(198deg); opacity: 0; }
-  100% { transform: translateX(1982px) rotateZ(162deg) rotateY(276deg) translateX(90px) rotateZ(198deg); opacity: 0; }
+  40% { transform: translate(1979.02px, 0.97px); opacity: 1; }
+  70% { transform: translate(1976.04px, 1.94px); opacity: 1; }
+  90% { transform: translate(1973.05px, 2.91px); opacity: 0; }
+  100% { transform: translate(1973.05px, 2.91px); opacity: 0; }
 }
 
 .orb-c-107 {
-  animation: orbit107 16.0s infinite;
-  animation-delay: 11.12s;
+  animation: orbit107 24.00s infinite;
+  animation-delay: 16.68s;
   background-color: rgba(255, 171, 77, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 171, 77, 0.6);
 }
 @keyframes orbit107 {
   15% { opacity: 1; }
-  40% { transform: translateX(1138px) rotateZ(223deg) rotateY(359deg) translateX(30px) rotateZ(137deg); opacity: 1; }
-  70% { transform: translateX(1138px) rotateZ(223deg) rotateY(359deg) translateX(60px) rotateZ(137deg); opacity: 1; }
-  90% { transform: translateX(1138px) rotateZ(223deg) rotateY(359deg) translateX(90px) rotateZ(137deg); opacity: 0; }
-  100% { transform: translateX(1138px) rotateZ(223deg) rotateY(359deg) translateX(90px) rotateZ(137deg); opacity: 0; }
+  40% { transform: translate(1116.14px, -20.38px); opacity: 1; }
+  70% { transform: translate(1094.29px, -40.76px); opacity: 1; }
+  90% { transform: translate(1072.43px, -61.15px); opacity: 0; }
+  100% { transform: translate(1072.43px, -61.15px); opacity: 0; }
 }
 
 .orb-c-108 {
-  animation: orbit108 16.0s infinite;
-  animation-delay: 12.25s;
+  animation: orbit108 24.00s infinite;
+  animation-delay: 18.37s;
   background-color: rgba(254, 115, 46, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 115, 46, 0.6);
 }
 @keyframes orbit108 {
   15% { opacity: 1; }
-  40% { transform: translateX(2106px) rotateZ(345deg) rotateY(234deg) translateX(30px) rotateZ(15deg); opacity: 1; }
-  70% { transform: translateX(2106px) rotateZ(345deg) rotateY(234deg) translateX(60px) rotateZ(15deg); opacity: 1; }
-  90% { transform: translateX(2106px) rotateZ(345deg) rotateY(234deg) translateX(90px) rotateZ(15deg); opacity: 0; }
-  100% { transform: translateX(2106px) rotateZ(345deg) rotateY(234deg) translateX(90px) rotateZ(15deg); opacity: 0; }
+  40% { transform: translate(2088.97px, 4.56px); opacity: 1; }
+  70% { transform: translate(2071.93px, 9.13px); opacity: 1; }
+  90% { transform: translate(2054.90px, 13.69px); opacity: 0; }
+  100% { transform: translate(2054.90px, 13.69px); opacity: 0; }
 }
 
 .orb-c-109 {
-  animation: orbit109 23.4s infinite;
-  animation-delay: 3.57s;
+  animation: orbit109 35.10s infinite;
+  animation-delay: 5.35s;
   background-color: rgba(255, 133, 58, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 133, 58, 0.6);
 }
 @keyframes orbit109 {
   15% { opacity: 1; }
-  40% { transform: translateX(856px) rotateZ(108deg) rotateY(256deg) translateX(30px) rotateZ(252deg); opacity: 1; }
-  70% { transform: translateX(856px) rotateZ(108deg) rotateY(256deg) translateX(60px) rotateZ(252deg); opacity: 1; }
-  90% { transform: translateX(856px) rotateZ(108deg) rotateY(256deg) translateX(90px) rotateZ(252deg); opacity: 0; }
-  100% { transform: translateX(856px) rotateZ(108deg) rotateY(256deg) translateX(90px) rotateZ(252deg); opacity: 0; }
+  40% { transform: translate(858.24px, -6.90px); opacity: 1; }
+  70% { transform: translate(860.49px, -13.80px); opacity: 1; }
+  90% { transform: translate(862.73px, -20.71px); opacity: 0; }
+  100% { transform: translate(862.73px, -20.71px); opacity: 0; }
 }
 
 .orb-c-110 {
-  animation: orbit110 21.6s infinite;
-  animation-delay: 0.18s;
+  animation: orbit110 32.40s infinite;
+  animation-delay: 0.27s;
   background-color: rgba(255, 118, 64, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 118, 64, 0.6);
 }
 @keyframes orbit110 {
   15% { opacity: 1; }
-  40% { transform: translateX(1751px) rotateZ(273deg) rotateY(221deg) translateX(30px) rotateZ(87deg); opacity: 1; }
-  70% { transform: translateX(1751px) rotateZ(273deg) rotateY(221deg) translateX(60px) rotateZ(87deg); opacity: 1; }
-  90% { transform: translateX(1751px) rotateZ(273deg) rotateY(221deg) translateX(90px) rotateZ(87deg); opacity: 0; }
-  100% { transform: translateX(1751px) rotateZ(273deg) rotateY(221deg) translateX(90px) rotateZ(87deg); opacity: 0; }
+  40% { transform: translate(1749.82px, 22.61px); opacity: 1; }
+  70% { transform: translate(1748.63px, 45.22px); opacity: 1; }
+  90% { transform: translate(1747.45px, 67.83px); opacity: 0; }
+  100% { transform: translate(1747.45px, 67.83px); opacity: 0; }
 }
 
 .orb-c-111 {
-  animation: orbit111 20.1s infinite;
-  animation-delay: 11.63s;
+  animation: orbit111 30.15s infinite;
+  animation-delay: 17.45s;
   background-color: rgba(255, 106, 51, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 106, 51, 0.6);
 }
 @keyframes orbit111 {
   15% { opacity: 1; }
-  40% { transform: translateX(1965px) rotateZ(235deg) rotateY(16deg) translateX(30px) rotateZ(125deg); opacity: 1; }
-  70% { transform: translateX(1965px) rotateZ(235deg) rotateY(16deg) translateX(60px) rotateZ(125deg); opacity: 1; }
-  90% { transform: translateX(1965px) rotateZ(235deg) rotateY(16deg) translateX(90px) rotateZ(125deg); opacity: 0; }
-  100% { transform: translateX(1965px) rotateZ(235deg) rotateY(16deg) translateX(90px) rotateZ(125deg); opacity: 0; }
+  40% { transform: translate(1948.46px, -23.62px); opacity: 1; }
+  70% { transform: translate(1931.92px, -47.25px); opacity: 1; }
+  90% { transform: translate(1915.38px, -70.87px); opacity: 0; }
+  100% { transform: translate(1915.38px, -70.87px); opacity: 0; }
 }
 
 .orb-c-112 {
-  animation: orbit112 23.7s infinite;
-  animation-delay: 4.10s;
+  animation: orbit112 35.55s infinite;
+  animation-delay: 6.15s;
   background-color: rgba(255, 134, 14, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 134, 14, 0.6);
 }
 @keyframes orbit112 {
   15% { opacity: 1; }
-  40% { transform: translateX(1601px) rotateZ(148deg) rotateY(146deg) translateX(30px) rotateZ(212deg); opacity: 1; }
-  70% { transform: translateX(1601px) rotateZ(148deg) rotateY(146deg) translateX(60px) rotateZ(212deg); opacity: 1; }
-  90% { transform: translateX(1601px) rotateZ(148deg) rotateY(146deg) translateX(90px) rotateZ(212deg); opacity: 0; }
-  100% { transform: translateX(1601px) rotateZ(148deg) rotateY(146deg) translateX(90px) rotateZ(212deg); opacity: 0; }
+  40% { transform: translate(1622.09px, -13.18px); opacity: 1; }
+  70% { transform: translate(1643.18px, -26.36px); opacity: 1; }
+  90% { transform: translate(1664.28px, -39.54px); opacity: 0; }
+  100% { transform: translate(1664.28px, -39.54px); opacity: 0; }
 }
 
 .orb-c-113 {
-  animation: orbit113 22.7s infinite;
-  animation-delay: 9.50s;
+  animation: orbit113 34.05s infinite;
+  animation-delay: 14.25s;
   background-color: rgba(254, 140, 87, 1);
   box-shadow: 0px 0px 6px 1px rgba(254, 140, 87, 0.6);
 }
 @keyframes orbit113 {
   15% { opacity: 1; }
-  40% { transform: translateX(1297px) rotateZ(308deg) rotateY(316deg) translateX(30px) rotateZ(52deg); opacity: 1; }
-  70% { transform: translateX(1297px) rotateZ(308deg) rotateY(316deg) translateX(60px) rotateZ(52deg); opacity: 1; }
-  90% { transform: translateX(1297px) rotateZ(308deg) rotateY(316deg) translateX(90px) rotateZ(52deg); opacity: 0; }
-  100% { transform: translateX(1297px) rotateZ(308deg) rotateY(316deg) translateX(90px) rotateZ(52deg); opacity: 0; }
+  40% { transform: translate(1310.29px, -17.01px); opacity: 1; }
+  70% { transform: translate(1323.57px, -34.01px); opacity: 1; }
+  90% { transform: translate(1336.86px, -51.02px); opacity: 0; }
+  100% { transform: translate(1336.86px, -51.02px); opacity: 0; }
 }
 
 .orb-c-114 {
-  animation: orbit114 24.1s infinite;
+  animation: orbit114 36.15s infinite;
   animation-delay: 0.00s;
   background-color: rgba(255, 145, 61, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 145, 61, 0.6);
 }
 @keyframes orbit114 {
   15% { opacity: 1; }
-  40% { transform: translateX(1746px) rotateZ(162deg) rotateY(170deg) translateX(30px) rotateZ(198deg); opacity: 1; }
-  70% { transform: translateX(1746px) rotateZ(162deg) rotateY(170deg) translateX(60px) rotateZ(198deg); opacity: 1; }
-  90% { transform: translateX(1746px) rotateZ(162deg) rotateY(170deg) translateX(90px) rotateZ(198deg); opacity: 0; }
-  100% { transform: translateX(1746px) rotateZ(162deg) rotateY(170deg) translateX(90px) rotateZ(198deg); opacity: 0; }
+  40% { transform: translate(1774.10px, -9.13px); opacity: 1; }
+  70% { transform: translate(1802.20px, -18.26px); opacity: 1; }
+  90% { transform: translate(1830.29px, -27.39px); opacity: 0; }
+  100% { transform: translate(1830.29px, -27.39px); opacity: 0; }
 }
 
 .orb-c-115 {
-  animation: orbit115 16.9s infinite;
-  animation-delay: 13.50s;
+  animation: orbit115 25.35s infinite;
+  animation-delay: 20.25s;
   background-color: rgba(255, 189, 48, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 189, 48, 0.6);
 }
 @keyframes orbit115 {
   15% { opacity: 1; }
-  40% { transform: translateX(1359px) rotateZ(2deg) rotateY(156deg) translateX(30px) rotateZ(358deg); opacity: 1; }
-  70% { transform: translateX(1359px) rotateZ(2deg) rotateY(156deg) translateX(60px) rotateZ(358deg); opacity: 1; }
-  90% { transform: translateX(1359px) rotateZ(2deg) rotateY(156deg) translateX(90px) rotateZ(358deg); opacity: 0; }
-  100% { transform: translateX(1359px) rotateZ(2deg) rotateY(156deg) translateX(90px) rotateZ(358deg); opacity: 0; }
+  40% { transform: translate(1331.61px, -0.96px); opacity: 1; }
+  70% { transform: translate(1304.22px, -1.91px); opacity: 1; }
+  90% { transform: translate(1276.83px, -2.87px); opacity: 0; }
+  100% { transform: translate(1276.83px, -2.87px); opacity: 0; }
 }
 
 .orb-c-116 {
-  animation: orbit116 18.2s infinite;
-  animation-delay: 19.60s;
+  animation: orbit116 27.30s infinite;
+  animation-delay: 29.40s;
   background-color: rgba(255, 191, 17, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 191, 17, 0.6);
 }
 @keyframes orbit116 {
   15% { opacity: 1; }
-  40% { transform: translateX(1508px) rotateZ(327deg) rotateY(47deg) translateX(30px) rotateZ(33deg); opacity: 1; }
-  70% { transform: translateX(1508px) rotateZ(327deg) rotateY(47deg) translateX(60px) rotateZ(33deg); opacity: 1; }
-  90% { transform: translateX(1508px) rotateZ(327deg) rotateY(47deg) translateX(90px) rotateZ(33deg); opacity: 0; }
-  100% { transform: translateX(1508px) rotateZ(327deg) rotateY(47deg) translateX(90px) rotateZ(33deg); opacity: 0; }
+  40% { transform: translate(1525.16px, -11.14px); opacity: 1; }
+  70% { transform: translate(1542.32px, -22.29px); opacity: 1; }
+  90% { transform: translate(1559.48px, -33.43px); opacity: 0; }
+  100% { transform: translate(1559.48px, -33.43px); opacity: 0; }
 }
 
 .orb-c-117 {
-  animation: orbit117 17.3s infinite;
-  animation-delay: 0.66s;
+  animation: orbit117 25.95s infinite;
+  animation-delay: 0.99s;
   background-color: rgba(255, 106, 32, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 106, 32, 0.6);
 }
 @keyframes orbit117 {
   15% { opacity: 1; }
-  40% { transform: translateX(1535px) rotateZ(333deg) rotateY(236deg) translateX(30px) rotateZ(27deg); opacity: 1; }
-  70% { transform: translateX(1535px) rotateZ(333deg) rotateY(236deg) translateX(60px) rotateZ(27deg); opacity: 1; }
-  90% { transform: translateX(1535px) rotateZ(333deg) rotateY(236deg) translateX(90px) rotateZ(27deg); opacity: 0; }
-  100% { transform: translateX(1535px) rotateZ(333deg) rotateY(236deg) translateX(90px) rotateZ(27deg); opacity: 0; }
+  40% { transform: translate(1520.05px, 7.62px); opacity: 1; }
+  70% { transform: translate(1505.11px, 15.23px); opacity: 1; }
+  90% { transform: translate(1490.16px, 22.85px); opacity: 0; }
+  100% { transform: translate(1490.16px, 22.85px); opacity: 0; }
 }
 
 .orb-c-118 {
-  animation: orbit118 19.8s infinite;
-  animation-delay: 13.05s;
+  animation: orbit118 29.70s infinite;
+  animation-delay: 19.57s;
   background-color: rgba(255, 201, 66, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 201, 66, 0.6);
 }
 @keyframes orbit118 {
   15% { opacity: 1; }
-  40% { transform: translateX(1092px) rotateZ(113deg) rotateY(171deg) translateX(30px) rotateZ(247deg); opacity: 1; }
-  70% { transform: translateX(1092px) rotateZ(113deg) rotateY(171deg) translateX(60px) rotateZ(247deg); opacity: 1; }
-  90% { transform: translateX(1092px) rotateZ(113deg) rotateY(171deg) translateX(90px) rotateZ(247deg); opacity: 0; }
-  100% { transform: translateX(1092px) rotateZ(113deg) rotateY(171deg) translateX(90px) rotateZ(247deg); opacity: 0; }
+  40% { transform: translate(1103.58px, -27.28px); opacity: 1; }
+  70% { transform: translate(1115.16px, -54.55px); opacity: 1; }
+  90% { transform: translate(1126.73px, -81.83px); opacity: 0; }
+  100% { transform: translate(1126.73px, -81.83px); opacity: 0; }
 }
 
 .orb-c-119 {
-  animation: orbit119 18.1s infinite;
-  animation-delay: 1.89s;
+  animation: orbit119 27.15s infinite;
+  animation-delay: 2.83s;
   background-color: rgba(255, 148, 72, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 148, 72, 0.6);
 }
 @keyframes orbit119 {
   15% { opacity: 1; }
-  40% { transform: translateX(1107px) rotateZ(331deg) rotateY(323deg) translateX(30px) rotateZ(29deg); opacity: 1; }
-  70% { transform: translateX(1107px) rotateZ(331deg) rotateY(323deg) translateX(60px) rotateZ(29deg); opacity: 1; }
-  90% { transform: translateX(1107px) rotateZ(331deg) rotateY(323deg) translateX(90px) rotateZ(29deg); opacity: 0; }
-  100% { transform: translateX(1107px) rotateZ(331deg) rotateY(323deg) translateX(90px) rotateZ(29deg); opacity: 0; }
+  40% { transform: translate(1127.96px, -11.62px); opacity: 1; }
+  70% { transform: translate(1148.91px, -23.23px); opacity: 1; }
+  90% { transform: translate(1169.87px, -34.85px); opacity: 0; }
+  100% { transform: translate(1169.87px, -34.85px); opacity: 0; }
 }
 
 .orb-c-120 {
-  animation: orbit120 16.1s infinite;
-  animation-delay: 6.58s;
+  animation: orbit120 24.15s infinite;
+  animation-delay: 9.87s;
   background-color: rgba(255, 102, 26, 1);
   box-shadow: 0px 0px 6px 1px rgba(255, 102, 26, 0.6);
 }
 @keyframes orbit120 {
   15% { opacity: 1; }
-  40% { transform: translateX(1081px) rotateZ(164deg) rotateY(167deg) translateX(30px) rotateZ(196deg); opacity: 1; }
-  70% { transform: translateX(1081px) rotateZ(164deg) rotateY(167deg) translateX(60px) rotateZ(196deg); opacity: 1; }
-  90% { transform: translateX(1081px) rotateZ(164deg) rotateY(167deg) translateX(90px) rotateZ(196deg); opacity: 0; }
-  100% { transform: translateX(1081px) rotateZ(164deg) rotateY(167deg) translateX(90px) rotateZ(196deg); opacity: 0; }
+  40% { transform: translate(1109.10px, -8.06px); opacity: 1; }
+  70% { transform: translate(1137.20px, -16.11px); opacity: 1; }
+  90% { transform: translate(1165.30px, -24.17px); opacity: 0; }
+  100% { transform: translate(1165.30px, -24.17px); opacity: 0; }
 }
 
 
 .ai-laser-progress {
   background: #00e676;
-  min-height: 2px;
+  min-height: 1px;
   border-radius: 2px;
-  box-shadow: 0 0 10px 2px #00e676, 0 0 5px 0px #00e676, 0 0 20px 2px rgba(0, 230, 118, 0.8);
+  box-shadow: 0 0 4px 1px #00e676, 0 0 2px 0px #00e676;
   /* Symmetrical particles on both ends */
   background-image: radial-gradient(circle at left, #ffffff 0%, transparent 80%),
                     radial-gradient(circle at right, #ffffff 0%, transparent 80%);
   background-size: 20px 100%, 20px 100%;
   background-repeat: no-repeat;
   background-position: left center, right center;
-  margin-top: -6px;
+  /*  */
   margin-bottom: 4px;
 }
 
@@ -3260,3 +3260,6 @@ window.popup-window {
   100% { transform: translateX(-144px) translateY(430.7px); }
 }
 
+
+.ai-laser-progress {
+}

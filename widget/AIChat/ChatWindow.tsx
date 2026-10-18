@@ -149,9 +149,9 @@ export default function ChatWindow() {
     settings.enable_developer_extras = true
     settings.javascript_can_access_clipboard = true
     
-    // Fake the User-Agent to a standard Safari browser. Cloudflare detects Chrome UA on WebKit 
-    // engines as a mismatch/bot and loops forever, but Safari perfectly matches WebKitGTK!
-    settings.user_agent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15"
+    // Fake the User-Agent to a standard Safari browser but explicitly declare Linux. 
+    // If we declare macOS, websites will expect Cmd+V for pasting and break Ctrl+V!
+    settings.user_agent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15"
 
     const webView = new WebKitModule.WebView({
         network_session: session,
@@ -561,36 +561,15 @@ export default function ChatWindow() {
                                 <image iconName="view-list-symbolic" />
                             </button>
                             <overlay hexpand>
-                                <box orientation={Gtk.Orientation.VERTICAL}>
-                                    <label
-                                        class="ai-browser-address"
-                                        label={config.lastSelected}
-                                        ellipsize={3}
-                                        widthChars={1}
-                                        halign={Gtk.Align.FILL}
-                                        $={(self) => address = self} />
-                                    <box hexpand $={(container) => {
-                                        const bar = new Gtk.Box()
-                                        bar.add_css_class("ai-laser-progress")
-                                        bar.halign = Gtk.Align.CENTER
-                                        bar.valign = Gtk.Align.START
-                                        container.append(bar)
-                                        
-                                        const updateSize = () => {
-                                            if (!webView.is_loading) return
-                                            const p = webView.estimated_load_progress
-                                            const w = container.get_allocated_width()
-                                            bar.set_size_request(Math.round(w * p), 2)
-                                        }
-                                        
-                                        webView.connect("notify::estimated-load-progress", updateSize)
-                                        
-                                        webView.connect("notify::is-loading", () => {
-                                            bar.visible = webView.is_loading
-                                            if (webView.is_loading) updateSize()
-                                        })
-                                    }} />
-                                </box>
+                                <box />
+                                <label
+                                    $type="overlay"
+                                    class="ai-browser-address"
+                                    label={config.lastSelected}
+                                    ellipsize={3}
+                                    widthChars={1}
+                                    halign={Gtk.Align.FILL}
+                                    $={(self) => address = self} />
                             </overlay>
                             <button
                                 class="ai-browser-control"
@@ -599,46 +578,70 @@ export default function ChatWindow() {
                                 <image iconName="view-refresh-symbolic" />
                             </button>
                         </box>
+                        
+                        <box orientation={Gtk.Orientation.VERTICAL} spacing={0} hexpand vexpand>
+                            <box hexpand $={(container) => {
+                                const bar = new Gtk.Box()
+                                bar.add_css_class("ai-laser-progress")
+                                bar.halign = Gtk.Align.CENTER
+                                bar.valign = Gtk.Align.END
+                                container.append(bar)
+                                
+                                const updateSize = () => {
+                                    if (!webView.is_loading) return
+                                    const p = webView.estimated_load_progress
+                                    const w = container.get_allocated_width()
+                                    bar.set_size_request(Math.round(w * p), 1)
+                                }
+                                
+                                webView.connect("notify::estimated-load-progress", updateSize)
+                                
+                                webView.connect("notify::is-loading", () => {
+                                    bar.visible = webView.is_loading
+                                    if (webView.is_loading) updateSize()
+                                })
+                            }} />
 
-                        {/* Browser Content with Sidebar overlay */}
-                        <overlay hexpand vexpand>
-                            <Gtk.ScrolledWindow 
-                                class="ai-browser-content" 
-                                hexpand 
-                                vexpand 
-                                minContentWidth={100} 
-                                minContentHeight={100}
-                                hscrollbarPolicy={Gtk.PolicyType.AUTOMATIC}
-                                vscrollbarPolicy={Gtk.PolicyType.AUTOMATIC}
-                                propagateNaturalWidth={false}
-                                propagateNaturalHeight={false}>
-                                {webView}
-                            </Gtk.ScrolledWindow>
-
-                            {/* Sidebar overlays the browser */}
-                            <box $type="overlay" class="ai-sidebar" orientation={Gtk.Orientation.VERTICAL} spacing={10} visible={false} widthRequest={250} halign={Gtk.Align.START} valign={Gtk.Align.FILL} $={(self) => { sidebar = self; }}>
-                                <label class="ai-chat-title" label="Chatbots" halign={Gtk.Align.START} />
-
-                                <Gtk.ScrolledWindow hexpand vexpand>
-                                    <box class="ai-provider-grid" orientation={Gtk.Orientation.VERTICAL} spacing={6} $={(self) => { providerGrid = self; renderProviders(); }} />
+                            {/* Browser Content with Sidebar overlay */}
+                            <overlay hexpand vexpand>
+                                <Gtk.ScrolledWindow 
+                                    class="ai-browser-content" 
+                                    hexpand 
+                                    vexpand 
+                                    minContentWidth={100} 
+                                    minContentHeight={100}
+                                    hscrollbarPolicy={Gtk.PolicyType.AUTOMATIC}
+                                    vscrollbarPolicy={Gtk.PolicyType.AUTOMATIC}
+                                    propagateNaturalWidth={false}
+                                    propagateNaturalHeight={false}>
+                                    {webView}
                                 </Gtk.ScrolledWindow>
 
-                                <box class="ai-custom-url" orientation={Gtk.Orientation.VERTICAL} spacing={6}>
-                                    <label class="ai-provider-name" label="Add New AI" halign={Gtk.Align.START} />
-                                    <entry placeholder_text="Name" $={(self) => addNameEntry = self} />
-                                    <entry placeholder_text="URL" $={(self) => addUrlEntry = self} />
-                                    <button
-                                        class="ai-custom-open"
-                                        onClicked={() => {
-                                            addProvider(addNameEntry.text, addUrlEntry.text)
-                                            addNameEntry.text = ""
-                                            addUrlEntry.text = ""
-                                        }}>
-                                        <image iconName="list-add-symbolic" />
-                                    </button>
+                                {/* Sidebar overlays the browser */}
+                                <box $type="overlay" class="ai-sidebar" orientation={Gtk.Orientation.VERTICAL} spacing={10} visible={false} widthRequest={250} halign={Gtk.Align.START} valign={Gtk.Align.FILL} $={(self) => { sidebar = self; }}>
+                                    <label class="ai-chat-title" label="Chatbots" halign={Gtk.Align.START} />
+
+                                    <Gtk.ScrolledWindow hexpand vexpand>
+                                        <box class="ai-provider-grid" orientation={Gtk.Orientation.VERTICAL} spacing={6} $={(self) => { providerGrid = self; renderProviders(); }} />
+                                    </Gtk.ScrolledWindow>
+
+                                    <box class="ai-custom-url" orientation={Gtk.Orientation.VERTICAL} spacing={6}>
+                                        <label class="ai-provider-name" label="Add New AI" halign={Gtk.Align.START} />
+                                        <entry placeholder_text="Name" $={(self) => addNameEntry = self} />
+                                        <entry placeholder_text="URL" $={(self) => addUrlEntry = self} />
+                                        <button
+                                            class="ai-custom-open"
+                                            onClicked={() => {
+                                                addProvider(addNameEntry.text, addUrlEntry.text)
+                                                addNameEntry.text = ""
+                                                addUrlEntry.text = ""
+                                            }}>
+                                            <image iconName="list-add-symbolic" />
+                                        </button>
+                                    </box>
                                 </box>
-                            </box>
-                        </overlay>
+                            </overlay>
+                        </box>
                     </box>
 
                     <box $type="overlay" valign={Gtk.Align.START} heightRequest={RESIZE_BORDER} css="background: transparent;" $={(self) => attachResizeHandle(self, () => browser, "n", MIN_BROWSER_WIDTH, MIN_BROWSER_HEIGHT)} />
