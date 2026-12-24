@@ -3,7 +3,7 @@ import AstalMpris from "gi://AstalMpris"
 import GLib from "gi://GLib"
 import { For, With, createBinding, createComputed, createState, onCleanup } from "gnim"
 import { Popup } from "../../lib/popup"
-import { Icon, hasIcon } from "../../lib/icons"
+import { Icon, findIcon, gicon } from "../../lib/icons"
 import { formatDuration } from "../../lib/util"
 import { players, activePlayer, setPreferredPlayer } from "./players"
 
@@ -37,8 +37,8 @@ function PlayerCard({ p }: { p: AstalMpris.Player }) {
             </box>
             <box orientation={Gtk.Orientation.VERTICAL} spacing={4} hexpand valign={Gtk.Align.CENTER}>
                 <box spacing={6}>
-                    {p.entry && hasIcon(p.entry) ? (
-                        <image iconName={p.entry} pixelSize={14} />
+                    {findIcon(p.entry) ? (
+                        <image gicon={gicon(findIcon(p.entry)!)} pixelSize={14} />
                     ) : (
                         <Icon name="music_note" size={14} />
                     )}
@@ -54,9 +54,10 @@ function PlayerCard({ p }: { p: AstalMpris.Player }) {
                         max={length((l) => Math.max(1, l))}
                         value={position}
                         sensitive={createBinding(p, "canSeek")}
-                        onChangeValue={({ value }) => {
-                            p.position = value
-                            setPosition(value)
+                        onChangeValue={(_s, _scroll, v) => {
+                            const pos = Math.max(0, Math.min(length.peek(), v))
+                            p.position = pos
+                            setPosition(pos)
                         }}
                     />
                     <label class="media-time" label={length((t) => formatDuration(t))} />

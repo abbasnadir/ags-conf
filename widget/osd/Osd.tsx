@@ -24,7 +24,8 @@ export function showOsd(k: Kind) {
     setKind(k)
     if (!win.visible) {
         const mon = focusedGdkMonitor()
-        if (mon) win.gdkmonitor = mon
+        if (!mon) return
+        win.gdkmonitor = mon
         win.visible = true
     }
     setRevealed(true)

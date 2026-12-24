@@ -4,12 +4,12 @@
     background: none;
 }
 
-window.popup-window.dim .popup-backdrop {
+window.popup-window.dim-screen .popup-backdrop {
     background-color: ca(scrim, 0.45);
 }
 
 .popup-surface {
-    @include surface(surface-container, 0.94);
+    @include surface(surface-container, 0.97);
     @include elevation(3);
     border-radius: $r-xl;
     padding: 14px;

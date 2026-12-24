@@ -11,7 +11,7 @@ import { createRoot, createState, With, createBinding, onCleanup } from "gnim"
 import { Icon } from "../../lib/icons"
 import { settings } from "../../lib/settings"
 import { closeAllPopups } from "../../lib/popup"
-import { sh, exists } from "../../lib/util"
+import { sh, exists, writeText } from "../../lib/util"
 import * as status from "../../services/status"
 import { activePlayer } from "../media/players"
 
@@ -50,6 +50,7 @@ function authenticate(password: string) {
             setMessage(failCount.peek() >= 3 ? "Wrong password — Caps Lock?" : "Wrong password")
             for (const e of entries) {
                 e.text = ""
+                e.grab_focus()
                 e.add_css_class("shake")
                 GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => (e.remove_css_class("shake"), GLib.SOURCE_REMOVE))
             }
@@ -107,6 +108,7 @@ function Media() {
 
 function PasswordBox() {
     const capsLock = createState(false)
+    let entry: Gtk.PasswordEntry
     return (
         <box class="lock-auth" orientation={Gtk.Orientation.VERTICAL} spacing={10} halign={Gtk.Align.CENTER}>
             <box class="lock-avatar" halign={Gtk.Align.CENTER}>
@@ -126,7 +128,12 @@ function PasswordBox() {
                     showPeekIcon
                     sensitive={checking((c) => !c)}
                     $={(self) => {
+                        entry = self
                         entries.push(self)
+                        onCleanup(() => {
+                            const i = entries.indexOf(self)
+                            if (i >= 0) entries.splice(i, 1)
+                        })
                         self.connect("activate", () => authenticate(self.text))
                         const kb = Gdk.Display.get_default()?.get_default_seat()?.get_keyboard()
                         if (kb) {
@@ -139,7 +146,7 @@ function PasswordBox() {
                 <button
                     class="lock-submit"
                     sensitive={checking((c) => !c)}
-                    onClicked={() => authenticate(entries.find((e) => e.has_focus)?.text ?? entries[0]?.text ?? "")}
+                    onClicked={() => authenticate(entry.text)}
                 >
                     <Icon name={checking((c) => (c ? "hourglass_top" : "arrow_forward"))} size={20} />
                 </button>
@@ -197,7 +204,15 @@ function LockWindow() {
     ) as Gtk.Window
 }
 
+// Marks that the screen is locked, so a restart after a crash locks it again.
+const LOCK_FLAG = `${GLib.get_user_runtime_dir()}/ags-shell.locked`
+
+export function restoreLock() {
+    if (exists(LOCK_FLAG)) lock()
+}
+
 function cleanup() {
+    GLib.unlink(LOCK_FLAG)
     for (const d of disposers.splice(0)) d()
     entries.length = 0
     setMessage("")
@@ -218,8 +233,16 @@ export function lock() {
 
     inst.connect("monitor", (_, monitor: Gdk.Monitor) => {
         const win = createRoot((dispose) => {
-            disposers.push(dispose)
-            return LockWindow()
+            let disposed = false
+            const once = () => {
+                if (disposed) return
+                disposed = true
+                dispose()
+            }
+            disposers.push(once)
+            const win = LockWindow()
+            win.connect("destroy", once)
+            return win
         })
         inst.assign_window_to_monitor(win, monitor)
         win.present()
@@ -228,7 +251,10 @@ export function lock() {
             return GLib.SOURCE_REMOVE
         })
     })
-    inst.connect("locked", () => setLocked(true))
+    inst.connect("locked", () => {
+        setLocked(true)
+        writeText(LOCK_FLAG, "")
+    })
     inst.connect("unlocked", cleanup)
     inst.connect("failed", () => {
         console.error("failed to acquire the session lock")
@@ -257,7 +283,7 @@ function takeSleepInhibitor() {
             null,
             null,
         )
-        if (fds) sleepInhibitFd = fds.get(0)
+        if (fds) sleepInhibitFd = fds.steal_fds()[0]
     } catch (e) {
         console.error("could not take sleep inhibitor:", e)
     }

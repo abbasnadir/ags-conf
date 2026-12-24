@@ -2,10 +2,13 @@ import { Gtk } from "ags/gtk4"
 import AstalNotifd from "gi://AstalNotifd"
 import GLib from "gi://GLib"
 import Pango from "gi://Pango"
+import { createPoll } from "ags/time"
 import { createState, onCleanup } from "gnim"
-import { Icon, hasIcon } from "../../lib/icons"
+import { Icon, findIcon, gicon } from "../../lib/icons"
 import { exists, relativeTime } from "../../lib/util"
 import { hidePopup } from "../../services/notifications"
+
+const minute = createPoll(0, 30_000, () => Date.now())
 
 function urgencyClass(n: AstalNotifd.Notification) {
     switch (n.urgency) {
@@ -23,9 +26,8 @@ function isPath(s: string | null | undefined) {
 }
 
 function AppIcon({ n }: { n: AstalNotifd.Notification }) {
-    const icon = n.appIcon || n.desktopEntry
-    if (isPath(icon)) return <image class="notif-app-icon" file={icon!.replace("file://", "")} pixelSize={18} />
-    if (icon && hasIcon(icon)) return <image class="notif-app-icon" iconName={icon} pixelSize={18} />
+    const icon = findIcon(n.appIcon) ?? findIcon(n.desktopEntry) ?? findIcon(n.appName)
+    if (icon) return <image class="notif-app-icon" gicon={gicon(icon)} pixelSize={18} />
     return <Icon name="notifications" size={18} class="notif-app-icon" />
 }
 
@@ -93,7 +95,7 @@ export default function NotificationCard({ n, popup = false, timeout = 6000 }: P
             <box class="notif-header" spacing={8}>
                 <AppIcon n={n} />
                 <label class="notif-app" label={n.appName || "Notification"} halign={Gtk.Align.START} hexpand ellipsize={3} />
-                <label class="notif-time" label={relativeTime(n.time)} />
+                <label class="notif-time" label={minute(() => relativeTime(n.time))} />
                 <button class="notif-close" tooltipText="Dismiss" onClicked={() => n.dismiss()}>
                     <Icon name="close" size={16} />
                 </button>

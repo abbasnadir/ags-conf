@@ -3,7 +3,13 @@ import AstalNetwork from "gi://AstalNetwork"
 import AstalBluetooth from "gi://AstalBluetooth"
 import AstalBattery from "gi://AstalBattery"
 import AstalWp from "gi://AstalWp"
+import Gio from "gi://Gio"
 import { createBinding, createComputed } from "gnim"
+
+// gjs doesn't turn these into promises on its own.
+Gio._promisify(AstalNetwork.Wifi.prototype, "deactivate_connection", "deactivate_connection_finish")
+Gio._promisify(AstalBluetooth.Device.prototype, "connect_device", "connect_device_finish")
+Gio._promisify(AstalBluetooth.Device.prototype, "disconnect_device", "disconnect_device_finish")
 
 export const network = AstalNetwork.get_default()
 export const bluetooth = AstalBluetooth.get_default()

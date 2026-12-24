@@ -1,8 +1,9 @@
 import { Gtk } from "ags/gtk4"
 import AstalWp from "gi://AstalWp"
 import { For, createBinding } from "gnim"
-import { Icon, hasIcon } from "../../lib/icons"
+import { Icon, findIcon, gicon } from "../../lib/icons"
 import { audio, volumeIcon } from "../../services/status"
+import { clamp } from "../../lib/util"
 import { PageHeader, SectionLabel } from "./common"
 
 function EndpointRow({ ep }: { ep: AstalWp.Endpoint }) {
@@ -18,12 +19,12 @@ function EndpointRow({ ep }: { ep: AstalWp.Endpoint }) {
 }
 
 function StreamRow({ stream }: { stream: AstalWp.Stream }) {
-    const icon = stream.icon
+    const icon = findIcon(stream.icon)
     return (
         <box class="list-item stream" orientation={Gtk.Orientation.VERTICAL} spacing={2}>
             <box spacing={10}>
-                {icon && hasIcon(icon) ? (
-                    <image iconName={icon} pixelSize={18} />
+                {icon ? (
+                    <image gicon={gicon(icon)} pixelSize={18} />
                 ) : (
                     <Icon name="music_note" size={18} />
                 )}
@@ -41,7 +42,7 @@ function StreamRow({ stream }: { stream: AstalWp.Stream }) {
                     min={0}
                     max={1.5}
                     value={createBinding(stream, "volume")}
-                    onChangeValue={({ value }) => stream.set_volume(value)}
+                    onChangeValue={(_s, _scroll, v) => stream.set_volume(clamp(v, 0, 1.5))}
                 />
                 <label class="slider-value" widthChars={4} label={createBinding(stream, "volume")((v) => `${Math.round(v * 100)}%`)} />
             </box>

@@ -4,6 +4,7 @@ import GLib from "gi://GLib"
 import { Accessor, For, createState } from "gnim"
 import { Popup, closePopup, openPopup } from "../../lib/popup"
 import { Icon } from "../../lib/icons"
+import { clamp } from "../../lib/util"
 import { settings } from "../../lib/settings"
 import { Tile, RoundToggle, SectionLabel } from "./common"
 import WifiPage from "./WifiPage"
@@ -152,7 +153,7 @@ function SliderRow({
                 min={0}
                 max={max}
                 value={value}
-                onChangeValue={({ value }) => onChange(value)}
+                onChangeValue={(_s, _scroll, v) => onChange(clamp(v, 0, max))}
             />
             <label class="slider-value" widthChars={4} label={value((v) => `${Math.round(v * 100)}%`)} />
             {onExpand && (
@@ -230,8 +231,8 @@ function NotificationList() {
                         <Icon name="notifications_paused" size={48} class="dim" />
                         <label class="dim" label="All caught up" />
                     </box>
-                    <For each={sorted} id={(n: AstalNotifd.Notification) => n.id}>
-                        {(n) => <NotificationCard n={n} />}
+                    <For each={sorted}>
+                        {(n: AstalNotifd.Notification) => <NotificationCard n={n} />}
                     </For>
                 </box>
             </scrolledwindow>

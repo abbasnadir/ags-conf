@@ -4,6 +4,7 @@ import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import AstalPowerProfiles from "gi://AstalPowerProfiles"
 import { createState, createExternal } from "gnim"
+import { popupOpen } from "../lib/popup"
 import { exists, isWritable, readText, sh, writeSysfs } from "../lib/util"
 
 function findHwmon(name: string): string | null {
@@ -81,10 +82,12 @@ export function dgpuActive() {
     return readText(`${NVIDIA_PCI}/power/runtime_status`) === "active"
 }
 
-/** Polls sensors every 2s, but only while something is subscribed (e.g. the panel is open). */
+/** Polls sensors every 2s, but only while the sidebar is open. */
 export const sensors = createExternal<Sensors>(readSensors(), (set) => {
     let alive = true
+    const open = popupOpen("sidebar")
     const tick = async () => {
+        if (!open.peek()) return
         const s = readSensors()
         if (dgpuActive()) {
             const out = await sh([
@@ -96,13 +99,14 @@ export const sensors = createExternal<Sensors>(readSensors(), (set) => {
         }
         if (alive) set(s)
     }
-    tick()
+    const unsubscribe = open.subscribe(() => void tick())
     const id = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => {
         tick()
         return GLib.SOURCE_CONTINUE
     })
     return () => {
         alive = false
+        unsubscribe()
         GLib.source_remove(id)
     }
 })
@@ -154,9 +158,9 @@ sh(["envycontrol", "--query"]).then((out) => setGpuMode(out.trim() as GpuMode))
 
 /** Uses pkexec (polkit agent prompt). A reboot is required afterwards. */
 export async function switchGpuMode(mode: GpuMode) {
-    if (!mode || mode === gpuMode.peek()) return
+    if (!mode || mode === (gpuPending.peek() || gpuMode.peek())) return
     const out = await sh(["pkexec", "envycontrol", "-s", mode])
     if (out !== "" || (await sh(["envycontrol", "--query"])).trim() === mode) {
-        setGpuPending(mode)
+        setGpuPending(mode === gpuMode.peek() ? "" : mode)
     }
 }

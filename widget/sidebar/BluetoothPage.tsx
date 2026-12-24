@@ -1,5 +1,6 @@
 import { Gtk } from "ags/gtk4"
 import AstalBluetooth from "gi://AstalBluetooth"
+import Gio from "gi://Gio"
 import { For, With, createBinding, createComputed, createState } from "gnim"
 import { Icon } from "../../lib/icons"
 import { bluetooth } from "../../services/status"
@@ -23,9 +24,11 @@ function Device({ device }: { device: AstalBluetooth.Device }) {
     const trusted = createBinding(device, "trusted")
     const batteryLevel = createBinding(device, "batteryPercentage")
     const [error, setError] = createState("")
+    const [pairing, setPairing] = createState(false)
 
     const status = createComputed(() => {
         if (error()) return error()
+        if (pairing()) return "Pairing…"
         if (connecting()) return "Connecting…"
         if (connected()) {
             const b = batteryLevel()
@@ -45,6 +48,26 @@ function Device({ device }: { device: AstalBluetooth.Device }) {
         } catch (e) {
             setError("Failed: " + String(e).replace(/^.*?:\s*/, ""))
         }
+    }
+
+    // device.pair() blocks the whole shell until pairing ends, so call BlueZ directly.
+    const pair = () => {
+        setError("")
+        setPairing(true)
+        const path = `${device.adapter}/dev_${device.address.replaceAll(":", "_")}`
+        Gio.DBus.system.call(
+            "org.bluez", path, "org.bluez.Device1", "Pair", null, null,
+            Gio.DBusCallFlags.NONE, 60000, null,
+            (bus, res) => {
+                setPairing(false)
+                try {
+                    bus!.call_finish(res)
+                    toggleConnection()
+                } catch (e) {
+                    setError("Pairing failed: " + String(e).replace(/^.*:\s*/, ""))
+                }
+            },
+        )
     }
 
     return (
@@ -79,13 +102,8 @@ function Device({ device }: { device: AstalBluetooth.Device }) {
                     ) : (
                         <button
                             class="pill-button primary"
-                            onClicked={() => {
-                                try {
-                                    device.pair()
-                                } catch (e) {
-                                    setError(String(e))
-                                }
-                            }}
+                            sensitive={pairing((p) => !p)}
+                            onClicked={pair}
                         >
                             <label label="Pair" />
                         </button>

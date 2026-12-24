@@ -78,7 +78,7 @@ export function setCaffeineEnabled(on: boolean) {
     if (on === caffeine.peek()) return
     if (on) {
         inhibitor = subprocess(
-            ["systemd-inhibit", "--what=idle:sleep", "--who=ags-shell", "--why=Caffeine", "sleep", "infinity"],
+            ["systemd-inhibit", "--what=idle", "--who=ags-shell", "--why=Caffeine", "cat"],
             () => {},
             () => {},
         )

@@ -55,6 +55,10 @@ export function openPopup(name: string, arg?: string) {
     const p = registry.get(name)
     if (!p) return console.warn(`popup "${name}" is not registered`)
 
+    const mon = focusedGdkMonitor()
+    if (!mon) return
+    if (!p.win.visible) p.win.gdkmonitor = mon
+
     if (p.exclusive) {
         for (const [other, entry] of registry) {
             if (other !== name && entry.exclusive && entry.open.peek()) closePopup(other)
@@ -66,16 +70,11 @@ export function openPopup(name: string, arg?: string) {
         p.hideId = null
     }
 
-    if (!p.win.visible) {
-        const mon = focusedGdkMonitor()
-        if (mon) p.win.gdkmonitor = mon
-    }
-
     p.setOpen(true)
     p.win.visible = true
     p.onOpen?.(arg)
     GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-        p.setRevealed(true)
+        if (p.open.peek()) p.setRevealed(true)
         return GLib.SOURCE_REMOVE
     })
 }
@@ -210,7 +209,7 @@ export function Popup({
             exclusivity={coverBar ? Astal.Exclusivity.IGNORE : Astal.Exclusivity.NORMAL}
             keymode={keymode}
             anchor={TOP | BOTTOM | LEFT | RIGHT}
-            class={`popup-window ${dim ? "dim" : ""} ${cls}`}
+            class={`popup-window ${dim ? "dim-screen" : ""} ${cls}`}
             $={setup}
         >
             <overlay>

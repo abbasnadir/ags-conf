@@ -38,11 +38,9 @@ export default function NotificationPopups() {
             $={(win) => {
                 const sync = () => {
                     // the sidebar already lists everything; don't stack popups on top of it
-                    const show = popups.peek().length > 0 && !popupOpen("sidebar").peek()
-                    if (show && !win.visible) {
-                        const mon = focusedGdkMonitor()
-                        if (mon) win.gdkmonitor = mon
-                    }
+                    const mon = focusedGdkMonitor()
+                    const show = !!mon && popups.peek().length > 0 && !popupOpen("sidebar").peek()
+                    if (show && !win.visible) win.gdkmonitor = mon
                     win.visible = show
                     // GTK4 windows don't shrink on their own when children go away
                     if (show) win.set_default_size(-1, -1)
@@ -52,7 +50,7 @@ export default function NotificationPopups() {
             }}
         >
             <box class="notification-popups" orientation={Gtk.Orientation.VERTICAL} spacing={8}>
-                <For each={popups} id={(n) => n.id}>
+                <For each={popups}>
                     {(n) => <Animated n={n} />}
                 </For>
             </box>
