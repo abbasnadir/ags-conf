@@ -1,5 +1,7 @@
 import { Gtk } from "ags/gtk4"
 import AstalNetwork from "gi://AstalNetwork"
+import NM from "gi://NM"
+import { execAsync } from "ags/process"
 import { For, With, createBinding, createComputed, createState } from "gnim"
 import { Icon } from "../../lib/icons"
 import { launch } from "../../lib/util"
@@ -14,21 +16,40 @@ function strengthIcon(s: number) {
     return "network_wifi_1_bar"
 }
 
+/**
+ * SSIDs with a saved connection. Don't use ap.get_connections() here: its introspection
+ * data makes gjs free connections libnm still owns, which crashes the shell after a few scans.
+ */
+function savedSsids() {
+    const ssids = new Set<string>()
+    for (const c of network.client.get_connections()) {
+        const ssid = c.get_setting_wireless()?.get_ssid()
+        const text = ssid && NM.utils_ssid_to_utf8(ssid.toArray())
+        if (text) ssids.add(text)
+    }
+    return ssids
+}
+
 function AccessPoint({ ap, wifi }: { ap: AstalNetwork.AccessPoint; wifi: AstalNetwork.Wifi }) {
     const [expanded, setExpanded] = createState(false)
     const [error, setError] = createState("")
     const [busy, setBusy] = createState(false)
     const active = createBinding(wifi, "activeAccessPoint")((a) => a?.ssid === ap.ssid)
+    const ssid = ap.ssid ?? ""
     let entry: Gtk.PasswordEntry | null = null
 
     // Saved networks don't need the password again.
-    const known = () => ap.get_connections().length > 0
+    const known = () => savedSsids().has(ssid)
 
     const connect = async (password: string | null) => {
         setBusy(true)
         setError("")
         try {
-            await ap.activate(password)
+            // nmcli waits for the result (so a wrong password is reported) and handles open networks.
+            await execAsync([
+                "nmcli", "--wait", "30", "device", "wifi", "connect", ssid,
+                ...(password ? ["password", password] : []),
+            ])
             setExpanded(false)
         } catch (e) {
             setError(String(e).replace(/^.*?:\s*/, "") || "Could not connect")
