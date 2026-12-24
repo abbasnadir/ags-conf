@@ -3,11 +3,11 @@
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import AstalPowerProfiles from "gi://AstalPowerProfiles"
-import { createComputed, createState, createExternal } from "gnim"
+import { createBinding, createComputed, createState, createExternal } from "gnim"
 import { popupOpen } from "../lib/popup"
 import { settings } from "../lib/settings"
 import { currentTool, runTool } from "../lib/tools"
-import { SAFE_MODE, exists, isWritable, readText, sh, which, writeSysfs } from "../lib/util"
+import { SAFE_MODE, exists, isWritable, readText, sh, timeout, which, writeSysfs } from "../lib/util"
 
 function listDir(dir: string): string[] {
     const names: string[] = []
@@ -126,6 +126,7 @@ export const sensors = createExternal<Sensors>(readSensors(), (set) => {
     const tick = async () => {
         if (!open.peek()) return
         const s = readSensors()
+        setPlatformProfile(readText(PROFILE) ?? "")
         if (hasNvidiaSmi && nvidiaAwake()) {
             const out = await sh([
                 "nvidia-smi",
@@ -153,6 +154,12 @@ const PROFILE_DIR = "/sys/class/platform-profile/platform-profile-0"
 const PROFILE = exists(`${PROFILE_DIR}/profile`) ? `${PROFILE_DIR}/profile` : "/sys/firmware/acpi/platform_profile"
 
 export const powerProfiles = AstalPowerProfiles.get_default()
+
+// PPD can't write files that belong to someone else, and older versions of the udev rule made the
+// user the owner. As the owner we can let its group (root) back in.
+for (const path of [PROFILE, "/sys/firmware/acpi/platform_profile"]) {
+    if (exists(path) && isWritable(path)) GLib.chmod(path, 0o664)
+}
 
 export type PlatformProfile = "cool" | "quiet" | "balanced" | "performance" | string
 
@@ -183,8 +190,30 @@ export function setPlatformProfileDirect(profile: PlatformProfile) {
     return false
 }
 
-export function setPowerProfile(profile: "power-saver" | "balanced" | "performance") {
-    if (!SAFE_MODE) powerProfiles.set_active_profile(profile)
+export type PowerProfile = "power-saver" | "balanced" | "performance"
+
+/** What PPD would write to the platform profile. */
+const PLATFORM_FOR: Record<PowerProfile, string[]> = {
+    "power-saver": ["low-power", "quiet", "cool"],
+    "balanced": ["balanced"],
+    "performance": ["performance"],
+}
+
+/** The selected profile. HP's extra "cool" mode lives below power-profiles-daemon. */
+const activeProfile = createBinding(powerProfiles, "activeProfile")
+export const powerProfile = createComputed(() => (platformProfile() === "cool" ? "cool" : activeProfile()))
+
+/** Resolves to false when the system refused the change. */
+export async function setPowerProfile(profile: PowerProfile): Promise<boolean> {
+    if (SAFE_MODE) return true
+    powerProfiles.set_active_profile(profile)
+    await new Promise<void>((done) => timeout(500, done))
+
+    // PPD ignores a request for the profile it thinks is active, even if we moved to "cool" since.
+    const wanted = PLATFORM_FOR[profile].find((p) => platformChoices.includes(p))
+    if (wanted && readText(PROFILE) !== wanted && isWritable(PROFILE)) writeSysfs(PROFILE, wanted)
+    setPlatformProfile(readText(PROFILE) ?? "")
+    return powerProfiles.activeProfile === profile
 }
 
 // ----------------------------------------------------------------------------- gpu mode

@@ -14,7 +14,7 @@ import { ellipsize, launch, shellQuote } from "../../lib/util"
 import * as status from "../../services/status"
 import { notifications, dnd } from "../../services/notifications"
 import { caffeine, nightLight, preset } from "../../services/system"
-import { fanMode, powerProfiles } from "../../services/laptop"
+import { fanMode, powerProfile } from "../../services/laptop"
 import { activePlayer } from "../media/players"
 import { toggleAi } from "../ai/AiPanel"
 import { BARS, Edge, hasBar, slotModules } from "./layout"
@@ -159,10 +159,10 @@ function MediaMini() {
     )
 }
 
+const PROFILE_ICONS: Record<string, string> = { "performance": "bolt", "power-saver": "eco", "cool": "ac_unit" }
+
 function Indicators() {
-    const profileIcon = createBinding(powerProfiles, "activeProfile")((p) =>
-        p === "performance" ? "bolt" : p === "power-saver" ? "eco" : "",
-    )
+    const profileIcon = powerProfile((p) => PROFILE_ICONS[p] ?? "")
 
     const compact = settings.bar.compactStatus
     const hidden = itemOption<string[]>("status", "hidden", [])

@@ -94,7 +94,7 @@ To try changes without touching fans, power profile, refresh rate, brightness or
 with `AGS_SHELL_SAFE=1 system/run.sh`.
 
 The fan mode and platform profile live in sysfs and are root-only by default. Install the udev rule
-once to give your user write access:
+once to give the `wheel` group write access:
 
 ```sh
 sudo install -m644 ~/.config/ags/system/90-ags-hp-controls.rules /etc/udev/rules.d/

@@ -127,6 +127,9 @@ function applyPresetToHyprland(p: Preset) {
     }
 }
 
+/** Set while the battery preset has the screen dimmed. */
+let brightnessBefore: number | null = null
+
 /** Gaming: max performance. Saver: stretch the battery. None: back to defaults. */
 export function applyPreset(p: Preset) {
     if (settings.presets.changePower.peek()) {
@@ -134,7 +137,13 @@ export function applyPreset(p: Preset) {
     }
     if (settings.presets.maxFans.peek()) setFan(p === "gaming" ? "max" : "auto")
     applyPresetToHyprland(p)
-    if (p === "saver") setBrightness(Math.min(brightness.peek(), 0.45))
+    if (p === "saver") {
+        if (preset.peek() !== "saver") brightnessBefore = brightness.peek()
+        setBrightness(Math.min(brightness.peek(), 0.45))
+    } else if (preset.peek() === "saver" && brightnessBefore !== null) {
+        setBrightness(Math.max(brightness.peek(), brightnessBefore))
+        brightnessBefore = null
+    }
     setPresetState(p)
     settings.presets.active.set(p)
 }

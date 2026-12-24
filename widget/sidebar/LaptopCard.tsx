@@ -1,5 +1,5 @@
 import { Gtk } from "ags/gtk4"
-import { Accessor, createBinding, createComputed, createState, With } from "gnim"
+import { Accessor, createComputed, createState, With } from "gnim"
 import { Icon } from "../../lib/icons"
 import { settings } from "../../lib/settings"
 import { Segmented } from "./common"
@@ -14,8 +14,8 @@ import {
     canSwitchGpu,
     modelName,
     sensors,
-    powerProfiles,
-    platformProfile,
+    powerProfile,
+    PowerProfile,
     platformChoices,
     platformWritable,
     setPlatformProfileDirect,
@@ -49,12 +49,6 @@ export default function LaptopCard() {
         setTimeout(() => setNotice(""), 6000)
     }
 
-    const profile = createComputed(() => {
-        // HP's extra "cool" mode lives below power-profiles-daemon
-        if (platformProfile() === "cool") return "cool"
-        return createBinding(powerProfiles, "activeProfile")()
-    })
-
     const profileOptions = [
         ...(platformChoices.includes("cool") ? [{ id: "cool", label: "Cool", icon: "ac_unit" }] : []),
         { id: "power-saver", label: "Saver", icon: "eco" },
@@ -67,7 +61,7 @@ export default function LaptopCard() {
 
     const summary = createComputed(() => {
         const s = sensors()
-        const p = profile()
+        const p = powerProfile()
         const name = profileOptions.find((o) => o.id === p)?.label ?? p
         return [name, `CPU ${fmtTemp(s.cpu)}`, fanCount ? `${fmtRpm(s.fans[0])} rpm` : ""].filter(Boolean).join(" · ")
     })
@@ -100,11 +94,15 @@ export default function LaptopCard() {
                     <label class="section-label" label="Power profile" halign={Gtk.Align.START} />
                     <Segmented
                         options={profileOptions}
-                        value={profile}
+                        value={powerProfile}
                         onSelect={(id) => {
                             if (id === "cool") {
                                 if (!setPlatformProfileDirect("cool")) flash("Needs the udev rule (see README)")
-                            } else setPowerProfile(id as "power-saver" | "balanced" | "performance")
+                                return
+                            }
+                            setPowerProfile(id as PowerProfile).then((ok) => {
+                                if (!ok) flash("The system refused to switch the power profile")
+                            })
                         }}
                     />
 
