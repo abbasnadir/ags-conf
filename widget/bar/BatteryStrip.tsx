@@ -46,6 +46,7 @@ export default function BatteryStrip({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }
                 <box class={classes} widthRequest={fill} halign={Gtk.Align.START}>
                     <box class="battery-edge" hexpand halign={Gtk.Align.END} />
                 </box>
+                <box class="battery-rest" hexpand />
             </box>
         </window>
     )

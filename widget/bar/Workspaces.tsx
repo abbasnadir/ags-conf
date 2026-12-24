@@ -2,7 +2,7 @@ import { Gtk } from "ags/gtk4"
 import { For, createComputed, onCleanup } from "gnim"
 import { hstate, dsp, HClient, HMonitor } from "../../lib/hypr"
 import { settings, SpecialWorkspace } from "../../lib/settings"
-import { appIcon, Icon } from "../../lib/icons"
+import { appIcon, gicon, Icon } from "../../lib/icons"
 
 const MINIMAP_W = 54
 
@@ -35,6 +35,10 @@ export function Minimap({
             class="minimap"
             widthRequest={width}
             heightRequest={height}
+            hexpand={false}
+            vexpand={false}
+            halign={Gtk.Align.CENTER}
+            valign={Gtk.Align.CENTER}
             overflow={Gtk.Overflow.HIDDEN}
             $={(fixed) => {
                 const children = new Map<string, { box: Gtk.Box; img: Gtk.Image }>()
@@ -56,7 +60,9 @@ export function Minimap({
                         let child = children.get(c.address)
                         if (!child) {
                             const img = new Gtk.Image({ pixelSize: iconSize, hexpand: true, vexpand: true })
-                            const box = new Gtk.Box({ cssClasses: ["minimap-client"] })
+                            // Explicit false stops the image's expand flag propagating up and
+                            // stretching the whole bar section.
+                            const box = new Gtk.Box({ cssClasses: ["minimap-client"], hexpand: false, vexpand: false })
                             box.append(img)
                             fixed.put(box, 0, 0)
                             child = { box, img }
@@ -67,8 +73,8 @@ export function Minimap({
                         const w = Math.max(4, Math.min(width - x, c.size[0] * sx))
                         const h = Math.max(4, Math.min(height - y, c.size[1] * sy))
                         child.box.set_size_request(Math.round(w), Math.round(h))
-                        child.img.iconName = appIcon(c.class)
-                        child.img.visible = h >= iconSize && w >= iconSize
+                        child.img.gicon = gicon(appIcon(c.class))
+                        child.img.visible = h >= iconSize + 2 && w >= iconSize + 2
                         child.box.cssClasses = [
                             "minimap-client",
                             c.address === s.activeAddress ? "focused" : "",
@@ -94,31 +100,42 @@ export function Minimap({
 }
 
 function WorkspaceButton({ id, monitor }: { id: number; monitor: string }) {
-    const classes = createComputed(() => {
-        const s = hstate()
-        const mon = monitorFor(s.monitors, monitor)
-        const active = mon?.activeWorkspace.id === id
-        const occupied = s.clients.some((c) => c.workspace.id === id)
-        return ["workspace", active ? "active" : "", occupied ? "occupied" : "empty"].join(" ")
-    })
+    const active = createComputed(() => monitorFor(hstate().monitors, monitor)?.activeWorkspace.id === id)
+    const count = createComputed(() => hstate().clients.filter((c) => c.workspace.id === id).length)
+    const classes = createComputed(() =>
+        ["workspace", active() ? "active" : "", count() ? "occupied" : "empty"].join(" "),
+    )
+    const tooltip = createComputed(() =>
+        count() ? `Workspace ${id} · ${count()} window${count() === 1 ? "" : "s"}` : `Workspace ${id}`,
+    )
+
+    if (!settings.bar.minimap.peek()) {
+        return (
+            <button class={classes} tooltipText={tooltip} onClicked={() => dsp.focusWorkspace(id)}>
+                <box class="workspace-dot" valign={Gtk.Align.CENTER} />
+            </button>
+        )
+    }
+
+    // Empty, unfocused workspaces collapse to a numbered pill; the rest show a live minimap.
+    const expanded = createComputed(() => active() || count() > 0)
 
     return (
-        <button class={classes} tooltipText={`Workspace ${id}`} onClicked={() => dsp.focusWorkspace(id)}>
-            <overlay>
-                {settings.bar.minimap.peek() ? (
+        <button class={classes} tooltipText={tooltip} onClicked={() => dsp.focusWorkspace(id)}>
+            <box>
+                <overlay visible={expanded}>
                     <Minimap monitor={monitor} match={(c) => c.workspace.id === id} />
-                ) : (
-                    <box class="workspace-dot" />
-                )}
-                <label
-                    $type="overlay"
-                    class="workspace-number"
-                    label={String(id)}
-                    halign={Gtk.Align.START}
-                    valign={Gtk.Align.START}
-                    canTarget={false}
-                />
-            </overlay>
+                    <label
+                        $type="overlay"
+                        class="workspace-number"
+                        label={String(id)}
+                        halign={Gtk.Align.START}
+                        valign={Gtk.Align.START}
+                        canTarget={false}
+                    />
+                </overlay>
+                <label class="workspace-pill" label={String(id)} visible={expanded((e) => !e)} />
+            </box>
         </button>
     )
 }
@@ -142,7 +159,9 @@ function SpecialButton({ ws, monitor }: { ws: SpecialWorkspace; monitor: string 
         >
             <box spacing={6}>
                 <Icon name={ws.icon} size={16} />
-                <Minimap monitor={monitor} match={(c) => c.workspace.name === full} width={40} iconSize={10} />
+                <box visible={createComputed(() => count() > 0 || classes().includes("active"))}>
+                    <Minimap monitor={monitor} match={(c) => c.workspace.name === full} width={40} iconSize={10} />
+                </box>
             </box>
         </button>
     )

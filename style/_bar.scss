@@ -8,6 +8,7 @@ $bar-alpha: 0.4;
     color: c(on-surface);
     padding: 0 8px;
     font-size: 13px;
+    font-weight: 500;
 }
 
 .bar-group {
@@ -54,7 +55,7 @@ button.bar-group {
     color: c(on-error);
     border-radius: $r-full;
     font-size: 9px;
-    font-weight: 700;
+    @include display-type(800);
     min-width: 14px;
     min-height: 14px;
     padding: 0 3px;
@@ -63,94 +64,115 @@ button.bar-group {
 
 // ---------------------------------------------------------------- workspaces
 .workspaces {
-    padding: 3px 5px;
+    padding: 3px 4px;
 }
 
 .workspace {
     @include reset-button;
-    border-radius: $r-xs + 2;
+    border-radius: $r-sm;
     padding: 2px;
-    transition: background-color $dur $ease, box-shadow $dur $ease;
+    transition: background-color $dur $ease;
     &:hover {
         background-color: ca(on-surface, 0.08);
+        .minimap {
+            border-color: c(outline);
+        }
     }
 
     .minimap {
-        border-radius: 7px;
-        background-color: ca(surface-container-highest, 0.5);
-        border: 1px solid ca(outline-variant, 0.6);
+        border-radius: $r-xs;
+        background-color: ca(surface-container-highest, 0.55);
+        border: 1px solid ca(outline-variant, 0.8);
+        transition: background-color $dur $ease, border-color $dur $ease;
     }
 
     .workspace-number {
+        @include display-type(800);
         font-size: 9px;
-        font-weight: 700;
-        margin: 1px 0 0 4px;
+        min-width: 13px;
+        min-height: 13px;
+        padding: 0 3px;
+        margin: 2px 0 0 2px;
+        border-radius: $r-full;
+        background-color: ca(surface, 0.65);
         color: c(on-surface-variant);
+        transition: background-color $dur $ease, color $dur $ease;
     }
 
-    &.empty {
-        .minimap {
-            background-color: transparent;
-            border-style: dashed;
-        }
-        .workspace-number {
-            opacity: 0.6;
-        }
+    // collapsed empty workspace
+    .workspace-pill {
+        @include display-type(600);
+        font-size: 11px;
+        min-width: 24px;
+        color: ca(on-surface-variant, 0.75);
     }
 
     &.active {
-        background-color: ca(primary, 0.18);
+        background-color: ca(primary, 0.16);
         .minimap {
             border-color: c(primary);
-            background-color: ca(primary-container, 0.6);
+            background-color: ca(primary-container, 0.55);
+        }
+        .minimap-client:not(.focused) {
+            background-color: ca(on-primary-container, 0.14);
         }
         .workspace-number {
-            color: c(primary);
+            background-color: c(primary);
+            color: c(on-primary);
         }
     }
 
     &.special {
-        padding: 2px 6px;
+        padding: 2px 8px;
         color: c(on-surface-variant);
         &.occupied {
             color: c(tertiary);
         }
         &.active {
-            background-color: ca(tertiary, 0.2);
+            background-color: ca(tertiary, 0.18);
             color: c(tertiary);
             .minimap {
                 border-color: c(tertiary);
-                background-color: ca(tertiary-container, 0.6);
+                background-color: ca(tertiary-container, 0.55);
             }
         }
     }
 
+    // bar.minimap = false
     .workspace-dot {
-        min-width: 10px;
-        min-height: 10px;
-        margin: 6px;
+        min-width: 8px;
+        min-height: 8px;
+        margin: 0 6px;
         border-radius: $r-full;
-        background-color: c(outline);
+        background-color: c(outline-variant);
+        transition: min-width $dur $ease-emph, background-color $dur $ease;
+    }
+    &.occupied .workspace-dot {
+        background-color: c(on-surface-variant);
+    }
+    &.active .workspace-dot {
+        min-width: 22px;
+        background-color: c(primary);
     }
 }
 
 .minimap-client {
-    border-radius: 3px;
-    background-color: ca(on-surface, 0.16);
-    border: 1px solid ca(on-surface, 0.22);
+    border-radius: 4px;
+    background-color: ca(on-surface, 0.14);
+    border: 1px solid ca(on-surface, 0.2);
     &.focused {
-        background-color: ca(primary, 0.45);
+        background-color: ca(primary, 0.4);
         border-color: c(primary);
     }
     &.floating {
-        box-shadow: 0 1px 2px ca(shadow, 0.5);
+        box-shadow: 0 1px 3px ca(shadow, 0.6);
     }
 }
 
 .workspace-separator {
     min-width: 1px;
-    margin: 6px 3px;
-    background-color: c(outline-variant);
+    margin: 7px 4px;
+    background-color: ca(outline-variant, 0.8);
 }
 
 // ---------------------------------------------------------------- center
@@ -158,6 +180,8 @@ button.bar-group {
     margin-left: 6px;
     .active-window-class {
         font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.4px;
         color: c(on-surface-variant);
     }
     .active-window-title {
@@ -168,10 +192,12 @@ button.bar-group {
 
 .clock {
     .clock-time {
-        font-weight: 700;
-        font-size: 14px;
+        @include display-type(700);
+        font-size: 15px;
     }
     .clock-date {
+        @include display-type(500);
+        font-size: 12px;
         color: c(on-surface-variant);
     }
 }
@@ -222,7 +248,7 @@ button.bar-group {
         }
     }
     .battery-indicator label {
-        font-weight: 600;
+        @include display-type(600);
         font-size: 12px;
     }
 }
@@ -241,6 +267,11 @@ button.bar-group {
     @if $pulse {
         animation: battery-pulse $pulse ease-in-out infinite;
     }
+}
+
+// Uncharged part, so the tint always spans the whole bar.
+.battery-rest {
+    background-color: ca(primary, 0.24);
 }
 
 .battery-fill {

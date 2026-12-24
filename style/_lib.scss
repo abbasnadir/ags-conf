@@ -17,7 +17,8 @@
     @return #{"mix(var(--#{$a}), var(--#{$b}), #{$amount})"};
 }
 
-$font: "Roboto", "Adwaita Sans", sans-serif;
+// Google Sans Flex is variable: wght, wdth, opsz and ROND (corner roundness, 0-100).
+$font: "Google Sans Flex", "Adwaita Sans", "Roboto", sans-serif;
 $font-mono: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace;
 $font-icon: "Material Symbols Rounded";
 
@@ -34,6 +35,13 @@ $dur: 180ms;
 
 // Translucency of large surfaces (bar, sidebar). Lower = more see-through.
 $surface-alpha: 0.86;
+
+// Rounded, tabular figures for clocks, counters and workspace numbers.
+@mixin display-type($weight: 600) {
+    font-weight: $weight;
+    font-variation-settings: "ROND" 100;
+    font-feature-settings: "tnum";
+}
 
 @mixin state-layer($on: on-surface) {
     transition: background-color $dur $ease, color $dur $ease, box-shadow $dur $ease;
