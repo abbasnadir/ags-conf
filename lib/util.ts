@@ -2,6 +2,9 @@ import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import { execAsync } from "ags/process"
 
+/** Set AGS_SHELL_SAFE=1 to try things without changing fans, power, screen modes or brightness. */
+export const SAFE_MODE = GLib.getenv("AGS_SHELL_SAFE") === "1"
+
 export const HOME = GLib.get_home_dir()
 export const CACHE_DIR = `${GLib.get_user_cache_dir()}/ags-shell`
 export const STATE_DIR = `${GLib.get_user_state_dir()}/ags-shell`
@@ -46,6 +49,10 @@ export function writeText(path: string, content: string): boolean {
 
 /** Writes to sysfs attributes, which can't be replaced like regular files. */
 export function writeSysfs(path: string, content: string): boolean {
+    if (SAFE_MODE) {
+        console.log(`safe mode: not writing "${content}" to ${path}`)
+        return true
+    }
     try {
         const file = Gio.File.new_for_path(path)
         const stream = file.open_readwrite(null).get_output_stream()

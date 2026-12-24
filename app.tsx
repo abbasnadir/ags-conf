@@ -6,7 +6,7 @@ import style from "./style/main.scss"
 
 import { initTheme, setMode, toggleMode } from "./services/theme"
 import { restoreWallpaper, randomWallpaper, setWallpaper } from "./services/wallpaper"
-import { applyPreset, preset, Preset, screenshot, setBrightness, brightness } from "./services/system"
+import { applyPreset, restorePreset, Preset, screenshot, setBrightness, brightness } from "./services/system"
 import { setFan, FanMode } from "./services/laptop"
 import * as status from "./services/status"
 import { openPopup, closePopup, togglePopup, closeAllPopups, isPopup } from "./lib/popup"
@@ -133,8 +133,7 @@ app.start({
         // `ags run` preloads gtk4-layer-shell into this process; don't pass it on to launched apps.
         GLib.unsetenv("LD_PRELOAD")
         initTheme(style)
-        // Hyprland forgets the preset's settings between sessions.
-        if (preset.peek() !== "none") applyPreset(preset.peek())
+        restorePreset()
         restoreWallpaper()
 
         perMonitor(

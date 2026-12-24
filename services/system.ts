@@ -4,7 +4,7 @@ import { createState } from "gnim"
 import { subprocess, Process } from "ags/process"
 import { monitorFile } from "ags/file"
 import { settings } from "../lib/settings"
-import { readText, sh, which } from "../lib/util"
+import { SAFE_MODE, readText, sh, which } from "../lib/util"
 import { setConfig, setMonitorMode } from "../lib/hypr"
 import { setFan, setPowerProfile } from "./laptop"
 
@@ -38,6 +38,7 @@ if (BACKLIGHT) {
 export function setBrightness(value: number) {
     const v = Math.max(0.01, Math.min(1, value))
     setBrightnessState(v)
+    if (SAFE_MODE) return
     sh(["brightnessctl", "-q", "set", `${Math.round(v * 100)}%`])
 }
 
@@ -99,31 +100,30 @@ export type Preset = "none" | "gaming" | "saver"
 const [preset, setPresetState] = createState<Preset>(settings.presets.active.peek())
 export { preset }
 
+/** The part of a preset that Hyprland forgets when it restarts. */
+function applyPresetToHyprland(p: Preset) {
+    const { monitor, highRefresh, lowRefresh } = settings.presets
+    const effects = p === "none"
+    setConfig(
+        `decoration = { blur = { enabled = ${effects} }, shadow = { enabled = ${effects} } }, ` +
+            `animations = { enabled = ${p !== "gaming"} }`,
+    )
+    if (!SAFE_MODE) setMonitorMode(monitor.peek(), (p === "saver" ? lowRefresh : highRefresh).peek())
+}
+
 /** Gaming: max performance. Saver: stretch the battery. None: back to defaults. */
 export function applyPreset(p: Preset) {
-    const { monitor, highRefresh, lowRefresh } = settings.presets
-    switch (p) {
-        case "gaming":
-            setPowerProfile("performance")
-            setFan("max")
-            setConfig("decoration = { blur = { enabled = false }, shadow = { enabled = false } }, animations = { enabled = false }")
-            setMonitorMode(monitor.peek(), highRefresh.peek())
-            break
-        case "saver":
-            setPowerProfile("power-saver")
-            setFan("auto")
-            setConfig("decoration = { blur = { enabled = false }, shadow = { enabled = false } }, animations = { enabled = true }")
-            setMonitorMode(monitor.peek(), lowRefresh.peek())
-            setBrightness(Math.min(brightness.peek(), 0.45))
-            break
-        default:
-            setPowerProfile("balanced")
-            setFan("auto")
-            setConfig("decoration = { blur = { enabled = true }, shadow = { enabled = true } }, animations = { enabled = true }")
-            setMonitorMode(monitor.peek(), highRefresh.peek())
-    }
+    setPowerProfile(p === "gaming" ? "performance" : p === "saver" ? "power-saver" : "balanced")
+    setFan(p === "gaming" ? "max" : "auto")
+    applyPresetToHyprland(p)
+    if (p === "saver") setBrightness(Math.min(brightness.peek(), 0.45))
     setPresetState(p)
     settings.presets.active.set(p)
+}
+
+/** On startup. Never touches fans, power profile or brightness: those keep whatever they are set to. */
+export function restorePreset() {
+    if (preset.peek() !== "none") applyPresetToHyprland(preset.peek())
 }
 
 // ----------------------------------------------------------------------------- misc

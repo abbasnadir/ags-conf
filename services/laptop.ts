@@ -5,7 +5,7 @@ import Gio from "gi://Gio"
 import AstalPowerProfiles from "gi://AstalPowerProfiles"
 import { createState, createExternal } from "gnim"
 import { popupOpen } from "../lib/popup"
-import { exists, isWritable, readText, sh, writeSysfs } from "../lib/util"
+import { SAFE_MODE, exists, isWritable, readText, sh, writeSysfs } from "../lib/util"
 
 function findHwmon(name: string): string | null {
     const base = "/sys/class/hwmon"
@@ -144,7 +144,7 @@ export function setPlatformProfileDirect(profile: PlatformProfile) {
 }
 
 export function setPowerProfile(profile: "power-saver" | "balanced" | "performance") {
-    powerProfiles.set_active_profile(profile)
+    if (!SAFE_MODE) powerProfiles.set_active_profile(profile)
 }
 
 // ----------------------------------------------------------------------------- gpu mode
@@ -158,7 +158,7 @@ sh(["envycontrol", "--query"]).then((out) => setGpuMode(out.trim() as GpuMode))
 
 /** Uses pkexec (polkit agent prompt). A reboot is required afterwards. */
 export async function switchGpuMode(mode: GpuMode) {
-    if (!mode || mode === (gpuPending.peek() || gpuMode.peek())) return
+    if (SAFE_MODE || !mode || mode === (gpuPending.peek() || gpuMode.peek())) return
     const out = await sh(["pkexec", "envycontrol", "-s", mode])
     if (out !== "" || (await sh(["envycontrol", "--query"])).trim() === mode) {
         setGpuPending(mode === gpuMode.peek() ? "" : mode)
