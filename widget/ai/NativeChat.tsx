@@ -147,6 +147,112 @@ function codeBlock(lang: string, code: string): BlockView {
     return { type: "code", widget: box, lang: langLabel, text, code: ref }
 }
 
+/** Renders Markdown into a box, only touching the blocks that changed since the last call. */
+function markdownBlocks(box: Gtk.Box) {
+    let blocks: BlockView[] = []
+    return (source: string) => {
+        const c = box.get_color()
+        const next = renderMarkdown(source, { codeBg: rgbaToHex(c.red, c.green, c.blue) })
+        let i = 0
+        for (; i < next.length; i++) {
+            const b = next[i]
+            const cur = blocks[i]
+            if (cur && cur.type === b.type) {
+                if (cur.type === "text" && b.type === "text") {
+                    if (cur.widget.label !== b.markup) cur.widget.set_markup(b.markup)
+                } else if (cur.type === "code" && b.type === "code") {
+                    if (cur.code.value !== b.code) {
+                        cur.code.value = b.code
+                        cur.text.label = b.code
+                    }
+                    const lang = b.lang || "code"
+                    if (cur.lang.label !== lang) cur.lang.label = lang
+                }
+                continue
+            }
+            for (const stale of blocks.splice(i)) box.remove(stale.widget)
+            for (; i < next.length; i++) {
+                const nb = next[i]
+                const view = nb.type === "text" ? textBlock(nb.markup) : codeBlock(nb.lang, nb.code)
+                blocks.push(view)
+                box.append(view.widget)
+            }
+            break
+        }
+        for (const stale of blocks.splice(next.length)) box.remove(stale.widget)
+    }
+}
+
+/** Collapsible reasoning. Opens while the model is thinking and folds away once it answers. */
+function thoughtsView(msg: ChatMessage) {
+    const root = new Gtk.Box({
+        orientation: Gtk.Orientation.VERTICAL,
+        cssClasses: ["ai-thoughts"],
+        visible: false,
+    })
+    const title = new Gtk.Label({ xalign: 0, hexpand: true, cssClasses: ["ai-thoughts-title"] })
+    const chevron = makeIcon("expand_more", 18)
+    const headerBox = new Gtk.Box({ spacing: 6 })
+    headerBox.append(makeIcon("neurology", 18))
+    headerBox.append(title)
+    headerBox.append(chevron)
+    const header = new Gtk.Button({ child: headerBox, cssClasses: ["ai-thoughts-header"] })
+
+    const content = new Gtk.Box({
+        orientation: Gtk.Orientation.VERTICAL,
+        spacing: 6,
+        cssClasses: ["ai-thoughts-content"],
+    })
+    const scroll = new Gtk.ScrolledWindow({
+        hscrollbarPolicy: Gtk.PolicyType.NEVER,
+        propagateNaturalHeight: true,
+        maxContentHeight: 220,
+        child: content,
+    })
+    const revealer = new Gtk.Revealer({ child: scroll, transitionDuration: 180 })
+    root.append(header)
+    root.append(revealer)
+
+    const renderContent = markdownBlocks(content)
+    let live = false
+    let open = false
+    let follow = true
+    const adj = scroll.vadjustment
+    adj.connect("changed", () => {
+        if (live && follow) adj.value = adj.upper - adj.page_size
+    })
+    adj.connect("value-changed", () => {
+        follow = adj.value >= adj.upper - adj.page_size - 24
+    })
+
+    const render = () => {
+        root.visible = !!msg.thoughts?.trim() && settings.ai.showThoughts.peek()
+        if (!root.visible) return
+        const secs = Math.max(1, Math.round((msg.thoughtMs ?? 0) / 1000))
+        title.label = live ? "Thinking…" : msg.thoughtMs ? `Thought for ${secs}s` : "Thoughts"
+        if (open) renderContent(msg.thoughts!.trim())
+    }
+    const setOpen = (value: boolean) => {
+        open = value
+        render()
+        revealer.revealChild = value
+        chevron.label = value ? "expand_less" : "expand_more"
+    }
+    header.connect("clicked", () => setOpen(!open))
+
+    return {
+        root,
+        render,
+        setLive(value: boolean) {
+            if (live === value) return
+            live = value
+            if (live) root.add_css_class("live")
+            else root.remove_css_class("live")
+            setOpen(live)
+        },
+    }
+}
+
 interface MessageView {
     msg: ChatMessage
     root: Gtk.Widget
@@ -196,20 +302,18 @@ function assistantView(msg: ChatMessage): MessageView {
     header.append(copyButton(() => msg.content, false))
     root.append(header)
 
+    const thoughts = thoughtsView(msg)
+    root.append(thoughts.root)
+
     const content = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 8, cssClasses: ["ai-msg-content"] })
     root.append(content)
 
     const thinking = new Gtk.Label({ label: "Thinking…", xalign: 0, cssClasses: ["ai-thinking"], visible: false })
     root.append(thinking)
 
-    let blocks: BlockView[] = []
+    const renderContent = markdownBlocks(content)
     let timer: number | null = null
     let errorLabel: Gtk.Label | null = null
-
-    const codeBg = () => {
-        const c = root.get_color()
-        return rgbaToHex(c.red, c.green, c.blue)
-    }
 
     const render = () => {
         if (timer !== null) {
@@ -217,10 +321,10 @@ function assistantView(msg: ChatMessage): MessageView {
             timer = null
         }
         root.set_css_classes(["ai-msg", "ai-msg-assistant", ...(msg.error ? ["error"] : [])])
+        thoughts.render()
 
         if (msg.error) {
-            for (const b of blocks) content.remove(b.widget)
-            blocks = []
+            renderContent("")
             if (!errorLabel) {
                 errorLabel = new Gtk.Label({
                     wrap: true,
@@ -239,39 +343,12 @@ function assistantView(msg: ChatMessage): MessageView {
             errorLabel = null
         }
 
-        const next = renderMarkdown(msg.content, { codeBg: codeBg() })
-        let i = 0
-        for (; i < next.length; i++) {
-            const b = next[i]
-            const cur = blocks[i]
-            if (cur && cur.type === b.type) {
-                if (cur.type === "text" && b.type === "text") {
-                    if (cur.widget.label !== b.markup) cur.widget.set_markup(b.markup)
-                } else if (cur.type === "code" && b.type === "code") {
-                    if (cur.code.value !== b.code) {
-                        cur.code.value = b.code
-                        cur.text.label = b.code
-                    }
-                    const lang = b.lang || "code"
-                    if (cur.lang.label !== lang) cur.lang.label = lang
-                }
-                continue
-            }
-            for (const stale of blocks.splice(i)) content.remove(stale.widget)
-            for (; i < next.length; i++) {
-                const nb = next[i]
-                const view = nb.type === "text" ? textBlock(nb.markup) : codeBlock(nb.lang, nb.code)
-                blocks.push(view)
-                content.append(view.widget)
-            }
-            break
-        }
-        for (const stale of blocks.splice(next.length)) content.remove(stale.widget)
+        renderContent(msg.content)
     }
 
     const schedule = () => {
         if (timer !== null) return
-        timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, RENDER_INTERVAL + msg.content.length / 100, () => {
+        timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, RENDER_INTERVAL + (msg.content.length + (msg.thoughts?.length ?? 0)) / 100, () => {
             timer = null
             render()
             return GLib.SOURCE_REMOVE
@@ -284,7 +361,9 @@ function assistantView(msg: ChatMessage): MessageView {
     })
 
     const setPending = (pending: boolean) => {
-        thinking.visible = pending && msg.content === ""
+        const hasThoughts = !!msg.thoughts?.trim() && settings.ai.showThoughts.peek()
+        thinking.visible = pending && msg.content === "" && !hasThoughts
+        thoughts.setLive(pending && msg.content === "" && hasThoughts)
         if (pending) root.add_css_class("streaming")
         else root.remove_css_class("streaming")
     }
@@ -323,6 +402,8 @@ function appendView(msg: ChatMessage) {
     return view
 }
 
+settings.ai.showThoughts.get.subscribe(() => views.forEach((v) => v.render()))
+
 export function stopGeneration() {
     stopRequested = true
     cancellable?.cancel()
@@ -360,10 +441,16 @@ async function send(raw: string) {
     persist()
 
     const apiKey = await getApiKey(provider)
+    let thoughtStart = 0
+    const stopClock = () => {
+        if (thoughtStart) reply.thoughtMs = Date.now() - thoughtStart
+        thoughtStart = 0
+    }
 
     const done = (result: { cancelled: boolean; error?: string }) => {
         cancellable = null
         setStreaming(false)
+        stopClock()
         view.setPending(false)
         if (result.error) {
             if (reply.content.trim() === "") {
@@ -397,9 +484,17 @@ async function send(raw: string) {
             systemPrompt: settings.ai.systemPrompt.peek(),
             apiKey,
             baseUrl: baseUrlFor(provider),
+            thoughts: settings.ai.showThoughts.peek(),
         },
         {
+            onThought(delta) {
+                thoughtStart ||= Date.now()
+                reply.thoughts = (reply.thoughts ?? "") + delta
+                view.setPending(true)
+                view.schedule()
+            },
             onDelta(delta) {
+                stopClock()
                 reply.content += delta
                 view.setPending(true)
                 view.schedule()
@@ -779,6 +874,22 @@ function SettingsPage() {
                                 if (buf.text !== settings.ai.systemPrompt.peek()) settings.ai.systemPrompt.set(buf.text)
                             })
                         }}
+                    />
+                </box>
+                <box class="ai-settings-card" spacing={12}>
+                    <Icon name="neurology" size={20} />
+                    <box orientation={Gtk.Orientation.VERTICAL} hexpand>
+                        <label class="ai-settings-title" label="Show thoughts" halign={Gtk.Align.START} />
+                        <label
+                            class="ai-settings-hint"
+                            label="For models that share their reasoning"
+                            halign={Gtk.Align.START}
+                        />
+                    </box>
+                    <switch
+                        valign={Gtk.Align.CENTER}
+                        active={settings.ai.showThoughts.get}
+                        onNotifyActive={(self) => settings.ai.showThoughts.set(self.active)}
                     />
                 </box>
                 <label class="ai-settings-status" label={keyStatus} visible={keyStatus((s) => s !== "")} wrap xalign={0} />

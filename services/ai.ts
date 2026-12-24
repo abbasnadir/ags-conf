@@ -33,6 +33,9 @@ export function providerInfo(id: string): ProviderInfo {
 export interface ChatMessage {
     role: "user" | "assistant"
     content: string
+    /** the model's reasoning; shown in the chat but never sent back */
+    thoughts?: string
+    thoughtMs?: number
     /** assistant message that carries an error instead of a reply; never sent back to the API */
     error?: boolean
     provider?: string
@@ -123,6 +126,8 @@ export function loadConversation(): ChatMessage[] {
             .map((m: any) => ({
                 role: m.role,
                 content: m.content,
+                thoughts: typeof m.thoughts === "string" ? m.thoughts : undefined,
+                thoughtMs: typeof m.thoughtMs === "number" ? m.thoughtMs : undefined,
                 error: !!m.error || undefined,
                 provider: typeof m.provider === "string" ? m.provider : undefined,
                 model: typeof m.model === "string" ? m.model : undefined,
@@ -163,7 +168,7 @@ export function copyToClipboard(text: string) {
 
 // ---------------------------------------------------------------- stream parsing (pure, testable)
 
-export type ParseResult = { text?: string; done?: boolean; error?: string }
+export type ParseResult = { text?: string; thought?: string; done?: boolean; error?: string }
 
 function errorText(obj: any): string | undefined {
     const err = obj?.error
@@ -179,16 +184,20 @@ export function parseGemini(payload: string): ParseResult {
     const error = errorText(obj)
     if (error) return { error }
     const cand = obj.candidates?.[0]
-    const text = (cand?.content?.parts ?? [])
-        .filter((p: any) => typeof p.text === "string" && !p.thought)
-        .map((p: any) => p.text)
-        .join("")
+    const parts = (cand?.content?.parts ?? []).filter((p: any) => typeof p.text === "string")
+    const join = (thought: boolean) =>
+        parts
+            .filter((p: any) => !!p.thought === thought)
+            .map((p: any) => p.text)
+            .join("")
+    const text = join(false)
+    const thought = join(true)
     const block = obj.promptFeedback?.blockReason
     if (block) return { error: `Request blocked by Gemini (${block}).` }
     const finish = cand?.finishReason
     if (finish && finish !== "STOP" && finish !== "MAX_TOKENS" && !text)
         return { error: `Gemini stopped generating (${finish}).` }
-    return { text }
+    return { text, thought }
 }
 
 /** One SSE `data:` payload from an OpenAI-compatible /chat/completions stream. */
@@ -197,8 +206,11 @@ export function parseOpenAI(payload: string): ParseResult {
     const obj = JSON.parse(payload)
     const error = errorText(obj)
     if (error) return { error }
-    const text = obj.choices?.[0]?.delta?.content
-    return { text: typeof text === "string" ? text : "" }
+    const delta = obj.choices?.[0]?.delta
+    const text = delta?.content
+    // DeepSeek, vLLM and LM Studio use reasoning_content; OpenRouter and Groq use reasoning
+    const thought = delta?.reasoning_content ?? delta?.reasoning
+    return { text: typeof text === "string" ? text : "", thought: typeof thought === "string" ? thought : "" }
 }
 
 /** One NDJSON line from Ollama's /api/chat. */
@@ -207,7 +219,61 @@ export function parseOllama(line: string): ParseResult {
     const error = errorText(obj)
     if (error) return { error }
     const text = obj.message?.content
-    return { text: typeof text === "string" ? text : "", done: obj.done === true }
+    const thought = obj.message?.thinking
+    return {
+        text: typeof text === "string" ? text : "",
+        thought: typeof thought === "string" ? thought : "",
+        done: obj.done === true,
+    }
+}
+
+/**
+ * Separates a leading <think>…</think> block from the reply, for servers that leave the
+ * reasoning inside the text. Tags may be split across chunks.
+ */
+export class ThinkSplitter {
+    #state: "start" | "thinking" | "reply" = "start"
+    #buf = ""
+
+    push(chunk: string): { text: string; thought: string } {
+        if (this.#state === "reply") return { text: chunk, thought: "" }
+        this.#buf += chunk
+        if (this.#state === "start") {
+            const lead = this.#buf.trimStart()
+            if (lead.startsWith("<think>")) {
+                this.#state = "thinking"
+                this.#buf = lead.slice(7)
+            } else if ("<think>".startsWith(lead)) {
+                return { text: "", thought: "" }
+            } else {
+                this.#state = "reply"
+                return { text: this.#take(), thought: "" }
+            }
+        }
+        const end = this.#buf.indexOf("</think>")
+        if (end >= 0) {
+            const all = this.#take()
+            this.#state = "reply"
+            return { thought: all.slice(0, end), text: all.slice(end + 8).trimStart() }
+        }
+        // hold back what may be the start of the closing tag
+        let keep = Math.min(7, this.#buf.length)
+        while (keep > 0 && !"</think>".startsWith(this.#buf.slice(-keep))) keep--
+        const all = this.#take()
+        this.#buf = all.slice(all.length - keep)
+        return { thought: all.slice(0, all.length - keep), text: "" }
+    }
+
+    flush() {
+        const rest = this.#take()
+        return this.#state === "thinking" ? { thought: rest, text: "" } : { thought: "", text: rest }
+    }
+
+    #take() {
+        const all = this.#buf
+        this.#buf = ""
+        return all
+    }
 }
 
 /** Extracts a readable message from an HTTP error body. */
@@ -258,10 +324,13 @@ export interface StreamOptions {
     apiKey: string
     /** OpenAI base URL or Ollama URL */
     baseUrl: string
+    /** ask the model for its reasoning, where that has to be requested */
+    thoughts: boolean
 }
 
 export interface StreamHandlers {
     onDelta(text: string): void
+    onThought(text: string): void
     /** called exactly once, also after cancellation or errors */
     onDone(result: { cancelled: boolean; error?: string }): void
 }
@@ -292,6 +361,7 @@ function buildRequest(o: StreamOptions): Request {
                     parts: [{ text: m.content }],
                 })),
             }
+            if (o.thoughts) body.generationConfig = { thinkingConfig: { includeThoughts: true } }
             if (system) body.systemInstruction = { parts: [{ text: system }] }
             return {
                 url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(o.model)}:streamGenerateContent?alt=sse`,
@@ -324,7 +394,7 @@ function buildRequest(o: StreamOptions): Request {
             return {
                 url: `${base}/api/chat`,
                 headers: o.apiKey ? { Authorization: `Bearer ${o.apiKey}` } : {},
-                body: { model: o.model, messages, stream: true },
+                body: { model: o.model, messages, stream: true, ...(o.thoughts ? { think: true } : {}) },
                 kind: "ndjson",
                 parse: parseOllama,
             }
@@ -366,120 +436,138 @@ function readAll(stream: Gio.InputStream, cancellable: Gio.Cancellable, cb: (tex
     )
 }
 
+/** Models that rejected a request for thoughts, so later messages don't try again. */
+const noThoughts = new Set<string>()
+
 /**
  * Starts a streaming chat completion. Fully asynchronous; returns the
  * cancellable that aborts the request.
  */
 export function streamChat(opts: StreamOptions, handlers: StreamHandlers): Gio.Cancellable {
     const cancellable = new Gio.Cancellable()
+    const splitter = new ThinkSplitter()
+    const emit = (r: { text: string; thought: string }) => {
+        if (r.thought) handlers.onThought(r.thought)
+        if (r.text) handlers.onDelta(r.text)
+    }
     let finished = false
     const finish = (result: { cancelled: boolean; error?: string }) => {
         if (finished) return
         finished = true
+        emit(splitter.flush())
         handlers.onDone(result)
     }
+    const modelKey = `${opts.provider}/${opts.model}`
+    startRequest({ ...opts, thoughts: opts.thoughts && !noThoughts.has(modelKey) })
+    return cancellable
 
-    let req: Request
-    let msg: Soup.Message | null
-    try {
-        req = buildRequest(opts)
-        msg = Soup.Message.new("POST", req.url)
-        if (!msg) throw new Error(`Invalid URL: ${req.url}`)
-    } catch (e) {
-        GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-            finish({ cancelled: false, error: e instanceof Error ? e.message : String(e) })
-            return GLib.SOURCE_REMOVE
-        })
-        return cancellable
-    }
-
-    const message = msg
-    message.request_headers.append("Accept", req.kind === "sse" ? "text/event-stream" : "application/x-ndjson")
-    for (const [k, v] of Object.entries(req.headers)) message.request_headers.append(k, v)
-    message.set_request_body_from_bytes(
-        "application/json",
-        new GLib.Bytes(new TextEncoder().encode(JSON.stringify(req.body))),
-    )
-
-    const handle = (payload: string): boolean => {
-        let r: ParseResult
+    function startRequest(opts: StreamOptions) {
+        let req: Request
+        let msg: Soup.Message | null
         try {
-            r = req.parse(payload)
-        } catch {
-            return false // malformed chunk; ignore
-        }
-        if (r.error) {
-            finish({ cancelled: false, error: r.error })
-            cancellable.cancel()
-            return true
-        }
-        if (r.text) handlers.onDelta(r.text)
-        if (r.done) {
-            finish({ cancelled: false })
-            return true
-        }
-        return false
-    }
-
-    getSession().send_async(message, GLib.PRIORITY_DEFAULT, cancellable, (s, res) => {
-        let stream: Gio.InputStream
-        try {
-            stream = s!.send_finish(res)
+            req = buildRequest(opts)
+            msg = Soup.Message.new("POST", req.url)
+            if (!msg) throw new Error(`Invalid URL: ${req.url}`)
         } catch (e) {
-            if (isCancelled(e)) return finish({ cancelled: true })
-            return finish({ cancelled: false, error: e instanceof Error ? e.message : String(e) })
-        }
-
-        // get_status() throws for codes missing from Soup.Status, such as 429
-        const status = message.status_code
-        if (status < 200 || status >= 300) {
-            readAll(stream, cancellable, (body) =>
-                finish({
-                    cancelled: false,
-                    error: httpErrorMessage(status, message.get_reason_phrase() ?? "", body),
-                }),
-            )
+            GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+                finish({ cancelled: false, error: e instanceof Error ? e.message : String(e) })
+                return GLib.SOURCE_REMOVE
+            })
             return
         }
 
-        const data = new Gio.DataInputStream({ base_stream: stream, close_base_stream: true })
-        let stop = false
-        const sse = new SseDecoder((payload) => {
-            if (!stop) stop = handle(payload)
-        })
+        const message = msg
+        message.request_headers.append("Accept", req.kind === "sse" ? "text/event-stream" : "application/x-ndjson")
+        for (const [k, v] of Object.entries(req.headers)) message.request_headers.append(k, v)
+        message.set_request_body_from_bytes(
+            "application/json",
+            new GLib.Bytes(new TextEncoder().encode(JSON.stringify(req.body))),
+        )
 
-        const close = () => data.close_async(GLib.PRIORITY_DEFAULT, null, () => {})
-
-        const next = () => {
-            data.read_line_async(GLib.PRIORITY_DEFAULT, cancellable, (d, r) => {
-                let line: string | null
-                try {
-                    const [bytes] = d!.read_line_finish(r)
-                    line = bytes === null ? null : decoder.decode(bytes).replace(/\r$/, "")
-                } catch (e) {
-                    close()
-                    if (isCancelled(e)) return finish({ cancelled: !finished })
-                    return finish({ cancelled: false, error: e instanceof Error ? e.message : String(e) })
-                }
-
-                if (line === null) {
-                    if (req.kind === "sse") sse.flush()
-                    close()
-                    return finish({ cancelled: false })
-                }
-
-                if (req.kind === "sse") sse.push(line)
-                else if (line.trim() !== "") stop = handle(line)
-
-                if (stop) {
-                    close()
-                    return
-                }
-                next()
-            })
+        const handle = (payload: string): boolean => {
+            let r: ParseResult
+            try {
+                r = req.parse(payload)
+            } catch {
+                return false // malformed chunk; ignore
+            }
+            if (r.error) {
+                finish({ cancelled: false, error: r.error })
+                cancellable.cancel()
+                return true
+            }
+            if (r.thought) handlers.onThought(r.thought)
+            if (r.text) emit(splitter.push(r.text))
+            if (r.done) {
+                finish({ cancelled: false })
+                return true
+            }
+            return false
         }
-        next()
-    })
 
-    return cancellable
+        getSession().send_async(message, GLib.PRIORITY_DEFAULT, cancellable, (s, res) => {
+            let stream: Gio.InputStream
+            try {
+                stream = s!.send_finish(res)
+            } catch (e) {
+                if (isCancelled(e)) return finish({ cancelled: true })
+                return finish({ cancelled: false, error: e instanceof Error ? e.message : String(e) })
+            }
+
+            // get_status() throws for codes missing from Soup.Status, such as 429
+            const status = message.status_code
+            if (status < 200 || status >= 300) {
+                readAll(stream, cancellable, (body) => {
+                    if (cancellable.is_cancelled()) return finish({ cancelled: true })
+                    if (status === 400 && opts.thoughts && /think|thought/i.test(body)) {
+                        noThoughts.add(modelKey)
+                        return startRequest({ ...opts, thoughts: false })
+                    }
+                    finish({
+                        cancelled: false,
+                        error: httpErrorMessage(status, message.get_reason_phrase() ?? "", body),
+                    })
+                })
+                return
+            }
+
+            const data = new Gio.DataInputStream({ base_stream: stream, close_base_stream: true })
+            let stop = false
+            const sse = new SseDecoder((payload) => {
+                if (!stop) stop = handle(payload)
+            })
+
+            const close = () => data.close_async(GLib.PRIORITY_DEFAULT, null, () => {})
+
+            const next = () => {
+                data.read_line_async(GLib.PRIORITY_DEFAULT, cancellable, (d, r) => {
+                    let line: string | null
+                    try {
+                        const [bytes] = d!.read_line_finish(r)
+                        line = bytes === null ? null : decoder.decode(bytes).replace(/\r$/, "")
+                    } catch (e) {
+                        close()
+                        if (isCancelled(e)) return finish({ cancelled: !finished })
+                        return finish({ cancelled: false, error: e instanceof Error ? e.message : String(e) })
+                    }
+
+                    if (line === null) {
+                        if (req.kind === "sse") sse.flush()
+                        close()
+                        return finish({ cancelled: false })
+                    }
+
+                    if (req.kind === "sse") sse.push(line)
+                    else if (line.trim() !== "") stop = handle(line)
+
+                    if (stop) {
+                        close()
+                        return
+                    }
+                    next()
+                })
+            }
+            next()
+        })
+    }
 }

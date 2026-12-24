@@ -19,7 +19,7 @@ window.ai-window {
 }
 
 .ai-panel {
-    @include surface(surface-container, 0.94);
+    @include surface(surface-container);
     @include elevation(3);
     margin: 10px;
     border-radius: 24px;
@@ -136,6 +136,39 @@ window.ai-window {
 .ai-error-text {
     color: c(error);
     font-size: 13px;
+}
+
+.ai-thoughts {
+    border-radius: $r-md;
+    background-color: c(surface-container-low);
+    border: 1px solid ca(outline-variant, 0.5);
+
+    &.live .ai-thoughts-title {
+        animation: ai-pulse 1.8s ease-in-out infinite;
+    }
+}
+
+.ai-thoughts-header {
+    @include reset-button;
+    @include state-layer;
+    border-radius: $r-md;
+    padding: 6px 10px;
+    color: c(on-surface-variant);
+}
+
+.ai-thoughts-title {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.ai-thoughts-content {
+    margin: 2px 12px 10px;
+    padding-left: 10px;
+    border-left: 2px solid ca(primary, 0.4);
+    .ai-md {
+        font-size: 13px;
+        color: c(on-surface-variant);
+    }
 }
 
 .ai-thinking {
