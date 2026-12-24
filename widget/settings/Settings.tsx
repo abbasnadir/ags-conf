@@ -1,8 +1,9 @@
 import { Gdk, Gtk } from "ags/gtk4"
-import { createState } from "gnim"
+import { createComputed, createState } from "gnim"
 import { Icon } from "../../lib/icons"
-import { Popup, closePopup, focusedGdkMonitor, openPopup } from "../../lib/popup"
+import { Lazy, Popup, closePopup, focusedGdkMonitor, openPopup } from "../../lib/popup"
 import BarPage, { closeItem } from "./BarPage"
+import CssPage, { closeStyle } from "./CssPage"
 import DevicePage, { refreshMonitors } from "./DevicePage"
 import ShortcutsPage from "./ShortcutsPage"
 import ThemePage from "./ThemePage"
@@ -15,6 +16,7 @@ const PAGES = [
     { id: "workspaces", label: "Workspaces", icon: "view_carousel", Page: WorkspacesPage },
     { id: "shortcuts", label: "Shortcuts", icon: "keyboard", Page: ShortcutsPage },
     { id: "programs", label: "Programs", icon: "extension", Page: ToolsPage },
+    { id: "css", label: "Custom CSS", icon: "code", Page: CssPage },
     { id: "pc", label: "This PC", icon: "computer", Page: DevicePage },
 ] as const
 type PageId = (typeof PAGES)[number]["id"]
@@ -23,10 +25,12 @@ type PageId = (typeof PAGES)[number]["id"]
 const ALIASES: Record<string, PageId> = { layout: "bar", battery: "bar", tools: "programs", device: "pc" }
 
 const [page, setPage] = createState<PageId>("theme")
+/** Turns true after the first page is known, so only that one is built. */
+const [opened, setOpened] = createState(false)
 const [size, setSize] = createState({ width: 940, height: 720 })
 
 /** Closes the detail screens; false when none was open. */
-const goBack = () => [closeItem(), closeWorkspace()].some(Boolean)
+const goBack = () => [closeItem(), closeWorkspace(), closeStyle()].some(Boolean)
 
 export default function Settings() {
     return (
@@ -40,6 +44,7 @@ export default function Settings() {
                 setSize({ width: Math.min(940, width - 80), height: Math.min(720, height - 180) })
                 const id = ALIASES[arg ?? ""] ?? arg
                 if (PAGES.some((p) => p.id === id)) setPage(id as PageId)
+                setOpened(true)
             }}
             onKey={(key) => key === Gdk.KEY_Escape && goBack()}
         >
@@ -83,7 +88,7 @@ export default function Settings() {
                 >
                     {PAGES.map(({ id, Page }) => (
                         <box $type="named" name={id}>
-                            <Page />
+                            <Lazy when={createComputed(() => opened() && page() === id)}>{() => <Page />}</Lazy>
                         </box>
                     ))}
                 </stack>

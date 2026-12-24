@@ -7,9 +7,9 @@ import {
     detectedFanPath,
     detectedModel,
     fanCount,
-    fanWritable,
     hasFanControl,
     hasGpuSensor,
+    profileChoices,
 } from "../../services/laptop"
 import { exists } from "../../lib/util"
 import { backlights } from "../../services/system"
@@ -54,7 +54,7 @@ function Modes() {
     return (
         <Section title="Gaming and Battery modes" hint="What changes when you pick a mode in the sidebar">
             <SwitchRow title="Fans at full speed while gaming" option={presets.maxFans} visible={hasFanControl} />
-            <SwitchRow title="Switch the power profile" option={presets.changePower} />
+            <SwitchRow title="Switch the power profile" option={presets.changePower} visible={profileChoices.length > 1} />
             <SwitchRow title="Turn off blur, shadows and animations" option={presets.changeEffects} />
             <SwitchRow title="Change the refresh rate" option={presets.changeRefresh} visible={canSwitch} />
             <Disclosure
@@ -75,8 +75,9 @@ const number = (t: string) => (/^\d{1,3}$/.test(t.trim()) ? t.trim() : null)
 export default function DevicePage() {
     const { hardware } = settings
     const fans = createComputed(() => {
-        if (!hasFanControl()) return fanCount ? `${fanCount}, speed can only be read` : "None found"
-        return fanWritable() ? `${fanCount || 1}, can be controlled` : "Found, but needs the udev rule from the README"
+        if (hasFanControl()) return `${fanCount || 1}, can be controlled`
+        if (hardware.fanPath() || detectedFanPath) return `${fanCount || 1}, control needs the udev rule from the README`
+        return fanCount ? `${fanCount}, speed can only be read` : "None found"
     })
     return (
         <Page title="This PC" hint="Options that this PC doesn't support are hidden">
@@ -99,6 +100,7 @@ export default function DevicePage() {
             <Section title="Hardware">
                 <Disclosure title="What was found" end={(<label class="row-value" label={detectedModel} />) as JSX.Element}>
                     <Found label="Fans" value={fans} />
+                    <Found label="Power profiles" value={profileChoices.length ? "Yes" : "No, needs power-profiles-daemon or tuned-ppd"} />
                     <Found label="GPU temperature" value={hasGpuSensor ? "Yes" : "No"} />
                     <Found label="GPU switching" value={canSwitchGpu((c) => (c ? "Yes" : "No"))} />
                     <Found label="Backlight" value={backlights.join(", ") || "None"} />

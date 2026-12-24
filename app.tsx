@@ -4,12 +4,14 @@ import GLib from "gi://GLib"
 import { createRoot } from "gnim"
 import style from "./style/main.scss"
 
+import { initCss } from "./services/css"
 import { initTheme, setMode, toggleMode } from "./services/theme"
 import { restoreWallpaper, randomWallpaper, setWallpaper } from "./services/wallpaper"
 import { applyPreset, restorePreset, Preset, screenshot, setBrightness, brightness } from "./services/system"
 import { setFan, FanMode } from "./services/laptop"
 import { initShortcuts } from "./services/shortcuts"
 import * as status from "./services/status"
+import { settings } from "./lib/settings"
 import { openPopup, closePopup, togglePopup, closeAllPopups, isPopup } from "./lib/popup"
 
 import Bar from "./widget/bar/Bar"
@@ -22,7 +24,7 @@ import Session from "./widget/session/Session"
 import WallpaperPicker from "./widget/wallpaper/WallpaperPicker"
 import Overview from "./widget/overview/Overview"
 import Settings from "./widget/settings/Settings"
-import AiPanel, { toggleAi } from "./widget/ai/AiPanel"
+import { toggleAi } from "./widget/ai/AiPanel"
 import { lock, restoreLock } from "./widget/lock/Lock"
 
 /** Create windows for every monitor and keep them in sync with hotplug. */
@@ -53,9 +55,9 @@ const HELP = `ags request <command>
   toggle|open|close <popup> [arg]   popups: sidebar overview media session wallpaper settings
   overview [query] | launcher | sidebar [notifications|calendar|wifi|bluetooth|audio|laptop]
   media | session | wallpaper [random|<path>] | ai | lock
-  settings [theme|bar|workspaces|shortcuts|programs|pc]
+  settings [theme|bar|workspaces|shortcuts|programs|css|pc]
   volume up|down|mute   mic mute   brightness up|down
-  theme dark|light|toggle   preset gaming|saver|none   fan auto|max
+  theme dark|light|toggle   css on|off   preset gaming|saver|none   fan auto|max
   screenshot [region|screen]`
 
 function handle(argv: string[]): string {
@@ -114,6 +116,9 @@ function handle(argv: string[]): string {
             if (a === "dark" || a === "light") setMode(a)
             else toggleMode()
             return "ok"
+        case "css":
+            settings.css.enabled.set(a !== "off")
+            return "ok"
         case "preset":
             applyPreset((a ?? "none") as Preset)
             return "ok"
@@ -133,6 +138,7 @@ app.start({
         // `ags run` preloads gtk4-layer-shell into this process; don't pass it on to launched apps.
         GLib.unsetenv("LD_PRELOAD")
         initTheme(style)
+        initCss()
         restorePreset()
         initShortcuts()
         restoreWallpaper()
@@ -154,7 +160,6 @@ app.start({
         WallpaperPicker()
         Overview()
         Settings()
-        AiPanel()
         restoreLock()
     },
     requestHandler(argv, respond) {

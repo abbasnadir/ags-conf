@@ -5,7 +5,7 @@ Material You Hyprland shell for AGS v3 / GTK4. Colors come from the wallpaper vi
 ## Requirements
 
 `aylurs-gtk-shell` 3, `libastal-*` (hyprland, battery, network, bluetooth, tray, mpris, notifd,
-wireplumber, apps, powerprofiles, auth), `gtk4-layer-shell`, `gtk4-session-lock`, `webkitgtk-6.0`,
+wireplumber, apps, powerprofiles, auth), `power-profiles-daemon` or `tuned-ppd`, `gtk4-layer-shell`, `gtk4-session-lock`, `webkitgtk-6.0`,
 `cliphist`, `wl-clipboard`, Material Symbols Rounded + Google Sans Flex fonts (falls back to
 Adwaita Sans / Roboto). Hyprland 0.57 or newer with a Lua config.
 
@@ -24,6 +24,8 @@ installed, and Customize > Programs can pick any of them or your own command:
 | Brightness | `brightnessctl`, `light` |
 | Calculator | `qalc` (libqalculate), `bc` |
 | GPU switching (optional) | `envycontrol`, `supergfxctl` |
+
+`gtksourceview5` is optional and adds line numbers and colors to the CSS editor.
 
 ## Hyprland
 
@@ -79,29 +81,44 @@ button in the sidebar. Changes apply at once and are saved in `~/.config/ags-she
   magic workspaces.
 - **Shortcuts**: click one and press the new keys. It warns when they are already used.
 - **Programs**: which program does each job, and the web search of the launcher.
+- **Custom CSS**: your own styles for any part of the shell, with a searchable list of every class. The
+  same list is in [docs/css.md](docs/css.md).
 - **This PC**: what the performance card shows, what Gaming and Battery mode change
   (fans, power profile, refresh rate, effects), fan control file for other laptops. Options this
   PC doesn't support are hidden.
 
 Model thoughts can be turned off in the AI chat's settings.
 
-## Fan and performance controls
+## Power profiles, fans and other hardware
 
-Fans, sensors, GPUs, screens and the backlight are detected, and anything missing is hidden. Fan
-control is known to work on an HP Victus. ThinkPad and ASUS drivers are looked for too, but untested.
-Starting the shell never changes the fans.
+Power profiles go through the standard `org.freedesktop.UPower.PowerProfiles` service, so they work on
+every PC where `power-profiles-daemon` (Arch, Ubuntu, Debian) or `tuned-ppd` (Fedora) runs:
 
-To try changes without touching fans, power profile, refresh rate, brightness or GPU mode, start it
-with `AGS_SHELL_SAFE=1 system/run.sh`.
+```sh
+sudo systemctl enable --now power-profiles-daemon
+```
 
-The fan mode and platform profile live in sysfs and are root-only by default. Install the udev rule
-once to give the `wheel` group write access:
+Without it the buttons are hidden. If the shell says that the system refused to switch, check
+`powerprofilesctl` and `journalctl -u power-profiles-daemon`. Older versions of this shell came with a
+udev rule that caused exactly that, installing the one below replaces it.
+
+Sensors, GPUs, screens and the backlight are detected, and anything missing is hidden.
+
+Linux has no standard service for fans, so the fan buttons are an optional extra. They only show up when
+the shell may write the fan mode of the laptop's driver. That is known to work on an HP Victus, and this
+rule allows it for the `wheel` group:
 
 ```sh
 sudo install -m644 ~/.config/ags/system/90-ags-hp-controls.rules /etc/udev/rules.d/
 sudo udevadm control --reload
-sudo udevadm trigger --action=add -s hwmon -s platform-profile
+sudo udevadm trigger --action=add -s hwmon
 ```
+
+ThinkPad and ASUS drivers are looked for too, but they need their own rule and are untested. Starting the
+shell never changes the fans.
+
+To try changes without touching fans, power profile, refresh rate, brightness or GPU mode, start it
+with `AGS_SHELL_SAFE=1 system/run.sh`.
 
 ## If the lock screen crashes
 

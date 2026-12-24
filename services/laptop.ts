@@ -1,10 +1,10 @@
 // Hardware controls: fans, temperatures, power profile and GPU mode. Everything is detected, and
-// what isn't found is hidden. Writing to fans or the platform profile needs a udev rule (see README).
+// what isn't found is hidden.
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import AstalPowerProfiles from "gi://AstalPowerProfiles"
 import { createBinding, createComputed, createState, createExternal } from "gnim"
-import { popupOpen } from "../lib/popup"
+import { whileOpen } from "../lib/popup"
 import { settings } from "../lib/settings"
 import { currentTool, runTool } from "../lib/tools"
 import { SAFE_MODE, exists, isWritable, readText, sh, timeout, which, writeSysfs } from "../lib/util"
@@ -40,6 +40,8 @@ export const detectedModel = detectModel()
 export const modelName = settings.hardware.name.get((n) => n || detectedModel)
 
 // ----------------------------------------------------------------------------- fans
+// Linux has no service for fans, so this is an extra: it only shows up when the driver's file can be
+// written, which needs the udev rule from the README.
 export type FanMode = "auto" | "max"
 
 // These laptop drivers all use pwm1_enable = 0 for full speed and 2 for automatic.
@@ -53,7 +55,7 @@ const pwmOf = (custom: string) => {
 }
 const pwm = () => pwmOf(settings.hardware.fanPath.peek())
 
-export const hasFanControl = settings.hardware.fanPath.get((p) => pwmOf(p) !== null)
+export const hasFanControl = settings.hardware.fanPath.get((p) => isWritable(pwmOf(p) ?? ""))
 
 const readFanMode = (): FanMode => {
     const path = pwm()
@@ -62,24 +64,28 @@ const readFanMode = (): FanMode => {
 const [fanMode, setFanMode] = createState<FanMode>(readFanMode())
 export { fanMode }
 
-export function fanWritable() {
-    const path = pwm()
-    return path !== null && isWritable(path)
-}
-
 export function setFan(mode: FanMode) {
     const path = pwm()
     if (!path) return false
     const ok = writeSysfs(path, (mode === "max" ? settings.hardware.fanMax : settings.hardware.fanAuto).peek())
     if (ok) setFanMode(mode)
+    if (mode === "max") keepMax()
     return ok
 }
 
-// Some HP firmware drops back to auto after ~2 min; re-assert max while it's selected.
-GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 60, () => {
-    if (fanMode.peek() === "max" && readFanMode() !== "max") setFan("max")
-    return GLib.SOURCE_CONTINUE
-})
+let keeping = false
+
+/** Some HP firmware drops back to auto after ~2 min; re-assert max while it's selected. */
+function keepMax() {
+    if (keeping) return
+    keeping = true
+    GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 60, () => {
+        keeping = fanMode.peek() === "max"
+        if (keeping && readFanMode() !== "max") setFan("max")
+        return keeping
+    })
+}
+if (fanMode.peek() === "max") keepMax()
 
 // ----------------------------------------------------------------------------- sensors
 export type Sensors = { fans: number[]; cpu: number; gpu: number | null }
@@ -122,11 +128,8 @@ const nvidiaAwake = () => readText(`${nvidiaPci}/power/runtime_status`) === "act
 /** Polls sensors every 2s, but only while the sidebar is open. */
 export const sensors = createExternal<Sensors>(readSensors(), (set) => {
     let alive = true
-    const open = popupOpen("sidebar")
-    const tick = async () => {
-        if (!open.peek()) return
+    const stop = whileOpen("sidebar", 2, async () => {
         const s = readSensors()
-        setPlatformProfile(readText(PROFILE) ?? "")
         if (hasNvidiaSmi && nvidiaAwake()) {
             const out = await sh([
                 "nvidia-smi",
@@ -136,83 +139,29 @@ export const sensors = createExternal<Sensors>(readSensors(), (set) => {
             s.gpu = out ? Number(out) : null
         }
         if (alive) set(s)
-    }
-    const unsubscribe = open.subscribe(() => void tick())
-    const id = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => {
-        tick()
-        return GLib.SOURCE_CONTINUE
     })
     return () => {
         alive = false
-        unsubscribe()
-        GLib.source_remove(id)
+        stop()
     }
 })
 
 // ----------------------------------------------------------------------------- profiles
-const PROFILE_DIR = "/sys/class/platform-profile/platform-profile-0"
-const PROFILE = exists(`${PROFILE_DIR}/profile`) ? `${PROFILE_DIR}/profile` : "/sys/firmware/acpi/platform_profile"
-
-export const powerProfiles = AstalPowerProfiles.get_default()
-
-// PPD can't write files that belong to someone else, and older versions of the udev rule made the
-// user the owner. As the owner we can let its group (root) back in.
-for (const path of [PROFILE, "/sys/firmware/acpi/platform_profile"]) {
-    if (exists(path) && isWritable(path)) GLib.chmod(path, 0o664)
-}
-
-export type PlatformProfile = "cool" | "quiet" | "balanced" | "performance" | string
-
-const [platformProfile, setPlatformProfile] = createState<PlatformProfile>(readText(PROFILE) ?? "")
-export { platformProfile }
-
-export const platformChoices = (readText(`${PROFILE_DIR}/choices`) ?? readText("/sys/firmware/acpi/platform_profile_choices") ?? "")
-    .split(/\s+/)
-    .filter(Boolean)
-
-powerProfiles.connect("notify::active-profile", () => {
-    GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
-        setPlatformProfile(readText(PROFILE) ?? "")
-        return GLib.SOURCE_REMOVE
-    })
-})
-
-export function platformWritable() {
-    return isWritable(PROFILE)
-}
-
-/** HP's "cool" profile isn't exposed by power-profiles-daemon, so write it directly. */
-export function setPlatformProfileDirect(profile: PlatformProfile) {
-    if (writeSysfs(PROFILE, profile)) {
-        setPlatformProfile(profile)
-        return true
-    }
-    return false
-}
-
+// Only through the org.freedesktop.UPower.PowerProfiles service, which power-profiles-daemon and
+// tuned-ppd provide. It knows the hardware, so nothing here depends on the laptop.
 export type PowerProfile = "power-saver" | "balanced" | "performance"
 
-/** What PPD would write to the platform profile. */
-const PLATFORM_FOR: Record<PowerProfile, string[]> = {
-    "power-saver": ["low-power", "quiet", "cool"],
-    "balanced": ["balanced"],
-    "performance": ["performance"],
-}
+export const powerProfiles = AstalPowerProfiles.get_default()
+export const powerProfile = createBinding(powerProfiles, "activeProfile")
 
-/** The selected profile. HP's extra "cool" mode lives below power-profiles-daemon. */
-const activeProfile = createBinding(powerProfiles, "activeProfile")
-export const powerProfile = createComputed(() => (platformProfile() === "cool" ? "cool" : activeProfile()))
+/** What this PC supports; empty when the service isn't running. */
+export const profileChoices = (powerProfiles.get_profiles() ?? []).map((p) => p.profile as PowerProfile)
 
 /** Resolves to false when the system refused the change. */
 export async function setPowerProfile(profile: PowerProfile): Promise<boolean> {
-    if (SAFE_MODE) return true
+    if (SAFE_MODE || !profileChoices.includes(profile)) return SAFE_MODE
     powerProfiles.set_active_profile(profile)
     await new Promise<void>((done) => timeout(500, done))
-
-    // PPD ignores a request for the profile it thinks is active, even if we moved to "cool" since.
-    const wanted = PLATFORM_FOR[profile].find((p) => platformChoices.includes(p))
-    if (wanted && readText(PROFILE) !== wanted && isWritable(PROFILE)) writeSysfs(PROFILE, wanted)
-    setPlatformProfile(readText(PROFILE) ?? "")
     return powerProfiles.activeProfile === profile
 }
 

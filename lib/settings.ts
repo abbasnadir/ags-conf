@@ -174,6 +174,11 @@ export const settings = {
         /** also writes kitty/hyprland color files */
         applyToApps: opt("theme.applyToApps", true),
     },
+    /** see services/css.ts */
+    css: {
+        enabled: opt("css.enabled", true),
+        styles: opt<{ file: string; on: boolean }[]>("css.styles", []),
+    },
     wallpaper: {
         current: opt("wallpaper.current", `${THEME_WALLPAPERS}/midnight.jpg`),
         directory: opt("wallpaper.directory", `${HOME}/Pictures/Wallpaper`),

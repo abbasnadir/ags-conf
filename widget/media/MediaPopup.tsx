@@ -1,8 +1,7 @@
 import { Gtk } from "ags/gtk4"
 import AstalMpris from "gi://AstalMpris"
-import GLib from "gi://GLib"
 import { For, With, createBinding, createComputed, createState, onCleanup } from "gnim"
-import { Popup } from "../../lib/popup"
+import { Popup, whileOpen } from "../../lib/popup"
 import { Icon, findIcon, gicon } from "../../lib/icons"
 import { formatDuration } from "../../lib/util"
 import { players, activePlayer, setPreferredPlayer } from "./players"
@@ -14,11 +13,7 @@ function PlayerCard({ p }: { p: AstalMpris.Player }) {
 
     // Position isn't reliably notified by every player, so poll it while visible.
     const [position, setPosition] = createState(p.position)
-    const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
-        setPosition(p.position)
-        return GLib.SOURCE_CONTINUE
-    })
-    onCleanup(() => GLib.source_remove(id))
+    onCleanup(whileOpen("media", 1, () => setPosition(p.position)))
 
     const loopIcon = createBinding(p, "loopStatus")((l) =>
         l === AstalMpris.Loop.TRACK ? "repeat_one" : "repeat",
@@ -101,32 +96,34 @@ export default function MediaPopup() {
 
     return (
         <Popup name="media" layout="top-center">
-            <box class="media-popup" orientation={Gtk.Orientation.VERTICAL} spacing={10} widthRequest={440}>
-                <With value={activePlayer}>
-                    {(p: AstalMpris.Player | null) =>
-                        p ? (
-                            <PlayerCard p={p} />
-                        ) : (
-                            <box class="empty-state" spacing={8} halign={Gtk.Align.CENTER}>
-                                <Icon name="music_off" size={24} class="dim" />
-                                <label class="dim" label="Nothing playing" />
-                            </box>
-                        )
-                    }
-                </With>
-                <box class="media-players" spacing={6} halign={Gtk.Align.CENTER} visible={multiple}>
-                    <For each={players} id={(p) => p.busName}>
-                        {(p) => (
-                            <button
-                                class={activePlayer((a) => `pill-button ${a?.busName === p.busName ? "primary" : ""}`)}
-                                onClicked={() => setPreferredPlayer(p.busName)}
-                            >
-                                <label label={createBinding(p, "identity")} />
-                            </button>
-                        )}
-                    </For>
+            {() => (
+                <box class="media-popup" orientation={Gtk.Orientation.VERTICAL} spacing={10} widthRequest={440}>
+                    <With value={activePlayer}>
+                        {(p: AstalMpris.Player | null) =>
+                            p ? (
+                                <PlayerCard p={p} />
+                            ) : (
+                                <box class="empty-state" spacing={8} halign={Gtk.Align.CENTER}>
+                                    <Icon name="music_off" size={24} class="dim" />
+                                    <label class="dim" label="Nothing playing" />
+                                </box>
+                            )
+                        }
+                    </With>
+                    <box class="media-players" spacing={6} halign={Gtk.Align.CENTER} visible={multiple}>
+                        <For each={players} id={(p) => p.busName}>
+                            {(p) => (
+                                <button
+                                    class={activePlayer((a) => `pill-button ${a?.busName === p.busName ? "primary" : ""}`)}
+                                    onClicked={() => setPreferredPlayer(p.busName)}
+                                >
+                                    <label label={createBinding(p, "identity")} />
+                                </button>
+                            )}
+                        </For>
+                    </box>
                 </box>
-            </box>
+            )}
         </Popup>
     )
 }

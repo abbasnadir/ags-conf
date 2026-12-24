@@ -28,13 +28,16 @@ export function message(msg: string): Promise<string> {
     })
 }
 
-export async function json<T>(what: string): Promise<T | null> {
-    const out = await message(`j/${what}`)
+function parse(answer: string): unknown {
     try {
-        return out ? (JSON.parse(out) as T) : null
+        return answer ? JSON.parse(answer) : null
     } catch {
         return null
     }
+}
+
+export async function json<T>(what: string) {
+    return parse(await message(`j/${what}`)) as T | null
 }
 
 export function dispatch(expr: string) {
@@ -156,13 +159,20 @@ const [state, setState] = createState<HState>({
 })
 export const hstate = state
 
+let lastAnswer = ""
+
 async function refresh() {
-    const [clients, workspaces, monitors, active] = await Promise.all([
-        json<HClient[]>("clients"),
-        json<HWorkspace[]>("workspaces"),
-        json<HMonitor[]>("monitors"),
-        json<{ address?: string }>("activewindow"),
-    ])
+    const answers = await Promise.all(["clients", "workspaces", "monitors", "activewindow"].map((w) => message(`j/${w}`)))
+    // Many events change nothing that we show, and every new state redraws the workspaces.
+    const answer = answers.join("\n")
+    if (answer === lastAnswer) return
+    lastAnswer = answer
+    const [clients, workspaces, monitors, active] = answers.map(parse) as [
+        HClient[] | null,
+        HWorkspace[] | null,
+        HMonitor[] | null,
+        { address?: string } | null,
+    ]
     setState({
         clients: (clients ?? []).filter((c) => c.mapped !== false && !c.hidden),
         workspaces: workspaces ?? [],

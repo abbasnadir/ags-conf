@@ -6,8 +6,9 @@ import { monitorFile } from "ags/file"
 import { settings } from "../lib/settings"
 import { SAFE_MODE, exists, readText, sh } from "../lib/util"
 import { hypr, setConfig, setRefresh } from "../lib/hypr"
+import { whileOpen } from "../lib/popup"
 import { command, runTool } from "../lib/tools"
-import { setFan, setPowerProfile } from "./laptop"
+import { hasFanControl, setFan, setPowerProfile } from "./laptop"
 
 // ----------------------------------------------------------------------------- brightness
 function listBacklights(): string[] {
@@ -135,7 +136,7 @@ export function applyPreset(p: Preset) {
     if (settings.presets.changePower.peek()) {
         setPowerProfile(p === "gaming" ? "performance" : p === "saver" ? "power-saver" : "balanced")
     }
-    if (settings.presets.maxFans.peek()) setFan(p === "gaming" ? "max" : "auto")
+    if (settings.presets.maxFans.peek() && hasFanControl.peek()) setFan(p === "gaming" ? "max" : "auto")
     applyPresetToHyprland(p)
     if (p === "saver") {
         if (preset.peek() !== "saver") brightnessBefore = brightness.peek()
@@ -195,5 +196,4 @@ function updateUptime() {
     const m = Math.floor((secs % 3600) / 60)
     setUptime(h > 0 ? `${h}h ${m}m` : `${m}m`)
 }
-updateUptime()
-GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 60, () => (updateUptime(), GLib.SOURCE_CONTINUE))
+whileOpen("sidebar", 60, updateUptime)

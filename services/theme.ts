@@ -12,7 +12,6 @@ type MatugenColor = Record<"dark" | "light" | "default", { color: string }>
 type MatugenOutput = { colors: Record<string, MatugenColor> }
 
 const PALETTE_JSON = `${CACHE_DIR}/palette.json`
-const COLORS_CSS = `${CACHE_DIR}/colors.css`
 const HYPR_COLORS = `${HOME}/.config/hypr/ags/colors.lua`
 const KITTY_COLORS = `${HOME}/.config/kitty/ags-colors.conf`
 
@@ -84,6 +83,23 @@ function styleVars() {
     return vars
 }
 
+const [cssVars, setCssVars] = createState<Record<string, string>>({})
+/** Current value of every variable in the stylesheet */
+export { cssVars }
+
+/** Fills in var(--name), also with variables that `css` defines itself. */
+export function fillVars(css: string, onUnknown: (name: string) => void) {
+    const own: Record<string, string> = {}
+    for (const [, k, v] of css.matchAll(/--([\w-]+)\s*:\s*([^;}]+)/g)) own[k] = v.trim()
+    const all = { ...cssVars.peek(), ...own }
+    return css.replace(/var\(--([\w-]+)\)/g, (m, k: string) => {
+        if (!(k in all)) onUnknown(k)
+        return all[k] ?? m
+    })
+}
+
+let currentCss = ""
+
 function applyCss(colors: Record<string, string>) {
     const vars: Record<string, string> = { ...defaults, ...styleVars() }
     for (const [k, v] of Object.entries(colors)) vars[k.replace(/_/g, "-")] = v
@@ -93,8 +109,8 @@ function applyCss(colors: Record<string, string>) {
         css = css.replace(/font-size:\s*([\d.]+)px/g, (_, px) => `font-size: ${(Number(px) * scale).toFixed(1)}px`)
     }
     css += `\n${itemCss()}\n`
-    ensureDir(CACHE_DIR)
-    writeText(COLORS_CSS, css)
+    if (css === currentCss) return
+    currentCss = css
 
     const display = Gdk.Display.get_default()!
     const next = new Gtk.CssProvider()
@@ -106,6 +122,7 @@ function applyCss(colors: Record<string, string>) {
     Gtk.StyleContext.add_provider_for_display(display, next, Gtk.STYLE_PROVIDER_PRIORITY_USER)
     if (provider) Gtk.StyleContext.remove_provider_for_display(display, provider)
     provider = next
+    setCssVars(vars)
 }
 
 function hyprTable(c: Record<string, string>) {

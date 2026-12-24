@@ -274,3 +274,46 @@
         background-image: linear-gradient(to right, #000, #fff);
     }
 }
+
+// ---------------------------------------------------------------- custom css
+.css-reference,
+.css-editor-frame {
+    border-radius: $r-sm;
+    border: 1px solid c(outline-variant);
+    background-color: c(surface-container-low);
+}
+
+.css-group {
+    padding: 14px 12px 4px;
+    font-weight: 600;
+    color: c(primary);
+}
+.css-group-text {
+    padding: 0 12px 6px;
+}
+
+.css-entry {
+    @include reset-button;
+    @include state-layer;
+    padding: 5px 12px;
+    border-radius: $r-xs;
+}
+
+.css-code {
+    font-family: $font-mono;
+    font-size: 12px;
+}
+
+.css-editor gutter {
+    background-color: transparent;
+    color: c(on-surface-variant);
+}
+
+.css-editor,
+.css-editor text {
+    font-family: $font-mono;
+    font-size: 13px;
+    background-color: transparent;
+    color: c(on-surface);
+    caret-color: c(primary);
+}

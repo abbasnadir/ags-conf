@@ -160,7 +160,7 @@ function MediaMini() {
     )
 }
 
-const PROFILE_ICONS: Record<string, string> = { "performance": "bolt", "power-saver": "eco", "cool": "ac_unit" }
+const PROFILE_ICONS: Record<string, string> = { "performance": "bolt", "power-saver": "eco" }
 
 function Indicators() {
     const profileIcon = powerProfile((p) => PROFILE_ICONS[p] ?? "")
@@ -310,7 +310,7 @@ function openEditorOnRightClick(bar: Gtk.Widget) {
         for (let w = bar.pick(x, y, Gtk.PickFlags.DEFAULT); w && w !== bar; w = w.get_parent()) {
             if (w.has_css_class("bar-group") || w.has_css_class("bar-button")) return
         }
-        togglePopup("settings", "layout")
+        togglePopup("settings", "bar")
     })
     bar.add_controller(click)
 }

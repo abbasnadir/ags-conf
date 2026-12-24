@@ -8,7 +8,6 @@ import { preset, applyPreset, Preset } from "../../services/system"
 import {
     fanMode,
     setFan,
-    fanWritable,
     hasFanControl,
     fanCount,
     hasGpuSensor,
@@ -17,9 +16,7 @@ import {
     sensors,
     powerProfile,
     PowerProfile,
-    platformChoices,
-    platformWritable,
-    setPlatformProfileDirect,
+    profileChoices,
     setPowerProfile,
     gpuMode,
     gpuPending,
@@ -51,11 +48,10 @@ export default function LaptopCard() {
     }
 
     const profileOptions = [
-        ...(platformChoices.includes("cool") ? [{ id: "cool", label: "Cool", icon: "ac_unit" }] : []),
-        { id: "power-saver", label: "Saver", icon: "eco" },
-        { id: "balanced", label: "Balanced", icon: "balance" },
-        { id: "performance", label: "Perf", icon: "bolt" },
-    ]
+        { id: "power-saver" as const, label: "Saver", icon: "eco" },
+        { id: "balanced" as const, label: "Balanced", icon: "balance" },
+        { id: "performance" as const, label: "Performance", icon: "bolt" },
+    ].filter((o) => profileChoices.includes(o.id))
 
     const fmtTemp = (t: number | null) => (t === null ? "sleeping" : t > 0 ? `${Math.round(t)}°C` : "—")
     const fmtRpm = (r: number) => (r > 0 ? `${r}` : "0")
@@ -63,7 +59,7 @@ export default function LaptopCard() {
     const summary = createComputed(() => {
         const s = sensors()
         const p = powerProfile()
-        const name = profileOptions.find((o) => o.id === p)?.label ?? p
+        const name = profileOptions.find((o) => o.id === p)?.label ?? ""
         return [name, `CPU ${fmtTemp(s.cpu)}`, fanCount ? `${fmtRpm(s.fans[0])} rpm` : ""].filter(Boolean).join(" · ")
     })
 
@@ -92,20 +88,20 @@ export default function LaptopCard() {
                         ))}
                     </box>
 
-                    <label class="section-label" label="Power profile" halign={Gtk.Align.START} />
-                    <Segmented
-                        options={profileOptions}
-                        value={powerProfile}
-                        onSelect={(id) => {
-                            if (id === "cool") {
-                                if (!setPlatformProfileDirect("cool")) flash("Needs the udev rule (see README)")
-                                return
-                            }
-                            setPowerProfile(id as PowerProfile).then((ok) => {
-                                if (!ok) flash("The system refused to switch the power profile")
-                            })
-                        }}
-                    />
+                    {profileOptions.length > 1 && (
+                        <box orientation={Gtk.Orientation.VERTICAL} spacing={6}>
+                            <label class="section-label" label="Power profile" halign={Gtk.Align.START} />
+                            <Segmented
+                                options={profileOptions}
+                                value={powerProfile((p) => p as PowerProfile)}
+                                onSelect={(id) =>
+                                    setPowerProfile(id).then((ok) => {
+                                        if (!ok) flash("The system refused to switch the power profile, see the README")
+                                    })
+                                }
+                            />
+                        </box>
+                    )}
 
                     <label class="section-label" label="Mode" halign={Gtk.Align.START} />
                     <Segmented<Preset>
@@ -133,7 +129,7 @@ export default function LaptopCard() {
                             ]}
                             value={fanMode}
                             onSelect={(m) => {
-                                if (!fanWritable() || !setFan(m)) flash("Fan control needs the udev rule (see README)")
+                                if (!setFan(m)) flash("The fan mode could not be changed")
                             }}
                         />
                     </box>
@@ -165,14 +161,6 @@ export default function LaptopCard() {
                         }
                     </With>
                     <label class="notice" label={notice} visible={notice((n) => n !== "")} wrap xalign={0} />
-                    {!platformWritable() && platformChoices.includes("cool") && (
-                        <label
-                            class="hint"
-                            wrap
-                            xalign={0}
-                            label="Tip: install system/90-ags-hp-controls.rules to unlock Cool mode and fan control."
-                        />
-                    )}
                 </box>
             </revealer>
         </box>

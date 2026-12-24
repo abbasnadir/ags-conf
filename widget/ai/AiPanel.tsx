@@ -2,7 +2,7 @@ import app from "ags/gtk4/app"
 import { Astal, Gtk, Gdk } from "ags/gtk4"
 import Cairo from "cairo"
 import GLib from "gi://GLib"
-import { createComputed, createState } from "gnim"
+import { createComputed, createRoot, createState } from "gnim"
 import { Icon } from "../../lib/icons"
 import { settings } from "../../lib/settings"
 import { clamp } from "../../lib/util"
@@ -24,6 +24,7 @@ let win: Astal.Window | null = null
 const [visible, setVisible] = createState(false)
 
 export function showAi() {
+    if (!win) createRoot(() => AiPanel())
     if (!win || win.visible) return
     const mon = focusedGdkMonitor()
     if (mon) win.gdkmonitor = mon
@@ -62,7 +63,7 @@ function isInteractive(target: Gtk.Widget | null, root: Gtk.Widget): boolean {
     return false
 }
 
-export default function AiPanel() {
+function AiPanel() {
     const saved = settings.ai.panel.peek()
     const [geom, setGeom] = createState<Geometry>({
         x: saved.x ?? -1,

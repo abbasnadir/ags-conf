@@ -40,7 +40,7 @@ export function Minimap({
             valign={Gtk.Align.CENTER}
             overflow={Gtk.Overflow.HIDDEN}
             $={(fixed) => {
-                const children = new Map<string, { box: Gtk.Box; img: Gtk.Image }>()
+                const children = new Map<string, { box: Gtk.Box; img: Gtk.Image; look: string }>()
 
                 const update = () => {
                     const s = hstate.peek()
@@ -67,20 +67,24 @@ export function Minimap({
                             const box = new Gtk.Box({ cssClasses: ["minimap-client"], hexpand: false, vexpand: false })
                             box.append(img)
                             fixed.put(box, 0, 0)
-                            child = { box, img }
+                            child = { box, img, look: "" }
                             children.set(c.address, child)
                         }
                         const x = Math.max(0, (c.at[0] - mon.x - rl) * sx)
                         const y = Math.max(0, (c.at[1] - mon.y - rt) * sy)
                         const w = Math.max(4, Math.min(mapW - x, c.size[0] * sx))
                         const h = Math.max(4, Math.min(mapH - y, c.size[1] * sy))
+                        const focused = c.address === s.activeAddress
+                        const look = [x, y, w, h, iconSize, focused, c.floating, c.class, c.title].join()
+                        if (child.look === look) continue
+                        child.look = look
                         child.box.set_size_request(Math.round(w), Math.round(h))
                         child.img.pixelSize = iconSize
                         child.img.gicon = gicon(appIcon(c.class))
                         child.img.visible = h >= iconSize + 2 && w >= iconSize + 2
                         child.box.cssClasses = [
                             "minimap-client",
-                            c.address === s.activeAddress ? "focused" : "",
+                            focused ? "focused" : "",
                             c.floating ? "floating" : "",
                         ]
                         child.box.tooltipText = c.title

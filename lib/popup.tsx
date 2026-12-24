@@ -1,6 +1,6 @@
 import app from "ags/gtk4/app"
 import { Astal, Gtk, Gdk } from "ags/gtk4"
-import { Accessor, createState, Setter } from "gnim"
+import { Accessor, With, createState, onCleanup, Setter } from "gnim"
 import GLib from "gi://GLib"
 import Cairo from "cairo"
 import { focusedMonitorName } from "./hypr"
@@ -50,6 +50,39 @@ function stateFor(name: string) {
 /** Reactive "is this popup open" flag, handy for highlighting bar buttons. */
 export function popupOpen(name: string): Accessor<boolean> {
     return stateFor(name)[0]
+}
+
+/** Runs `fn` when the popup opens and every few seconds until it closes. Returns a function to stop it. */
+export function whileOpen(name: string, seconds: number, fn: () => void) {
+    const open = popupOpen(name)
+    let id: number | null = null
+    const stop = () => {
+        if (id !== null) GLib.source_remove(id)
+        id = null
+    }
+    const sync = () => {
+        stop()
+        if (!open.peek()) return
+        fn()
+        id = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, seconds, () => (fn(), GLib.SOURCE_CONTINUE))
+    }
+    const unsubscribe = open.subscribe(sync)
+    sync()
+    return () => {
+        unsubscribe()
+        stop()
+    }
+}
+
+/** Builds its content when `when` first turns true, and keeps it from then on. */
+export function Lazy({ when, children }: { when: Accessor<boolean>; children: () => JSX.Element }) {
+    const [built, setBuilt] = createState(when.peek())
+    onCleanup(when.subscribe(() => when.peek() && setBuilt(true)))
+    return (
+        <box>
+            <With value={built}>{(b) => b && children()}</With>
+        </box>
+    )
 }
 
 export function gdkMonitorFor(connector: string): Gdk.Monitor | undefined {
@@ -144,7 +177,8 @@ type PopupProps = {
     onOpen?: (arg?: string) => void
     onClose?: () => void
     onKey?: (keyval: number, state: Gdk.ModifierType) => boolean
-    children?: JSX.Element | JSX.Element[]
+    /** A function is only called when the popup opens for the first time. */
+    children?: JSX.Element | JSX.Element[] | (() => JSX.Element)
 }
 
 export function Popup({
@@ -240,7 +274,9 @@ export function Popup({
                     transitionDuration={duration}
                     revealChild={revealed}
                 >
-                    <box class={`popup-surface popup-${layout}`}>{children}</box>
+                    <box class={`popup-surface popup-${layout}`}>
+                        {typeof children === "function" ? <Lazy when={open}>{children}</Lazy> : children}
+                    </box>
                 </revealer>
             </overlay>
         </window>
