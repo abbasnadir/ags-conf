@@ -1,0 +1,484 @@
+import GLib from "gi://GLib"
+import Gio from "gi://Gio"
+import Soup from "gi://Soup?version=3.0"
+import Secret from "gi://Secret"
+import { STATE_DIR, debounce, ensureDir, readText, writeText } from "../lib/util"
+
+export type ProviderId = "gemini" | "openai" | "ollama"
+
+export interface ProviderInfo {
+    id: ProviderId
+    name: string
+    icon: string
+    /** whether requests fail without a key */
+    needsKey: boolean
+}
+
+export const PROVIDERS: ProviderInfo[] = [
+    { id: "gemini", name: "Gemini", icon: "auto_awesome", needsKey: true },
+    { id: "openai", name: "OpenAI-compatible", icon: "smart_toy", needsKey: false },
+    { id: "ollama", name: "Ollama", icon: "memory", needsKey: false },
+]
+
+export const DEFAULT_MODELS: Record<ProviderId, string> = {
+    gemini: "gemini-2.5-flash",
+    openai: "gpt-4o-mini",
+    ollama: "llama3.2",
+}
+
+export function providerInfo(id: string): ProviderInfo {
+    return PROVIDERS.find((p) => p.id === id) ?? PROVIDERS[0]
+}
+
+export interface ChatMessage {
+    role: "user" | "assistant"
+    content: string
+    /** assistant message that carries an error instead of a reply; never sent back to the API */
+    error?: boolean
+    provider?: string
+    model?: string
+}
+
+// ---------------------------------------------------------------- keyring
+
+const schema = Secret.Schema.new("io.ags-shell.ai", Secret.SchemaFlags.NONE, {
+    provider: Secret.SchemaAttributeType.STRING,
+})
+
+const keyCache = new Map<string, string>()
+
+export function getApiKey(provider: string): Promise<string> {
+    const hit = keyCache.get(provider)
+    if (hit !== undefined) return Promise.resolve(hit)
+    return new Promise((resolve) => {
+        Secret.password_lookup(schema, { provider }, null, (_src, res) => {
+            try {
+                const key = Secret.password_lookup_finish(res) ?? ""
+                keyCache.set(provider, key)
+                resolve(key)
+            } catch (e) {
+                console.error(`ai: keyring lookup for ${provider} failed:`, e)
+                resolve("")
+            }
+        })
+    })
+}
+
+/** Stores the key in the GNOME keyring; an empty key removes it. */
+export function setApiKey(provider: string, key: string): Promise<boolean> {
+    key = key.trim()
+    return new Promise((resolve) => {
+        const done = (ok: boolean) => {
+            if (ok) keyCache.set(provider, key)
+            resolve(ok)
+        }
+        if (!key) {
+            Secret.password_clear(schema, { provider }, null, (_src, res) => {
+                try {
+                    Secret.password_clear_finish(res)
+                    done(true)
+                } catch (e) {
+                    console.error(`ai: keyring clear for ${provider} failed:`, e)
+                    done(false)
+                }
+            })
+            return
+        }
+        Secret.password_store(
+            schema,
+            { provider },
+            Secret.COLLECTION_DEFAULT,
+            `AGS shell AI key (${providerInfo(provider).name})`,
+            key,
+            null,
+            (_src, res) => {
+                try {
+                    done(Secret.password_store_finish(res))
+                } catch (e) {
+                    console.error(`ai: keyring store for ${provider} failed:`, e)
+                    done(false)
+                }
+            },
+        )
+    })
+}
+
+// ---------------------------------------------------------------- conversation persistence
+
+const CHAT_FILE = `${STATE_DIR}/ai-chat.json`
+
+export function loadConversation(): ChatMessage[] {
+    try {
+        const data = JSON.parse(readText(CHAT_FILE) ?? "{}")
+        const list = Array.isArray(data) ? data : data.messages
+        if (!Array.isArray(list)) return []
+        return list
+            .filter(
+                (m: any) =>
+                    m &&
+                    (m.role === "user" || m.role === "assistant") &&
+                    typeof m.content === "string" &&
+                    m.content !== "", // replies interrupted by a shell restart
+            )
+            .map((m: any) => ({
+                role: m.role,
+                content: m.content,
+                error: !!m.error || undefined,
+                provider: typeof m.provider === "string" ? m.provider : undefined,
+                model: typeof m.model === "string" ? m.model : undefined,
+            }))
+    } catch (e) {
+        console.error("ai: could not restore conversation:", e)
+        return []
+    }
+}
+
+let pendingSave: ChatMessage[] = []
+const flushSave = debounce(800, () => {
+    ensureDir(STATE_DIR)
+    writeText(CHAT_FILE, JSON.stringify({ version: 1, messages: pendingSave }))
+})
+
+export function saveConversation(messages: ChatMessage[]) {
+    pendingSave = messages.map((m) => ({ ...m }))
+    flushSave()
+}
+
+// ---------------------------------------------------------------- clipboard
+
+export function copyToClipboard(text: string) {
+    try {
+        const proc = Gio.Subprocess.new(["wl-copy"], Gio.SubprocessFlags.STDIN_PIPE)
+        proc.communicate_utf8_async(text, null, (p, res) => {
+            try {
+                p!.communicate_utf8_finish(res)
+            } catch (e) {
+                console.error("ai: wl-copy failed:", e)
+            }
+        })
+    } catch (e) {
+        console.error("ai: wl-copy failed:", e)
+    }
+}
+
+// ---------------------------------------------------------------- stream parsing (pure, testable)
+
+export type ParseResult = { text?: string; done?: boolean; error?: string }
+
+function errorText(obj: any): string | undefined {
+    const err = obj?.error
+    if (!err) return undefined
+    if (typeof err === "string") return err
+    if (Array.isArray(err)) return errorText({ error: err[0] }) ?? JSON.stringify(err)
+    return err.message ?? err.status ?? JSON.stringify(err)
+}
+
+/** One SSE `data:` payload from Gemini's streamGenerateContent?alt=sse. */
+export function parseGemini(payload: string): ParseResult {
+    const obj = JSON.parse(payload)
+    const error = errorText(obj)
+    if (error) return { error }
+    const cand = obj.candidates?.[0]
+    const text = (cand?.content?.parts ?? [])
+        .filter((p: any) => typeof p.text === "string" && !p.thought)
+        .map((p: any) => p.text)
+        .join("")
+    const block = obj.promptFeedback?.blockReason
+    if (block) return { error: `Request blocked by Gemini (${block}).` }
+    const finish = cand?.finishReason
+    if (finish && finish !== "STOP" && finish !== "MAX_TOKENS" && !text)
+        return { error: `Gemini stopped generating (${finish}).` }
+    return { text }
+}
+
+/** One SSE `data:` payload from an OpenAI-compatible /chat/completions stream. */
+export function parseOpenAI(payload: string): ParseResult {
+    if (payload === "[DONE]") return { done: true }
+    const obj = JSON.parse(payload)
+    const error = errorText(obj)
+    if (error) return { error }
+    const text = obj.choices?.[0]?.delta?.content
+    return { text: typeof text === "string" ? text : "" }
+}
+
+/** One NDJSON line from Ollama's /api/chat. */
+export function parseOllama(line: string): ParseResult {
+    const obj = JSON.parse(line)
+    const error = errorText(obj)
+    if (error) return { error }
+    const text = obj.message?.content
+    return { text: typeof text === "string" ? text : "", done: obj.done === true }
+}
+
+/** Extracts a readable message from an HTTP error body. */
+export function httpErrorMessage(status: number, reason: string, body: string): string {
+    let detail = body.trim()
+    try {
+        const parsed = JSON.parse(detail)
+        detail = errorText(Array.isArray(parsed) ? parsed[0] : parsed) ?? detail
+    } catch {
+        // plain-text body
+    }
+    if (detail.length > 600) detail = detail.slice(0, 600) + "…"
+    return `HTTP ${status}${reason ? ` ${reason}` : ""}${detail ? `: ${detail}` : ""}`
+}
+
+/**
+ * Line-oriented SSE decoder: collects `data:` lines and emits the joined payload
+ * at each blank line (event boundary) or on flush().
+ */
+export class SseDecoder {
+    #data: string[] = []
+    constructor(private emit: (payload: string) => void) {}
+
+    push(line: string) {
+        if (line === "") return this.flush()
+        if (line.startsWith(":")) return
+        if (line.startsWith("data:")) {
+            this.#data.push(line.slice(5).replace(/^ /, ""))
+        }
+        // `event:`, `id:`, `retry:` are irrelevant here
+    }
+
+    flush() {
+        if (this.#data.length === 0) return
+        const payload = this.#data.join("\n")
+        this.#data = []
+        this.emit(payload)
+    }
+}
+
+// ---------------------------------------------------------------- requests
+
+export interface StreamOptions {
+    provider: ProviderId
+    model: string
+    messages: ChatMessage[]
+    systemPrompt: string
+    apiKey: string
+    /** OpenAI base URL or Ollama URL */
+    baseUrl: string
+}
+
+export interface StreamHandlers {
+    onDelta(text: string): void
+    /** called exactly once, also after cancellation or errors */
+    onDone(result: { cancelled: boolean; error?: string }): void
+}
+
+interface Request {
+    url: string
+    headers: Record<string, string>
+    body: unknown
+    kind: "sse" | "ndjson"
+    parse: (payload: string) => ParseResult
+}
+
+const trimSlash = (url: string) => url.trim().replace(/\/+$/, "")
+
+function history(messages: ChatMessage[]) {
+    return messages.filter((m) => !m.error && m.content.trim() !== "")
+}
+
+function buildRequest(o: StreamOptions): Request {
+    const msgs = history(o.messages)
+    const system = o.systemPrompt.trim()
+    switch (o.provider) {
+        case "gemini": {
+            if (!o.apiKey) throw new Error("No Gemini API key set. Open settings (gear icon) to add one.")
+            const body: Record<string, unknown> = {
+                contents: msgs.map((m) => ({
+                    role: m.role === "user" ? "user" : "model",
+                    parts: [{ text: m.content }],
+                })),
+            }
+            if (system) body.systemInstruction = { parts: [{ text: system }] }
+            return {
+                url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(o.model)}:streamGenerateContent?alt=sse`,
+                headers: { "x-goog-api-key": o.apiKey },
+                body,
+                kind: "sse",
+                parse: parseGemini,
+            }
+        }
+        case "openai": {
+            const base = trimSlash(o.baseUrl) || "https://api.openai.com/v1"
+            const messages = [
+                ...(system ? [{ role: "system", content: system }] : []),
+                ...msgs.map((m) => ({ role: m.role, content: m.content })),
+            ]
+            return {
+                url: `${base}/chat/completions`,
+                headers: o.apiKey ? { Authorization: `Bearer ${o.apiKey}` } : {},
+                body: { model: o.model, messages, stream: true },
+                kind: "sse",
+                parse: parseOpenAI,
+            }
+        }
+        case "ollama": {
+            const base = trimSlash(o.baseUrl) || "http://localhost:11434"
+            const messages = [
+                ...(system ? [{ role: "system", content: system }] : []),
+                ...msgs.map((m) => ({ role: m.role, content: m.content })),
+            ]
+            return {
+                url: `${base}/api/chat`,
+                headers: o.apiKey ? { Authorization: `Bearer ${o.apiKey}` } : {},
+                body: { model: o.model, messages, stream: true },
+                kind: "ndjson",
+                parse: parseOllama,
+            }
+        }
+    }
+}
+
+let session: Soup.Session | null = null
+function getSession() {
+    if (!session) {
+        session = new Soup.Session({ timeout: 120, idle_timeout: 60 })
+        session.set_user_agent("ags-shell-ai/1.0")
+    }
+    return session
+}
+
+const isCancelled = (e: unknown) =>
+    e instanceof GLib.Error && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)
+
+const decoder = new TextDecoder("utf-8")
+
+/** Reads a whole stream (used for HTTP error bodies). */
+function readAll(stream: Gio.InputStream, cancellable: Gio.Cancellable, cb: (text: string) => void) {
+    const out = Gio.MemoryOutputStream.new_resizable()
+    out.splice_async(
+        stream,
+        Gio.OutputStreamSpliceFlags.CLOSE_SOURCE | Gio.OutputStreamSpliceFlags.CLOSE_TARGET,
+        GLib.PRIORITY_DEFAULT,
+        cancellable,
+        (_o, res) => {
+            try {
+                out.splice_finish(res)
+                const bytes = out.steal_as_bytes()
+                cb(decoder.decode(bytes.toArray()))
+            } catch {
+                cb("")
+            }
+        },
+    )
+}
+
+/**
+ * Starts a streaming chat completion. Fully asynchronous; returns the
+ * cancellable that aborts the request.
+ */
+export function streamChat(opts: StreamOptions, handlers: StreamHandlers): Gio.Cancellable {
+    const cancellable = new Gio.Cancellable()
+    let finished = false
+    const finish = (result: { cancelled: boolean; error?: string }) => {
+        if (finished) return
+        finished = true
+        handlers.onDone(result)
+    }
+
+    let req: Request
+    let msg: Soup.Message | null
+    try {
+        req = buildRequest(opts)
+        msg = Soup.Message.new("POST", req.url)
+        if (!msg) throw new Error(`Invalid URL: ${req.url}`)
+    } catch (e) {
+        GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            finish({ cancelled: false, error: e instanceof Error ? e.message : String(e) })
+            return GLib.SOURCE_REMOVE
+        })
+        return cancellable
+    }
+
+    const message = msg
+    message.request_headers.append("Accept", req.kind === "sse" ? "text/event-stream" : "application/x-ndjson")
+    for (const [k, v] of Object.entries(req.headers)) message.request_headers.append(k, v)
+    message.set_request_body_from_bytes(
+        "application/json",
+        new GLib.Bytes(new TextEncoder().encode(JSON.stringify(req.body))),
+    )
+
+    const handle = (payload: string): boolean => {
+        let r: ParseResult
+        try {
+            r = req.parse(payload)
+        } catch {
+            return false // malformed chunk; ignore
+        }
+        if (r.error) {
+            finish({ cancelled: false, error: r.error })
+            cancellable.cancel()
+            return true
+        }
+        if (r.text) handlers.onDelta(r.text)
+        if (r.done) {
+            finish({ cancelled: false })
+            return true
+        }
+        return false
+    }
+
+    getSession().send_async(message, GLib.PRIORITY_DEFAULT, cancellable, (s, res) => {
+        let stream: Gio.InputStream
+        try {
+            stream = s!.send_finish(res)
+        } catch (e) {
+            if (isCancelled(e)) return finish({ cancelled: true })
+            return finish({ cancelled: false, error: e instanceof Error ? e.message : String(e) })
+        }
+
+        const status = message.get_status()
+        if (status < 200 || status >= 300) {
+            readAll(stream, cancellable, (body) =>
+                finish({
+                    cancelled: false,
+                    error: httpErrorMessage(status, message.get_reason_phrase() ?? "", body),
+                }),
+            )
+            return
+        }
+
+        const data = new Gio.DataInputStream({ base_stream: stream, close_base_stream: true })
+        let stop = false
+        const sse = new SseDecoder((payload) => {
+            if (!stop) stop = handle(payload)
+        })
+
+        const close = () => data.close_async(GLib.PRIORITY_DEFAULT, null, () => {})
+
+        const next = () => {
+            data.read_line_async(GLib.PRIORITY_DEFAULT, cancellable, (d, r) => {
+                let line: string | null
+                try {
+                    const [bytes] = d!.read_line_finish(r)
+                    line = bytes === null ? null : decoder.decode(bytes).replace(/\r$/, "")
+                } catch (e) {
+                    close()
+                    if (isCancelled(e)) return finish({ cancelled: !finished })
+                    return finish({ cancelled: false, error: e instanceof Error ? e.message : String(e) })
+                }
+
+                if (line === null) {
+                    if (req.kind === "sse") sse.flush()
+                    close()
+                    return finish({ cancelled: false })
+                }
+
+                if (req.kind === "sse") sse.push(line)
+                else if (line.trim() !== "") stop = handle(line)
+
+                if (stop) {
+                    close()
+                    return
+                }
+                next()
+            })
+        }
+        next()
+    })
+
+    return cancellable
+}
