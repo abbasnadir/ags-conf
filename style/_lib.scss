@@ -18,23 +18,25 @@
 }
 
 // Google Sans Flex is variable: wght, wdth, opsz and ROND (corner roundness, 0-100).
-$font: "Google Sans Flex", "Adwaita Sans", "Roboto", sans-serif;
+$font: var(--font);
 $font-mono: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace;
 $font-icon: "Material Symbols Rounded";
 
-$r-full: 999px;
-$r-xl: 28px;
-$r-lg: 22px;
-$r-md: 16px;
-$r-sm: 12px;
-$r-xs: 8px;
+// Scaled by the "Roundness" setting.
+$r-full: var(--r-full);
+$r-xl: var(--r-xl);
+$r-lg: var(--r-lg);
+$r-md: var(--r-md);
+$r-sm: var(--r-sm);
+$r-xs: var(--r-xs);
 
 $ease: cubic-bezier(0.2, 0, 0, 1);
 $ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
 $dur: 180ms;
 
-// Translucency of large surfaces (bar, sidebar). Lower = more see-through.
-$surface-alpha: 0.86;
+// Translucency of large surfaces. Lower = more see-through.
+$surface-alpha: var(--panel-alpha);
+$bar-alpha: var(--bar-alpha);
 
 // Rounded, tabular figures for clocks, counters and workspace numbers.
 @mixin display-type($weight: 600) {

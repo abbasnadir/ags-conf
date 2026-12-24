@@ -1,0 +1,144 @@
+@use "lib" as *;
+
+.settings {
+    padding: 6px;
+}
+
+.settings-page {
+    padding: 0 12px 4px 0;
+}
+
+.settings-title {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.settings .slider-value {
+    font-size: 12px;
+    color: c(on-surface-variant);
+}
+
+.settings-nav {
+    min-width: 160px;
+}
+
+.settings-tab {
+    @include reset-button;
+    @include state-layer;
+    padding: 10px 14px;
+    border-radius: $r-full;
+    color: c(on-surface-variant);
+    font-weight: 500;
+    &.active {
+        background-color: c(secondary-container);
+        color: c(on-secondary-container);
+    }
+}
+
+// ---------------------------------------------------------------- layout editor
+.preset-card {
+    @include reset-button;
+    @include state-layer;
+    padding: 12px 8px;
+    border-radius: $r-md;
+    border: 1px solid c(outline-variant);
+    font-size: 13px;
+    &.active {
+        background-color: c(secondary-container);
+        color: c(on-secondary-container);
+        border-color: transparent;
+    }
+}
+
+.layout-slot {
+    min-height: 84px;
+    padding: 6px;
+    border-radius: $r-md;
+    background-color: c(surface-container-high);
+}
+
+.layout-chip {
+    @include reset-button;
+    @include state-layer;
+    padding: 6px 10px;
+    border-radius: $r-sm;
+    background-color: c(surface-container-highest);
+    font-size: 13px;
+    &.active {
+        background-color: c(primary);
+        color: c(on-primary);
+    }
+}
+
+.layout-place {
+    @include reset-button;
+    @include state-layer(primary);
+    padding: 5px 10px;
+    border-radius: $r-sm;
+    border: 1px dashed c(primary);
+    color: c(primary);
+    font-size: 13px;
+}
+
+// ---------------------------------------------------------------- theme editor
+.theme-card {
+    border-radius: $r-sm;
+    border: 1px solid c(outline-variant);
+    font-size: 13px;
+    button {
+        @include reset-button;
+        @include state-layer;
+        border-radius: $r-sm;
+        padding: 9px 10px;
+    }
+    .theme-delete {
+        padding: 0 8px;
+    }
+    &.active {
+        border-color: c(primary);
+        background-color: ca(primary, 0.12);
+    }
+}
+
+.theme-dot {
+    min-width: 12px;
+    min-height: 12px;
+    border-radius: 999px;
+    border: 1px solid ca(on-surface, 0.3);
+}
+
+.color-preview {
+    min-width: 38px;
+    min-height: 38px;
+    border-radius: $r-sm;
+    border: 1px solid ca(on-surface, 0.25);
+}
+
+.color-swatch {
+    @include reset-button;
+    min-height: 26px;
+    border-radius: $r-xs;
+    border: 2px solid transparent;
+    &:hover,
+    &:focus {
+        border-color: c(on-surface);
+    }
+}
+
+.color-slider {
+    highlight {
+        background: none;
+    }
+    slider {
+        background-color: c(on-surface);
+    }
+    &.plain highlight {
+        background-color: c(primary);
+    }
+    &.hue trough {
+        background-image: linear-gradient(to right, #f33, #fd3, #3d3, #3dd, #35f, #d3d, #f33);
+    }
+    &.lightness trough {
+        background-image: linear-gradient(to right, #000, #fff);
+    }
+}

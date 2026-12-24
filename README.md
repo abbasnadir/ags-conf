@@ -28,6 +28,7 @@ require("ags.shell")
 | Omen key | Sidebar: laptop controls |
 | Super+L | Lock |
 | Super+Escape | Session menu |
+| Super+, | Customize: bar layout, workspaces, battery, theme |
 | Super+W / Super+Shift+W | Wallpaper picker / random wallpaper |
 | Copilot key (Super+Shift+F23, bound as `code:201`) | AI chat |
 | Print / Shift+Print | Screenshot region / screen |
@@ -37,6 +38,18 @@ Everything is also reachable from scripts: `ags request help`.
 Start the shell with `system/run.sh` instead of `ags run`: it logs to
 `~/.local/state/ags-shell/ags.log`, restarts the shell after a crash and locks the screen again if it
 was locked. `ags quit` stops it for good.
+
+## Customizing
+
+Open the Customize window with Super+, , a right-click on an empty part of the bar, or the sliders
+button in the sidebar. Changes apply at once and are saved in `~/.config/ags-shell/settings.json`.
+
+- **Layout**: which items go on the top and bottom bar, bar shape and height.
+- **Workspaces**: preview, number or dot; extra workspaces go into a menu or a second row.
+- **Battery**: green / yellow / red or theme colors, line under the icon, glow across the bar.
+- **Theme**: ready-made themes, your own saved themes, single colors, roundness, opacity, font.
+
+Model thoughts can be turned off in the AI chat's settings.
 
 ## Fan and performance controls (HP Victus)
 

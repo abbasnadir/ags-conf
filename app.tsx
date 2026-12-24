@@ -21,6 +21,7 @@ import MediaPopup from "./widget/media/MediaPopup"
 import Session from "./widget/session/Session"
 import WallpaperPicker from "./widget/wallpaper/WallpaperPicker"
 import Overview from "./widget/overview/Overview"
+import Settings from "./widget/settings/Settings"
 import AiPanel, { toggleAi } from "./widget/ai/AiPanel"
 import { lock, restoreLock } from "./widget/lock/Lock"
 
@@ -49,9 +50,10 @@ function perMonitor(make: (m: Gdk.Monitor) => Gtk.Window | Gtk.Window[]) {
 }
 
 const HELP = `ags request <command>
-  toggle|open|close <popup> [arg]   popups: sidebar overview media session wallpaper
+  toggle|open|close <popup> [arg]   popups: sidebar overview media session wallpaper settings
   overview [query] | launcher | sidebar [notifications|calendar|wifi|bluetooth|audio|laptop]
   media | session | wallpaper [random|<path>] | ai | lock
+  settings [layout|workspaces|battery|theme]
   volume up|down|mute   mic mute   brightness up|down
   theme dark|light|toggle   preset gaming|saver|none   fan auto|max
   screenshot [region|screen]`
@@ -78,6 +80,7 @@ function handle(argv: string[]): string {
         case "sidebar":
         case "media":
         case "session":
+        case "settings":
             togglePopup(cmd, a)
             return "ok"
         case "wallpaper":
@@ -134,7 +137,15 @@ app.start({
         if (preset.peek() !== "none") applyPreset(preset.peek())
         restoreWallpaper()
 
-        perMonitor((m) => [<BatteryStrip gdkmonitor={m} />, <Bar gdkmonitor={m} />, ...Corners({ gdkmonitor: m })] as Gtk.Window[])
+        perMonitor(
+            (m) =>
+                [
+                    <BatteryStrip gdkmonitor={m} />,
+                    <Bar gdkmonitor={m} edge="top" />,
+                    <Bar gdkmonitor={m} edge="bottom" />,
+                    ...Corners({ gdkmonitor: m }),
+                ] as Gtk.Window[],
+        )
 
         Osd()
         NotificationPopups()
@@ -143,6 +154,7 @@ app.start({
         Session()
         WallpaperPicker()
         Overview()
+        Settings()
         AiPanel()
         restoreLock()
     },

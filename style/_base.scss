@@ -204,7 +204,8 @@ scale {
 
 switch {
     min-width: 46px;
-    min-height: 26px;
+    min-height: 24px;
+    padding: 0;
     border-radius: $r-full;
     background-color: c(surface-container-highest);
     border: 2px solid c(outline);
@@ -216,8 +217,8 @@ switch {
         }
     }
     slider {
-        min-width: 18px;
-        min-height: 18px;
+        min-width: 20px;
+        min-height: 20px;
         margin: 2px;
         border-radius: $r-full;
         background-color: c(outline);

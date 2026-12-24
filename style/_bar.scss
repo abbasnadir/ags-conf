@@ -1,6 +1,6 @@
+@use "sass:list";
+@use "sass:math";
 @use "lib" as *;
-
-$bar-alpha: 0.4;
 
 // The bar is translucent so the battery strip (bottom layer) glows through it.
 .bar {
@@ -9,14 +9,29 @@ $bar-alpha: 0.4;
     padding: 0 8px;
     font-size: 13px;
     font-weight: 500;
+    &.floating {
+        border-radius: $r-lg;
+        padding: 0 4px;
+    }
+    // no background, only the groups
+    &.islands {
+        background: none;
+        .bar-group,
+        .bar-button {
+            background-color: ca(surface-container, 0.92);
+        }
+        button.active {
+            background-color: c(primary-container);
+        }
+    }
 }
 
 .bar-group {
     @include reset-button;
     background-color: ca(surface-container, 0.82);
     border-radius: $r-full;
-    padding: 4px 10px;
-    min-height: 32px;
+    padding: 0 10px;
+    min-height: var(--bar-group);
     transition: background-color $dur $ease;
 }
 
@@ -64,7 +79,44 @@ button.bar-group {
 
 // ---------------------------------------------------------------- workspaces
 .workspaces {
-    padding: 3px 4px;
+    padding: 0 4px;
+    &.two-rows .workspace {
+        padding: 1px;
+        border-radius: $r-xs;
+        .minimap {
+            border-radius: 5px;
+        }
+        .minimap-client {
+            border-radius: 3px;
+        }
+        .workspace-number {
+            font-size: 7px;
+            min-width: 9px;
+            min-height: 9px;
+            padding: 0 2px;
+            margin: 0;
+        }
+        .workspace-pill {
+            font-size: 9px;
+            min-width: 20px;
+        }
+        .workspace-pill.number {
+            min-height: 16px;
+        }
+        .workspace-dot {
+            min-height: 6px;
+        }
+    }
+}
+
+.workspace-more > button {
+    @include reset-button;
+    @include state-layer;
+    @include display-type(600);
+    font-size: 11px;
+    padding: 4px 4px 4px 8px;
+    border-radius: $r-sm;
+    color: c(on-surface-variant);
 }
 
 .workspace {
@@ -106,6 +158,18 @@ button.bar-group {
         min-width: 24px;
         color: ca(on-surface-variant, 0.75);
     }
+    .workspace-pill.number {
+        min-height: 24px;
+        border-radius: $r-full;
+    }
+    &.occupied .workspace-pill.number {
+        color: c(on-surface);
+        background-color: ca(on-surface, 0.1);
+    }
+    &.active .workspace-pill.number {
+        color: c(on-primary);
+        background-color: c(primary);
+    }
 
     &.active {
         background-color: ca(primary, 0.16);
@@ -138,7 +202,6 @@ button.bar-group {
         }
     }
 
-    // bar.minimap = false
     .workspace-dot {
         min-width: 8px;
         min-height: 8px;
@@ -177,17 +240,8 @@ button.bar-group {
 
 // ---------------------------------------------------------------- center
 .active-window {
-    margin-left: 6px;
-    .active-window-class {
-        font-size: 10px;
-        font-weight: 600;
-        letter-spacing: 0.4px;
-        color: c(on-surface-variant);
-    }
-    .active-window-title {
-        font-size: 12px;
-        font-weight: 500;
-    }
+    margin: 0 6px;
+    font-size: 12px;
 }
 
 .clock {
@@ -224,7 +278,12 @@ button.bar-group {
 
 // ---------------------------------------------------------------- right
 .tray {
-    padding: 4px 8px;
+    padding: 0 8px;
+}
+
+.tray-toggle {
+    @include reset-button;
+    color: c(on-surface-variant);
 }
 
 .tray-item {
@@ -237,7 +296,7 @@ button.bar-group {
 }
 
 .indicators {
-    padding: 4px 12px;
+    padding: 0 12px;
     .indicator {
         color: c(on-surface);
         &.accent {
@@ -253,43 +312,70 @@ button.bar-group {
     }
 }
 
-// ---------------------------------------------------------------- battery strip
-.battery-strip {
-    background: none;
-}
-
-@mixin battery-glow($role, $pulse: null) {
-    background-image: linear-gradient(to right, ca($role, 0.22), ca($role, 0.5) 80%, ca($role, 0.95));
-    .battery-edge {
-        background-color: c($role);
-        box-shadow: 0 0 18px 4px ca($role, 0.9);
-    }
-    @if $pulse {
-        animation: battery-pulse $pulse ease-in-out infinite;
-    }
-}
-
-// Uncharged part, so the tint always spans the whole bar.
-.battery-rest {
-    background-color: ca(primary, 0.24);
-}
+// ---------------------------------------------------------------- battery
+// Each level: palette role, strength of the glow, strength of the uncharged rest.
+$battery-levels: (
+    "good": (health-good, 0.35, 0.07),
+    "mid": (health-mid, 0.6, 0.1),
+    "low": (health-low, 0.9, 0.16),
+    "theme": (primary, 0.95, 0.24),
+    "theme-low": (tertiary, 0.95, 0.24),
+    "theme-critical": (error, 0.95, 0.24),
+);
 
 .battery-fill {
     transition: min-width 600ms $ease;
-    @include battery-glow(primary);
+}
 
-    .battery-edge {
-        min-width: 3px;
+.battery-edge {
+    min-width: 3px;
+}
+
+.battery-line {
+    margin-bottom: 4px;
+    trough,
+    block {
+        min-height: 3px;
     }
-    &.low {
-        @include battery-glow(tertiary);
+}
+
+@each $level, $v in $battery-levels {
+    $role: list.nth($v, 1);
+    $glow: list.nth($v, 2);
+    .battery-strip.#{$level} {
+        .battery-fill {
+            background-image: linear-gradient(
+                to right,
+                ca($role, $glow * 0.25),
+                ca($role, $glow * 0.55) 80%,
+                ca($role, $glow)
+            );
+        }
+        .battery-edge {
+            background-color: ca($role, $glow);
+            box-shadow: 0 0 18px 4px ca($role, $glow * 0.9);
+        }
+        .battery-rest {
+            background-color: ca($role, list.nth($v, 3));
+        }
     }
-    &.critical {
-        @include battery-glow(error, 1.6s);
+    .battery-line.#{$level} {
+        trough {
+            background-color: ca($role, 0.2);
+        }
+        block.filled {
+            background-color: transparent;
+            background-image: linear-gradient(to right, ca($role, 0.35), ca($role, math.min(1, $glow + 0.35)));
+        }
     }
-    &.charging {
-        @include battery-glow(primary, 3s);
-    }
+}
+
+.battery-strip.charging .battery-fill {
+    animation: battery-pulse 3s ease-in-out infinite;
+}
+.battery-strip.low .battery-fill,
+.battery-strip.theme-critical .battery-fill {
+    animation: battery-pulse 1.6s ease-in-out infinite;
 }
 
 @keyframes battery-pulse {
@@ -299,10 +385,10 @@ button.bar-group {
 }
 
 // ---------------------------------------------------------------- corners
-.corner-top {
+.corner-bar {
     color: ca(surface, $bar-alpha);
 }
 
-.corner-bottom {
+.corner-screen {
     color: black;
 }

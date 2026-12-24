@@ -1,6 +1,8 @@
 import { Gtk } from "ags/gtk4"
 import AstalTray from "gi://AstalTray"
-import { For, createBinding, onCleanup } from "gnim"
+import { For, createBinding, createComputed, createState, onCleanup } from "gnim"
+import { Icon } from "../../lib/icons"
+import { settings } from "../../lib/settings"
 
 const tray = AstalTray.get_default()
 
@@ -61,11 +63,29 @@ function TrayItem({ item }: { item: AstalTray.TrayItem }) {
 
 export default function Tray() {
     const items = createBinding(tray, "items")
+    const collapse = settings.bar.collapseTray
+    const [expanded, setExpanded] = createState(false)
     return (
-        <box class="bar-group tray" spacing={2} visible={items((i) => i.length > 0)}>
-            <For each={items} id={(i) => i.itemId}>
-                {(item) => <TrayItem item={item} />}
-            </For>
+        <box class="bar-group tray" visible={items((i) => i.length > 0)}>
+            <button
+                class="tray-toggle"
+                tooltipText={expanded((e) => (e ? "Hide tray icons" : "Show tray icons"))}
+                visible={collapse.get}
+                onClicked={() => setExpanded(!expanded.peek())}
+            >
+                <Icon name={expanded((e) => (e ? "chevron_right" : "chevron_left"))} size={18} />
+            </button>
+            <revealer
+                transitionType={Gtk.RevealerTransitionType.SLIDE_LEFT}
+                transitionDuration={180}
+                revealChild={createComputed(() => !collapse() || expanded())}
+            >
+                <box spacing={2}>
+                    <For each={items} id={(i) => i.itemId}>
+                        {(item) => <TrayItem item={item} />}
+                    </For>
+                </box>
+            </revealer>
         </box>
     )
 }

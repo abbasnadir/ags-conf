@@ -52,6 +52,9 @@ function Header() {
             <button class="icon-button" tooltipText="Wallpaper & theme" onClicked={() => openPopup("wallpaper")}>
                 <Icon name="palette" size={20} />
             </button>
+            <button class="icon-button" tooltipText="Customize" onClicked={() => openPopup("settings")}>
+                <Icon name="tune" size={20} />
+            </button>
             <button class="icon-button" tooltipText="Power" onClicked={() => openPopup("session")}>
                 <Icon name="power_settings_new" size={20} />
             </button>

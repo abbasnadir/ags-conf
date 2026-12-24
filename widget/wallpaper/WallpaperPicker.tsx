@@ -6,10 +6,10 @@ import { Icon } from "../../lib/icons"
 import { settings } from "../../lib/settings"
 import { launch } from "../../lib/util"
 import { wallpapers, refreshWallpapers, setWallpaper, thumbnail, randomWallpaper } from "../../services/wallpaper"
-import { generating, generateFromImage, setMode } from "../../services/theme"
+import { generating, regenerate, setMode } from "../../services/theme"
 import { Segmented } from "../sidebar/common"
 
-const SCHEMES = [
+export const SCHEMES = [
     { id: "scheme-tonal-spot", label: "Tonal" },
     { id: "scheme-vibrant", label: "Vibrant" },
     { id: "scheme-expressive", label: "Expressive" },
@@ -136,7 +136,7 @@ export default function WallpaperPicker() {
                                 class={settings.theme.scheme.get((cur) => `chip ${cur === s.id ? "active" : ""}`)}
                                 onClicked={() => {
                                     settings.theme.scheme.set(s.id)
-                                    generateFromImage(settings.wallpaper.current.peek())
+                                    regenerate()
                                 }}
                             >
                                 <label label={s.label} />

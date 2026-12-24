@@ -9,7 +9,7 @@ window.popup-window.dim-screen .popup-backdrop {
 }
 
 .popup-surface {
-    @include surface(surface-container, 0.97);
+    @include surface(surface-container);
     @include elevation(3);
     border-radius: $r-xl;
     padding: 14px;

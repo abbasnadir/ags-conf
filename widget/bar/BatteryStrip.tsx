@@ -3,7 +3,8 @@ import { Astal, Gtk, Gdk } from "ags/gtk4"
 import { createComputed } from "gnim"
 import Cairo from "cairo"
 import { settings } from "../../lib/settings"
-import { batteryPercent, batteryCharging, batteryPresent } from "../../services/status"
+import { hasBar } from "./layout"
+import { batteryPercent, batteryCharging, batteryLevel, batteryPresent } from "../../services/status"
 
 export function clickThrough(win: Gtk.Window) {
     const apply = () => win.get_surface()?.set_input_region(new Cairo.Region())
@@ -17,19 +18,25 @@ export function clickThrough(win: Gtk.Window) {
  * The translucent bar lets the fill show through. Click-through.
  */
 export default function BatteryStrip({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
-    const { TOP, LEFT, RIGHT } = Astal.WindowAnchor
+    const { TOP, BOTTOM, LEFT, RIGHT } = Astal.WindowAnchor
     const width = gdkmonitor.get_geometry().width
+    // Sits behind the top bar, or behind the bottom one if that's the only bar.
+    const edge = createComputed(() => (hasBar("top")() ? TOP : BOTTOM))
 
     const fill = createComputed(() => Math.round(width * Math.max(0, Math.min(1, batteryPercent()))))
     const classes = createComputed(() => {
-        const p = batteryPercent()
-        const state = batteryCharging() ? "charging" : p < 0.15 ? "critical" : p < 0.3 ? "low" : "normal"
-        return `battery-fill ${state}`
+        return `battery-strip ${batteryLevel()} ${batteryCharging() ? "charging" : ""}`
     })
 
     return (
         <window
-            visible={createComputed(() => settings.batteryStrip.enabled() && batteryPresent())}
+            visible={createComputed(
+                () =>
+                    settings.batteryStrip.enabled() &&
+                    batteryPresent() &&
+                    settings.bar.style() === "full" &&
+                    batteryLevel() !== "full",
+            )}
             name={`battery-strip-${gdkmonitor.get_connector()}`}
             namespace="ags-battery-strip"
             class="battery-strip-window"
@@ -39,11 +46,11 @@ export default function BatteryStrip({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }
             exclusivity={Astal.Exclusivity.IGNORE}
             keymode={Astal.Keymode.NONE}
             canFocus={false}
-            anchor={TOP | LEFT | RIGHT}
+            anchor={edge((e) => e | LEFT | RIGHT)}
             $={clickThrough}
         >
-            <box class="battery-strip" heightRequest={settings.bar.height.get}>
-                <box class={classes} widthRequest={fill} halign={Gtk.Align.START}>
+            <box class={classes} heightRequest={settings.bar.height.get}>
+                <box class="battery-fill" widthRequest={fill} hexpand={false}>
                     <box class="battery-edge" hexpand halign={Gtk.Align.END} />
                 </box>
                 <box class="battery-rest" hexpand />

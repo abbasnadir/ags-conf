@@ -1,6 +1,6 @@
 import app from "ags/gtk4/app"
 import { Astal, Gtk, Gdk } from "ags/gtk4"
-import { createBinding, createComputed, createState, With, onCleanup } from "gnim"
+import { createBinding, createComputed, createState, For, With, onCleanup } from "gnim"
 import GLib from "gi://GLib"
 import AstalMpris from "gi://AstalMpris"
 import AstalHyprland from "gi://AstalHyprland"
@@ -8,7 +8,7 @@ import Workspaces from "./Workspaces"
 import Tray from "./Tray"
 import { Icon, appIcon, gicon } from "../../lib/icons"
 import { hypr } from "../../lib/hypr"
-import { settings } from "../../lib/settings"
+import { BarModule, settings } from "../../lib/settings"
 import { togglePopup, popupOpen } from "../../lib/popup"
 import { ellipsize } from "../../lib/util"
 import * as status from "../../services/status"
@@ -16,6 +16,8 @@ import { notifications, dnd } from "../../services/notifications"
 import { caffeine, nightLight, preset } from "../../services/system"
 import { fanMode, powerProfiles } from "../../services/laptop"
 import { activePlayer } from "../media/players"
+import { toggleAi } from "../ai/AiPanel"
+import { Edge, hasBar, slotModules } from "./layout"
 
 function onScroll(widget: Gtk.Widget, fn: (dy: number) => void) {
     const scroll = new Gtk.EventControllerScroll({
@@ -54,19 +56,14 @@ function ActiveWindow() {
                 {(c: AstalHyprland.Client | null) =>
                     c && (
                         <box spacing={8}>
-                            <image gicon={createBinding(c, "class")((cls) => gicon(appIcon(cls)))} pixelSize={20} />
-                            <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER}>
-                                <label
-                                    class="active-window-class"
-                                    halign={Gtk.Align.START}
-                                    label={createBinding(c, "class")((cls) => cls || "Desktop")}
-                                />
-                                <label
-                                    class="active-window-title"
-                                    halign={Gtk.Align.START}
-                                    label={createBinding(c, "title")((t) => ellipsize(t || "", 48))}
-                                />
-                            </box>
+                            <image gicon={createBinding(c, "class")((cls) => gicon(appIcon(cls)))} pixelSize={18} />
+                            <label
+                                tooltipText={createBinding(c, "title")}
+                                label={createComputed(() => {
+                                    const title = createBinding(c, "title")() || createBinding(c, "class")()
+                                    return ellipsize(title || "", settings.bar.titleLength())
+                                })}
+                            />
                         </box>
                     )
                 }
@@ -151,6 +148,9 @@ function Indicators() {
         p === "performance" ? "bolt" : p === "power-saver" ? "eco" : "",
     )
 
+    const compact = settings.bar.compactStatus
+    const line = createComputed(() => settings.battery.underline() && status.batteryLevel() !== "full")
+
     return (
         <button
             class={popupOpen("sidebar")((o) => `bar-group indicators ${o ? "active" : ""}`)}
@@ -182,13 +182,27 @@ function Indicators() {
                 <box visible={status.micMuted}>
                     <Icon name="mic_off" size={17} class="indicator warn" />
                 </box>
-                <Icon name={status.speakerIcon} size={18} class="indicator" />
-                <Icon name={status.networkIcon} size={18} class="indicator" />
-                <Icon name={status.btIcon} size={18} class="indicator" />
-                <box spacing={3} visible={status.batteryPresent} class="battery-indicator">
-                    <Icon name={status.batteryIcon} size={18} class="indicator" />
-                    <label label={status.batteryPercent((p) => `${Math.round(p * 100)}%`)} />
+                <box visible={createComputed(() => !compact() || status.speakerMuted())}>
+                    <Icon name={status.speakerIcon} size={18} class="indicator" />
                 </box>
+                <Icon name={status.networkIcon} size={18} class="indicator" />
+                <box visible={createComputed(() => !compact() || status.btConnected())}>
+                    <Icon name={status.btIcon} size={18} class="indicator" />
+                </box>
+                <overlay visible={status.batteryPresent}>
+                    <box spacing={3} class="battery-indicator">
+                        <Icon name={status.batteryIcon} size={18} class="indicator" />
+                        <label label={status.batteryPercent((p) => `${Math.round(p * 100)}%`)} />
+                    </box>
+                    <levelbar
+                        $type="overlay"
+                        class={status.batteryLevel((l) => `battery-line ${l}`)}
+                        valign={Gtk.Align.END}
+                        canTarget={false}
+                        visible={line}
+                        value={status.batteryPercent}
+                    />
+                </overlay>
             </box>
         </button>
     )
@@ -220,37 +234,73 @@ function NotificationBell() {
     )
 }
 
-export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
-    const { TOP, LEFT, RIGHT } = Astal.WindowAnchor
+const MODULE_WIDGETS: Record<BarModule, (props: { monitor: string; edge: Edge }) => JSX.Element> = {
+    launcher: () => <OverviewButton />,
+    workspaces: ({ monitor, edge }) => <Workspaces monitor={monitor} edge={edge} />,
+    window: () => <ActiveWindow />,
+    clock: () => <Clock />,
+    media: () => <MediaMini />,
+    tray: () => <Tray />,
+    status: () => <Indicators />,
+    notifications: () => <NotificationBell />,
+    ai: () => (
+        <button class="bar-button" tooltipText="AI chat" onClicked={() => toggleAi()}>
+            <Icon name="smart_toy" size={20} />
+        </button>
+    ),
+    power: () => (
+        <button class="bar-button" tooltipText="Power" onClicked={() => togglePopup("session")}>
+            <Icon name="power_settings_new" size={20} />
+        </button>
+    ),
+}
+
+/** Right-click on an empty part of the bar opens the editor. */
+function openEditorOnRightClick(bar: Gtk.Widget) {
+    const click = new Gtk.GestureClick({ button: 3 })
+    click.connect("released", (_g, _n, x, y) => {
+        for (let w = bar.pick(x, y, Gtk.PickFlags.DEFAULT); w && w !== bar; w = w.get_parent()) {
+            if (w.has_css_class("bar-group") || w.has_css_class("bar-button")) return
+        }
+        togglePopup("settings", "layout")
+    })
+    bar.add_controller(click)
+}
+
+export default function Bar({ gdkmonitor, edge }: { gdkmonitor: Gdk.Monitor; edge: Edge }) {
+    const { TOP, BOTTOM, LEFT, RIGHT } = Astal.WindowAnchor
     const monitor = gdkmonitor.get_connector() ?? ""
+    const { height, style, modules } = settings.bar
+    const gap = style.get((s) => (s === "floating" ? 8 : 0))
+
+    const slot = (name: "left" | "center" | "right") => (
+        <box $type={name === "left" ? "start" : name === "right" ? "end" : "center"} spacing={6} valign={Gtk.Align.CENTER}>
+            <For each={modules.get((l) => slotModules(l, `${edge}-${name}`))}>
+                {(id: BarModule) => MODULE_WIDGETS[id]({ monitor, edge })}
+            </For>
+        </box>
+    )
 
     return (
         <window
-            visible
-            name={`bar-${monitor}`}
+            visible={hasBar(edge)}
+            name={`bar-${edge}-${monitor}`}
             namespace="ags-bar"
             class="bar-window"
             gdkmonitor={gdkmonitor}
             application={app}
             layer={Astal.Layer.TOP}
             exclusivity={Astal.Exclusivity.EXCLUSIVE}
-            anchor={TOP | LEFT | RIGHT}
+            anchor={(edge === "top" ? TOP : BOTTOM) | LEFT | RIGHT}
+            marginTop={gap((g) => (edge === "top" ? g : 0))}
+            marginBottom={gap((g) => (edge === "bottom" ? g : 0))}
+            marginStart={gap}
+            marginEnd={gap}
         >
-            <centerbox class="bar" heightRequest={settings.bar.height.get}>
-                <box $type="start" spacing={6} valign={Gtk.Align.CENTER}>
-                    <OverviewButton />
-                    <Workspaces monitor={monitor} />
-                    <ActiveWindow />
-                </box>
-                <box $type="center" spacing={6} valign={Gtk.Align.CENTER}>
-                    <Clock />
-                    <MediaMini />
-                </box>
-                <box $type="end" spacing={6} valign={Gtk.Align.CENTER}>
-                    <Tray />
-                    <Indicators />
-                    <NotificationBell />
-                </box>
+            <centerbox class={style.get((s) => `bar ${s}`)} heightRequest={height.get} $={openEditorOnRightClick}>
+                {slot("left")}
+                {slot("center")}
+                {slot("right")}
             </centerbox>
         </window>
     )

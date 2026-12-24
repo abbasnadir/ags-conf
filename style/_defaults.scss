@@ -1,5 +1,18 @@
 // Fallback palette (dark), replaced at runtime by services/theme.ts via matugen.
 :root {
+  --font: "Google Sans Flex", "Adwaita Sans", "Roboto", sans-serif;
+  --r-full: 999px;
+  --r-xl: 28px;
+  --r-lg: 22px;
+  --r-md: 16px;
+  --r-sm: 12px;
+  --r-xs: 8px;
+  --bar-alpha: 0.4;
+  --panel-alpha: 0.97;
+  --bar-group: 40px;
+  --health-good: #7ddc8a;
+  --health-mid: #f2c94c;
+  --health-low: #ff6b5e;
   --background: #111318;
   --error: #ffb4ab;
   --error-container: #93000a;

@@ -4,7 +4,7 @@ import GdkPixbuf from "gi://GdkPixbuf"
 import { createState } from "gnim"
 import { settings } from "../lib/settings"
 import { CACHE_DIR, ensureDir, exists, expandHome, launch, sh } from "../lib/util"
-import { generateFromImage } from "./theme"
+import { regenerate } from "./theme"
 
 const THUMBS = `${CACHE_DIR}/thumbs`
 const IMAGE_EXT = /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i
@@ -45,7 +45,7 @@ export async function setWallpaper(path: string, transition = true) {
         "top-right",
     ])
     settings.wallpaper.current.set(path)
-    await generateFromImage(path)
+    if (settings.theme.source.peek() === "wallpaper") await regenerate()
 }
 
 export function refreshWallpapers() {

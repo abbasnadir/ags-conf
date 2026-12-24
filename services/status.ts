@@ -5,6 +5,7 @@ import AstalBattery from "gi://AstalBattery"
 import AstalWp from "gi://AstalWp"
 import Gio from "gi://Gio"
 import { createBinding, createComputed } from "gnim"
+import { settings } from "../lib/settings"
 
 // gjs doesn't turn these into promises on its own.
 Gio._promisify(AstalNetwork.Wifi.prototype, "deactivate_connection", "deactivate_connection_finish")
@@ -103,6 +104,13 @@ export const batteryCharging = createBinding(battery, "charging")
 export const onAC = createComputed(() => {
     const state = createBinding(battery, "state")()
     return state === AstalBattery.State.CHARGING || state === AstalBattery.State.FULLY_CHARGED || batteryCharging()
+})
+
+/** Color class for battery indicators: full/good/mid/low, or theme/theme-low/theme-critical. */
+export const batteryLevel = createComputed(() => {
+    const p = batteryPercent()
+    if (settings.battery.colors() === "theme") return p < 0.15 ? "theme-critical" : p < 0.3 ? "theme-low" : "theme"
+    return p >= 0.995 ? "full" : p >= 0.5 ? "good" : p >= 0.2 ? "mid" : "low"
 })
 
 export const batteryIcon = createComputed(() => {

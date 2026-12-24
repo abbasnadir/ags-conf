@@ -1,8 +1,9 @@
 import { Gtk, Gdk } from "ags/gtk4"
 import { createState } from "gnim"
 import { execAsync } from "ags/process"
-import { settings } from "../lib/settings"
-import { CACHE_DIR, HOME, ensureDir, exists, readText, writeText, sh } from "../lib/util"
+import { settings, ThemeValues } from "../lib/settings"
+import { applyOverrides, ColorOverrides } from "../lib/color"
+import { CACHE_DIR, HOME, debounce, ensureDir, exists, readText, writeText, sh } from "../lib/util"
 import { setConfig } from "../lib/hypr"
 
 type MatugenColor = Record<"dark" | "light" | "default", { color: string }>
@@ -42,10 +43,38 @@ function parseDefaults(css: string) {
     return out
 }
 
+/** Non-color design tokens from the settings. */
+function styleVars() {
+    const t = settings.theme
+    const round = t.roundness.peek()
+    const vars: Record<string, string> = {
+        // Below the default, pills turn into rounded rectangles.
+        "r-full": round >= 1 ? "999px" : `${Math.round(20 * round)}px`,
+        "bar-alpha": String(t.barOpacity.peek()),
+        "panel-alpha": String(t.panelOpacity.peek()),
+        "bar-group": `${settings.bar.height.peek() - 6}px`,
+    }
+    for (const r of ["r-xl", "r-lg", "r-md", "r-sm", "r-xs"]) {
+        vars[r] = `${Math.round(parseFloat(defaults[r]) * round)}px`
+    }
+    const font = t.font.peek().replace(/["\\;{}]/g, "").trim()
+    if (font) vars.font = `"${font}", ${defaults.font}`
+    if (t.mode.peek() === "light") {
+        vars["health-good"] = "#2e9e4f"
+        vars["health-mid"] = "#c98a00"
+        vars["health-low"] = "#d13b2f"
+    }
+    return vars
+}
+
 function applyCss(colors: Record<string, string>) {
-    const vars: Record<string, string> = { ...defaults }
+    const vars: Record<string, string> = { ...defaults, ...styleVars() }
     for (const [k, v] of Object.entries(colors)) vars[k.replace(/_/g, "-")] = v
-    const css = baseCss.replace(/var\(--([\w-]+)\)/g, (m, k: string) => vars[k] ?? m)
+    const scale = settings.theme.fontScale.peek()
+    let css = baseCss.replace(/var\(--([\w-]+)\)/g, (m, k: string) => vars[k] ?? m)
+    if (scale !== 1) {
+        css = css.replace(/font-size:\s*([\d.]+)px/g, (_, px) => `font-size: ${(Number(px) * scale).toFixed(1)}px`)
+    }
     ensureDir(CACHE_DIR)
     writeText(COLORS_CSS, css)
 
@@ -69,7 +98,8 @@ function hyprTable(c: Record<string, string>) {
     )
 }
 
-function writeAppColors(c: Record<string, string>) {
+// Debounced, because dragging a color slider applies many palettes in a row.
+const writeAppColors = debounce(400, (c: Record<string, string>) => {
     if (!settings.theme.applyToApps.peek()) return
 
     ensureDir(`${HOME}/.config/hypr/ags`)
@@ -95,37 +125,52 @@ function writeAppColors(c: Record<string, string>) {
         writeText(KITTY_COLORS, kitty.join("\n") + "\n")
         sh(["pkill", "-USR1", "-x", "kitty"])
     }
-}
+})
 
 function apply() {
-    if (!data) return
     const mode = settings.theme.mode.peek()
-    const colors: Record<string, string> = {}
-    for (const [name, value] of Object.entries(data.colors)) {
-        colors[name] = value[mode]?.color ?? value.default.color
+    let colors: Record<string, string> = {}
+    if (data) {
+        for (const [name, value] of Object.entries(data.colors)) {
+            colors[name] = value[mode]?.color ?? value.default.color
+        }
+    } else {
+        for (const [name, value] of Object.entries(defaults)) {
+            if (value.startsWith("#")) colors[name.replace(/-/g, "_")] = value
+        }
     }
+    colors = applyOverrides(colors, settings.theme.overrides.peek(), mode === "dark")
     applyCss(colors)
     setPalette(colors)
-    writeAppColors(colors)
+    if (data) writeAppColors(colors)
 }
 
-/** Run matugen on an image and apply the result. */
-export async function generateFromImage(path: string) {
+/** Re-apply the style after a setting changed, without generating a new palette. */
+export const refreshStyle = debounce(30, apply)
+
+let run = 0
+
+/** Generate the palette from the wallpaper or the custom base color, and apply it. */
+export async function regenerate() {
+    const wallpaper = settings.wallpaper.current.peek()
+    const fromColor = settings.theme.source.peek() === "color"
+    if (!fromColor && !exists(wallpaper)) return apply()
+    const id = ++run
     setGenerating(true)
     try {
         const out = await execAsync([
             "matugen",
-            "image",
-            path,
+            ...(fromColor
+                ? ["color", "hex", settings.theme.seed.peek()]
+                : ["image", wallpaper, "--source-color-index", "0"]),
             "--dry-run",
             "-q",
             "-j",
             "hex",
-            "--source-color-index",
-            "0",
             "-t",
             settings.theme.scheme.peek(),
         ])
+        if (id !== run) return
         data = JSON.parse(out)
         ensureDir(CACHE_DIR)
         writeText(PALETTE_JSON, out)
@@ -133,8 +178,37 @@ export async function generateFromImage(path: string) {
     } catch (e) {
         console.error("matugen failed:", e)
     } finally {
-        setGenerating(false)
+        if (id === run) setGenerating(false)
     }
+}
+
+const queueRegenerate = debounce(120, regenerate)
+
+export function setSeed(color: string) {
+    settings.theme.source.set("color")
+    settings.theme.seed.set(color)
+    queueRegenerate()
+}
+
+export function setOverrides(overrides: ColorOverrides) {
+    settings.theme.overrides.set(overrides)
+    refreshStyle()
+}
+
+const THEME_KEYS = [
+    "mode", "scheme", "source", "seed", "overrides", "roundness", "barOpacity", "panelOpacity", "font", "fontScale",
+] as const
+
+export function currentTheme(): ThemeValues {
+    return Object.fromEntries(THEME_KEYS.map((k) => [k, settings.theme[k].peek()])) as ThemeValues
+}
+
+export function applyTheme(values: Partial<ThemeValues>) {
+    for (const k of THEME_KEYS) {
+        if (values[k] !== undefined) (settings.theme[k].set as (v: unknown) => void)(values[k])
+    }
+    setMode(settings.theme.mode.peek())
+    regenerate()
 }
 
 export function setMode(mode: "dark" | "light") {
@@ -157,7 +231,16 @@ export function toggleMode() {
 export function initTheme(css: string) {
     baseCss = css
     defaults = parseDefaults(css)
-    if (data) return apply()
-    applyCss({})
-    if (exists(settings.wallpaper.current.peek())) generateFromImage(settings.wallpaper.current.peek())
+    for (const o of [
+        settings.theme.roundness,
+        settings.theme.barOpacity,
+        settings.theme.panelOpacity,
+        settings.theme.font,
+        settings.theme.fontScale,
+        settings.bar.height,
+    ]) {
+        o.get.subscribe(refreshStyle)
+    }
+    apply()
+    if (!data) regenerate()
 }
