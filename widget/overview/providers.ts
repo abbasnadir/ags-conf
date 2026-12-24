@@ -1,8 +1,9 @@
 import GLib from "gi://GLib"
 import AstalApps from "gi://AstalApps"
 import { hstate, dsp } from "../../lib/hypr"
-import { appIcon } from "../../lib/icons"
-import { launch, sh } from "../../lib/util"
+import { appIcon, desktopIcon } from "../../lib/icons"
+import { appBinary, getApps, launchApp } from "../../lib/apps"
+import { launch, sh, which } from "../../lib/util"
 
 export interface Result {
     /** themed icon name (apps, windows) */
@@ -23,18 +24,13 @@ export interface Search {
     pendingFirst?: boolean
 }
 
-let apps: AstalApps.Apps | null = null
-function getApps() {
-    if (!apps) apps = new AstalApps.Apps()
-    return apps
-}
-
 let clipCache: Promise<string[]> | null = null
+let commandCache: Promise<string[]> | null = null
 
-/** Called when the overview opens so new apps / clipboard entries show up. */
+/** Called when the overview opens so new commands / clipboard entries show up. */
 export function refreshProviders() {
-    getApps().reload()
     clipCache = null
+    commandCache = null
 }
 
 const q = (s: string) => GLib.shell_quote(s)
@@ -63,6 +59,30 @@ function commandResults(cmd: string): Result[] {
             activate: () => launch(`kitty -e bash -c ${q(`${cmd}; read`)}`),
         },
     ]
+}
+
+/** Installed commands starting with what was typed. */
+async function commandCompletions(cmd: string): Promise<Result[]> {
+    if (/\s/.test(cmd)) return []
+    commandCache ??= sh(["bash", "-c", "compgen -c | grep -E '^[a-zA-Z0-9]' | sort -u"]).then((out) =>
+        out.split("\n").filter((c) => which(c)),
+    )
+    return (await commandCache)
+        .filter((c) => c.startsWith(cmd) && c !== cmd)
+        .sort((a, b) => a.length - b.length || a.localeCompare(b))
+        .slice(0, 40)
+        .map((c) => ({
+            glyph: "terminal",
+            title: c,
+            subtitle: GLib.find_program_in_path(c) ?? undefined,
+            action: "Open in terminal",
+            activate: () => launch(`kitty -e bash -c ${q(`${c}; read`)}`),
+        }))
+}
+
+const isCommand = (text: string) => {
+    const bin = text.split(/\s+/)[0]
+    return /^[\w./~+-]+$/.test(bin) && which(bin)
 }
 
 const ARITH = /^[\s\d.,+\-*/^%()!]+$/
@@ -131,17 +151,20 @@ function windowResults(text: string): Result[] {
         }))
 }
 
-function appResults(text: string): Result[] {
+const appResult = (app: AstalApps.Application): Result => ({
+    icon: desktopIcon(app),
+    title: app.name,
+    subtitle: app.description || undefined,
+    action: "Launch",
+    activate: () => launchApp(app),
+})
+
+/** Every installed app, most used first. */
+export function allApps(): Result[] {
     return getApps()
-        .fuzzy_query(text)
-        .slice(0, 8)
-        .map((app) => ({
-            icon: app.icon_name || "application-x-executable",
-            title: app.name,
-            subtitle: app.description || undefined,
-            action: "Launch",
-            activate: () => app.launch(),
-        }))
+        .get_list()
+        .sort((a, b) => b.frequency - a.frequency || a.name.localeCompare(b.name))
+        .map(appResult)
 }
 
 function webResult(text: string): Result {
@@ -155,14 +178,31 @@ function webResult(text: string): Result {
 }
 
 export function search(text: string): Search {
-    if (text.startsWith(">")) return { sync: commandResults(text.slice(1).trim()) }
+    if (text.startsWith(">")) {
+        const cmd = text.slice(1).trim()
+        return { sync: commandResults(cmd), pending: () => commandCompletions(cmd) }
+    }
     if (text.startsWith("=")) return { sync: [], pending: () => calcResults(text.slice(1)), pendingFirst: true }
     if (text.startsWith(";")) return { sync: [], pending: () => clipboardResults(text.slice(1)) }
 
     const t = text.trim()
     if (!t) return { sync: [] }
+    const apps = getApps().fuzzy_query(t)
+    const lower = t.toLowerCase()
+    const appMatches = apps.some(
+        (a) => a.name.toLowerCase().startsWith(lower) || appBinary(a).toLowerCase() === lower,
+    )
+    const command = isCommand(t) ? commandResults(t) : []
+    const found = apps.slice(0, 30).map(appResult)
     return {
-        sync: [...windowResults(t), ...appResults(t), webResult(t)],
+        // A command nobody has an app for (e.g. "htop", "git status") goes first.
+        sync: [
+            ...(appMatches ? [] : command),
+            ...windowResults(t),
+            ...found,
+            ...(appMatches ? command : []),
+            webResult(t),
+        ],
         pending: looksLikeMath(t) ? () => calcResults(t) : undefined,
         pendingFirst: true,
     }

@@ -1,11 +1,7 @@
 @use "lib" as *;
 
 .overview {
-    @include surface(surface-container, $surface-alpha);
-    @include elevation(3);
-    border-radius: $r-xl;
-    padding: 18px;
-    margin-top: 8px;
+    padding: 6px;
     font-family: $font;
 }
 

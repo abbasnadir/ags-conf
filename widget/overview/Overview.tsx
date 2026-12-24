@@ -1,18 +1,27 @@
 import { Astal, Gtk, Gdk } from "ags/gtk4"
 import GLib from "gi://GLib"
-import { createState, onCleanup } from "gnim"
+import { createComputed, createState, onCleanup } from "gnim"
 import { Popup, closePopup, popupOpen } from "../../lib/popup"
 import { hstate, HState } from "../../lib/hypr"
 import { settings } from "../../lib/settings"
-import { Icon } from "../../lib/icons"
+import { Icon, gicon } from "../../lib/icons"
 import { Preview, createPreview, monitorArea } from "./WorkspacePreview"
-import { Result, refreshProviders, search } from "./providers"
+import { Result, allApps, refreshProviders, search } from "./providers"
 
 const NAME = "overview"
 const PREVIEW_W = 300
 const PER_ROW = 5
 const MAX_VISIBLE = 8
 const ROW_H = 60
+
+const MODES = [
+    { id: "grid", prefix: "", icon: "grid_view", label: "Workspaces" },
+    { id: "apps", prefix: "", icon: "apps", label: "Apps" },
+    { id: "run", prefix: ">", icon: "terminal", label: "Run" },
+    { id: "calc", prefix: "=", icon: "calculate", label: "Calculator" },
+    { id: "clipboard", prefix: ";", icon: "content_paste", label: "Clipboard" },
+] as const
+type Mode = (typeof MODES)[number]["id"]
 
 const close = () => closePopup(NAME)
 
@@ -98,7 +107,7 @@ function createGrid() {
 
 function ResultIcon(r: Result) {
     if (r.icon) {
-        return new Gtk.Image({ iconName: r.icon, pixelSize: 32, cssClasses: ["overview-result-icon"] })
+        return new Gtk.Image({ gicon: gicon(r.icon), pixelSize: 32, cssClasses: ["overview-result-icon"] })
     }
     const box = new Gtk.Box({ cssClasses: ["overview-result-glyph"], valign: Gtk.Align.CENTER, hexpand: false })
     box.append(
@@ -131,6 +140,16 @@ function createResults(onActivate: (r: Result) => void) {
     let rows: Gtk.Button[] = []
     let items: Result[] = []
     let selected = 0
+
+    // Rows appearing or scrolling under a resting pointer must not steal the selection.
+    let pointer: [number, number] | null = null
+    let pointerMoved = false
+    const track = new Gtk.EventControllerMotion({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
+    track.connect("motion", (_c, x: number, y: number) => {
+        pointerMoved = pointer !== null && (pointer[0] !== x || pointer[1] !== y)
+        pointer = [x, y]
+    })
+    scroll.add_controller(track)
 
     function ensureVisible(row: Gtk.Widget) {
         const adj = scroll.vadjustment
@@ -202,8 +221,8 @@ function createResults(onActivate: (r: Result) => void) {
             })
             btn.connect("clicked", () => onActivate(r))
             const motion = new Gtk.EventControllerMotion()
-            motion.connect("enter", () => {
-                if (selected !== i) select(i)
+            motion.connect("motion", () => {
+                if (pointerMoved && selected !== i) select(i)
             })
             btn.add_controller(motion)
             list.append(btn)
@@ -232,6 +251,14 @@ function createResults(onActivate: (r: Result) => void) {
 
 export default function Overview() {
     const [query, setQuery] = createState("")
+    // what an empty query shows: the workspace grid or the full app list
+    const [home, setHome] = createState<"grid" | "apps">("grid")
+    const mode = createComputed((): Mode => {
+        const text = query()
+        const prefixed = MODES.find((m) => m.prefix && text.startsWith(m.prefix))
+        if (prefixed) return prefixed.id
+        return text ? "apps" : home()
+    })
     const open = popupOpen(NAME)
     let entry: Gtk.Entry | null = null
     let generation = 0
@@ -256,7 +283,7 @@ export default function Overview() {
             GLib.source_remove(pendingId)
             pendingId = null
         }
-        if (!text) return results.set([])
+        if (!text) return results.set(home.peek() === "apps" ? allApps() : [])
 
         const s = search(text)
         results.set(s.sync)
@@ -277,7 +304,9 @@ export default function Overview() {
         refreshProviders()
         grid.update(hstate.peek())
         const initial = arg && arg !== "search" && arg !== "overview" ? arg : ""
+        setHome(arg === "search" ? "apps" : "grid")
         entry?.set_text(initial)
+        runSearch(initial)
         GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             entry?.grab_focus()
             if (initial) entry?.set_position(-1)
@@ -293,8 +322,18 @@ export default function Overview() {
         })
     }
 
+    const setMode = (id: Mode) => {
+        const { prefix } = MODES.find((m) => m.id === id)!
+        const text = query.peek().replace(/^[>=;]\s*/, "")
+        setHome(id === "grid" ? "grid" : "apps")
+        entry?.set_text(id === "grid" ? "" : prefix + text)
+        runSearch(query.peek())
+        entry?.grab_focus()
+        entry?.set_position(-1)
+    }
+
     const onKey = (keyval: number, state: Gdk.ModifierType) => {
-        if (!query.peek()) return false
+        if (mode.peek() === "grid") return false
         const shift = (state & Gdk.ModifierType.SHIFT_MASK) !== 0
         switch (keyval) {
             case Gdk.KEY_Down:
@@ -358,6 +397,21 @@ export default function Overview() {
                         }}
                     />
                 </box>
+                <box class="overview-modes" spacing={8} halign={Gtk.Align.CENTER}>
+                    {MODES.map((m) => (
+                        <button
+                            class={mode((cur) => `chip ${cur === m.id ? "active" : ""}`)}
+                            focusable={false}
+                            focusOnClick={false}
+                            onClicked={() => setMode(m.id)}
+                        >
+                            <box spacing={6}>
+                                <Icon name={m.icon} size={16} />
+                                <label label={m.label} />
+                            </box>
+                        </button>
+                    ))}
+                </box>
                 <stack
                     class="overview-stack"
                     transitionType={Gtk.StackTransitionType.CROSSFADE}
@@ -365,7 +419,7 @@ export default function Overview() {
                     hhomogeneous={false}
                     vhomogeneous={false}
                     interpolateSize
-                    visibleChildName={query((q) => (q ? "results" : "grid"))}
+                    visibleChildName={mode((m) => (m === "grid" ? "grid" : "results"))}
                 >
                     <box $type="named" name="grid" halign={Gtk.Align.CENTER} $={(self) => self.append(grid.widget)} />
                     <box

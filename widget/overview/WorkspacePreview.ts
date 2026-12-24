@@ -1,7 +1,7 @@
 import { Gtk, Gdk } from "ags/gtk4"
 import GObject from "gi://GObject"
 import { HClient, HMonitor, HState, dsp } from "../../lib/hypr"
-import { appIcon } from "../../lib/icons"
+import { appIcon, gicon } from "../../lib/icons"
 
 export type PreviewTarget =
     | { kind: "normal"; id: number }
@@ -91,6 +91,7 @@ export function createPreview(
     outer.append(canvas)
 
     const windows = new Map<string, Win>()
+    let orderKey = ""
     const byWidget = new Map<Gtk.Widget, string>()
 
     // One click gesture for the whole preview; pick() tells whether a window was hit.
@@ -181,6 +182,9 @@ export function createPreview(
         const clients = s.clients.filter(match)
         // floating windows on top
         clients.sort((a, b) => Number(a.floating) - Number(b.floating))
+        const key = clients.map((c) => c.address).join()
+        const reorder = key !== orderKey
+        orderKey = key
         const seen = new Set<string>()
 
         for (const c of clients) {
@@ -197,7 +201,7 @@ export function createPreview(
 
             const iconSize = Math.round(Math.max(12, Math.min(40, Math.min(w, h) / 2.6)))
             win.box.set_size_request(Math.round(w), Math.round(h))
-            win.img.iconName = appIcon(c.class)
+            win.img.gicon = gicon(appIcon(c.class))
             win.img.pixelSize = iconSize
             win.img.visible = w >= iconSize + 4 && h >= iconSize + 4
             win.label.label = c.title || c.class
@@ -209,6 +213,7 @@ export function createPreview(
                 c.address === s.activeAddress ? "focused" : "",
                 c.floating ? "floating" : "",
             ].filter(Boolean)
+            if (reorder) win.box.insert_before(fixed, null)
             fixed.move(win.box, Math.round(x), Math.round(y))
         }
 
