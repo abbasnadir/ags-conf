@@ -1,6 +1,6 @@
 import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
-import { For, createState } from "gnim"
+import { createState } from "gnim"
 import { Popup, closePopup } from "../../lib/popup"
 import { Icon } from "../../lib/icons"
 import { settings } from "../../lib/settings"
@@ -8,17 +8,14 @@ import { runTool } from "../../lib/tools"
 import { expandHome } from "../../lib/util"
 import { wallpapers, refreshWallpapers, setWallpaper, thumbnail, randomWallpaper } from "../../services/wallpaper"
 import { generating, regenerate, setMode } from "../../services/theme"
+import { Flow } from "../settings/common"
 import { Segmented } from "../sidebar/common"
 
 export const SCHEMES = [
-    { id: "scheme-tonal-spot", label: "Tonal" },
-    { id: "scheme-vibrant", label: "Vibrant" },
-    { id: "scheme-expressive", label: "Expressive" },
-    { id: "scheme-content", label: "Content" },
-    { id: "scheme-fidelity", label: "Fidelity" },
-    { id: "scheme-rainbow", label: "Rainbow" },
-    { id: "scheme-fruit-salad", label: "Fruit salad" },
-    { id: "scheme-monochrome", label: "Mono" },
+    { id: "scheme-tonal-spot", label: "Soft" },
+    { id: "scheme-vibrant", label: "Vivid" },
+    { id: "scheme-expressive", label: "Mixed" },
+    { id: "scheme-monochrome", label: "Grey" },
 ]
 
 function Thumb({ path }: { path: string }) {
@@ -92,17 +89,9 @@ export default function WallpaperPicker() {
                     maxContentHeight={420}
                     propagateNaturalHeight
                 >
-                    <Gtk.FlowBox
-                        class="wallpaper-grid"
-                        maxChildrenPerLine={3}
-                        minChildrenPerLine={3}
-                        columnSpacing={10}
-                        rowSpacing={10}
-                        homogeneous
-                        selectionMode={Gtk.SelectionMode.NONE}
-                    >
-                        <For each={wallpapers}>{(path) => <Thumb path={path} />}</For>
-                    </Gtk.FlowBox>
+                    <Flow items={wallpapers} minPerLine={3} perLine={3} spacing={10}>
+                        {(path) => <Thumb path={path} />}
+                    </Flow>
                 </scrolledwindow>
                 <label
                     class="dim empty-label"
@@ -110,40 +99,23 @@ export default function WallpaperPicker() {
                     label={settings.wallpaper.directory.get((d) => `No images in ${d}`)}
                 />
 
-                <box spacing={12}>
-                    <box orientation={Gtk.Orientation.VERTICAL} spacing={6} hexpand>
-                        <label class="section-label" label="Appearance" halign={Gtk.Align.START} />
-                        <Segmented
-                            options={[
-                                { id: "dark", label: "Dark", icon: "dark_mode" },
-                                { id: "light", label: "Light", icon: "light_mode" },
-                            ]}
-                            value={settings.theme.mode.get}
-                            onSelect={(m) => setMode(m as "dark" | "light")}
-                        />
-                    </box>
-                </box>
-                <box orientation={Gtk.Orientation.VERTICAL} spacing={6}>
-                    <label class="section-label" label="Color style" halign={Gtk.Align.START} />
-                    <Gtk.FlowBox
-                        class="scheme-chips"
-                        selectionMode={Gtk.SelectionMode.NONE}
-                        maxChildrenPerLine={8}
-                        columnSpacing={6}
-                        rowSpacing={6}
-                    >
-                        {SCHEMES.map((s) => (
-                            <button
-                                class={settings.theme.scheme.get((cur) => `chip ${cur === s.id ? "active" : ""}`)}
-                                onClicked={() => {
-                                    settings.theme.scheme.set(s.id)
-                                    regenerate()
-                                }}
-                            >
-                                <label label={s.label} />
-                            </button>
-                        ))}
-                    </Gtk.FlowBox>
+                <box spacing={12} homogeneous>
+                    <Segmented
+                        options={[
+                            { id: "dark", label: "Dark", icon: "dark_mode" },
+                            { id: "light", label: "Light", icon: "light_mode" },
+                        ]}
+                        value={settings.theme.mode.get}
+                        onSelect={(m) => setMode(m as "dark" | "light")}
+                    />
+                    <Segmented
+                        options={SCHEMES}
+                        value={settings.theme.scheme.get}
+                        onSelect={(id) => {
+                            settings.theme.scheme.set(id)
+                            regenerate()
+                        }}
+                    />
                 </box>
             </box>
         </Popup>

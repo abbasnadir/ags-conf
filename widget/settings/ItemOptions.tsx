@@ -1,8 +1,21 @@
 import { Gtk } from "ags/gtk4"
-import { With, createComputed, Accessor } from "gnim"
 import { BarModule, itemOption, settings } from "../../lib/settings"
-import { MODULE_INFO } from "../bar/layout"
-import { ChipsRow, ColorRow, IconRow, PartsRow, Section, SliderRow, SwitchRow, TextRow } from "./common"
+import { hasFanControl } from "../../services/laptop"
+import { batteryPresent } from "../../services/status"
+import {
+    Block,
+    Chips,
+    ChoiceRow,
+    ColorRow,
+    Disclosure,
+    IconRow,
+    PartsRow,
+    Section,
+    SliderRow,
+    SwitchRow,
+    TextField,
+    TextRow,
+} from "./common"
 
 const ICONS: Partial<Record<BarModule, { fallback: string; icons: string[] }>> = {
     launcher: {
@@ -34,25 +47,29 @@ const STATUS_PARTS = [
     { id: "percent", label: "Battery percentage" },
 ]
 
+/** Leaves out icons that could never show up on this PC. */
+const available = (id: string) =>
+    id === "fan" ? hasFanControl.peek() : id === "battery" || id === "percent" ? batteryPresent.peek() : true
+
 const px = (v: number) => `${v} px`
 
+/** Rows that only this item has. */
 function OwnOptions({ id }: { id: BarModule }) {
     const { bar } = settings
     switch (id) {
         case "clock":
-            return (
-                <box orientation={Gtk.Orientation.VERTICAL} spacing={12}>
-                    <ChipsRow
-                        title="Time"
-                        option={itemOption("clock", "time", "%H:%M")}
-                        options={[
-                            { id: "%H:%M", label: "18:05" },
-                            { id: "%H:%M:%S", label: "18:05:09" },
-                            { id: "%-I:%M %p", label: "6:05 PM" },
-                        ]}
-                    />
-                    <ChipsRow
-                        title="Date"
+            return [
+                <ChoiceRow
+                    title="Time"
+                    option={itemOption("clock", "time", "%H:%M")}
+                    options={[
+                        { id: "%H:%M", label: "18:05" },
+                        { id: "%H:%M:%S", label: "18:05:09" },
+                        { id: "%-I:%M %p", label: "6:05 PM" },
+                    ]}
+                />,
+                <Block title="Date">
+                    <Chips
                         option={itemOption("clock", "date", "%a %d %b")}
                         options={[
                             { id: "", label: "None" },
@@ -63,89 +80,72 @@ function OwnOptions({ id }: { id: BarModule }) {
                             { id: "%Y-%m-%d", label: "2026-12-24" },
                         ]}
                     />
-                    <TextRow
-                        title="Own date format"
-                        hint="%a weekday, %d day, %b month, %V week number"
-                        option={itemOption("clock", "date", "%a %d %b")}
-                    />
-                </box>
-            )
+                    <box spacing={12}>
+                        <label
+                            class="hint"
+                            hexpand
+                            halign={Gtk.Align.START}
+                            label="Or your own: %a weekday, %d day, %b month, %V week"
+                        />
+                        <TextField option={itemOption("clock", "date", "%a %d %b")} width={18} />
+                    </box>
+                </Block>,
+            ]
         case "window":
-            return (
-                <box orientation={Gtk.Orientation.VERTICAL} spacing={12}>
-                    <SwitchRow title="App icon" option={itemOption("window", "icon", true)} />
-                    <SliderRow title="Longest title" option={bar.titleLength} min={10} max={80} step={1} />
-                </box>
-            )
+            return [
+                <SwitchRow title="App icon" option={itemOption("window", "icon", true)} />,
+                <SliderRow title="Longest title" option={bar.titleLength} min={10} max={80} step={1} />,
+            ]
         case "media":
-            return (
-                <box orientation={Gtk.Orientation.VERTICAL} spacing={12}>
-                    <SwitchRow title="Song title" option={itemOption("media", "title", true)} />
-                    <SliderRow title="Longest title" option={itemOption("media", "length", 36)} min={10} max={80} step={1} />
-                </box>
-            )
+            return [
+                <SwitchRow title="Song title" option={itemOption("media", "title", true)} />,
+                <SliderRow title="Longest title" option={itemOption("media", "length", 36)} min={10} max={80} step={1} />,
+            ]
         case "tray":
-            return (
-                <box orientation={Gtk.Orientation.VERTICAL} spacing={12}>
-                    <SwitchRow title="Fold icons" hint="Hide them behind an arrow" option={bar.collapseTray} />
-                    <SliderRow title="Icon size" option={itemOption("tray", "size", 16)} min={12} max={28} step={1} format={px} />
-                </box>
-            )
+            return [
+                <SwitchRow title="Fold icons" hint="Hide them behind an arrow" option={bar.collapseTray} />,
+                <SliderRow title="Icon size" option={itemOption("tray", "size", 16)} min={12} max={28} step={1} format={px} />,
+            ]
         case "status":
-            return (
-                <box orientation={Gtk.Orientation.VERTICAL} spacing={12}>
-                    <PartsRow
-                        title="Icons"
-                        hint="Click one to turn it off"
-                        option={itemOption<string[]>("status", "hidden", [])}
-                        parts={STATUS_PARTS}
-                    />
-                    <SwitchRow
-                        title="Only when needed"
-                        hint="Show Bluetooth only when connected and sound only when muted"
-                        option={bar.compactStatus}
-                    />
-                </box>
-            )
+            return [
+                <PartsRow
+                    title="Icons"
+                    hint="Click one to turn it on or off"
+                    option={itemOption<string[]>("status", "hidden", [])}
+                    parts={STATUS_PARTS.filter((p) => available(p.id))}
+                />,
+                <SwitchRow
+                    title="Only when needed"
+                    hint="Show Bluetooth only when connected and sound only when muted"
+                    option={bar.compactStatus}
+                />,
+            ]
         case "notifications":
-            return <SwitchRow title="Number of notifications" option={itemOption("notifications", "count", true)} />
+            return [<SwitchRow title="Number of notifications" option={itemOption("notifications", "count", true)} />]
         case "workspaces":
-            return <label class="hint" halign={Gtk.Align.START} label="Names, icons and previews are on the Workspaces page." />
+            return [
+                <Block>
+                    <label class="hint" halign={Gtk.Align.START} label="Names, icons and previews are on the Workspaces page." />
+                </Block>,
+            ]
         default: {
             const { fallback, icons } = ICONS[id]!
-            return <IconRow title="Icon" option={itemOption(id, "icon", fallback)} icons={icons} />
+            return [<IconRow title="Icon" option={itemOption(id, "icon", fallback)} icons={icons} />]
         }
     }
 }
 
-/** Everything that can be changed about the bar item selected in the layout editor. */
-export default function ItemOptions({ selected }: { selected: Accessor<BarModule | null> }) {
-    const shown = createComputed(() => selected() !== null)
+/** Everything that can be changed about one bar item, except its position. */
+export default function ItemOptions({ id }: { id: BarModule }) {
     return (
-        <box visible={shown}>
-            <With value={selected}>
-                {(id) =>
-                    id && (
-                        <Section title={`${MODULE_INFO[id].label} options`}>
-                            <OwnOptions id={id} />
-                            <ColorRow title="Color" option={itemOption(id, "color", "")} />
-                            <ColorRow title="Background" option={itemOption(id, "background", "")} allowNone />
-                            <TextRow
-                                title="Middle click runs"
-                                hint="Leave empty for the usual action"
-                                placeholder="Command"
-                                option={itemOption(id, "middle", "")}
-                            />
-                            <TextRow
-                                title="Right click runs"
-                                hint="Leave empty for the usual action"
-                                placeholder="Command"
-                                option={itemOption(id, "right", "")}
-                            />
-                        </Section>
-                    )
-                }
-            </With>
-        </box>
+        <Section title="Options">
+            {OwnOptions({ id }) as JSX.Element[]}
+            <ColorRow title="Color" option={itemOption(id, "color", "")} />
+            <ColorRow title="Background" option={itemOption(id, "background", "")} allowNone />
+            <Disclosure title="Extra click actions" hint="Run your own command with a middle or right click">
+                <TextRow title="Middle click" placeholder="Usual action" option={itemOption(id, "middle", "")} />
+                <TextRow title="Right click" placeholder="Usual action" option={itemOption(id, "right", "")} />
+            </Disclosure>
+        </Section>
     )
 }

@@ -67,6 +67,30 @@ export function hslToHex({ h, s, l }: Hsl) {
 export type ColorRole = "primary" | "secondary" | "tertiary" | "surface" | "on_surface"
 export type ColorOverrides = Partial<Record<ColorRole, string>>
 
+const NEUTRAL = /^(surface|background|outline|on_surface|on_background|inverse_surface|inverse_on_surface)/
+
+/**
+ * Matugen tints every surface with the wallpaper's color, which turns warm wallpapers into brown mud,
+ * and washes the accent out to a pastel. Keep the surfaces close to grey and the accent clear.
+ */
+export function refine(palette: Record<string, string>, dark: boolean) {
+    const c = { ...palette }
+    for (const [name, value] of Object.entries(c)) {
+        if (!NEUTRAL.test(name)) continue
+        const hsl = hexToHsl(value)
+        c[name] = hslToHex({ ...hsl, s: Math.min(hsl.s * 0.4, 0.14) })
+    }
+    for (const role of ["primary", "tertiary"]) {
+        const { h, s, l } = hexToHsl(c[role])
+        if (s > 0.12) c[role] = hslToHex(dark ? { h, s: s * 0.95, l: Math.max(l - 0.06, 0.7) } : { h, s: Math.min(1, s * 1.4), l })
+        c[`on_${role}`] = readableOn(c[role])
+    }
+    // Selected chips and tabs: a calm tint of the accent instead of a third color.
+    c.secondary_container = mix(c.surface_container_highest, c.primary, dark ? 0.24 : 0.22)
+    c.on_secondary_container = mix(c.on_surface, c.primary, 0.15)
+    return c
+}
+
 /** Applies hand-picked colors on top of a generated palette, deriving the roles that depend on them. */
 export function applyOverrides(palette: Record<string, string>, o: ColorOverrides, dark: boolean) {
     const c = { ...palette }

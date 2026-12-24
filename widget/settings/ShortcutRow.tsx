@@ -90,7 +90,7 @@ export default function ShortcutRow({ title, option, fallback }: { title: string
     onCleanup(() => recording.peek() && stopCurrent?.())
 
     return (
-        <box spacing={8}>
+        <box class="settings-row" spacing={8}>
             <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
                 <Texts title={title} />
                 <label class="error-text" label={notice} visible={notice((n) => n !== "")} halign={Gtk.Align.START} />

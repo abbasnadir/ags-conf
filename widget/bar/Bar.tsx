@@ -11,6 +11,7 @@ import { hypr } from "../../lib/hypr"
 import { BarModule, itemOption, settings } from "../../lib/settings"
 import { togglePopup, popupOpen } from "../../lib/popup"
 import { ellipsize, launch, shellQuote } from "../../lib/util"
+import { batteryColor, batteryLineCss, chargeFillCss } from "../../services/battery"
 import * as status from "../../services/status"
 import { notifications, dnd } from "../../services/notifications"
 import { caffeine, nightLight, preset } from "../../services/system"
@@ -169,7 +170,8 @@ function Indicators() {
     /** Visible when `when` holds and the icon isn't turned off in Customize. */
     const shown = (icon: string, when: () => boolean = () => true) =>
         createComputed(() => !hidden().includes(icon) && when())
-    const line = createComputed(() => settings.battery.underline() && status.batteryLevel() !== "full")
+    const line = createComputed(() => settings.battery.underline() && batteryColor() !== "")
+    const tint = batteryColor((c) => (c ? `color: ${c};` : ""))
 
     return (
         <button
@@ -213,19 +215,22 @@ function Indicators() {
                 </box>
                 <overlay visible={shown("battery", status.batteryPresent)}>
                     <box spacing={3} class="battery-indicator">
-                        <Icon name={status.batteryIcon} size={18} class="indicator" />
+                        <box css={tint}>
+                            <Icon name={status.batteryIcon} size={18} />
+                        </box>
                         <label
                             visible={shown("percent")}
+                            css={tint}
                             label={status.batteryPercent((p) => `${Math.round(p * 100)}%`)}
                         />
                     </box>
-                    <levelbar
+                    <box
                         $type="overlay"
-                        class={status.batteryLevel((l) => `battery-line ${l}`)}
+                        class="battery-line"
+                        css={batteryLineCss}
                         valign={Gtk.Align.END}
                         canTarget={false}
                         visible={line}
-                        value={status.batteryPercent}
                     />
                 </overlay>
             </box>
@@ -341,7 +346,7 @@ export default function Bar({ gdkmonitor, edge }: { gdkmonitor: Gdk.Monitor; edg
             marginLeft={gap}
             marginRight={gap}
         >
-            <centerbox class={style.get((s) => `bar ${edge} ${s}`)} heightRequest={height.get} $={openEditorOnRightClick}>
+            <centerbox class={style.get((s) => `bar ${edge} ${s}`)} heightRequest={height.get} css={chargeFillCss(edge)} $={openEditorOnRightClick}>
                 {slot("left")}
                 {slot("center")}
                 {slot("right")}

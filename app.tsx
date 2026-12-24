@@ -13,7 +13,6 @@ import * as status from "./services/status"
 import { openPopup, closePopup, togglePopup, closeAllPopups, isPopup } from "./lib/popup"
 
 import Bar from "./widget/bar/Bar"
-import BatteryStrip from "./widget/bar/BatteryStrip"
 import Corners from "./widget/corners/Corners"
 import Osd from "./widget/osd/Osd"
 import NotificationPopups from "./widget/notifications/Popups"
@@ -54,7 +53,7 @@ const HELP = `ags request <command>
   toggle|open|close <popup> [arg]   popups: sidebar overview media session wallpaper settings
   overview [query] | launcher | sidebar [notifications|calendar|wifi|bluetooth|audio|laptop]
   media | session | wallpaper [random|<path>] | ai | lock
-  settings [layout|workspaces|shortcuts|battery|theme|tools|device]
+  settings [theme|bar|workspaces|shortcuts|programs|pc]
   volume up|down|mute   mic mute   brightness up|down
   theme dark|light|toggle   preset gaming|saver|none   fan auto|max
   screenshot [region|screen]`
@@ -141,7 +140,6 @@ app.start({
         perMonitor(
             (m) =>
                 [
-                    <BatteryStrip gdkmonitor={m} />,
                     <Bar gdkmonitor={m} edge="top" />,
                     <Bar gdkmonitor={m} edge="bottom" />,
                     ...Corners({ gdkmonitor: m }),

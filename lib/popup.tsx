@@ -2,6 +2,7 @@ import app from "ags/gtk4/app"
 import { Astal, Gtk, Gdk } from "ags/gtk4"
 import { Accessor, createState, Setter } from "gnim"
 import GLib from "gi://GLib"
+import Cairo from "cairo"
 import { focusedMonitorName } from "./hypr"
 
 export type PopupLayout =
@@ -13,6 +14,14 @@ export type PopupLayout =
     | "center"
     | "bottom-center"
     | "fill"
+
+/** Lets clicks through to the windows below. */
+export function clickThrough(win: Gtk.Window) {
+    const apply = () => win.get_surface()?.set_input_region(new Cairo.Region())
+    win.connect("realize", apply)
+    win.connect("map", apply)
+    apply()
+}
 
 interface Entry {
     win: Astal.Window

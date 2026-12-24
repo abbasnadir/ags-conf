@@ -1,14 +1,24 @@
 import { Gtk } from "ags/gtk4"
-import { createComputed, createState } from "gnim"
+import { For, createComputed, createState } from "gnim"
 import { WorkspaceLook, settings } from "../../lib/settings"
 import { Icon } from "../../lib/icons"
+import { prettyKeys } from "../../services/shortcuts"
 import { addSpecial, lookField, moveSpecial, removeSpecial, workspaceLook, workspaceTitle } from "../../services/workspaces"
-import { ChoiceRow, ColorRow, Flow, IconRow, Section, SliderRow, SwitchRow, TextRow } from "./common"
+import { Block, ChoiceRow, ColorRow, IconRow, Page, Section, SliderRow, SwitchRow, TextRow } from "./common"
 import ShortcutRow from "./ShortcutRow"
 
 const { bar } = settings
-const [ref, setRef] = createState("1")
+/** Workspace on the detail screen */
+const [selected, setSelected] = createState<string | null>(null)
+const ref = selected((r) => r ?? "1")
 const isSpecial = ref((r) => r.startsWith("special:"))
+
+/** Leaves the detail screen; false when there was none. */
+export function closeWorkspace() {
+    const open = selected.peek() !== null
+    setSelected(null)
+    return open
+}
 
 const ICONS = [
     "auto_awesome", "forum", "language", "code", "terminal", "folder", "music_note", "movie", "sports_esports", "mail",
@@ -19,14 +29,30 @@ const ICONS = [
 function Chip({ id }: { id: string }) {
     const look = workspaceLook(id)
     return (
-        <button class={ref((r) => `layout-chip ${r === id ? "active" : ""}`)} onClicked={() => setRef(id)}>
+        <button class="layout-chip" onClicked={() => setSelected(id)}>
             <box spacing={6} halign={Gtk.Align.CENTER}>
                 <box visible={look((l) => !!l.icon)}>
                     <Icon name={look((l) => l.icon ?? "")} size={16} />
                 </box>
-                <label label={look((l) => l.label || (id.startsWith("special:") ? workspaceTitle(id, l) : id))} />
+                <label label={look((l) => (l.label ? `${id} · ${l.label}` : id))} ellipsize={3} />
             </box>
         </button>
+    )
+}
+
+function MagicRow({ id }: { id: string }) {
+    const look = workspaceLook(id)
+    return (
+        <box class="settings-row">
+            <button class="disclosure" hexpand onClicked={() => setSelected(id)}>
+                <box spacing={12}>
+                    <Icon name={look((l) => l.icon || "auto_awesome")} size={20} class="accent" />
+                    <label class="settings-title" label={look((l) => workspaceTitle(id, l))} hexpand halign={Gtk.Align.START} />
+                    <label class="row-value" label={look((l) => (l.key ? prettyKeys(l.key) : "No shortcut"))} />
+                    <Icon name="chevron_right" size={20} class="dim" />
+                </box>
+            </button>
+        </box>
     )
 }
 
@@ -35,125 +61,143 @@ function AddMagic() {
     const add = () => {
         const name = entry.text.trim()
         if (!name) return entry.grab_focus()
-        setRef(addSpecial(name))
+        setSelected(addSpecial(name))
         entry.text = ""
     }
     return (
-        <box spacing={6}>
+        <box class="settings-row" spacing={6}>
             <entry hexpand placeholderText="New magic workspace, e.g. Music" $={(self) => (entry = self)} onActivate={add} />
-            <button class="pill-button" onClicked={add}>
+            <button class="pill-button" onClicked={add} valign={Gtk.Align.CENTER}>
                 <label label="Add" />
             </button>
         </box>
     )
 }
 
-function Editor() {
+function Detail() {
     const own = <K extends keyof WorkspaceLook>(prop: K, fallback: NonNullable<WorkspaceLook[K]>) =>
         lookField(ref, prop, fallback)
     const title = createComputed(() => workspaceTitle(ref(), workspaceLook(ref())()))
     return (
-        <box class="card" orientation={Gtk.Orientation.VERTICAL} spacing={12}>
-            <box spacing={6}>
-                <label class="settings-heading" label={title} hexpand halign={Gtk.Align.START} />
-                <box spacing={6} visible={isSpecial}>
-                    <button class="icon-button small" tooltipText="Move left" onClicked={() => moveSpecial(ref.peek(), -1)}>
-                        <Icon name="arrow_back" size={18} />
+        <Page title={title} onBack={closeWorkspace} visible={selected((s) => s !== null)}>
+            <Section title="Look">
+                <TextRow title="Name" option={own("label", "")} placeholder={title} />
+                <IconRow title="Icon" option={own("icon", "")} icons={ICONS} allowNone />
+                <ColorRow title="Color" option={own("color", "")} />
+                <ChoiceRow
+                    title="Show as"
+                    option={own("look", "default")}
+                    options={[
+                        { id: "default", label: "Same as others" },
+                        { id: "preview", label: "Preview" },
+                        { id: "numbers", label: "Number or icon" },
+                        { id: "dots", label: "Dot" },
+                    ]}
+                />
+                <SwitchRow
+                    title="Always in the bar"
+                    hint="Even when it's empty"
+                    option={own("pinned", false)}
+                    visible={isSpecial((s) => !s)}
+                />
+            </Section>
+            <Section title="Shortcuts">
+                <ShortcutRow title="Open it" option={own("key", "")} />
+                <ShortcutRow title="Move the focused window there" option={own("moveKey", "")} />
+            </Section>
+            <Section visible={isSpecial}>
+                <box class="settings-row" spacing={6}>
+                    <label class="settings-title" label="Order in the bar" hexpand halign={Gtk.Align.START} />
+                    <button class="pill-button" onClicked={() => moveSpecial(ref.peek(), -1)}>
+                        <label label="Earlier" />
                     </button>
-                    <button class="icon-button small" tooltipText="Move right" onClicked={() => moveSpecial(ref.peek(), 1)}>
-                        <Icon name="arrow_forward" size={18} />
+                    <button class="pill-button" onClicked={() => moveSpecial(ref.peek(), 1)}>
+                        <label label="Later" />
                     </button>
+                </box>
+                <box class="settings-row" spacing={6}>
+                    <box orientation={Gtk.Orientation.VERTICAL} hexpand>
+                        <label class="settings-title" label="Remove this workspace" halign={Gtk.Align.START} />
+                        <label class="hint" label="Its windows move to the current workspace" halign={Gtk.Align.START} />
+                    </box>
                     <button
-                        class="pill-button"
-                        tooltipText="Its windows move to the current workspace"
+                        class="pill-button danger"
+                        valign={Gtk.Align.CENTER}
                         onClicked={() => {
                             const old = ref.peek()
-                            setRef("1")
+                            closeWorkspace()
                             removeSpecial(old)
                         }}
                     >
                         <label label="Remove" />
                     </button>
                 </box>
-            </box>
-            <TextRow title="Name" option={own("label", "")} placeholder={title} />
-            <IconRow title="Icon" option={own("icon", "")} icons={ICONS} allowNone />
-            <ColorRow title="Color" option={own("color", "")} />
-            <ChoiceRow
-                title="Show as"
-                option={own("look", "default")}
-                options={[
-                    { id: "default", label: "Same as others" },
-                    { id: "preview", label: "Preview" },
-                    { id: "numbers", label: "Number or icon" },
-                    { id: "dots", label: "Dot" },
-                ]}
-            />
-            <SwitchRow
-                title="Always in the bar"
-                hint="Even when it's empty"
-                option={own("pinned", false)}
-                visible={isSpecial((s) => !s)}
-            />
-            <ShortcutRow title="Shortcut to open it" option={own("key", "")} />
-            <ShortcutRow title="Shortcut to move a window there" option={own("moveKey", "")} />
-            <label
-                class="hint"
-                visible={isSpecial((s) => !s)}
-                halign={Gtk.Align.START}
-                label="These are extra shortcuts. The ones in your Hyprland config keep working."
-            />
-        </box>
+            </Section>
+        </Page>
     )
 }
 
 export default function WorkspacesPage() {
     return (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={12}>
-            <Section title="Look">
-                <ChoiceRow
-                    title="Show each workspace as"
-                    option={bar.workspaceStyle}
-                    options={[
-                        { id: "preview", label: "Preview" },
-                        { id: "numbers", label: "Number" },
-                        { id: "dots", label: "Dot" },
-                    ]}
-                />
-            </Section>
-            <Section title="Edit one workspace">
-                <box spacing={6} homogeneous>
-                    {Array.from({ length: 10 }, (_, i) => (
-                        <Chip id={String(i + 1)} />
-                    ))}
-                </box>
-                <label class="settings-title" label="Magic workspaces" halign={Gtk.Align.START} />
-                <Flow items={bar.specialWorkspaces.get((s) => s.map((w) => `special:${w.name}`))} perLine={5}>
-                    {(id) => <Chip id={id} />}
-                </Flow>
-                <AddMagic />
-            </Section>
-            <Editor />
-            <Section title="When there are many">
-                <SliderRow title="Fit in the bar" option={bar.maxWorkspaces} min={2} max={12} step={1} />
-                <ChoiceRow
-                    title="Put the rest"
-                    option={bar.overflow}
-                    options={[
-                        { id: "menu", label: "In a menu" },
-                        { id: "rows", label: "In a second row" },
-                        { id: "all", label: "In the bar anyway" },
-                    ]}
-                />
-                <SliderRow
-                    title="Always show at least"
-                    hint="Empty workspaces fill up to this number"
-                    option={bar.minWorkspaces}
-                    min={1}
-                    max={10}
-                    step={1}
-                />
-            </Section>
+        <box>
+            <Page title="Workspaces" hint="Click a workspace to change its name, look and shortcuts" visible={selected((s) => s === null)}>
+                <Section title="Workspaces">
+                    <Block>
+                        {[0, 5].map((from) => (
+                            <box spacing={6} homogeneous>
+                                {Array.from({ length: 5 }, (_, i) => (
+                                    <Chip id={String(from + i + 1)} />
+                                ))}
+                            </box>
+                        ))}
+                    </Block>
+                </Section>
+                <Section title="Magic workspaces" hint="They open on top of the current workspace">
+                    <box orientation={Gtk.Orientation.VERTICAL} class="settings-rows">
+                        <For each={bar.specialWorkspaces.get((s) => s.map((w) => `special:${w.name}`))}>
+                            {(id: string) => <MagicRow id={id} />}
+                        </For>
+                    </box>
+                    <AddMagic />
+                </Section>
+                <Section title="In the bar">
+                    <ChoiceRow
+                        title="Show as"
+                        option={bar.workspaceStyle}
+                        options={[
+                            { id: "preview", label: "Preview" },
+                            { id: "numbers", label: "Number" },
+                            { id: "dots", label: "Dot" },
+                        ]}
+                    />
+                    <SliderRow
+                        title="Always show at least"
+                        hint="Filled up with empty workspaces"
+                        option={bar.minWorkspaces}
+                        min={1}
+                        max={10}
+                        step={1}
+                    />
+                    <SliderRow
+                        title="Fit in the bar"
+                        option={bar.maxWorkspaces}
+                        min={2}
+                        max={12}
+                        step={1}
+                        visible={bar.overflow.get((o) => o !== "all")}
+                    />
+                    <ChoiceRow
+                        title="Put the rest"
+                        option={bar.overflow}
+                        options={[
+                            { id: "menu", label: "In a menu" },
+                            { id: "rows", label: "Second row" },
+                            { id: "all", label: "In the bar" },
+                        ]}
+                    />
+                </Section>
+            </Page>
+            <Detail />
         </box>
     )
 }

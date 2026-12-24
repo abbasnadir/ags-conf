@@ -2,7 +2,7 @@ import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import GdkPixbuf from "gi://GdkPixbuf"
 import { createState } from "gnim"
-import { settings } from "../lib/settings"
+import { THEME_WALLPAPERS, settings } from "../lib/settings"
 import { runTool } from "../lib/tools"
 import { CACHE_DIR, ensureDir, exists, expandHome } from "../lib/util"
 import { regenerate } from "./theme"
@@ -20,8 +20,7 @@ export async function setWallpaper(path: string, transition = true) {
     if (settings.theme.source.peek() === "wallpaper") await regenerate()
 }
 
-export function refreshWallpapers() {
-    const dir = expandHome(settings.wallpaper.directory.peek())
+function imagesIn(dir: string): string[] {
     const files: string[] = []
     try {
         const en = Gio.File.new_for_path(dir).enumerate_children(
@@ -38,7 +37,12 @@ export function refreshWallpapers() {
     } catch (e) {
         console.error(`cannot read wallpaper dir ${dir}:`, e)
     }
-    files.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    return files.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+}
+
+/** Your own pictures first, then the ones that come with the themes. */
+export function refreshWallpapers() {
+    const files = [...imagesIn(expandHome(settings.wallpaper.directory.peek())), ...imagesIn(THEME_WALLPAPERS)]
     setWallpapers(files)
     return files
 }

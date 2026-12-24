@@ -1,6 +1,6 @@
 import app from "ags/gtk4/app"
 import { Astal, Gtk, Gdk } from "ags/gtk4"
-import { clickThrough } from "../bar/BatteryStrip"
+import { clickThrough } from "../../lib/popup"
 import { createComputed } from "gnim"
 import { settings } from "../../lib/settings"
 import { BARS, hasBar } from "../bar/layout"

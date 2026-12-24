@@ -1,11 +1,11 @@
 import { Gtk } from "ags/gtk4"
 import { createComputed, createState } from "gnim"
-import { ThemeValues, settings } from "../../lib/settings"
+import { THEME_WALLPAPERS, ThemeValues, settings } from "../../lib/settings"
 import { ColorOverrides, ColorRole, Hsl, hexToHsl, hslToHex, parseHex } from "../../lib/color"
 import { Icon } from "../../lib/icons"
 import { closePopup, openPopup } from "../../lib/popup"
 import { runTool } from "../../lib/tools"
-import { debounce, timeout } from "../../lib/util"
+import { debounce, exists, timeout } from "../../lib/util"
 import {
     applyTheme,
     currentTheme,
@@ -16,30 +16,42 @@ import {
     setOverrides,
     setSeed,
 } from "../../services/theme"
+import { setWallpaper, thumbnail } from "../../services/wallpaper"
 import { Segmented } from "../sidebar/common"
 import { SCHEMES } from "../wallpaper/WallpaperPicker"
-import { Flow, SWATCHES, Section, SliderRow, percent } from "./common"
+import { Block, Disclosure, Flow, Page, Row, SWATCHES, Section, SliderRow, SwitchRow, TextRow, percent } from "./common"
 
 const { theme } = settings
 
 // ---------------------------------------------------------------- ready-made themes
 
-function preset(name: string, mode: "dark" | "light", overrides: Required<ColorOverrides>) {
-    return { name, values: { mode, source: "color" as const, seed: overrides.primary, overrides } }
+interface Theme {
+    name: string
+    values: Partial<ThemeValues>
+    /** file in THEME_WALLPAPERS */
+    wallpaper?: string
 }
 
-const PRESETS: { name: string; values: Partial<ThemeValues> }[] = [
-    { name: "Wallpaper", values: { source: "wallpaper", overrides: {} } },
-    preset("Catppuccin", "dark", { primary: "#cba6f7", secondary: "#89b4fa", tertiary: "#f5c2e7", surface: "#1e1e2e", on_surface: "#cdd6f4" }),
-    preset("Tokyo Night", "dark", { primary: "#7aa2f7", secondary: "#bb9af7", tertiary: "#7dcfff", surface: "#1a1b26", on_surface: "#c0caf5" }),
-    preset("Nord", "dark", { primary: "#88c0d0", secondary: "#81a1c1", tertiary: "#b48ead", surface: "#2e3440", on_surface: "#eceff4" }),
-    preset("Gruvbox", "dark", { primary: "#fabd2f", secondary: "#83a598", tertiary: "#fe8019", surface: "#282828", on_surface: "#ebdbb2" }),
-    preset("Rosé Pine", "dark", { primary: "#ebbcba", secondary: "#c4a7e7", tertiary: "#f6c177", surface: "#191724", on_surface: "#e0def4" }),
-    preset("Black", "dark", { primary: "#e6e6e6", secondary: "#a8a8a8", tertiary: "#7fb4ff", surface: "#000000", on_surface: "#f2f2f2" }),
-    preset("Paper", "light", { primary: "#8a5a2b", secondary: "#6f6353", tertiary: "#4d6b57", surface: "#f7f1e5", on_surface: "#2c261d" }),
+function ready(name: string, mode: "dark" | "light", wallpaper: string, overrides: Required<ColorOverrides>): Theme {
+    return { name, wallpaper, values: { mode, source: "color", seed: overrides.primary, overrides } }
+}
+
+const THEMES: Theme[] = [
+    { name: "From wallpaper", values: { source: "wallpaper", overrides: {} } },
+    ready("Midnight", "dark", "midnight", { primary: "#8fb0ff", secondary: "#8b93c9", tertiary: "#c3a6f5", surface: "#0f1220", on_surface: "#e3e6f5" }),
+    ready("Catppuccin", "dark", "catppuccin", { primary: "#cba6f7", secondary: "#89b4fa", tertiary: "#f5c2e7", surface: "#1e1e2e", on_surface: "#cdd6f4" }),
+    ready("Tokyo Night", "dark", "tokyo-night", { primary: "#7aa2f7", secondary: "#bb9af7", tertiary: "#ff9e9e", surface: "#1a1b26", on_surface: "#c0caf5" }),
+    ready("Nord", "dark", "nord", { primary: "#88c0d0", secondary: "#81a1c1", tertiary: "#b48ead", surface: "#2e3440", on_surface: "#eceff4" }),
+    ready("Gruvbox", "dark", "gruvbox", { primary: "#fabd2f", secondary: "#d79921", tertiary: "#fe8019", surface: "#282828", on_surface: "#ebdbb2" }),
+    ready("Everforest", "dark", "everforest", { primary: "#a7c080", secondary: "#83c092", tertiary: "#dbbc7f", surface: "#2d353b", on_surface: "#d3c6aa" }),
+    ready("Rosé Pine", "dark", "rose-pine", { primary: "#ebbcba", secondary: "#c4a7e7", tertiary: "#f6c177", surface: "#191724", on_surface: "#e0def4" }),
+    ready("Kanagawa", "dark", "kanagawa", { primary: "#7e9cd8", secondary: "#957fb8", tertiary: "#ffa066", surface: "#1f1f28", on_surface: "#dcd7ba" }),
+    ready("Pure black", "dark", "oled", { primary: "#8ab4f8", secondary: "#7d8fb3", tertiary: "#9ad0c2", surface: "#000000", on_surface: "#ececf1" }),
+    ready("Latte", "light", "latte", { primary: "#7a3fe0", secondary: "#9a6bea", tertiary: "#c2479f", surface: "#eff1f5", on_surface: "#3e4159" }),
+    ready("Rosé Dawn", "light", "rose-dawn", { primary: "#a8485f", secondary: "#cf7d8b", tertiary: "#b8651b", surface: "#faf4ed", on_surface: "#4a4467" }),
 ]
 
-function ThemeCard({ name, values, onDelete }: { name: string; values: Partial<ThemeValues>; onDelete?: () => void }) {
+function ThemeCard({ name, values, wallpaper, onDelete }: Theme & { onDelete?: () => void }) {
     const c = values.overrides ?? {}
     const active = createComputed(
         () =>
@@ -47,29 +59,45 @@ function ThemeCard({ name, values, onDelete }: { name: string; values: Partial<T
             (values.source !== "color" || theme.seed() === values.seed) &&
             JSON.stringify(theme.overrides()) === JSON.stringify(values.overrides ?? {}),
     )
-    const dots = [c.surface, c.primary, c.tertiary].filter(Boolean)
+    const file = wallpaper && `${THEME_WALLPAPERS}/${wallpaper}.jpg`
+    const apply = () => {
+        if (file && theme.withWallpaper.peek()) setWallpaper(file)
+        applyTheme(values)
+    }
+    const image = (path: string) => (path && exists(path) ? `background-image: url("file://${thumbnail(path)}");` : "")
+    const picture = file ? image(file) : values.source === "wallpaper" ? settings.wallpaper.current.get(image) : ""
+    const colors = [c.surface, c.primary, c.secondary, c.tertiary].filter(Boolean)
     return (
-        <box class={active((a) => `theme-card ${a ? "active" : ""}`)}>
-            <button hexpand onClicked={() => applyTheme(values)}>
-                <box spacing={8}>
-                    {dots.length === 0 ? (
-                        <Icon name={values.source === "color" ? "palette" : "wallpaper"} size={18} />
-                    ) : (
-                        <box spacing={2}>
-                            {dots.map((d) => (
-                                <box class="theme-dot" css={`background-color: ${d};`} valign={Gtk.Align.CENTER} />
+        <button class={active((a) => `theme-card ${a ? "active" : ""}`)} onClicked={apply}>
+            <overlay>
+                <box orientation={Gtk.Orientation.VERTICAL}>
+                    <box
+                        class="theme-picture"
+                        css={picture || `background-color: ${c.surface ?? values.seed ?? "#444444"};`}
+                        heightRequest={84}
+                    >
+                        <box class="theme-dots" spacing={3} valign={Gtk.Align.END} halign={Gtk.Align.START} visible={colors.length > 0}>
+                            {colors.map((d) => (
+                                <box class="theme-dot" css={`background-color: ${d};`} />
                             ))}
                         </box>
-                    )}
-                    <label label={name} ellipsize={3} />
+                    </box>
+                    <label class="theme-name" label={name} ellipsize={3} />
                 </box>
-            </button>
-            {onDelete && (
-                <button class="theme-delete" tooltipText={`Delete ${name}`} onClicked={onDelete}>
-                    <Icon name="close" size={14} />
-                </button>
-            )}
-        </box>
+                {onDelete && (
+                    <button
+                        $type="overlay"
+                        class="theme-delete"
+                        tooltipText={`Delete ${name}`}
+                        halign={Gtk.Align.END}
+                        valign={Gtk.Align.START}
+                        onClicked={onDelete}
+                    >
+                        <Icon name="close" size={14} />
+                    </button>
+                )}
+            </overlay>
+        </button>
     )
 }
 
@@ -83,27 +111,29 @@ function Themes() {
     }
     return (
         <Section title="Themes">
-            <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} minChildrenPerLine={3} maxChildrenPerLine={3} homogeneous columnSpacing={6} rowSpacing={6}>
-                {PRESETS.map((p) => (
-                    <ThemeCard name={p.name} values={p.values} />
-                ))}
-            </Gtk.FlowBox>
-            <box orientation={Gtk.Orientation.VERTICAL} spacing={6} visible={theme.saved.get((s) => s.length > 0)}>
-                <label class="settings-title" label="Your themes" halign={Gtk.Align.START} />
-                <Flow items={theme.saved.get((s) => s.map((t) => JSON.stringify(t)))} minPerLine={3} perLine={3}>
+            <Block>
+                <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} minChildrenPerLine={4} maxChildrenPerLine={4} homogeneous columnSpacing={10} rowSpacing={10}>
+                    {THEMES.map((t) => (
+                        <ThemeCard {...t} />
+                    ))}
+                </Gtk.FlowBox>
+            </Block>
+            <SwitchRow title="Change the wallpaper too" hint="Each theme comes with a matching one" option={theme.withWallpaper} />
+            <Block title="Your themes" visible={theme.saved.get((s) => s.length > 0)}>
+                <Flow items={theme.saved.get((s) => s.map((t) => JSON.stringify(t)))} minPerLine={4} perLine={4} spacing={10}>
                     {(item) => {
-                        const t: { name: string; values: Partial<ThemeValues> } = JSON.parse(item)
+                        const t: Theme = JSON.parse(item)
                         const remove = () => theme.saved.set(theme.saved.peek().filter((x) => x.name !== t.name))
                         return <ThemeCard name={t.name} values={t.values} onDelete={remove} />
                     }}
                 </Flow>
-            </box>
-            <box spacing={6}>
-                <entry hexpand placeholderText="Name for the current look" $={(self) => (entry = self)} onActivate={save} />
-                <button class="pill-button" onClicked={save}>
-                    <label label="Save theme" />
+            </Block>
+            <Row title="Save the current look">
+                <entry widthChars={20} valign={Gtk.Align.CENTER} placeholderText="Name" $={(self) => (entry = self)} onActivate={save} />
+                <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={save}>
+                    <label label="Save" />
                 </button>
-            </box>
+            </Row>
         </Section>
     )
 }
@@ -185,7 +215,7 @@ function ColorEditor() {
     )
 
     return (
-        <Section title="Colors">
+        <Disclosure title="Pick single colors" hint="Accent, background, text and more">
             <Segmented options={TARGETS} value={target} onSelect={setTarget} />
             <label
                 class="hint"
@@ -225,7 +255,7 @@ function ColorEditor() {
                     <button class="color-swatch" css={`background-color: ${s};`} tooltipText={s} onClicked={() => commit(s)} />
                 ))}
             </box>
-        </Section>
+        </Disclosure>
     )
 }
 
@@ -233,48 +263,41 @@ function ColorEditor() {
 
 export default function ThemePage() {
     return (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={12}>
+        <Page title="Theme" hint="Colors, shapes and text of the whole shell">
             <Themes />
-            <ColorEditor />
-            <Section title="Palette">
-                <Segmented
-                    options={[
-                        { id: "dark", label: "Dark", icon: "dark_mode" },
-                        { id: "light", label: "Light", icon: "light_mode" },
-                    ]}
-                    value={theme.mode.get}
-                    onSelect={setMode}
-                />
-                <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} maxChildrenPerLine={8} columnSpacing={6} rowSpacing={6}>
-                    {SCHEMES.map((s) => (
-                        <button
-                            class={theme.scheme.get((cur) => `chip ${cur === s.id ? "active" : ""}`)}
+            <Section title="Colors">
+                <Row title="Mode">
+                    <box class="compact-choice" valign={Gtk.Align.CENTER}>
+                        <Segmented
+                            options={[
+                                { id: "dark", label: "Dark", icon: "dark_mode" },
+                                { id: "light", label: "Light", icon: "light_mode" },
+                            ]}
+                            value={theme.mode.get}
+                            onSelect={setMode}
+                        />
+                    </box>
+                </Row>
+                <Row title="Style" hint="How colors are made from the wallpaper" visible={theme.source.get((s) => s === "wallpaper")}>
+                    <box class="compact-choice" valign={Gtk.Align.CENTER}>
+                        <Segmented
+                            options={SCHEMES}
+                            value={theme.scheme.get}
                             sensitive={generating((g) => !g)}
-                            onClicked={() => {
-                                theme.scheme.set(s.id)
+                            onSelect={(id) => {
+                                theme.scheme.set(id)
                                 regenerate()
                             }}
-                        >
-                            <label label={s.label} />
-                        </button>
-                    ))}
-                </Gtk.FlowBox>
+                        />
+                    </box>
+                </Row>
+                <ColorEditor />
             </Section>
             <Section title="Shape and text">
                 <SliderRow title="Roundness" option={theme.roundness} min={0} max={1.4} step={0.05} format={percent} />
-                <SliderRow title="Bar opacity" option={theme.barOpacity} min={0} max={1} step={0.05} format={percent} />
                 <SliderRow title="Panel opacity" option={theme.panelOpacity} min={0.5} max={1} step={0.01} format={percent} />
                 <SliderRow title="Text size" option={theme.fontScale} min={0.8} max={1.3} step={0.05} format={percent} />
-                <box spacing={12}>
-                    <label class="settings-title" label="Font" hexpand halign={Gtk.Align.START} />
-                    <entry
-                        widthChars={24}
-                        placeholderText="Google Sans Flex"
-                        text={theme.font.get}
-                        tooltipText="Name of an installed font, Enter to apply"
-                        onActivate={(self) => theme.font.set(self.text.trim())}
-                    />
-                </box>
+                <TextRow title="Font" hint="Name of an installed font" option={theme.font} placeholder="Google Sans Flex" width={24} />
             </Section>
             <button
                 class="pill-button wide"
@@ -293,8 +316,8 @@ export default function ThemePage() {
                     })
                 }
             >
-                <label label="Reset theme to default" />
+                <label label="Reset theme" />
             </button>
-        </box>
+        </Page>
     )
 }

@@ -3,12 +3,22 @@ import { createComputed } from "gnim"
 import { Option, settings } from "../../lib/settings"
 import { TOOL_IDS, ToolId, currentTool, installedChoices, toolInfo } from "../../lib/tools"
 import { sh } from "../../lib/util"
-import { nightLight, setNightLightEnabled } from "../../services/system"
+import { canSwitchGpu } from "../../services/laptop"
+import { backlights, nightLight, setNightLightEnabled } from "../../services/system"
 import { regenerate } from "../../services/theme"
 import { restoreWallpaper } from "../../services/wallpaper"
-import { ChipsRow, Section, TextField, TextRow } from "./common"
+import { Chips, Disclosure, Page, Section, TextField } from "./common"
 
 const { selected, custom } = settings.tools
+const { searchUrl } = settings.launcher
+
+const ENGINES = [
+    { id: "https://duckduckgo.com/?q={query}", label: "DuckDuckGo" },
+    { id: "https://www.google.com/search?q={query}", label: "Google" },
+    { id: "https://search.brave.com/search?q={query}", label: "Brave" },
+    { id: "https://www.bing.com/search?q={query}", label: "Bing" },
+    { id: "https://www.startpage.com/do/search?q={query}", label: "Startpage" },
+]
 
 function entryOption(map: Option<Record<string, string>>, id: ToolId, fallback: string): Option<string> {
     const get = createComputed(() => map()[id] ?? fallback)
@@ -41,19 +51,19 @@ function ToolRow({ id }: { id: ToolId }) {
     const installed = installedChoices(id)
     const missing = info.choices.filter((c) => !installed.includes(c)).map((c) => c.label)
     const option = entryOption(selected, id, "auto")
-    const hint = [
-        info.hint,
-        installed.length === 0 && "Nothing installed for this yet",
-        missing.length > 0 && `Also works with ${missing.join(", ")}`,
-    ]
+    const current = option.get((v) =>
+        v === "custom" ? "Own command" : (installed.find((c) => c.id === v) ?? installed[0])?.label ?? "Not installed",
+    )
     return (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={6}>
-            <ChipsRow
-                title={info.label}
-                hint={hint.filter(Boolean).join(". ")}
+        <Disclosure
+            title={info.label}
+            hint={info.hint}
+            end={(<label class={installed.length ? "row-value" : "error-text"} label={current} />) as JSX.Element}
+        >
+            <Chips
                 option={option}
                 options={[
-                    { id: "auto", label: installed[0] ? `Automatic (${installed[0].label})` : "Automatic" },
+                    { id: "auto", label: "Automatic" },
                     ...installed.map((c) => ({ id: c.id, label: c.label })),
                     ...(info.fixed ? [] : [{ id: "custom", label: "Own command" }]),
                 ]}
@@ -72,44 +82,55 @@ function ToolRow({ id }: { id: ToolId }) {
                     />
                 )}
             </box>
-        </box>
+            {missing.length > 0 && (
+                <label class="hint" halign={Gtk.Align.START} xalign={0} wrap label={`Install one of these to use it: ${missing.join(", ")}`} />
+            )}
+        </Disclosure>
     )
 }
 
+const EVERYDAY: ToolId[] = ["terminal", "files", "links", "screenshot", "editor", "picker"]
+
+/** Without a second GPU or a backlight there's nothing to choose. */
+const useful = (id: ToolId) => (id === "gpu" ? canSwitchGpu : id === "brightness" ? backlights.length > 0 : true)
+
 export default function ToolsPage() {
     return (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={12}>
-            <Section title="Programs">
-                <label
-                    class="hint"
-                    wrap
-                    xalign={0}
-                    label="Choose which program does each job. Automatic uses the first one that is installed."
-                />
-                {TOOL_IDS.map((id) => (
+        <Page title="Programs" hint="Which program does each job. Automatic picks one that is installed.">
+            <Section title="Everyday">
+                {EVERYDAY.map((id) => (
                     <ToolRow id={id} />
                 ))}
-            </Section>
-            <Section title="Launcher">
-                <ChipsRow
+                <Disclosure
                     title="Web search"
-                    option={settings.launcher.searchUrl}
-                    options={[
-                        { id: "https://duckduckgo.com/?q={query}", label: "DuckDuckGo" },
-                        { id: "https://www.google.com/search?q={query}", label: "Google" },
-                        { id: "https://search.brave.com/search?q={query}", label: "Brave" },
-                        { id: "https://www.bing.com/search?q={query}", label: "Bing" },
-                        { id: "https://www.startpage.com/do/search?q={query}", label: "Startpage" },
-                    ]}
-                />
-                <TextRow
-                    title="Address"
-                    hint="{query} is what you typed"
-                    option={settings.launcher.searchUrl}
-                    width={38}
-                    parse={(text) => (/^https?:\/\/\S*\{query\}/.test(text.trim()) ? text.trim() : null)}
-                />
+                    hint="Used by the launcher"
+                    end={
+                        (
+                            <label
+                                class="row-value"
+                                label={searchUrl.get((u) => ENGINES.find((e) => e.id === u)?.label ?? "Own address")}
+                            />
+                        ) as JSX.Element
+                    }
+                >
+                    <Chips option={searchUrl} options={ENGINES} />
+                    <box spacing={12}>
+                        <label class="hint" label="Or your own, {query} is what you typed" hexpand halign={Gtk.Align.START} />
+                        <TextField
+                            option={searchUrl}
+                            width={38}
+                            parse={(text) => (/^https?:\/\/\S*\{query\}/.test(text.trim()) ? text.trim() : null)}
+                        />
+                    </box>
+                </Disclosure>
             </Section>
-        </box>
+            <Section title="Behind the scenes">
+                {TOOL_IDS.filter((id) => !EVERYDAY.includes(id)).map((id) => (
+                    <box visible={useful(id)} orientation={Gtk.Orientation.VERTICAL}>
+                        <ToolRow id={id} />
+                    </box>
+                ))}
+            </Section>
+        </Page>
     )
 }

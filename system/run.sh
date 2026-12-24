@@ -6,6 +6,10 @@ log="$dir/ags.log"
 mkdir -p "$dir"
 [ -f "$log" ] && mv -f "$log" "$log.old"
 
+# Another notification daemon that is running, or was started by a notification while the shell was
+# down, would keep the shell from showing any.
+pkill -x 'swaync|mako|dunst' 2>/dev/null
+
 crashes=0
 window=$(date +%s)
 while :; do

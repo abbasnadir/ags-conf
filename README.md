@@ -61,7 +61,7 @@ Customize > Shortcuts changes them:
 
 Everything is also reachable from scripts: `ags request help`.
 
-Start the shell with `system/run.sh` instead of `ags run`: it logs to
+Start the shell with `system/run.sh` instead of `ags run`: it stops other notification daemons, logs to
 `~/.local/state/ags-shell/ags.log`, restarts the shell after a crash and locks the screen again if it
 was locked. `ags quit` stops it for good.
 
@@ -70,17 +70,18 @@ was locked. `ags quit` stops it for good.
 Open the Customize window with Super+, , a right-click on an empty part of the bar, or the sliders
 button in the sidebar. Changes apply at once and are saved in `~/.config/ags-shell/settings.json`.
 
-- **Layout**: which items go on the top and bottom bar. Click an item for its own options: icon,
+- **Theme**: ready-made themes with matching wallpapers, your own saved themes, dark or light, single
+  colors, roundness, opacity, font.
+- **Bar**: which items go on the top and bottom bar. Click an item for its own options: icon,
   color, background, clock format, which status icons show, middle and right click commands. Shape,
-  height and opacity can be shared or different for each bar.
+  height and opacity can be shared or different for each bar. Battery colors are here too.
 - **Workspaces**: name, icon, color, look and shortcuts of each workspace. Add, remove and reorder
   magic workspaces.
 - **Shortcuts**: click one and press the new keys. It warns when they are already used.
-- **Battery**: green / yellow / red or theme colors, line under the icon, glow across the bar.
-- **Theme**: ready-made themes, your own saved themes, single colors, roundness, opacity, font.
 - **Programs**: which program does each job, and the web search of the launcher.
-- **This PC**: what was detected, what the laptop card shows, what Gaming and Battery mode change
-  (fans, power profile, refresh rate, effects), fan control file for other laptops.
+- **This PC**: what the performance card shows, what Gaming and Battery mode change
+  (fans, power profile, refresh rate, effects), fan control file for other laptops. Options this
+  PC doesn't support are hidden.
 
 Model thoughts can be turned off in the AI chat's settings.
 

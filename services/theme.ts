@@ -3,7 +3,7 @@ import GdkPixbuf from "gi://GdkPixbuf"
 import { createState } from "gnim"
 import { execAsync } from "ags/process"
 import { BarEdge, edgeOptions, settings, ThemeValues } from "../lib/settings"
-import { applyOverrides, ColorOverrides, hexToHsl, hslToHex, parseHex } from "../lib/color"
+import { applyOverrides, ColorOverrides, hexToHsl, hslToHex, parseHex, refine } from "../lib/color"
 import { currentTool } from "../lib/tools"
 import { CACHE_DIR, HOME, debounce, ensureDir, exists, readText, writeText, sh } from "../lib/util"
 import { setConfig } from "../lib/hypr"
@@ -81,11 +81,6 @@ function styleVars() {
     }
     const font = t.font.peek().replace(/["\\;{}]/g, "").trim()
     if (font) vars.font = `"${font}", ${defaults.font}`
-    if (t.mode.peek() === "light") {
-        vars["health-good"] = "#2e9e4f"
-        vars["health-mid"] = "#c98a00"
-        vars["health-low"] = "#d13b2f"
-    }
     return vars
 }
 
@@ -157,6 +152,7 @@ function apply() {
         for (const [name, value] of Object.entries(data.colors)) {
             colors[name] = value[mode]?.color ?? value.default.color
         }
+        colors = refine(colors, mode === "dark")
     } else {
         for (const [name, value] of Object.entries(defaults)) {
             if (value.startsWith("#")) colors[name.replace(/-/g, "_")] = value

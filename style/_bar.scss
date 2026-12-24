@@ -1,8 +1,5 @@
-@use "sass:list";
-@use "sass:math";
 @use "lib" as *;
 
-// The bar is translucent so the battery strip (bottom layer) glows through it.
 .bar {
     color: c(on-surface);
     padding: 0 8px;
@@ -325,75 +322,11 @@ button.bar-group {
 }
 
 // ---------------------------------------------------------------- battery
-// Each level: palette role, strength of the glow, strength of the uncharged rest.
-$battery-levels: (
-    "good": (health-good, 0.35, 0.07),
-    "mid": (health-mid, 0.6, 0.1),
-    "low": (health-low, 0.9, 0.16),
-    "theme": (primary, 0.95, 0.24),
-    "theme-low": (tertiary, 0.95, 0.24),
-    "theme-critical": (error, 0.95, 0.24),
-);
-
-.battery-fill {
-    transition: min-width 600ms $ease;
-}
-
-.battery-edge {
-    min-width: 3px;
-}
-
+// Colors come from services/battery.ts.
 .battery-line {
+    min-height: 3px;
     margin-bottom: 4px;
-    trough,
-    block {
-        min-height: 3px;
-    }
-}
-
-@each $level, $v in $battery-levels {
-    $role: list.nth($v, 1);
-    $glow: list.nth($v, 2);
-    .battery-strip.#{$level} {
-        .battery-fill {
-            background-image: linear-gradient(
-                to right,
-                ca($role, $glow * 0.25),
-                ca($role, $glow * 0.55) 80%,
-                ca($role, $glow)
-            );
-        }
-        .battery-edge {
-            background-color: ca($role, $glow);
-            box-shadow: 0 0 18px 4px ca($role, $glow * 0.9);
-        }
-        .battery-rest {
-            background-color: ca($role, list.nth($v, 3));
-        }
-    }
-    .battery-line.#{$level} {
-        trough {
-            background-color: ca($role, 0.2);
-        }
-        block.filled {
-            background-color: transparent;
-            background-image: linear-gradient(to right, ca($role, 0.35), ca($role, math.min(1, $glow + 0.35)));
-        }
-    }
-}
-
-.battery-strip.charging .battery-fill {
-    animation: battery-pulse 3s ease-in-out infinite;
-}
-.battery-strip.low .battery-fill,
-.battery-strip.theme-critical .battery-fill {
-    animation: battery-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes battery-pulse {
-    50% {
-        opacity: 0.75;
-    }
+    border-radius: $r-full;
 }
 
 // ---------------------------------------------------------------- corners

@@ -37,6 +37,9 @@ function opt<T>(key: string, fallback: T): Option<T> {
     return option
 }
 
+/** Wallpapers that belong to the ready-made themes */
+export const THEME_WALLPAPERS = `${HOME}/.config/ags/assets/wallpapers`
+
 type Entries = Record<string, Record<string, unknown> | undefined>
 
 /**
@@ -166,11 +169,13 @@ export const settings = {
         font: opt("theme.font", ""),
         fontScale: opt("theme.fontScale", 1),
         saved: opt<{ name: string; values: ThemeValues }[]>("theme.saved", []),
+        /** ready-made themes also change the wallpaper */
+        withWallpaper: opt("theme.withWallpaper", true),
         /** also writes kitty/hyprland color files */
         applyToApps: opt("theme.applyToApps", true),
     },
     wallpaper: {
-        current: opt("wallpaper.current", `${HOME}/Pictures/Wallpaper/wallpaper.png`),
+        current: opt("wallpaper.current", `${THEME_WALLPAPERS}/midnight.jpg`),
         directory: opt("wallpaper.directory", `${HOME}/Pictures/Wallpaper`),
         transition: opt("wallpaper.transition", "grow"),
     },
@@ -223,7 +228,7 @@ export const settings = {
         enabled: opt("batteryStrip.enabled", true),
     },
     battery: {
-        /** health = green / yellow / red, theme = colors from the palette */
+        /** health = green / yellow, theme = accent colors; both turn red below 20% */
         colors: opt<"health" | "theme">("battery.colors", "health"),
         /** charge line under the battery icon */
         underline: opt("battery.underline", true),

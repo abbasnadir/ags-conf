@@ -1,5 +1,5 @@
 import { Gtk } from "ags/gtk4"
-import { Accessor, With, createComputed } from "gnim"
+import { Accessor, With, createComputed, createState } from "gnim"
 import { Option } from "../../lib/settings"
 import { parseHex } from "../../lib/color"
 import { Icon } from "../../lib/icons"
@@ -8,8 +8,9 @@ import { Segmented } from "../sidebar/common"
 
 type Visible = Accessor<boolean> | boolean
 type Child = JSX.Element | JSX.Element[] | false
+type Text = string | Accessor<string>
 
-export function Texts({ title, hint }: { title: string | Accessor<string>; hint?: string | Accessor<string> }) {
+export function Texts({ title, hint }: { title: Text; hint?: Text }) {
     return (
         <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
             <label class="settings-title" label={title} halign={Gtk.Align.START} />
@@ -18,13 +19,142 @@ export function Texts({ title, hint }: { title: string | Accessor<string>; hint?
     )
 }
 
-export function Section({ title, visible = true, children }: { title: string; visible?: Visible; children?: Child | Child[] }) {
+/** One screen of the settings window. With `onBack` it's a detail screen of another page. */
+export function Page({
+    title,
+    hint,
+    icon,
+    onBack,
+    visible = true,
+    children,
+}: {
+    title: Text
+    hint?: string
+    icon?: Text
+    onBack?: () => void
+    visible?: Visible
+    children?: Child | Child[]
+}) {
     return (
-        <box class="settings-section" orientation={Gtk.Orientation.VERTICAL} spacing={6} visible={visible}>
-            <label class="section-label" label={title} halign={Gtk.Align.START} />
-            <box class="card" orientation={Gtk.Orientation.VERTICAL} spacing={12}>
-                {children}
+        <box orientation={Gtk.Orientation.VERTICAL} spacing={10} visible={visible} hexpand>
+            <box class="settings-head" spacing={10}>
+                {onBack && (
+                    <button class="icon-button" tooltipText="Back" onClicked={onBack} valign={Gtk.Align.CENTER}>
+                        <Icon name="arrow_back" size={20} />
+                    </button>
+                )}
+                {icon && <Icon name={icon} size={22} class="accent" />}
+                <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER}>
+                    <label class="settings-heading" label={title} halign={Gtk.Align.START} />
+                    {hint && <label class="hint" label={hint} halign={Gtk.Align.START} />}
+                </box>
             </box>
+            <scrolledwindow hexpand vexpand hscrollbarPolicy={Gtk.PolicyType.NEVER}>
+                <box class="settings-page" orientation={Gtk.Orientation.VERTICAL} spacing={18}>
+                    {children as JSX.Element}
+                </box>
+            </scrolledwindow>
+        </box>
+    )
+}
+
+/** Titled card. Its children are rows, separated by lines. */
+export function Section({
+    title,
+    hint,
+    visible = true,
+    children,
+}: {
+    title?: string
+    hint?: string
+    visible?: Visible
+    children?: Child | Child[]
+}) {
+    return (
+        <box orientation={Gtk.Orientation.VERTICAL} spacing={8} visible={visible}>
+            {title && (
+                <box orientation={Gtk.Orientation.VERTICAL} class="settings-section-head">
+                    <label class="settings-section-title" label={title} halign={Gtk.Align.START} />
+                    {hint && <label class="hint" label={hint} halign={Gtk.Align.START} xalign={0} wrap />}
+                </box>
+            )}
+            <box class="settings-card" orientation={Gtk.Orientation.VERTICAL}>
+                {children as JSX.Element}
+            </box>
+        </box>
+    )
+}
+
+/** Text on the left, control on the right. */
+export function Row({
+    title,
+    hint,
+    visible = true,
+    children,
+}: {
+    title: Text
+    hint?: Text
+    visible?: Visible
+    children?: Child | Child[]
+}) {
+    return (
+        <box class="settings-row" spacing={16} visible={visible}>
+            <Texts title={title} hint={hint} />
+            {children as JSX.Element}
+        </box>
+    )
+}
+
+/** Row that needs the full width for its content. */
+export function Block({
+    title,
+    hint,
+    visible = true,
+    children,
+}: {
+    title?: Text
+    hint?: Text
+    visible?: Visible
+    children?: Child | Child[]
+}) {
+    return (
+        <box class="settings-row" orientation={Gtk.Orientation.VERTICAL} spacing={8} visible={visible}>
+            {title && <Texts title={title} hint={hint} />}
+            {children as JSX.Element}
+        </box>
+    )
+}
+
+/** Row that shows its current value and folds out to change it. */
+export function Disclosure({
+    title,
+    hint,
+    end,
+    visible = true,
+    children,
+}: {
+    title: Text
+    hint?: Text
+    /** shown on the right while folded */
+    end?: JSX.Element
+    visible?: Visible
+    children?: Child | Child[]
+}) {
+    const [open, setOpen] = createState(false)
+    return (
+        <box class="settings-row" orientation={Gtk.Orientation.VERTICAL} visible={visible}>
+            <button class="disclosure" onClicked={() => setOpen(!open.peek())}>
+                <box spacing={10}>
+                    <Texts title={title} hint={hint} />
+                    {end}
+                    <Icon name={open((o) => (o ? "expand_less" : "expand_more"))} size={20} class="dim" />
+                </box>
+            </button>
+            <revealer revealChild={open} transitionType={Gtk.RevealerTransitionType.SLIDE_DOWN} transitionDuration={160}>
+                <box class="disclosure-body" orientation={Gtk.Orientation.VERTICAL} spacing={10}>
+                    {children as JSX.Element}
+                </box>
+            </revealer>
         </box>
     )
 }
@@ -41,14 +171,13 @@ export function SwitchRow({
     visible?: Visible
 }) {
     return (
-        <box spacing={12} visible={visible}>
-            <Texts title={title} hint={hint} />
+        <Row title={title} hint={hint} visible={visible}>
             <switch
                 valign={Gtk.Align.CENTER}
                 active={option.get}
                 onNotifyActive={(self) => self.active !== option.peek() && option.set(self.active)}
             />
-        </box>
+        </Row>
     )
 }
 
@@ -72,10 +201,9 @@ export function SliderRow({
     visible?: Visible
 }) {
     return (
-        <box spacing={12} visible={visible}>
-            <Texts title={title} hint={hint} />
+        <Row title={title} hint={hint} visible={visible}>
             <slider
-                widthRequest={220}
+                widthRequest={240}
                 min={min}
                 max={max}
                 value={option.get}
@@ -86,10 +214,11 @@ export function SliderRow({
                 }}
             />
             <label class="slider-value" widthChars={5} xalign={1} label={option.get(format)} />
-        </box>
+        </Row>
     )
 }
 
+/** A few options: next to the title when they fit, below it otherwise. */
 export function ChoiceRow<T extends string>({
     title,
     hint,
@@ -103,11 +232,20 @@ export function ChoiceRow<T extends string>({
     options: { id: T; label: string; icon?: string }[]
     visible?: Visible
 }) {
+    const buttons = <Segmented options={options} value={option.get} onSelect={option.set} />
+    if (options.reduce((n, o) => n + o.label.length + 4, 0) > 46) {
+        return (
+            <Block title={title} hint={hint} visible={visible}>
+                {buttons}
+            </Block>
+        )
+    }
     return (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={6} visible={visible}>
-            <Texts title={title} hint={hint} />
-            <Segmented options={options} value={option.get} onSelect={option.set} />
-        </box>
+        <Row title={title} hint={hint} visible={visible}>
+            <box class="compact-choice" valign={Gtk.Align.CENTER}>
+                {buttons}
+            </box>
+        </Row>
     )
 }
 
@@ -157,10 +295,9 @@ export function TextRow({
     ...field
 }: { title: string; hint?: string; visible?: Visible } & Parameters<typeof TextField>[0]) {
     return (
-        <box spacing={12} visible={visible}>
-            <Texts title={title} hint={hint} />
+        <Row title={title} hint={hint} visible={visible}>
             <TextField {...field} />
-        </box>
+        </Row>
     )
 }
 
@@ -172,11 +309,13 @@ export function Flow({
     items,
     perLine,
     minPerLine = 1,
+    spacing = 6,
     children,
 }: {
     items: Accessor<string[]>
     perLine: number
     minPerLine?: number
+    spacing?: number
     children: (id: string) => JSX.Element
 }) {
     const key = createComputed(() => JSON.stringify(items()))
@@ -190,14 +329,26 @@ export function Flow({
                         minChildrenPerLine={minPerLine}
                         maxChildrenPerLine={perLine}
                         homogeneous={minPerLine === perLine}
-                        columnSpacing={6}
-                        rowSpacing={6}
+                        columnSpacing={spacing}
+                        rowSpacing={spacing}
                     >
                         {(JSON.parse(k) as string[]).map(children)}
                     </Gtk.FlowBox>
                 )}
             </With>
         </box>
+    )
+}
+
+export function Chips({ option, options }: { option: Option<string>; options: { id: string; label: string }[] }) {
+    return (
+        <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} maxChildrenPerLine={8} columnSpacing={6} rowSpacing={6}>
+            {options.map((o) => (
+                <button class={option.get((v) => `chip ${v === o.id ? "active" : ""}`)} onClicked={() => option.set(o.id)}>
+                    <label label={o.label} />
+                </button>
+            ))}
+        </Gtk.FlowBox>
     )
 }
 
@@ -216,16 +367,9 @@ export function ChipsRow({
     visible?: Visible
 }) {
     return (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={6} visible={visible}>
-            <Texts title={title} hint={hint} />
-            <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} maxChildrenPerLine={8} columnSpacing={6} rowSpacing={6}>
-                {options.map((o) => (
-                    <button class={option.get((v) => `chip ${v === o.id ? "active" : ""}`)} onClicked={() => option.set(o.id)}>
-                        <label label={o.label} />
-                    </button>
-                ))}
-            </Gtk.FlowBox>
-        </box>
+        <Block title={title} hint={hint} visible={visible}>
+            <Chips option={option} options={options} />
+        </Block>
     )
 }
 
@@ -252,8 +396,23 @@ export function ColorRow({
         </button>
     )
     return (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={6}>
-            <Texts title={title} hint={hint} />
+        <Disclosure
+            title={title}
+            hint={hint}
+            end={
+                (
+                    <box spacing={8}>
+                        <box
+                            class="color-dot"
+                            valign={Gtk.Align.CENTER}
+                            visible={option.get((v) => v.startsWith("#"))}
+                            css={option.get((v) => (v.startsWith("#") ? `background-color: ${v};` : ""))}
+                        />
+                        <label class="row-value" label={option.get((v) => (v === "" ? "Theme" : v === "none" ? "None" : v))} />
+                    </box>
+                ) as JSX.Element
+            }
+        >
             <box spacing={6}>
                 {special("", "Theme")}
                 {allowNone && special("none", "None")}
@@ -274,7 +433,7 @@ export function ColorRow({
                     parse={(text) => (text.trim() === "" ? "" : parseHex(text))}
                 />
             </box>
-        </box>
+        </Disclosure>
     )
 }
 
@@ -299,9 +458,12 @@ export function IconRow({
         </button>
     )
     return (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={6}>
+        <Disclosure title={title} end={(<Icon name={option.get((v) => v || "block")} size={20} />) as JSX.Element}>
+            <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} minChildrenPerLine={12} maxChildrenPerLine={12} columnSpacing={4} rowSpacing={4}>
+                {[...(allowNone ? [""] : []), ...icons].map(cell)}
+            </Gtk.FlowBox>
             <box spacing={12}>
-                <Texts title={title} hint="Or type any name from fonts.google.com/icons" />
+                <label class="hint" label="Or any name from fonts.google.com/icons" hexpand halign={Gtk.Align.START} />
                 <TextField
                     option={option}
                     width={18}
@@ -312,10 +474,7 @@ export function IconRow({
                     }}
                 />
             </box>
-            <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} minChildrenPerLine={12} maxChildrenPerLine={12} columnSpacing={4} rowSpacing={4}>
-                {[...(allowNone ? [""] : []), ...icons].map(cell)}
-            </Gtk.FlowBox>
-        </box>
+        </Disclosure>
     )
 }
 
@@ -336,8 +495,7 @@ export function PartsRow({
         option.set(off.includes(id) ? off.filter((x) => x !== id) : [...off, id])
     }
     return (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={6}>
-            <Texts title={title} hint={hint} />
+        <Block title={title} hint={hint}>
             <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} maxChildrenPerLine={6} columnSpacing={6} rowSpacing={6}>
                 {parts.map((p) => {
                     const on = createComputed(() => !option().includes(p.id))
@@ -348,6 +506,6 @@ export function PartsRow({
                     )
                 })}
             </Gtk.FlowBox>
-        </box>
+        </Block>
     )
 }

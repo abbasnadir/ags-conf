@@ -3,6 +3,7 @@ import { Accessor, createComputed, createState, With } from "gnim"
 import { Icon } from "../../lib/icons"
 import { settings } from "../../lib/settings"
 import { Segmented } from "./common"
+import { batteryPresent } from "../../services/status"
 import { preset, applyPreset, Preset } from "../../services/system"
 import {
     fanMode,
@@ -111,7 +112,9 @@ export default function LaptopCard() {
                         options={[
                             { id: "none", label: "Normal", icon: "tune" },
                             { id: "gaming", label: "Gaming", icon: "sports_esports" },
-                            { id: "saver", label: "Battery", icon: "energy_savings_leaf" },
+                            ...(batteryPresent.peek()
+                                ? [{ id: "saver" as const, label: "Battery", icon: "energy_savings_leaf" }]
+                                : []),
                         ]}
                         value={preset}
                         onSelect={applyPreset}

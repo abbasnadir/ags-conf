@@ -1,5 +1,5 @@
 import { Gtk } from "ags/gtk4"
-import { createComputed, createState } from "gnim"
+import { Accessor, createComputed, createState } from "gnim"
 import { settings } from "../../lib/settings"
 import { monitorModes } from "../../lib/hypr"
 import {
@@ -13,23 +13,23 @@ import {
 } from "../../services/laptop"
 import { exists } from "../../lib/util"
 import { backlights } from "../../services/system"
-import { ChipsRow, Flow, Section, SwitchRow, TextRow, Texts } from "./common"
+import { ChipsRow, Disclosure, Flow, Page, Section, SwitchRow, TextRow, Texts } from "./common"
 
 const [monitors, setMonitors] = createState<{ name: string; modes: string[] }[]>([])
 
 /** Screens can be plugged in at any time, so this runs whenever the window opens. */
 export const refreshMonitors = () => void monitorModes().then(setMonitors)
 
-function Found({ label, value }: { label: string; value: string }) {
+function Found({ label, value }: { label: string; value: string | Accessor<string> }) {
     return (
         <box spacing={12}>
-            <label class="hint" label={label} widthChars={14} xalign={0} />
+            <label class="hint" label={label} widthChars={16} xalign={0} />
             <label label={value} xalign={0} wrap hexpand />
         </box>
     )
 }
 
-function PresetOptions() {
+function Modes() {
     const { presets } = settings
     const screen = createComputed(
         () =>
@@ -37,10 +37,12 @@ function PresetOptions() {
             monitors().find((m) => /^(eDP|LVDS|DSI)/.test(m.name)) ??
             monitors()[0],
     )
-    const picker = (title: string, option: typeof presets.monitor, choices: () => string[]) => (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={6} visible={presets.changeRefresh.get}>
+    const modes = createComputed(() => (screen()?.modes ?? []).slice(0, 12))
+    const canSwitch = modes((m) => m.length > 1)
+    const picker = (title: string, option: typeof presets.monitor, choices: Accessor<string[]>) => (
+        <box orientation={Gtk.Orientation.VERTICAL} spacing={6} visible={choices((c) => c.length > 1)}>
             <Texts title={title} />
-            <Flow items={createComputed(() => ["", ...choices()])} perLine={5}>
+            <Flow items={choices((c) => ["", ...c])} perLine={5}>
                 {(id) => (
                     <button class={option.get((v) => `chip ${v === id ? "active" : ""}`)} onClicked={() => option.set(id)}>
                         <label label={id ? id.replace(/@(\d+).*/, " · $1 Hz") : "Automatic"} />
@@ -49,19 +51,26 @@ function PresetOptions() {
             </Flow>
         </box>
     )
-    const modes = () => (screen()?.modes ?? []).slice(0, 12)
     return (
-        <Section title="Gaming and Battery modes">
+        <Section title="Gaming and Battery modes" hint="What changes when you pick a mode in the sidebar">
             <SwitchRow title="Fans at full speed while gaming" option={presets.maxFans} visible={hasFanControl} />
             <SwitchRow title="Switch the power profile" option={presets.changePower} />
             <SwitchRow title="Turn off blur, shadows and animations" option={presets.changeEffects} />
-            <SwitchRow title="Change the refresh rate" option={presets.changeRefresh} />
-            {picker("Screen", presets.monitor, () => monitors().map((m) => m.name))}
-            {picker("While gaming and normally", presets.highRefresh, modes)}
-            {picker("On battery", presets.lowRefresh, modes)}
+            <SwitchRow title="Change the refresh rate" option={presets.changeRefresh} visible={canSwitch} />
+            <Disclosure
+                title="Refresh rates"
+                hint="Automatic uses the fastest for gaming and the slowest on battery"
+                visible={createComputed(() => canSwitch() && presets.changeRefresh())}
+            >
+                {picker("Screen", presets.monitor, monitors((m) => m.map((x) => x.name)))}
+                {picker("Normal and Gaming", presets.highRefresh, modes)}
+                {picker("Battery", presets.lowRefresh, modes)}
+            </Disclosure>
         </Section>
     )
 }
+
+const number = (t: string) => (/^\d{1,3}$/.test(t.trim()) ? t.trim() : null)
 
 export default function DevicePage() {
     const { hardware } = settings
@@ -70,29 +79,30 @@ export default function DevicePage() {
         return fanWritable() ? `${fanCount || 1}, can be controlled` : "Found, but needs the udev rule from the README"
     })
     return (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={12}>
-            <Section title="Found on this PC">
-                <Found label="Model" value={detectedModel} />
-                <box spacing={12}>
-                    <label class="hint" label="Fans" widthChars={14} xalign={0} />
-                    <label label={fans} xalign={0} hexpand />
-                </box>
-                <Found label="GPU temperature" value={hasGpuSensor ? "Yes" : "No"} />
-                <box spacing={12}>
-                    <label class="hint" label="GPU switching" widthChars={14} xalign={0} />
-                    <label label={canSwitchGpu((c) => (c ? "Yes" : "No"))} xalign={0} hexpand />
-                </box>
-                <Found label="Backlight" value={backlights.join(", ") || "None"} />
+        <Page title="This PC" hint="Options that this PC doesn't support are hidden">
+            <Modes />
+            <Section title="Performance card in the sidebar">
+                <SwitchRow title="Show it" option={hardware.showCard} />
+                <SwitchRow title="Temperatures and fan speed" option={hardware.showSensors} visible={hardware.showCard.get} />
+                <SwitchRow
+                    title="Fan buttons"
+                    option={hardware.showFans}
+                    visible={createComputed(() => hardware.showCard() && hasFanControl())}
+                />
+                <SwitchRow
+                    title="GPU mode"
+                    option={hardware.showGpu}
+                    visible={createComputed(() => hardware.showCard() && canSwitchGpu())}
+                />
+                <TextRow title="Name" option={hardware.name} placeholder={detectedModel} visible={hardware.showCard.get} />
             </Section>
-            <Section title="Controls in the sidebar">
-                <SwitchRow title="Show the card" option={hardware.showCard} />
-                <TextRow title="Name" option={hardware.name} placeholder={detectedModel} />
-                <SwitchRow title="Temperatures and fan speed" option={hardware.showSensors} />
-                <SwitchRow title="Fan buttons" option={hardware.showFans} visible={hasFanControl} />
-                <SwitchRow title="GPU mode" option={hardware.showGpu} visible={canSwitchGpu} />
-            </Section>
-            <PresetOptions />
-            <Section title="Advanced">
+            <Section title="Hardware">
+                <Disclosure title="What was found" end={(<label class="row-value" label={detectedModel} />) as JSX.Element}>
+                    <Found label="Fans" value={fans} />
+                    <Found label="GPU temperature" value={hasGpuSensor ? "Yes" : "No"} />
+                    <Found label="GPU switching" value={canSwitchGpu((c) => (c ? "Yes" : "No"))} />
+                    <Found label="Backlight" value={backlights.join(", ") || "None"} />
+                </Disclosure>
                 {backlights.length > 1 && (
                     <ChipsRow
                         title="Backlight"
@@ -101,30 +111,21 @@ export default function DevicePage() {
                         options={[{ id: "", label: "Automatic" }, ...backlights.map((b) => ({ id: b, label: b }))]}
                     />
                 )}
-                <TextRow
-                    title="Fan control file"
-                    hint="For laptops that aren't detected"
-                    width={38}
-                    option={hardware.fanPath}
-                    placeholder={detectedFanPath || "/sys/class/hwmon/hwmon3/pwm1_enable"}
-                    parse={(text) => {
-                        const path = text.trim()
-                        return path === "" || (path.startsWith("/sys/") && exists(path)) ? path : null
-                    }}
-                />
-                <TextRow
-                    title="Value for automatic"
-                    width={6}
-                    option={hardware.fanAuto}
-                    parse={(t) => (/^\d{1,3}$/.test(t.trim()) ? t.trim() : null)}
-                />
-                <TextRow
-                    title="Value for full speed"
-                    width={6}
-                    option={hardware.fanMax}
-                    parse={(t) => (/^\d{1,3}$/.test(t.trim()) ? t.trim() : null)}
-                />
+                <Disclosure title="Fan control by hand" hint="Only for laptops whose fans aren't found">
+                    <TextRow
+                        title="File"
+                        width={38}
+                        option={hardware.fanPath}
+                        placeholder={detectedFanPath || "/sys/class/hwmon/hwmon3/pwm1_enable"}
+                        parse={(text) => {
+                            const path = text.trim()
+                            return path === "" || (path.startsWith("/sys/") && exists(path)) ? path : null
+                        }}
+                    />
+                    <TextRow title="Value for automatic" width={6} option={hardware.fanAuto} parse={number} />
+                    <TextRow title="Value for full speed" width={6} option={hardware.fanMax} parse={number} />
+                </Disclosure>
             </Section>
-        </box>
+        </Page>
     )
 }

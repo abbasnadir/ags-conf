@@ -6,7 +6,6 @@
 }
 
 window.bar-window,
-window.battery-strip-window,
 window.corner-window,
 window.popup-window,
 window.osd-window,
@@ -358,6 +357,7 @@ popover > contents {
 
 .hint {
     font-size: 12px;
+    font-weight: 400;
     color: c(on-surface-variant);
 }
 
