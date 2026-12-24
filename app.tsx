@@ -1,0 +1,150 @@
+import app from "ags/gtk4/app"
+import { Gdk, Gtk } from "ags/gtk4"
+import { createRoot } from "gnim"
+import style from "./style/main.scss"
+
+import { initTheme, setMode, toggleMode } from "./services/theme"
+import { restoreWallpaper, randomWallpaper, setWallpaper } from "./services/wallpaper"
+import { applyPreset, Preset, screenshot, setBrightness, brightness } from "./services/system"
+import { setFan, FanMode } from "./services/laptop"
+import * as status from "./services/status"
+import { openPopup, closePopup, togglePopup, closeAllPopups, isPopup } from "./lib/popup"
+
+import Bar from "./widget/bar/Bar"
+import BatteryStrip from "./widget/bar/BatteryStrip"
+import Corners from "./widget/corners/Corners"
+import Osd from "./widget/osd/Osd"
+import NotificationPopups from "./widget/notifications/Popups"
+import Sidebar from "./widget/sidebar/Sidebar"
+import MediaPopup from "./widget/media/MediaPopup"
+import Session from "./widget/session/Session"
+import WallpaperPicker from "./widget/wallpaper/WallpaperPicker"
+import Overview from "./widget/overview/Overview"
+import AiPanel, { toggleAi } from "./widget/ai/AiPanel"
+import { lock } from "./widget/lock/Lock"
+
+/** Create windows for every monitor and keep them in sync with hotplug. */
+function perMonitor(make: (m: Gdk.Monitor) => Gtk.Window | Gtk.Window[]) {
+    const mounted = new Map<Gdk.Monitor, { windows: Gtk.Window[]; dispose: () => void }>()
+    const sync = () => {
+        const monitors = app.get_monitors()
+        for (const [m, entry] of mounted) {
+            if (!monitors.includes(m)) {
+                entry.windows.forEach((w) => w.destroy())
+                entry.dispose()
+                mounted.delete(m)
+            }
+        }
+        for (const m of monitors) {
+            if (mounted.has(m)) continue
+            createRoot((dispose) => {
+                const windows = [make(m)].flat()
+                mounted.set(m, { windows, dispose })
+            })
+        }
+    }
+    sync()
+    app.connect("notify::monitors", sync)
+}
+
+const HELP = `ags request <command>
+  toggle|open|close <popup> [arg]   popups: sidebar overview media session wallpaper
+  overview [query] | launcher | sidebar [notifications|calendar|wifi|bluetooth|audio|laptop]
+  media | session | wallpaper [random|<path>] | ai | lock
+  volume up|down|mute   mic mute   brightness up|down
+  theme dark|light|toggle   preset gaming|saver|none   fan auto|max
+  screenshot [region|screen]`
+
+function handle(argv: string[]): string {
+    const [cmd, a, b] = argv
+    switch (cmd) {
+        case "toggle":
+        case "open":
+        case "close": {
+            if (a === "ai") return (toggleAi(), "ok")
+            if (!a || !isPopup(a)) return `unknown popup "${a}"`
+            if (cmd === "toggle") togglePopup(a, b)
+            else if (cmd === "open") openPopup(a, b)
+            else closePopup(a)
+            return "ok"
+        }
+        case "overview":
+            togglePopup("overview", argv.slice(1).join(" ") || undefined)
+            return "ok"
+        case "launcher":
+            togglePopup("overview", "search")
+            return "ok"
+        case "sidebar":
+        case "media":
+        case "session":
+            togglePopup(cmd, a)
+            return "ok"
+        case "wallpaper":
+            if (a === "random") randomWallpaper()
+            else if (a) setWallpaper(a)
+            else togglePopup("wallpaper")
+            return "ok"
+        case "ai":
+            toggleAi()
+            return "ok"
+        case "lock":
+            lock()
+            return "ok"
+        case "close-all":
+            closeAllPopups()
+            return "ok"
+        case "volume": {
+            const s = status.speaker.peek()
+            if (a === "up") status.changeVolume(s, 0.05)
+            else if (a === "down") status.changeVolume(s, -0.05)
+            else if (a === "mute") status.toggleMute(s)
+            return "ok"
+        }
+        case "mic":
+            status.toggleMute(status.microphone.peek())
+            return "ok"
+        case "brightness":
+            setBrightness(brightness.peek() + (a === "down" ? -0.05 : 0.05))
+            return "ok"
+        case "theme":
+            if (a === "dark" || a === "light") setMode(a)
+            else toggleMode()
+            return "ok"
+        case "preset":
+            applyPreset((a ?? "none") as Preset)
+            return "ok"
+        case "fan":
+            return setFan((a ?? "auto") as FanMode) ? "ok" : "fan control not writable (install the udev rule)"
+        case "screenshot":
+            screenshot(a === "screen" ? "screen" : "region")
+            return "ok"
+        default:
+            return HELP
+    }
+}
+
+app.start({
+    instanceName: "ags",
+    main() {
+        initTheme(style)
+        restoreWallpaper()
+
+        perMonitor((m) => [<BatteryStrip gdkmonitor={m} />, <Bar gdkmonitor={m} />, ...Corners({ gdkmonitor: m })] as Gtk.Window[])
+
+        Osd()
+        NotificationPopups()
+        Sidebar()
+        MediaPopup()
+        Session()
+        WallpaperPicker()
+        Overview()
+        AiPanel()
+    },
+    requestHandler(argv, respond) {
+        try {
+            respond(handle(argv))
+        } catch (e) {
+            respond(`error: ${e}`)
+        }
+    },
+})

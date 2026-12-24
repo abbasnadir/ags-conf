@@ -1,0 +1,64 @@
+# AGS shell (v2)
+
+Material You Hyprland shell for AGS v3 / GTK4. Colors come from the wallpaper via matugen.
+
+## Requirements
+
+`aylurs-gtk-shell` 3, `libastal-*` (hyprland, battery, network, bluetooth, tray, mpris, notifd,
+wireplumber, apps, powerprofiles, auth), `gtk4-layer-shell`, `gtk4-session-lock`, `webkitgtk-6.0`,
+`matugen`, `awww`, `cliphist`, `wl-clipboard`, `libqalculate`, `brightnessctl`, `grim`, `slurp`,
+`satty` (optional), `hyprsunset`, `envycontrol` (optional), Material Symbols Rounded + Roboto fonts.
+
+## Hyprland
+
+`~/.config/hypr/ags/shell.lua` holds the keybinds, layer rules and autostart. Load it at the end of
+`hyprland.lua`:
+
+```lua
+pcall(require, "ags.colors") -- borders from the wallpaper palette
+require("ags.shell")
+```
+
+| Keys | Action |
+| --- | --- |
+| Super+Tab | Overview |
+| Super+R | App launcher (`>` run, `=` calculator, `;` clipboard) |
+| Super+N | Sidebar |
+| Omen key | Sidebar: laptop controls |
+| Super+L | Lock |
+| Super+Escape | Session menu |
+| Super+W / Super+Shift+W | Wallpaper picker / random wallpaper |
+| Super+Shift+F23 | AI chat |
+| Print / Shift+Print | Screenshot region / screen |
+
+Everything is also reachable from scripts: `ags request help`.
+
+## Fan and performance controls (HP Victus)
+
+The fan mode and platform profile live in sysfs and are root-only by default. Install the udev rule
+once to give your user write access:
+
+```sh
+sudo install -m644 ~/.config/ags/system/90-ags-hp-controls.rules /etc/udev/rules.d/
+sudo udevadm control --reload
+sudo udevadm trigger --action=add -s hwmon -s platform-profile
+```
+
+## If the lock screen crashes
+
+Hyprland shows a red "lockscreen died" screen. Switch to a TTY (Ctrl+Alt+F3), log in, then:
+
+```sh
+export WAYLAND_DISPLAY=wayland-1 HYPRLAND_INSTANCE_SIGNATURE=$(ls /run/user/1000/hypr | head -1)
+hyprctl eval 'hl.config({ misc = { allow_session_lock_restore = true } })'
+ags quit; ags run --log-file /tmp/ags.log &
+sleep 2; ags request lock
+```
+
+Switch back with Ctrl+Alt+F1 and unlock normally.
+
+## Going back to the old shell
+
+```sh
+ags quit; git -C ~/.config/ags checkout main; ags run
+```
