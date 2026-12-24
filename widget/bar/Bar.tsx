@@ -6,7 +6,7 @@ import AstalMpris from "gi://AstalMpris"
 import AstalHyprland from "gi://AstalHyprland"
 import Workspaces from "./Workspaces"
 import Tray from "./Tray"
-import { Icon, appIcon } from "../../lib/icons"
+import { Icon, appIcon, gicon } from "../../lib/icons"
 import { hypr } from "../../lib/hypr"
 import { settings } from "../../lib/settings"
 import { togglePopup, popupOpen } from "../../lib/popup"
@@ -54,7 +54,7 @@ function ActiveWindow() {
                 {(c: AstalHyprland.Client | null) =>
                     c && (
                         <box spacing={8}>
-                            <image iconName={createBinding(c, "class")((cls) => appIcon(cls))} pixelSize={20} />
+                            <image gicon={createBinding(c, "class")((cls) => gicon(appIcon(cls)))} pixelSize={20} />
                             <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER}>
                                 <label
                                     class="active-window-class"

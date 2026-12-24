@@ -85,6 +85,8 @@ export function bash(script: string) {
     return sh(["bash", "-c", script])
 }
 
+export const shellQuote = (s: string) => GLib.shell_quote(s)
+
 /** Fire-and-forget launch detached from the shell process. */
 export function launch(cmd: string) {
     try {
