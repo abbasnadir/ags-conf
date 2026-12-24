@@ -6,19 +6,44 @@ Material You Hyprland shell for AGS v3 / GTK4. Colors come from the wallpaper vi
 
 `aylurs-gtk-shell` 3, `libastal-*` (hyprland, battery, network, bluetooth, tray, mpris, notifd,
 wireplumber, apps, powerprofiles, auth), `gtk4-layer-shell`, `gtk4-session-lock`, `webkitgtk-6.0`,
-`matugen`, `awww`, `cliphist`, `wl-clipboard`, `libqalculate`, `brightnessctl`, `grim`, `slurp`,
-`satty` (optional), `hyprsunset`, `envycontrol` (optional), Material Symbols Rounded + Google Sans Flex
-fonts (falls back to Adwaita Sans / Roboto).
+`cliphist`, `wl-clipboard`, Material Symbols Rounded + Google Sans Flex fonts (falls back to
+Adwaita Sans / Roboto). Hyprland 0.57 or newer with a Lua config.
+
+One program for each of these jobs. The first one is the default, the others are used when it isn't
+installed, and Customize > Programs can pick any of them or your own command:
+
+| Job | Programs |
+| --- | --- |
+| Terminal | `kitty`, `foot`, `alacritty`, `ghostty`, `wezterm`, `konsole`, `gnome-terminal`, `xterm` |
+| Wallpaper | `awww`, `swww`, `hyprpaper`, `swaybg` |
+| Colors from the wallpaper | `matugen`, built-in |
+| Screenshot | `grim` + `slurp`, `hyprshot`, `grimblast` |
+| After a screenshot | `satty`, `swappy`, save and copy |
+| Color picker | `hyprpicker`, `grim` + ImageMagick |
+| Night light | `hyprsunset`, `wlsunset`, `gammastep` |
+| Brightness | `brightnessctl`, `light` |
+| Calculator | `qalc` (libqalculate), `bc` |
+| GPU switching (optional) | `envycontrol`, `supergfxctl` |
 
 ## Hyprland
 
-`~/.config/hypr/ags/shell.lua` holds the keybinds, layer rules and autostart. Load it at the end of
-`hyprland.lua`:
+`system/shell.lua` holds the media keys, layer rules and autostart, and loads the shortcuts. Link it:
+
+```sh
+mkdir -p ~/.config/hypr/ags
+ln -s ~/.config/ags/system/shell.lua ~/.config/hypr/ags/shell.lua
+```
+
+Then add this to the end of `~/.config/hypr/hyprland.lua`:
 
 ```lua
 pcall(require, "ags.colors") -- borders from the wallpaper palette
 require("ags.shell")
+hl.on("hyprland.start", function() hl.exec_cmd(os.getenv("HOME") .. "/.config/ags/system/run.sh") end)
 ```
+
+The shell writes the shortcuts to `~/.config/hypr/ags/binds.lua`. These are the defaults, and
+Customize > Shortcuts changes them:
 
 | Keys | Action |
 | --- | --- |
@@ -28,7 +53,8 @@ require("ags.shell")
 | Omen key | Sidebar: laptop controls |
 | Super+L | Lock |
 | Super+Escape | Session menu |
-| Super+, | Customize: bar layout, workspaces, battery, theme |
+| Super+, | Customize |
+| Super+S / Super+A | Magic workspaces (Customize > Workspaces) |
 | Super+W / Super+Shift+W | Wallpaper picker / random wallpaper |
 | Copilot key (Super+Shift+F23, bound as `code:201`) | AI chat |
 | Print / Shift+Print | Screenshot region / screen |
@@ -44,14 +70,28 @@ was locked. `ags quit` stops it for good.
 Open the Customize window with Super+, , a right-click on an empty part of the bar, or the sliders
 button in the sidebar. Changes apply at once and are saved in `~/.config/ags-shell/settings.json`.
 
-- **Layout**: which items go on the top and bottom bar, bar shape and height.
-- **Workspaces**: preview, number or dot; extra workspaces go into a menu or a second row.
+- **Layout**: which items go on the top and bottom bar. Click an item for its own options: icon,
+  color, background, clock format, which status icons show, middle and right click commands. Shape,
+  height and opacity can be shared or different for each bar.
+- **Workspaces**: name, icon, color, look and shortcuts of each workspace. Add, remove and reorder
+  magic workspaces.
+- **Shortcuts**: click one and press the new keys. It warns when they are already used.
 - **Battery**: green / yellow / red or theme colors, line under the icon, glow across the bar.
 - **Theme**: ready-made themes, your own saved themes, single colors, roundness, opacity, font.
+- **Programs**: which program does each job, and the web search of the launcher.
+- **This PC**: what was detected, what the laptop card shows, what Gaming and Battery mode change
+  (fans, power profile, refresh rate, effects), fan control file for other laptops.
 
 Model thoughts can be turned off in the AI chat's settings.
 
-## Fan and performance controls (HP Victus)
+## Fan and performance controls
+
+Fans, sensors, GPUs, screens and the backlight are detected, and anything missing is hidden. Fan
+control is known to work on an HP Victus. ThinkPad and ASUS drivers are looked for too, but untested.
+Starting the shell never changes the fans.
+
+To try changes without touching fans, power profile, refresh rate, brightness or GPU mode, start it
+with `AGS_SHELL_SAFE=1 system/run.sh`.
 
 The fan mode and platform profile live in sysfs and are root-only by default. Install the udev rule
 once to give your user write access:

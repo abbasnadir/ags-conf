@@ -134,11 +134,11 @@
     transition: background-color $dur $ease, border-color $dur $ease, opacity $dur $ease;
 
     &:hover {
-        background-color: cm(surface-container-highest, on-surface, 0.92);
+        background-color: cm(surface-container-highest, on-surface, 0.08);
     }
 
     &.focused {
-        background-color: cm(surface-container-highest, primary, 0.84);
+        background-color: cm(surface-container-highest, primary, 0.16);
         border-color: ca(primary, 0.7);
     }
 

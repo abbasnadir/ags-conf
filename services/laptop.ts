@@ -1,86 +1,123 @@
-// HP Victus/Omen controls: fans via hp-wmi hwmon, platform profile, GPU mode, temps.
-// Writing pwm1_enable / platform profile needs the udev rule in system/ (see README).
+// Hardware controls: fans, temperatures, power profile and GPU mode. Everything is detected, and
+// what isn't found is hidden. Writing to fans or the platform profile needs a udev rule (see README).
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import AstalPowerProfiles from "gi://AstalPowerProfiles"
-import { createState, createExternal } from "gnim"
+import { createComputed, createState, createExternal } from "gnim"
 import { popupOpen } from "../lib/popup"
-import { SAFE_MODE, exists, isWritable, readText, sh, writeSysfs } from "../lib/util"
+import { settings } from "../lib/settings"
+import { currentTool, runTool } from "../lib/tools"
+import { SAFE_MODE, exists, isWritable, readText, sh, which, writeSysfs } from "../lib/util"
 
-function findHwmon(name: string): string | null {
-    const base = "/sys/class/hwmon"
+function listDir(dir: string): string[] {
+    const names: string[] = []
     try {
-        const en = Gio.File.new_for_path(base).enumerate_children("standard::name", Gio.FileQueryInfoFlags.NONE, null)
+        const en = Gio.File.new_for_path(dir).enumerate_children("standard::name", Gio.FileQueryInfoFlags.NONE, null)
         let info: Gio.FileInfo | null
-        while ((info = en.next_file(null)) !== null) {
-            const dir = `${base}/${info.get_name()}`
-            if (readText(`${dir}/name`) === name) return dir
-        }
+        while ((info = en.next_file(null)) !== null) names.push(info.get_name())
     } catch {
-        /* ignore */
+        /* missing directory */
     }
-    return null
+    return names.sort()
 }
 
-const hpHwmon = findHwmon("hp")
-const coretemp = findHwmon("coretemp")
-const acpitz = findHwmon("acpitz")
-const PWM = hpHwmon ? `${hpHwmon}/pwm1_enable` : null
-const PROFILE_DIR = "/sys/class/platform-profile/platform-profile-0"
-const PROFILE = exists(`${PROFILE_DIR}/profile`) ? `${PROFILE_DIR}/profile` : "/sys/firmware/acpi/platform_profile"
-const NVIDIA_PCI = "/sys/bus/pci/devices/0000:01:00.0"
+const hwmons = listDir("/sys/class/hwmon").map((n) => {
+    const dir = `/sys/class/hwmon/${n}`
+    return { dir, name: readText(`${dir}/name`) ?? "" }
+})
+const findHwmon = (names: string[]) =>
+    names.map((name) => hwmons.find((h) => h.name === name)?.dir).find((dir) => dir !== undefined) ?? null
 
-export const hasFanControl = PWM !== null
+function detectModel() {
+    const name = readText("/sys/class/dmi/id/product_name") ?? ""
+    const family = readText("/sys/class/dmi/id/product_family") ?? ""
+    // Lenovo puts a part number in product_name and the real name in product_family
+    const model = /^[A-Z0-9]{8,}$/.test(name) ? family : name
+    return /^$|O\.E\.M|System Product|Default/i.test(model) ? "PC" : model.split(/ by |,| Gaming| Laptop/)[0].trim()
+}
+
+export const detectedModel = detectModel()
+export const modelName = settings.hardware.name.get((n) => n || detectedModel)
 
 // ----------------------------------------------------------------------------- fans
 export type FanMode = "auto" | "max"
 
-const [fanMode, setFanMode] = createState<FanMode>(readText(PWM ?? "") === "0" ? "max" : "auto")
+// These laptop drivers all use pwm1_enable = 0 for full speed and 2 for automatic.
+const fanHwmon = findHwmon(["hp", "thinkpad", "asus"])
+export const detectedFanPath =
+    fanHwmon && exists(`${fanHwmon}/pwm1_enable`) ? `${fanHwmon}/pwm1_enable` : ""
+
+const pwmOf = (custom: string) => {
+    const path = custom || detectedFanPath
+    return path && exists(path) ? path : null
+}
+const pwm = () => pwmOf(settings.hardware.fanPath.peek())
+
+export const hasFanControl = settings.hardware.fanPath.get((p) => pwmOf(p) !== null)
+
+const readFanMode = (): FanMode => {
+    const path = pwm()
+    return path && readText(path) === settings.hardware.fanMax.peek() ? "max" : "auto"
+}
+const [fanMode, setFanMode] = createState<FanMode>(readFanMode())
 export { fanMode }
 
 export function fanWritable() {
-    return PWM !== null && isWritable(PWM)
+    const path = pwm()
+    return path !== null && isWritable(path)
 }
 
 export function setFan(mode: FanMode) {
-    if (!PWM) return false
-    const ok = writeSysfs(PWM, mode === "max" ? "0" : "2")
+    const path = pwm()
+    if (!path) return false
+    const ok = writeSysfs(path, (mode === "max" ? settings.hardware.fanMax : settings.hardware.fanAuto).peek())
     if (ok) setFanMode(mode)
     return ok
 }
 
 // Some HP firmware drops back to auto after ~2 min; re-assert max while it's selected.
 GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 60, () => {
-    if (PWM && fanMode.peek() === "max" && readText(PWM) !== "0") writeSysfs(PWM, "0")
+    if (fanMode.peek() === "max" && readFanMode() !== "max") setFan("max")
     return GLib.SOURCE_CONTINUE
 })
 
-export type Sensors = { fan1: number; fan2: number; cpu: number; board: number; gpu: number | null }
+// ----------------------------------------------------------------------------- sensors
+export type Sensors = { fans: number[]; cpu: number; gpu: number | null }
+
+const rpmDir = fanHwmon ?? hwmons.find((h) => exists(`${h.dir}/fan1_input`))?.dir ?? null
+const fanInputs = rpmDir ? listDir(rpmDir).filter((f) => /^fan\d+_input$/.test(f)).slice(0, 2).map((f) => `${rpmDir}/${f}`) : []
+
+function findCpuSensor() {
+    const dir = findHwmon(["coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz"])
+    if (!dir) return null
+    const labels = listDir(dir).filter((f) => /^temp\d+_label$/.test(f))
+    const main = labels.find((f) => /^(Package|Tctl|Tdie)/.test(readText(`${dir}/${f}`) ?? ""))
+    return `${dir}/${main ? main.replace("_label", "_input") : "temp1_input"}`
+}
+const cpuSensor = findCpuSensor()
+const amdGpu = findHwmon(["amdgpu"])
+
+const nvidiaPci =
+    listDir("/sys/bus/pci/devices")
+        .map((d) => `/sys/bus/pci/devices/${d}`)
+        .find((d) => readText(`${d}/vendor`) === "0x10de" && readText(`${d}/class`)?.startsWith("0x03")) ?? null
+const hasNvidiaSmi = nvidiaPci !== null && which("nvidia-smi")
+
+export const fanCount = fanInputs.length
+export const hasGpuSensor = hasNvidiaSmi || amdGpu !== null
+
+const readNumber = (path: string | null) => (path ? Number(readText(path) ?? 0) : 0)
 
 function readSensors(): Sensors {
-    const n = (p: string | null) => (p ? Number(readText(p) ?? 0) : 0)
-    let cpu = 0
-    if (coretemp) {
-        for (let i = 1; i <= 2; i++) {
-            if (readText(`${coretemp}/temp${i}_label`)?.startsWith("Package")) {
-                cpu = n(`${coretemp}/temp${i}_input`) / 1000
-                break
-            }
-        }
-    }
     return {
-        fan1: n(hpHwmon && `${hpHwmon}/fan1_input`),
-        fan2: n(hpHwmon && `${hpHwmon}/fan2_input`),
-        cpu,
-        board: n(acpitz && `${acpitz}/temp1_input`) / 1000,
-        gpu: null,
+        fans: fanInputs.map(readNumber),
+        cpu: readNumber(cpuSensor) / 1000,
+        gpu: !hasNvidiaSmi && amdGpu ? readNumber(`${amdGpu}/temp1_input`) / 1000 : null,
     }
 }
 
 /** Only true when the dGPU is already awake; we never wake it just to read a temperature. */
-export function dgpuActive() {
-    return readText(`${NVIDIA_PCI}/power/runtime_status`) === "active"
-}
+const nvidiaAwake = () => readText(`${nvidiaPci}/power/runtime_status`) === "active"
 
 /** Polls sensors every 2s, but only while the sidebar is open. */
 export const sensors = createExternal<Sensors>(readSensors(), (set) => {
@@ -89,7 +126,7 @@ export const sensors = createExternal<Sensors>(readSensors(), (set) => {
     const tick = async () => {
         if (!open.peek()) return
         const s = readSensors()
-        if (dgpuActive()) {
+        if (hasNvidiaSmi && nvidiaAwake()) {
             const out = await sh([
                 "nvidia-smi",
                 "--query-gpu=temperature.gpu",
@@ -112,6 +149,9 @@ export const sensors = createExternal<Sensors>(readSensors(), (set) => {
 })
 
 // ----------------------------------------------------------------------------- profiles
+const PROFILE_DIR = "/sys/class/platform-profile/platform-profile-0"
+const PROFILE = exists(`${PROFILE_DIR}/profile`) ? `${PROFILE_DIR}/profile` : "/sys/firmware/acpi/platform_profile"
+
 export const powerProfiles = AstalPowerProfiles.get_default()
 
 export type PlatformProfile = "cool" | "quiet" | "balanced" | "performance" | string
@@ -153,14 +193,29 @@ export type GpuMode = "integrated" | "hybrid" | "nvidia" | ""
 const [gpuMode, setGpuMode] = createState<GpuMode>("")
 const [gpuPending, setGpuPending] = createState<GpuMode>("")
 export { gpuMode, gpuPending }
+/** False without a switchable GPU or a program that can switch it. */
+export const canSwitchGpu = createComputed(() => gpuMode() !== "")
 
-sh(["envycontrol", "--query"]).then((out) => setGpuMode(out.trim() as GpuMode))
+async function queryGpuMode(): Promise<GpuMode> {
+    const tool = currentTool("gpu")?.id
+    if (!nvidiaPci && tool !== "supergfxctl") return ""
+    const out =
+        tool === "envycontrol"
+            ? await sh(["envycontrol", "--query"])
+            : tool === "supergfxctl"
+              ? (await sh(["supergfxctl", "-g"])).replace("AsusMuxDgpu", "nvidia")
+              : ""
+    const mode = out.trim().toLowerCase()
+    return mode === "integrated" || mode === "hybrid" || mode === "nvidia" ? mode : ""
+}
 
-/** Uses pkexec (polkit agent prompt). A reboot is required afterwards. */
+queryGpuMode().then(setGpuMode)
+
+/** May ask for a password (polkit). A reboot is required afterwards. */
 export async function switchGpuMode(mode: GpuMode) {
     if (SAFE_MODE || !mode || mode === (gpuPending.peek() || gpuMode.peek())) return
-    const out = await sh(["pkexec", "envycontrol", "-s", mode])
-    if (out !== "" || (await sh(["envycontrol", "--query"])).trim() === mode) {
+    const out = await runTool("gpu", { mode })
+    if (out !== "" || (await queryGpuMode()) === mode) {
         setGpuPending(mode === gpuMode.peek() ? "" : mode)
     }
 }

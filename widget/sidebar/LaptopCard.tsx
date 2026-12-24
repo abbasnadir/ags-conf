@@ -1,6 +1,7 @@
 import { Gtk } from "ags/gtk4"
 import { Accessor, createBinding, createComputed, createState, With } from "gnim"
 import { Icon } from "../../lib/icons"
+import { settings } from "../../lib/settings"
 import { Segmented } from "./common"
 import { preset, applyPreset, Preset } from "../../services/system"
 import {
@@ -8,6 +9,10 @@ import {
     setFan,
     fanWritable,
     hasFanControl,
+    fanCount,
+    hasGpuSensor,
+    canSwitchGpu,
+    modelName,
     sensors,
     powerProfiles,
     platformProfile,
@@ -37,6 +42,7 @@ function Stat({ icon, label, value }: { icon: string; label: string; value: Acce
 }
 
 export default function LaptopCard() {
+    const { showCard, showSensors, showFans, showGpu } = settings.hardware
     const [notice, setNotice] = createState("")
     const flash = (msg: string) => {
         setNotice(msg)
@@ -63,16 +69,16 @@ export default function LaptopCard() {
         const s = sensors()
         const p = profile()
         const name = profileOptions.find((o) => o.id === p)?.label ?? p
-        return `${name} · CPU ${fmtTemp(s.cpu)} · ${fmtRpm(s.fan1)} rpm`
+        return [name, `CPU ${fmtTemp(s.cpu)}`, fanCount ? `${fmtRpm(s.fans[0])} rpm` : ""].filter(Boolean).join(" · ")
     })
 
     return (
-        <box class="card laptop-card" orientation={Gtk.Orientation.VERTICAL} spacing={10}>
+        <box class="card laptop-card" orientation={Gtk.Orientation.VERTICAL} spacing={10} visible={showCard.get}>
             <button class="card-header" onClicked={() => setExpanded(!expanded.peek())}>
                 <box spacing={10}>
                     <Icon name="laptop_chromebook" size={20} class="accent" />
                     <box orientation={Gtk.Orientation.VERTICAL} hexpand>
-                        <label class="card-title" label="Victus controls" halign={Gtk.Align.START} />
+                        <label class="card-title" label={modelName((n) => `${n} controls`)} halign={Gtk.Align.START} />
                         <label class="card-subtitle" label={summary} halign={Gtk.Align.START} ellipsize={3} />
                     </box>
                     <Icon name={expanded((e) => (e ? "expand_less" : "expand_more"))} size={20} />
@@ -81,11 +87,14 @@ export default function LaptopCard() {
 
             <revealer revealChild={expanded} transitionType={Gtk.RevealerTransitionType.SLIDE_DOWN}>
                 <box orientation={Gtk.Orientation.VERTICAL} spacing={10}>
-                    <box class="stats" homogeneous>
+                    <box class="stats" homogeneous visible={showSensors.get}>
                         <Stat icon="memory" label="CPU" value={sensors((s) => fmtTemp(s.cpu))} />
-                        <Stat icon="developer_board" label="GPU" value={sensors((s) => fmtTemp(s.gpu))} />
-                        <Stat icon="mode_fan" label="Fan 1" value={sensors((s) => fmtRpm(s.fan1))} />
-                        <Stat icon="mode_fan" label="Fan 2" value={sensors((s) => fmtRpm(s.fan2))} />
+                        {hasGpuSensor && (
+                            <Stat icon="developer_board" label="GPU" value={sensors((s) => fmtTemp(s.gpu))} />
+                        )}
+                        {Array.from({ length: fanCount }, (_, i) => (
+                            <Stat icon="mode_fan" label={`Fan ${i + 1}`} value={sensors((s) => fmtRpm(s.fans[i] ?? 0))} />
+                        ))}
                     </box>
 
                     <label class="section-label" label="Power profile" halign={Gtk.Align.START} />
@@ -110,32 +119,40 @@ export default function LaptopCard() {
                         onSelect={applyPreset}
                     />
 
-                    {hasFanControl && (
-                        <box orientation={Gtk.Orientation.VERTICAL} spacing={6}>
-                            <label class="section-label" label="Fans" halign={Gtk.Align.START} />
-                            <Segmented
-                                options={[
-                                    { id: "auto", label: "Auto", icon: "auto_mode" },
-                                    { id: "max", label: "Max", icon: "mode_fan" },
-                                ]}
-                                value={fanMode}
-                                onSelect={(m) => {
-                                    if (!fanWritable() || !setFan(m)) flash("Fan control needs the udev rule (see README)")
-                                }}
-                            />
-                        </box>
-                    )}
+                    <box
+                        orientation={Gtk.Orientation.VERTICAL}
+                        spacing={6}
+                        visible={createComputed(() => showFans() && hasFanControl())}
+                    >
+                        <label class="section-label" label="Fans" halign={Gtk.Align.START} />
+                        <Segmented
+                            options={[
+                                { id: "auto", label: "Auto", icon: "auto_mode" },
+                                { id: "max", label: "Max", icon: "mode_fan" },
+                            ]}
+                            value={fanMode}
+                            onSelect={(m) => {
+                                if (!fanWritable() || !setFan(m)) flash("Fan control needs the udev rule (see README)")
+                            }}
+                        />
+                    </box>
 
-                    <label class="section-label" label="GPU mode (reboot required)" halign={Gtk.Align.START} />
-                    <Segmented<GpuMode>
-                        options={[
-                            { id: "integrated", label: "Intel", icon: "battery_saver" },
-                            { id: "hybrid", label: "Hybrid", icon: "join" },
-                            { id: "nvidia", label: "NVIDIA", icon: "rocket_launch" },
-                        ]}
-                        value={createComputed(() => gpuPending() || gpuMode())}
-                        onSelect={(m) => switchGpuMode(m)}
-                    />
+                    <box
+                        orientation={Gtk.Orientation.VERTICAL}
+                        spacing={6}
+                        visible={createComputed(() => showGpu() && canSwitchGpu())}
+                    >
+                        <label class="section-label" label="GPU mode (reboot required)" halign={Gtk.Align.START} />
+                        <Segmented<GpuMode>
+                            options={[
+                                { id: "integrated", label: "Integrated", icon: "battery_saver" },
+                                { id: "hybrid", label: "Hybrid", icon: "join" },
+                                { id: "nvidia", label: "NVIDIA", icon: "rocket_launch" },
+                            ]}
+                            value={createComputed(() => gpuPending() || gpuMode())}
+                            onSelect={(m) => switchGpuMode(m)}
+                        />
+                    </box>
                     <With value={gpuPending}>
                         {(pending: string) =>
                             pending !== "" && (

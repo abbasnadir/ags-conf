@@ -1,8 +1,10 @@
 import { Gtk, Gdk } from "ags/gtk4"
+import GdkPixbuf from "gi://GdkPixbuf"
 import { createState } from "gnim"
 import { execAsync } from "ags/process"
-import { settings, ThemeValues } from "../lib/settings"
-import { applyOverrides, ColorOverrides } from "../lib/color"
+import { BarEdge, edgeOptions, settings, ThemeValues } from "../lib/settings"
+import { applyOverrides, ColorOverrides, hexToHsl, hslToHex, parseHex } from "../lib/color"
+import { currentTool } from "../lib/tools"
 import { CACHE_DIR, HOME, debounce, ensureDir, exists, readText, writeText, sh } from "../lib/util"
 import { setConfig } from "../lib/hypr"
 
@@ -43,6 +45,24 @@ function parseDefaults(css: string) {
     return out
 }
 
+const EDGES: BarEdge[] = ["top", "bottom"]
+const bars = { top: edgeOptions("top"), bottom: edgeOptions("bottom") }
+
+/** Colors picked for single bar items. Their widgets are named "item-<id>". */
+function itemCss() {
+    const rules: string[] = []
+    for (const [id, options] of Object.entries(settings.bar.items.peek())) {
+        const name = `#item-${id.replace(/\W/g, "")}`
+        const box = `${name}.bar-group, ${name}.bar-button, ${name}.active-window, ${name} .bar-group`
+        const color = parseHex(String(options?.color ?? ""))
+        const background = parseHex(String(options?.background ?? ""))
+        if (color) rules.push(`${name}, ${name} label, ${name} .icon { color: ${color}; }`)
+        if (background) rules.push(`${box} { background: ${background}; }`)
+        else if (options?.background === "none") rules.push(`${box} { background: none; }`)
+    }
+    return rules.join("\n")
+}
+
 /** Non-color design tokens from the settings. */
 function styleVars() {
     const t = settings.theme
@@ -50,9 +70,11 @@ function styleVars() {
     const vars: Record<string, string> = {
         // Below the default, pills turn into rounded rectangles.
         "r-full": round >= 1 ? "999px" : `${Math.round(20 * round)}px`,
-        "bar-alpha": String(t.barOpacity.peek()),
         "panel-alpha": String(t.panelOpacity.peek()),
-        "bar-group": `${settings.bar.height.peek() - 6}px`,
+    }
+    for (const edge of EDGES) {
+        vars[`bar-alpha-${edge}`] = String(bars[edge].opacity.peek())
+        vars[`bar-group-${edge}`] = `${bars[edge].height.peek() - 6}px`
     }
     for (const r of ["r-xl", "r-lg", "r-md", "r-sm", "r-xs"]) {
         vars[r] = `${Math.round(parseFloat(defaults[r]) * round)}px`
@@ -75,6 +97,7 @@ function applyCss(colors: Record<string, string>) {
     if (scale !== 1) {
         css = css.replace(/font-size:\s*([\d.]+)px/g, (_, px) => `font-size: ${(Number(px) * scale).toFixed(1)}px`)
     }
+    css += `\n${itemCss()}\n`
     ensureDir(CACHE_DIR)
     writeText(COLORS_CSS, css)
 
@@ -148,6 +171,61 @@ function apply() {
 /** Re-apply the style after a setting changed, without generating a new palette. */
 export const refreshStyle = debounce(30, apply)
 
+/** The wallpaper's average color, ignoring grey areas as much as possible. */
+function averageColor(path: string): string {
+    try {
+        const pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 48, 48, false)
+        const px = pb.get_pixels()
+        const sum = [0, 0, 0]
+        let total = 0
+        for (let y = 0; y < 48; y++) {
+            for (let x = 0; x < 48; x++) {
+                const i = y * pb.get_rowstride() + x * pb.get_n_channels()
+                const [r, g, b] = [px[i], px[i + 1], px[i + 2]]
+                const weight = (Math.max(r, g, b) - Math.min(r, g, b)) ** 2 + 1
+                total += weight
+                sum[0] += r * weight
+                sum[1] += g * weight
+                sum[2] += b * weight
+            }
+        }
+        return "#" + sum.map((c) => Math.round(c / total).toString(16).padStart(2, "0")).join("")
+    } catch (e) {
+        console.error(`averageColor(${path}):`, e)
+        return "#8ab4f8"
+    }
+}
+
+/** Used when matugen isn't installed: a few related tones of one color. */
+function simplePalette(seed: string): MatugenOutput {
+    const { h, s } = hexToHsl(seed)
+    const tone = (hue: number, sat: number, l: number) => hslToHex({ h: (h + hue) % 360, s: Math.min(s, sat), l })
+    const make = (dark: boolean) => {
+        const base: Record<string, string> = {}
+        for (const [name, value] of Object.entries(defaults)) {
+            if (value.startsWith("#")) base[name.replace(/-/g, "_")] = value
+        }
+        const accent = dark ? 0.78 : 0.38
+        return applyOverrides(
+            base,
+            {
+                primary: tone(0, 0.75, accent),
+                secondary: tone(0, 0.25, accent),
+                tertiary: tone(60, 0.5, accent),
+                surface: tone(0, dark ? 0.15 : 0.4, dark ? 0.08 : 0.97),
+                on_surface: tone(0, 0.15, dark ? 0.9 : 0.1),
+            },
+            dark,
+        )
+    }
+    const [dark, light] = [make(true), make(false)]
+    const colors: MatugenOutput["colors"] = {}
+    for (const k of Object.keys(dark)) {
+        colors[k] = { dark: { color: dark[k] }, light: { color: light[k] }, default: { color: dark[k] } }
+    }
+    return { colors }
+}
+
 let run = 0
 
 /** Generate the palette from the wallpaper or the custom base color, and apply it. */
@@ -156,6 +234,11 @@ export async function regenerate() {
     const fromColor = settings.theme.source.peek() === "color"
     if (!fromColor && !exists(wallpaper)) return apply()
     const id = ++run
+    if (currentTool("palette")?.id === "builtin") {
+        data = simplePalette(fromColor ? settings.theme.seed.peek() : averageColor(wallpaper))
+        writeText(PALETTE_JSON, JSON.stringify(data))
+        return apply()
+    }
     setGenerating(true)
     try {
         const out = await execAsync([
@@ -238,6 +321,8 @@ export function initTheme(css: string) {
         settings.theme.font,
         settings.theme.fontScale,
         settings.bar.height,
+        settings.bar.perEdge,
+        settings.bar.items,
     ]) {
         o.get.subscribe(refreshStyle)
     }

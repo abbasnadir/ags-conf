@@ -1,10 +1,10 @@
 import { Gtk } from "ags/gtk4"
-import { For, createComputed, createState } from "gnim"
-import { execAsync } from "ags/process"
+import { createComputed, createState } from "gnim"
 import { ThemeValues, settings } from "../../lib/settings"
 import { ColorOverrides, ColorRole, Hsl, hexToHsl, hslToHex, parseHex } from "../../lib/color"
 import { Icon } from "../../lib/icons"
 import { closePopup, openPopup } from "../../lib/popup"
+import { runTool } from "../../lib/tools"
 import { debounce, timeout } from "../../lib/util"
 import {
     applyTheme,
@@ -18,7 +18,7 @@ import {
 } from "../../services/theme"
 import { Segmented } from "../sidebar/common"
 import { SCHEMES } from "../wallpaper/WallpaperPicker"
-import { Section, SliderRow, percent } from "./common"
+import { Flow, SWATCHES, Section, SliderRow, percent } from "./common"
 
 const { theme } = settings
 
@@ -90,17 +90,13 @@ function Themes() {
             </Gtk.FlowBox>
             <box orientation={Gtk.Orientation.VERTICAL} spacing={6} visible={theme.saved.get((s) => s.length > 0)}>
                 <label class="settings-title" label="Your themes" halign={Gtk.Align.START} />
-                <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} minChildrenPerLine={3} maxChildrenPerLine={3} homogeneous columnSpacing={6} rowSpacing={6}>
-                    <For each={theme.saved.get}>
-                        {(t) => (
-                            <ThemeCard
-                                name={t.name}
-                                values={t.values}
-                                onDelete={() => theme.saved.set(theme.saved.peek().filter((x) => x.name !== t.name))}
-                            />
-                        )}
-                    </For>
-                </Gtk.FlowBox>
+                <Flow items={theme.saved.get((s) => s.map((t) => JSON.stringify(t)))} minPerLine={3} perLine={3}>
+                    {(item) => {
+                        const t: { name: string; values: Partial<ThemeValues> } = JSON.parse(item)
+                        const remove = () => theme.saved.set(theme.saved.peek().filter((x) => x.name !== t.name))
+                        return <ThemeCard name={t.name} values={t.values} onDelete={remove} />
+                    }}
+                </Flow>
             </box>
             <box spacing={6}>
                 <entry hexpand placeholderText="Name for the current look" $={(self) => (entry = self)} onActivate={save} />
@@ -123,11 +119,6 @@ const TARGETS: { id: Target; label: string }[] = [
     { id: "tertiary", label: "Second accent" },
     { id: "surface", label: "Background" },
     { id: "on_surface", label: "Text" },
-]
-
-const SWATCHES = [
-    "#ef5350", "#ff7043", "#ffb300", "#c0ca33", "#66bb6a", "#26a69a",
-    "#29b6f6", "#5c7cfa", "#9575cd", "#ec407a", "#8d6e63", "#90a4ae",
 ]
 
 function ColorEditor() {
@@ -156,12 +147,11 @@ function ColorEditor() {
         const t = target.peek()
         closePopup("settings")
         timeout(350, () => {
-            execAsync(["hyprpicker", "-f", "hex"])
+            runTool("picker")
                 .then((out) => {
                     const hex = parseHex(out.trim().split("\n").pop() ?? "")
                     if (hex && target.peek() === t) commit(hex)
                 })
-                .catch(() => {}) // cancelled with Escape
                 .finally(() => openPopup("settings", "theme"))
         })
     }

@@ -4,11 +4,18 @@
 
 // The bar is translucent so the battery strip (bottom layer) glows through it.
 .bar {
-    background-color: ca(surface, $bar-alpha);
     color: c(on-surface);
     padding: 0 8px;
     font-size: 13px;
     font-weight: 500;
+    @each $edge in top, bottom {
+        &.#{$edge} {
+            background-color: ca(surface, var(--bar-alpha-#{$edge}));
+            .bar-group {
+                min-height: var(--bar-group-#{$edge});
+            }
+        }
+    }
     &.floating {
         border-radius: $r-lg;
         padding: 0 4px;
@@ -31,7 +38,6 @@
     background-color: ca(surface-container, 0.82);
     border-radius: $r-full;
     padding: 0 10px;
-    min-height: var(--bar-group);
     transition: background-color $dur $ease;
 }
 
@@ -157,6 +163,12 @@ button.bar-group {
         font-size: 11px;
         min-width: 24px;
         color: ca(on-surface-variant, 0.75);
+    }
+    .workspace-pill label {
+        min-width: 24px;
+    }
+    .workspace-pill .icon {
+        margin-left: 6px;
     }
     .workspace-pill.number {
         min-height: 24px;
@@ -385,8 +397,10 @@ $battery-levels: (
 }
 
 // ---------------------------------------------------------------- corners
-.corner-bar {
-    color: ca(surface, $bar-alpha);
+@each $edge in top, bottom {
+    .corner-bar.#{$edge} {
+        color: ca(surface, var(--bar-alpha-#{$edge}));
+    }
 }
 
 .corner-screen {

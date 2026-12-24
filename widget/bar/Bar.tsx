@@ -8,16 +8,16 @@ import Workspaces from "./Workspaces"
 import Tray from "./Tray"
 import { Icon, appIcon, gicon } from "../../lib/icons"
 import { hypr } from "../../lib/hypr"
-import { BarModule, settings } from "../../lib/settings"
+import { BarModule, itemOption, settings } from "../../lib/settings"
 import { togglePopup, popupOpen } from "../../lib/popup"
-import { ellipsize } from "../../lib/util"
+import { ellipsize, launch, shellQuote } from "../../lib/util"
 import * as status from "../../services/status"
 import { notifications, dnd } from "../../services/notifications"
 import { caffeine, nightLight, preset } from "../../services/system"
 import { fanMode, powerProfiles } from "../../services/laptop"
 import { activePlayer } from "../media/players"
 import { toggleAi } from "../ai/AiPanel"
-import { Edge, hasBar, slotModules } from "./layout"
+import { BARS, Edge, hasBar, slotModules } from "./layout"
 
 function onScroll(widget: Gtk.Widget, fn: (dy: number) => void) {
     const scroll = new Gtk.EventControllerScroll({
@@ -43,7 +43,7 @@ function OverviewButton() {
             tooltipText="Overview (Super+Tab)"
             onClicked={() => togglePopup("overview")}
         >
-            <Icon name="apps" size={20} />
+            <Icon name={itemOption("launcher", "icon", "apps").get} size={20} />
         </button>
     )
 }
@@ -56,7 +56,11 @@ function ActiveWindow() {
                 {(c: AstalHyprland.Client | null) =>
                     c && (
                         <box spacing={8}>
-                            <image gicon={createBinding(c, "class")((cls) => gicon(appIcon(cls)))} pixelSize={18} />
+                            <image
+                                visible={itemOption("window", "icon", true).get}
+                                gicon={createBinding(c, "class")((cls) => gicon(appIcon(cls)))}
+                                pixelSize={18}
+                            />
                             <label
                                 tooltipText={createBinding(c, "title")}
                                 label={createComputed(() => {
@@ -73,29 +77,40 @@ function ActiveWindow() {
 }
 
 function Clock() {
-    const [now, setNow] = createState(GLib.DateTime.new_now_local())
-    const id = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
+    const timeFormat = itemOption("clock", "time", "%H:%M")
+    const dateFormat = itemOption("clock", "date", "%a %d %b")
+    const [time, setTime] = createState("")
+    const [date, setDate] = createState("")
+    const [tooltip, setTooltip] = createState("")
+    const tick = () => {
         const t = GLib.DateTime.new_now_local()
-        if (t.get_minute() !== now.peek().get_minute()) setNow(t)
-        return GLib.SOURCE_CONTINUE
-    })
+        setTime((t.format(timeFormat.peek()) ?? "").trim())
+        setDate((t.format(dateFormat.peek()) ?? "").trim())
+        setTooltip(t.format("%A, %d %B %Y") ?? "")
+    }
+    tick()
+    onCleanup(timeFormat.get.subscribe(tick))
+    onCleanup(dateFormat.get.subscribe(tick))
+    const id = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => (tick(), GLib.SOURCE_CONTINUE))
     onCleanup(() => GLib.source_remove(id))
 
     return (
         <button
             class="bar-group clock"
-            tooltipText={now((t) => t.format("%A, %d %B %Y")!)}
+            tooltipText={tooltip}
             onClicked={() => togglePopup("sidebar", "calendar")}
         >
             <box spacing={8}>
-                <label class="clock-time" label={now((t) => t.format("%H:%M")!)} />
-                <label class="clock-date" label={now((t) => t.format("%a %d %b")!)} />
+                <label class="clock-time" label={time} />
+                <label class="clock-date" label={date} visible={date((d) => d !== "")} />
             </box>
         </button>
     )
 }
 
 function MediaMini() {
+    const length = itemOption("media", "length", 36)
+    const showTitle = itemOption("media", "title", true)
     return (
         <box class="media-mini-wrap" visible={activePlayer((p) => !!p)}>
             <With value={activePlayer}>
@@ -128,10 +143,11 @@ function MediaMini() {
                                 </overlay>
                                 <label
                                     class="media-mini-title"
+                                    visible={showTitle.get}
                                     label={createComputed(() => {
                                         const title = createBinding(p, "title")() || "Unknown"
                                         const artist = createBinding(p, "artist")()
-                                        return ellipsize(artist ? `${title} · ${artist}` : title, 36)
+                                        return ellipsize(artist ? `${title} · ${artist}` : title, length())
                                     })}
                                 />
                             </box>
@@ -149,6 +165,10 @@ function Indicators() {
     )
 
     const compact = settings.bar.compactStatus
+    const hidden = itemOption<string[]>("status", "hidden", [])
+    /** Visible when `when` holds and the icon isn't turned off in Customize. */
+    const shown = (icon: string, when: () => boolean = () => true) =>
+        createComputed(() => !hidden().includes(icon) && when())
     const line = createComputed(() => settings.battery.underline() && status.batteryLevel() !== "full")
 
     return (
@@ -158,41 +178,46 @@ function Indicators() {
             $={(self) => onScroll(self, (dy) => status.changeVolume(status.speaker.peek(), dy < 0 ? 0.05 : -0.05))}
         >
             <box spacing={10}>
-                <box visible={preset((p) => p === "gaming")}>
+                <box visible={shown("mode", () => preset() === "gaming")}>
                     <Icon name="sports_esports" size={17} class="indicator accent" />
                 </box>
-                <box visible={preset((p) => p === "saver")}>
+                <box visible={shown("mode", () => preset() === "saver")}>
                     <Icon name="energy_savings_leaf" size={17} class="indicator accent" />
                 </box>
-                <box visible={profileIcon((i) => i !== "")}>
+                <box visible={shown("profile", () => profileIcon() !== "")}>
                     <Icon name={profileIcon} size={17} class="indicator" />
                 </box>
-                <box visible={fanMode((m) => m === "max")}>
+                <box visible={shown("fan", () => fanMode() === "max")}>
                     <Icon name="mode_fan" size={17} class="indicator accent" />
                 </box>
-                <box visible={caffeine}>
+                <box visible={shown("caffeine", caffeine)}>
                     <Icon name="coffee" size={17} class="indicator" />
                 </box>
-                <box visible={nightLight}>
+                <box visible={shown("nightlight", nightLight)}>
                     <Icon name="nightlight" size={17} class="indicator" />
                 </box>
-                <box visible={dnd}>
+                <box visible={shown("dnd", dnd)}>
                     <Icon name="do_not_disturb_on" size={17} class="indicator" />
                 </box>
-                <box visible={status.micMuted}>
+                <box visible={shown("mic", status.micMuted)}>
                     <Icon name="mic_off" size={17} class="indicator warn" />
                 </box>
-                <box visible={createComputed(() => !compact() || status.speakerMuted())}>
+                <box visible={shown("sound", () => !compact() || status.speakerMuted())}>
                     <Icon name={status.speakerIcon} size={18} class="indicator" />
                 </box>
-                <Icon name={status.networkIcon} size={18} class="indicator" />
-                <box visible={createComputed(() => !compact() || status.btConnected())}>
+                <box visible={shown("network")}>
+                    <Icon name={status.networkIcon} size={18} class="indicator" />
+                </box>
+                <box visible={shown("bluetooth", () => !compact() || status.btConnected())}>
                     <Icon name={status.btIcon} size={18} class="indicator" />
                 </box>
-                <overlay visible={status.batteryPresent}>
+                <overlay visible={shown("battery", status.batteryPresent)}>
                     <box spacing={3} class="battery-indicator">
                         <Icon name={status.batteryIcon} size={18} class="indicator" />
-                        <label label={status.batteryPercent((p) => `${Math.round(p * 100)}%`)} />
+                        <label
+                            visible={shown("percent")}
+                            label={status.batteryPercent((p) => `${Math.round(p * 100)}%`)}
+                        />
                     </box>
                     <levelbar
                         $type="overlay"
@@ -226,7 +251,7 @@ function NotificationBell() {
                     class="badge"
                     halign={Gtk.Align.END}
                     valign={Gtk.Align.START}
-                    visible={count((c) => c > 0)}
+                    visible={createComputed(() => count() > 0 && itemOption("notifications", "count", true)())}
                     label={count((c) => (c > 9 ? "9+" : String(c)))}
                 />
             </overlay>
@@ -245,14 +270,32 @@ const MODULE_WIDGETS: Record<BarModule, (props: { monitor: string; edge: Edge })
     notifications: () => <NotificationBell />,
     ai: () => (
         <button class="bar-button" tooltipText="AI chat" onClicked={() => toggleAi()}>
-            <Icon name="smart_toy" size={20} />
+            <Icon name={itemOption("ai", "icon", "smart_toy").get} size={20} />
         </button>
     ),
     power: () => (
         <button class="bar-button" tooltipText="Power" onClicked={() => togglePopup("session")}>
-            <Icon name="power_settings_new" size={20} />
+            <Icon name={itemOption("power", "icon", "power_settings_new").get} size={20} />
         </button>
     ),
+}
+
+/** Name the widget for its CSS rules (services/theme.ts) and add the custom click commands. */
+function createItem(id: BarModule, props: { monitor: string; edge: Edge }) {
+    const widget = MODULE_WIDGETS[id](props) as Gtk.Widget
+    widget.name = `item-${id}`
+    for (const [button, prop] of [[2, "middle"], [3, "right"]] as const) {
+        const cmd = itemOption(id, prop, "")
+        const click = new Gtk.GestureClick({ button, propagationPhase: Gtk.PropagationPhase.CAPTURE })
+        click.connect("pressed", (g) => {
+            // Without a command, the item's own middle/right click keeps working.
+            if (!cmd.peek()) return void g.set_state(Gtk.EventSequenceState.DENIED)
+            g.set_state(Gtk.EventSequenceState.CLAIMED)
+            launch(`bash -c ${shellQuote(cmd.peek())}`)
+        })
+        widget.add_controller(click)
+    }
+    return widget
 }
 
 /** Right-click on an empty part of the bar opens the editor. */
@@ -270,13 +313,14 @@ function openEditorOnRightClick(bar: Gtk.Widget) {
 export default function Bar({ gdkmonitor, edge }: { gdkmonitor: Gdk.Monitor; edge: Edge }) {
     const { TOP, BOTTOM, LEFT, RIGHT } = Astal.WindowAnchor
     const monitor = gdkmonitor.get_connector() ?? ""
-    const { height, style, modules } = settings.bar
+    const { height, style } = BARS[edge]
+    const { modules } = settings.bar
     const gap = style.get((s) => (s === "floating" ? 8 : 0))
 
     const slot = (name: "left" | "center" | "right") => (
         <box $type={name === "left" ? "start" : name === "right" ? "end" : "center"} spacing={6} valign={Gtk.Align.CENTER}>
             <For each={modules.get((l) => slotModules(l, `${edge}-${name}`))}>
-                {(id: BarModule) => MODULE_WIDGETS[id]({ monitor, edge })}
+                {(id: BarModule) => createItem(id, { monitor, edge })}
             </For>
         </box>
     )
@@ -294,10 +338,10 @@ export default function Bar({ gdkmonitor, edge }: { gdkmonitor: Gdk.Monitor; edg
             anchor={(edge === "top" ? TOP : BOTTOM) | LEFT | RIGHT}
             marginTop={gap((g) => (edge === "top" ? g : 0))}
             marginBottom={gap((g) => (edge === "bottom" ? g : 0))}
-            marginStart={gap}
-            marginEnd={gap}
+            marginLeft={gap}
+            marginRight={gap}
         >
-            <centerbox class={style.get((s) => `bar ${s}`)} heightRequest={height.get} $={openEditorOnRightClick}>
+            <centerbox class={style.get((s) => `bar ${edge} ${s}`)} heightRequest={height.get} $={openEditorOnRightClick}>
                 {slot("left")}
                 {slot("center")}
                 {slot("right")}

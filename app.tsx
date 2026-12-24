@@ -8,6 +8,7 @@ import { initTheme, setMode, toggleMode } from "./services/theme"
 import { restoreWallpaper, randomWallpaper, setWallpaper } from "./services/wallpaper"
 import { applyPreset, restorePreset, Preset, screenshot, setBrightness, brightness } from "./services/system"
 import { setFan, FanMode } from "./services/laptop"
+import { initShortcuts } from "./services/shortcuts"
 import * as status from "./services/status"
 import { openPopup, closePopup, togglePopup, closeAllPopups, isPopup } from "./lib/popup"
 
@@ -53,7 +54,7 @@ const HELP = `ags request <command>
   toggle|open|close <popup> [arg]   popups: sidebar overview media session wallpaper settings
   overview [query] | launcher | sidebar [notifications|calendar|wifi|bluetooth|audio|laptop]
   media | session | wallpaper [random|<path>] | ai | lock
-  settings [layout|workspaces|battery|theme]
+  settings [layout|workspaces|shortcuts|battery|theme|tools|device]
   volume up|down|mute   mic mute   brightness up|down
   theme dark|light|toggle   preset gaming|saver|none   fan auto|max
   screenshot [region|screen]`
@@ -134,6 +135,7 @@ app.start({
         GLib.unsetenv("LD_PRELOAD")
         initTheme(style)
         restorePreset()
+        initShortcuts()
         restoreWallpaper()
 
         perMonitor(

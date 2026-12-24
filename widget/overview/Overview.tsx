@@ -4,6 +4,7 @@ import { createComputed, createState, onCleanup } from "gnim"
 import { Popup, closePopup, popupOpen } from "../../lib/popup"
 import { hstate, HState } from "../../lib/hypr"
 import { settings } from "../../lib/settings"
+import { workspaceTitle } from "../../services/workspaces"
 import { Icon, gicon } from "../../lib/icons"
 import { Preview, createPreview, monitorArea } from "./WorkspacePreview"
 import { Result, allApps, refreshProviders, search } from "./providers"
@@ -37,7 +38,7 @@ function createGrid() {
     root.append(grid)
     root.append(specialRow)
 
-    let normal = new Map<number, Preview>()
+    let normal = new Map<string, Preview>()
     let specials = new Map<string, Preview>()
     let layoutKey = ""
     let height = 0
@@ -61,7 +62,10 @@ function createGrid() {
         const ids = [...set].sort((a, b) => a - b)
         const sws = settings.bar.specialWorkspaces.peek()
 
-        const key = `${ids.join(",")}|${sws.map((w) => `${w.name}:${w.icon}:${w.label}`).join(",")}|${h}`
+        const names = settings.workspaces.peek()
+        const label = (id: number) => workspaceTitle(String(id), names[id] ?? {})
+
+        const key = `${ids.map((id) => `${id}:${label(id)}`).join(",")}|${sws.map((w) => `${w.name}:${w.icon}:${w.label}`).join(",")}|${h}`
         if (key !== layoutKey) {
             layoutKey = key
             let child = grid.get_first_child()
@@ -77,10 +81,11 @@ function createGrid() {
                 child = next
             }
 
-            const nextNormal = new Map<number, Preview>()
+            const nextNormal = new Map<string, Preview>()
             ids.forEach((id, i) => {
-                const p = normal.get(id) ?? createPreview({ kind: "normal", id }, PREVIEW_W, h, close)
-                nextNormal.set(id, p)
+                const k = `${id}:${label(id)}`
+                const p = normal.get(k) ?? createPreview({ kind: "normal", id, label: label(id) }, PREVIEW_W, h, close)
+                nextNormal.set(k, p)
                 grid.attach(p.widget, i % PER_ROW, Math.floor(i / PER_ROW), 1, 1)
             })
             normal = nextNormal

@@ -4,7 +4,7 @@ import { HClient, HMonitor, HState, dsp } from "../../lib/hypr"
 import { appIcon, gicon } from "../../lib/icons"
 
 export type PreviewTarget =
-    | { kind: "normal"; id: number }
+    | { kind: "normal"; id: number; label: string }
     | { kind: "special"; name: string; label: string; icon: string }
 
 export interface Preview {
@@ -66,7 +66,7 @@ export function createPreview(
     }
     header.append(
         new Gtk.Label({
-            label: target.kind === "special" ? target.label : `Workspace ${target.id}`,
+            label: target.label,
             xalign: 0,
             hexpand: true,
             cssClasses: ["overview-workspace-title"],

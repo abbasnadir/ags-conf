@@ -1,8 +1,8 @@
 import { Gtk } from "ags/gtk4"
 import { Popup, closePopup } from "../../lib/popup"
 import { Icon } from "../../lib/icons"
-import { sh, which } from "../../lib/util"
-import { dsp } from "../../lib/hypr"
+import { runTool } from "../../lib/tools"
+import { powerAction } from "../../services/system"
 import { lock } from "../lock/Lock"
 
 type Action = {
@@ -22,22 +22,22 @@ const actions: Action[] = [
         // lock first so the machine wakes up into the lock screen
         run: () => {
             lock()
-            setTimeout(() => sh(["systemctl", "suspend"]), 600)
+            setTimeout(() => powerAction("suspend"), 600)
         },
     },
     {
         id: "logout",
         label: "Log out",
         icon: "logout",
-        run: () => (which("hyprshutdown") ? sh(["hyprshutdown"]) : dsp.exit()),
+        run: () => runTool("logout"),
     },
-    { id: "reboot", label: "Restart", icon: "restart_alt", run: () => sh(["systemctl", "reboot"]), danger: true },
-    { id: "shutdown", label: "Shut down", icon: "power_settings_new", run: () => sh(["systemctl", "poweroff"]), danger: true },
+    { id: "reboot", label: "Restart", icon: "restart_alt", run: () => powerAction("reboot"), danger: true },
+    { id: "shutdown", label: "Shut down", icon: "power_settings_new", run: () => powerAction("poweroff"), danger: true },
     {
         id: "firmware",
         label: "BIOS",
         icon: "memory_alt",
-        run: () => sh(["systemctl", "reboot", "--firmware-setup"]),
+        run: () => powerAction("reboot", "--firmware-setup"),
         danger: true,
     },
 ]

@@ -95,7 +95,7 @@ tooltip {
         background-color: c(primary);
         color: c(on-primary);
         &:hover {
-            background-color: cm(primary, on-primary, 0.9);
+            background-color: cm(primary, on-primary, 0.1);
         }
     }
     &.wide {

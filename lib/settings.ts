@@ -1,4 +1,4 @@
-import { Accessor, createState } from "gnim"
+import { Accessor, createComputed, createState } from "gnim"
 import type { ColorOverrides } from "./color"
 import { CONFIG_DIR, HOME, ensureDir, readText, writeText, debounce } from "./util"
 
@@ -33,6 +33,26 @@ function opt<T>(key: string, fallback: T): Option<T> {
         setState(value)
         stored[key] = value
         save()
+    }
+    return option
+}
+
+type Entries = Record<string, Record<string, unknown> | undefined>
+
+/**
+ * One property of an entry in an object setting, e.g. the height of the top bar. Unset properties
+ * read as `fallback`, which can be another option. Setting undefined goes back to the fallback.
+ */
+export function field<T>(map: Option<any>, key: string, prop: string, fallback: T | Option<T>): Option<T> {
+    const base = () =>
+        typeof fallback === "function" && "peek" in fallback ? (fallback as Option<T>)() : (fallback as T)
+    const get = createComputed(() => ((map() as Entries)[key]?.[prop] ?? base()) as T)
+    const option = (() => get()) as Option<T>
+    option.get = get
+    option.peek = () => get.peek()
+    option.set = (value) => {
+        const all = map.peek() as Entries
+        map.set({ ...all, [key]: { ...all[key], [prop]: value } })
     }
     return option
 }
@@ -111,7 +131,23 @@ export type ThemeValues = {
     fontScale: number
 }
 
-export type SpecialWorkspace = { name: string; icon: string; label: string }
+export type WorkspaceStyle = "preview" | "numbers" | "dots"
+/** Per-workspace settings; anything unset follows the general ones. */
+export type WorkspaceLook = {
+    label?: string
+    icon?: string
+    look?: WorkspaceStyle | "default"
+    color?: string
+    /** always in the bar, even when empty */
+    pinned?: boolean
+    /** shortcut to open it / to move the focused window there */
+    key?: string
+    moveKey?: string
+}
+export type SpecialWorkspace = WorkspaceLook & { name: string; icon: string; label: string }
+
+export type BarEdge = "top" | "bottom"
+export type BarStyle = "full" | "floating" | "islands"
 
 export const settings = {
     theme: {
@@ -141,19 +177,47 @@ export const settings = {
     bar: {
         height: opt("bar.height", 46),
         modules: opt<BarLayout>("bar.modules", BAR_LAYOUTS[0].layout),
-        style: opt<"full" | "floating" | "islands">("bar.style", "full"),
-        workspaceStyle: opt<"preview" | "numbers" | "dots">("bar.workspaceStyle", "preview"),
+        style: opt<BarStyle>("bar.style", "full"),
+        workspaceStyle: opt<WorkspaceStyle>("bar.workspaceStyle", "preview"),
         minWorkspaces: opt("bar.minWorkspaces", 5),
         /** more workspaces than this go into a menu or a second row */
         maxWorkspaces: opt("bar.maxWorkspaces", 6),
         overflow: opt<"menu" | "rows" | "all">("bar.overflow", "menu"),
         titleLength: opt("bar.titleLength", 30),
+        /** style, height and opacity that differ from the shared ones, per bar */
+        perEdge: opt<Partial<Record<BarEdge, { style?: BarStyle; height?: number; opacity?: number }>>>("bar.perEdge", {}),
+        /** options of single bar items */
+        items: opt<Partial<Record<BarModule, Record<string, unknown>>>>("bar.items", {}),
         collapseTray: opt("bar.collapseTray", false),
         compactStatus: opt("bar.compactStatus", false),
         specialWorkspaces: opt<SpecialWorkspace[]>("bar.specialWorkspaces", [
-            { name: "magic", icon: "auto_awesome", label: "Magic" },
-            { name: "chats", icon: "forum", label: "Chats" },
+            { name: "magic", icon: "auto_awesome", label: "Magic", key: "SUPER + S", moveKey: "SUPER + SHIFT + S" },
+            { name: "chats", icon: "forum", label: "Chats", key: "SUPER + A", moveKey: "SUPER + SHIFT + A" },
         ]),
+    },
+    /** by workspace number */
+    workspaces: opt<Record<string, WorkspaceLook>>("workspaces", {}),
+    /** by action id, see services/shortcuts.ts */
+    shortcuts: opt<Record<string, string>>("shortcuts", {}),
+    /** by tool id, see lib/tools.ts */
+    tools: {
+        selected: opt<Record<string, string>>("tools.selected", {}),
+        custom: opt<Record<string, string>>("tools.custom", {}),
+    },
+    /** empty strings mean "detect it" */
+    hardware: {
+        name: opt("hardware.name", ""),
+        backlight: opt("hardware.backlight", ""),
+        showCard: opt("hardware.showCard", true),
+        showSensors: opt("hardware.showSensors", true),
+        showFans: opt("hardware.showFans", true),
+        showGpu: opt("hardware.showGpu", true),
+        fanPath: opt("hardware.fanPath", ""),
+        fanAuto: opt("hardware.fanAuto", "2"),
+        fanMax: opt("hardware.fanMax", "0"),
+    },
+    launcher: {
+        searchUrl: opt("launcher.searchUrl", "https://duckduckgo.com/?q={query}"),
     },
     batteryStrip: {
         enabled: opt("batteryStrip.enabled", true),
@@ -176,9 +240,14 @@ export const settings = {
     },
     presets: {
         active: opt<"none" | "gaming" | "saver">("presets.active", "none"),
-        highRefresh: opt("presets.highRefresh", "1920x1080@144"),
-        lowRefresh: opt("presets.lowRefresh", "1920x1080@60"),
-        monitor: opt("presets.monitor", "eDP-1"),
+        /** empty = the built-in screen and its fastest / slowest mode */
+        highRefresh: opt("presets.highRefresh", ""),
+        lowRefresh: opt("presets.lowRefresh", ""),
+        monitor: opt("presets.monitor", ""),
+        changeRefresh: opt("presets.changeRefresh", true),
+        changeEffects: opt("presets.changeEffects", true),
+        changePower: opt("presets.changePower", true),
+        maxFans: opt("presets.maxFans", true),
     },
     todo: opt<{ text: string; done: boolean }[]>("todo", []),
     ai: {
@@ -199,3 +268,13 @@ export const settings = {
         ),
     },
 }
+
+/** Shape, height and opacity of one bar. */
+export const edgeOptions = (edge: BarEdge) => ({
+    style: field<BarStyle>(settings.bar.perEdge, edge, "style", settings.bar.style),
+    height: field<number>(settings.bar.perEdge, edge, "height", settings.bar.height),
+    opacity: field<number>(settings.bar.perEdge, edge, "opacity", settings.theme.barOpacity),
+})
+
+export const itemOption = <T>(id: BarModule, prop: string, fallback: T) =>
+    field<T>(settings.bar.items, id, prop, fallback)

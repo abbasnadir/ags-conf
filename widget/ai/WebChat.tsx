@@ -5,6 +5,7 @@ import Soup from "gi://Soup?version=3.0"
 import { Accessor, For, With, createState } from "gnim"
 import { Icon } from "../../lib/icons"
 import { launch } from "../../lib/util"
+import { runTool } from "../../lib/tools"
 
 type WebKitNS = typeof import("gi://WebKit?version=6.0").default
 type WebView = InstanceType<WebKitNS["WebView"]>
@@ -202,7 +203,7 @@ function createWebView(W: WebKitNS): WebView {
     // Links that want a new window go to the default browser.
     view.connect("create", (_v, action) => {
         const uri = action.get_request().get_uri()
-        if (uri) launch(`xdg-open ${GLib.shell_quote(uri)}`)
+        if (uri) runTool("links", { url: uri })
         return null as any
     })
 
@@ -397,7 +398,7 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
                     tooltipText="Open in browser"
                     onClicked={() => {
                         const uri = view?.uri ?? address.peek()
-                        if (uri) launch(`xdg-open ${GLib.shell_quote(uri)}`)
+                        if (uri) runTool("links", { url: uri })
                     }}
                 >
                     <Icon name="open_in_new" size={18} />

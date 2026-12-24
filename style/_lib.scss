@@ -3,7 +3,7 @@
 //
 //   c(primary)              -> var(--primary)
 //   ca(on-surface, 0.08)    -> alpha(var(--on-surface), 0.08)
-//   cm(primary, surface, .5)-> mix(var(--primary), var(--surface), .5)
+//   cm(surface, primary, .1)-> mix(var(--surface), var(--primary), .1), 10% primary
 
 @function c($name) {
     @return var(--#{$name});
@@ -36,7 +36,6 @@ $dur: 180ms;
 
 // Translucency of large surfaces. Lower = more see-through.
 $surface-alpha: var(--panel-alpha);
-$bar-alpha: var(--bar-alpha);
 
 // Rounded, tabular figures for clocks, counters and workspace numbers.
 @mixin display-type($weight: 600) {

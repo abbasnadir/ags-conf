@@ -3,7 +3,8 @@ import GLib from "gi://GLib"
 import GdkPixbuf from "gi://GdkPixbuf"
 import { createState } from "gnim"
 import { settings } from "../lib/settings"
-import { CACHE_DIR, ensureDir, exists, expandHome, launch, sh } from "../lib/util"
+import { runTool } from "../lib/tools"
+import { CACHE_DIR, ensureDir, exists, expandHome } from "../lib/util"
 import { regenerate } from "./theme"
 
 const THUMBS = `${CACHE_DIR}/thumbs`
@@ -12,38 +13,9 @@ const IMAGE_EXT = /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i
 const [wallpapers, setWallpapers] = createState<string[]>([])
 export { wallpapers }
 
-async function daemonReady() {
-    for (let i = 0; i < 30; i++) {
-        if ((await sh(["sh", "-c", "awww query 2>/dev/null || true"])) !== "") return true
-        await new Promise<void>((r) =>
-            GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () => (r(), GLib.SOURCE_REMOVE)),
-        )
-    }
-    return false
-}
-
-async function ensureDaemon() {
-    if ((await sh(["sh", "-c", "pgrep -x awww-daemon || true"])) === "") launch("awww-daemon")
-    return daemonReady()
-}
-
 export async function setWallpaper(path: string, transition = true) {
     if (!exists(path)) return console.error(`wallpaper not found: ${path}`)
-    if (!(await ensureDaemon())) return console.error("awww-daemon did not start")
-
-    await sh([
-        "awww",
-        "img",
-        path,
-        "--transition-type",
-        transition ? settings.wallpaper.transition.peek() : "none",
-        "--transition-duration",
-        "1.2",
-        "--transition-fps",
-        "60",
-        "--transition-pos",
-        "top-right",
-    ])
+    await runTool("wallpaper", { file: path, transition: transition ? settings.wallpaper.transition.peek() : "none" })
     settings.wallpaper.current.set(path)
     if (settings.theme.source.peek() === "wallpaper") await regenerate()
 }
@@ -90,8 +62,7 @@ export function thumbnail(path: string): string {
 export async function restoreWallpaper() {
     const current = settings.wallpaper.current.peek()
     if (!exists(current)) return
-    if (!(await ensureDaemon())) return
-    await sh(["awww", "img", current, "--transition-type", "none"])
+    await runTool("wallpaper", { file: current, transition: "none" })
 }
 
 export async function randomWallpaper() {

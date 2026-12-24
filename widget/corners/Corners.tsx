@@ -3,7 +3,7 @@ import { Astal, Gtk, Gdk } from "ags/gtk4"
 import { clickThrough } from "../bar/BatteryStrip"
 import { createComputed } from "gnim"
 import { settings } from "../../lib/settings"
-import { hasBar } from "../bar/layout"
+import { BARS, hasBar } from "../bar/layout"
 
 type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right"
 
@@ -46,9 +46,8 @@ function CornerWindow({ gdkmonitor, corner }: { gdkmonitor: Gdk.Monitor; corner:
         (corner.startsWith("top") ? TOP : BOTTOM) | (corner.endsWith("left") ? LEFT : RIGHT)
     const r = settings.corners.radius.get
     // Corners hang off a full-width bar; without one they round off the screen itself.
-    const onBar = createComputed(
-        () => settings.bar.style() === "full" && hasBar(corner.startsWith("top") ? "top" : "bottom")(),
-    )
+    const edge = corner.startsWith("top") ? "top" : "bottom"
+    const onBar = createComputed(() => BARS[edge].style() === "full" && hasBar(edge)())
 
     return (
         <window
@@ -65,7 +64,7 @@ function CornerWindow({ gdkmonitor, corner }: { gdkmonitor: Gdk.Monitor; corner:
             $={clickThrough}
         >
             <drawingarea
-                class={onBar((b) => `corner ${b ? "corner-bar" : "corner-screen"}`)}
+                class={onBar((b) => `corner ${b ? `corner-bar ${edge}` : "corner-screen"}`)}
                 widthRequest={r}
                 heightRequest={r}
                 $={(self) => self.set_draw_func(draw(corner))}

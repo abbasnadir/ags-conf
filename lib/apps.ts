@@ -1,7 +1,8 @@
 import AstalApps from "gi://AstalApps"
 import Gio from "gi://Gio"
 import type GioUnix from "gi://GioUnix"
-import { debounce, launch, shellQuote } from "./util"
+import { runTool } from "./tools"
+import { debounce } from "./util"
 
 let apps: AstalApps.Apps | null = null
 let monitor: Gio.AppInfoMonitor | null = null
@@ -33,9 +34,9 @@ export function appBinary(app: AstalApps.Application) {
 export function launchApp(app: AstalApps.Application) {
     const info = app.app as unknown as GioUnix.DesktopAppInfo
     if (info.get_boolean("Terminal")) {
-        // GIO only knows a few terminals, so start these in kitty ourselves.
+        // GIO only knows a few terminals, so start these ourselves.
         const cmd = (info.get_commandline() ?? app.executable).replace(/%[a-zA-Z]/g, "").trim()
-        launch(`kitty -e bash -c ${shellQuote(cmd)}`)
+        runTool("terminal", { cmd })
         app.frequency++
         return
     }

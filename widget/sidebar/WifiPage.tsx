@@ -8,6 +8,7 @@ import { launch } from "../../lib/util"
 import { closePopup } from "../../lib/popup"
 import { network } from "../../services/status"
 import { PageHeader } from "./common"
+import { runTool } from "../../lib/tools"
 
 function strengthIcon(s: number) {
     if (s > 75) return "signal_wifi_4_bar"
@@ -182,7 +183,7 @@ export default function WifiPage({ onBack }: { onBack: () => void }) {
                 class="pill-button wide"
                 onClicked={() => {
                     closePopup("sidebar")
-                    launch("kitty -e nmtui")
+                    runTool("terminal", { cmd: "nmtui" })
                 }}
             >
                 <box spacing={6} halign={Gtk.Align.CENTER}>

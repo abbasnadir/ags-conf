@@ -3,58 +3,26 @@ import { createState } from "gnim"
 import { settings } from "../../lib/settings"
 import { Icon } from "../../lib/icons"
 import { Popup, closePopup, openPopup } from "../../lib/popup"
-import { ChoiceRow, Section, SliderRow, SwitchRow } from "./common"
+import { ChoiceRow, Section, SwitchRow } from "./common"
+import DevicePage, { refreshMonitors } from "./DevicePage"
 import LayoutPage, { clearSelection } from "./LayoutPage"
+import ShortcutsPage from "./ShortcutsPage"
 import ThemePage from "./ThemePage"
+import ToolsPage from "./ToolsPage"
+import WorkspacesPage from "./WorkspacesPage"
 
 const PAGES = [
     { id: "layout", label: "Layout", icon: "dashboard_customize" },
     { id: "workspaces", label: "Workspaces", icon: "view_carousel" },
+    { id: "shortcuts", label: "Shortcuts", icon: "keyboard" },
     { id: "battery", label: "Battery", icon: "battery_full" },
     { id: "theme", label: "Theme", icon: "palette" },
+    { id: "tools", label: "Programs", icon: "extension" },
+    { id: "device", label: "This PC", icon: "computer" },
 ] as const
 type PageId = (typeof PAGES)[number]["id"]
 
 const [page, setPage] = createState<PageId>("layout")
-
-function WorkspacesPage() {
-    const { bar } = settings
-    return (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={12}>
-            <Section title="Look">
-                <ChoiceRow
-                    title="Show each workspace as"
-                    option={bar.workspaceStyle}
-                    options={[
-                        { id: "preview", label: "Preview" },
-                        { id: "numbers", label: "Number" },
-                        { id: "dots", label: "Dot" },
-                    ]}
-                />
-            </Section>
-            <Section title="When there are many">
-                <SliderRow title="Fit in the bar" option={bar.maxWorkspaces} min={2} max={12} step={1} />
-                <ChoiceRow
-                    title="Put the rest"
-                    option={bar.overflow}
-                    options={[
-                        { id: "menu", label: "In a menu" },
-                        { id: "rows", label: "In a second row" },
-                        { id: "all", label: "In the bar anyway" },
-                    ]}
-                />
-                <SliderRow
-                    title="Always show at least"
-                    hint="Empty workspaces fill up to this number"
-                    option={bar.minWorkspaces}
-                    min={1}
-                    max={10}
-                    step={1}
-                />
-            </Section>
-        </box>
-    )
-}
 
 function BatteryPage() {
     return (
@@ -85,6 +53,7 @@ export default function Settings() {
             layout="center"
             onOpen={(arg) => {
                 clearSelection()
+                refreshMonitors()
                 if (PAGES.some((p) => p.id === arg)) setPage(arg as PageId)
             }}
         >
@@ -125,6 +94,9 @@ export default function Settings() {
                             { id: "workspaces", Page: WorkspacesPage },
                             { id: "battery", Page: BatteryPage },
                             { id: "theme", Page: ThemePage },
+                            { id: "shortcuts", Page: ShortcutsPage },
+                            { id: "tools", Page: ToolsPage },
+                            { id: "device", Page: DevicePage },
                         ].map(({ id, Page }) => (
                             <scrolledwindow $type="named" name={id} hscrollbarPolicy={Gtk.PolicyType.NEVER}>
                                 <box class="settings-page" orientation={Gtk.Orientation.VERTICAL}>

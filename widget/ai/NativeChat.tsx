@@ -4,7 +4,8 @@ import Gio from "gi://Gio"
 import { createComputed, createState } from "gnim"
 import { Icon } from "../../lib/icons"
 import { settings } from "../../lib/settings"
-import { debounce, launch } from "../../lib/util"
+import { runTool } from "../../lib/tools"
+import { debounce } from "../../lib/util"
 import {
     ChatMessage,
     DEFAULT_MODELS,
@@ -55,7 +56,7 @@ function userName() {
 }
 
 function openUri(uri: string) {
-    launch(`xdg-open ${GLib.shell_quote(uri)}`)
+    runTool("links", { url: uri })
     return true
 }
 

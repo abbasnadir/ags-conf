@@ -3,6 +3,8 @@ import AstalApps from "gi://AstalApps"
 import { hstate, dsp } from "../../lib/hypr"
 import { appIcon, desktopIcon } from "../../lib/icons"
 import { appBinary, getApps, launchApp } from "../../lib/apps"
+import { settings } from "../../lib/settings"
+import { runTool } from "../../lib/tools"
 import { launch, sh, which } from "../../lib/util"
 
 export interface Result {
@@ -56,7 +58,7 @@ function commandResults(cmd: string): Result[] {
             title: "Run in terminal",
             subtitle: cmd,
             action: "Open",
-            activate: () => launch(`kitty -e bash -c ${q(`${cmd}; read`)}`),
+            activate: () => runTool("terminal", { cmd: `${cmd}; read` }),
         },
     ]
 }
@@ -76,7 +78,7 @@ async function commandCompletions(cmd: string): Promise<Result[]> {
             title: c,
             subtitle: GLib.find_program_in_path(c) ?? undefined,
             action: "Open in terminal",
-            activate: () => launch(`kitty -e bash -c ${q(`${c}; read`)}`),
+            activate: () => runTool("terminal", { cmd: `${c}; read` }),
         }))
 }
 
@@ -99,7 +101,7 @@ export function looksLikeMath(text: string) {
 async function calcResults(expr: string): Promise<Result[]> {
     const e = expr.trim()
     if (!e) return []
-    const out = (await sh(["qalc", "-t", e])).trim().split("\n").pop()?.trim() ?? ""
+    const out = (await runTool("calculator", { expr: e })).trim().split("\n").pop()?.trim() ?? ""
     if (!out || out === e || /^error/i.test(out)) return []
     return [
         {
@@ -168,12 +170,13 @@ export function allApps(): Result[] {
 }
 
 function webResult(text: string): Result {
+    const url = settings.launcher.searchUrl.peek().replace("{query}", encodeURIComponent(text))
     return {
         glyph: "public",
         title: `Search the web for “${text}”`,
-        subtitle: "DuckDuckGo",
+        subtitle: url.match(/^https?:\/\/(?:www\.)?([^/]+)/)?.[1],
         action: "Search",
-        activate: () => launch(`xdg-open ${q("https://duckduckgo.com/?q=" + encodeURIComponent(text))}`),
+        activate: () => runTool("links", { url }),
     }
 }
 

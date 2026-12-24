@@ -66,9 +66,33 @@ export function setConfig(table: string) {
     return evalLua(`hl.config({ ${table} })`)
 }
 
-export function setMonitorMode(output: string, mode: string) {
-    return evalLua(
-        `hl.monitor({ output = ${luaStr(output)}, mode = ${luaStr(mode)}, position = "auto", scale = 1 })`,
+type MonitorInfo = HMonitor & { refreshRate: number; availableModes: string[] }
+
+/** "1920x1080@144.00Hz" -> "1920x1080@144.00" */
+const plainMode = (mode: string) => mode.replace(/Hz$/, "")
+const rate = (mode: string) => Number(mode.split("@")[1]?.replace("Hz", "") ?? 0)
+
+export async function monitorModes() {
+    const list = (await json<MonitorInfo[]>("monitors")) ?? []
+    return list.map((m) => ({ name: m.name, modes: m.availableModes.map(plainMode) }))
+}
+
+/** Switches the refresh rate, keeping resolution, position and scale unless `mode` says otherwise. */
+export async function setRefresh(output: string, speed: "high" | "low", mode: string) {
+    const list = (await json<MonitorInfo[]>("monitors")) ?? []
+    const mon = output ? list.find((m) => m.name === output) : (list.find((m) => /^(eDP|LVDS|DSI)/.test(m.name)) ?? list[0])
+    if (!mon) return
+    if (!mode) {
+        const modes = mon.availableModes
+            .filter((m) => m.startsWith(`${mon.width}x${mon.height}@`))
+            .sort((a, b) => rate(a) - rate(b))
+        // below ~60 Hz a screen feels broken rather than economical
+        mode = plainMode((speed === "high" ? modes.at(-1) : (modes.find((m) => rate(m) >= 59) ?? modes.at(-1))) ?? "")
+    }
+    const current = `${mon.width}x${mon.height}@`
+    if (!mode || (mode.startsWith(current) && Math.abs(rate(mode) - mon.refreshRate) < 1)) return
+    await evalLua(
+        `hl.monitor({ output = ${luaStr(mon.name)}, mode = ${luaStr(mode)}, position = "${mon.x}x${mon.y}", scale = ${mon.scale} })`,
     )
 }
 

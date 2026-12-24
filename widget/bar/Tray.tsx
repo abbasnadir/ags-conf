@@ -2,7 +2,7 @@ import { Gtk } from "ags/gtk4"
 import AstalTray from "gi://AstalTray"
 import { For, createBinding, createComputed, createState, onCleanup } from "gnim"
 import { Icon } from "../../lib/icons"
-import { settings } from "../../lib/settings"
+import { itemOption, settings } from "../../lib/settings"
 
 const tray = AstalTray.get_default()
 
@@ -56,7 +56,7 @@ function TrayItem({ item }: { item: AstalTray.TrayItem }) {
                 })
             }}
         >
-            <image gicon={createBinding(item, "gicon")} pixelSize={16} />
+            <image gicon={createBinding(item, "gicon")} pixelSize={itemOption("tray", "size", 16).get} />
         </box>
     )
 }

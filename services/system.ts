@@ -4,26 +4,32 @@ import { createState } from "gnim"
 import { subprocess, Process } from "ags/process"
 import { monitorFile } from "ags/file"
 import { settings } from "../lib/settings"
-import { SAFE_MODE, readText, sh, which } from "../lib/util"
-import { setConfig, setMonitorMode } from "../lib/hypr"
+import { SAFE_MODE, exists, readText, sh } from "../lib/util"
+import { hypr, setConfig, setRefresh } from "../lib/hypr"
+import { command, runTool } from "../lib/tools"
 import { setFan, setPowerProfile } from "./laptop"
 
 // ----------------------------------------------------------------------------- brightness
-function findBacklight() {
+function listBacklights(): string[] {
+    const names: string[] = []
     try {
         const en = Gio.File.new_for_path("/sys/class/backlight").enumerate_children(
             "standard::name",
             Gio.FileQueryInfoFlags.NONE,
             null,
         )
-        const info = en.next_file(null)
-        return info ? `/sys/class/backlight/${info.get_name()}` : null
+        let info: Gio.FileInfo | null
+        while ((info = en.next_file(null)) !== null) names.push(info.get_name())
     } catch {
-        return null
+        /* no backlight, e.g. a desktop PC */
     }
+    return names
 }
 
-const BACKLIGHT = findBacklight()
+export const backlights = listBacklights()
+const device = settings.hardware.backlight.peek()
+const backlight = backlights.includes(device) ? device : backlights[0]
+const BACKLIGHT = backlight ? `/sys/class/backlight/${backlight}` : null
 const maxBrightness = Number(readText(`${BACKLIGHT}/max_brightness`) ?? 1) || 1
 const readBrightness = () => Number(readText(`${BACKLIGHT}/brightness`) ?? 0) / maxBrightness
 
@@ -38,8 +44,8 @@ if (BACKLIGHT) {
 export function setBrightness(value: number) {
     const v = Math.max(0.01, Math.min(1, value))
     setBrightnessState(v)
-    if (SAFE_MODE) return
-    sh(["brightnessctl", "-q", "set", `${Math.round(v * 100)}%`])
+    if (SAFE_MODE || !BACKLIGHT) return
+    runTool("brightness", { percent: Math.round(v * 100), device: backlight })
 }
 
 // ----------------------------------------------------------------------------- night light
@@ -47,12 +53,17 @@ let sunset: Process | null = null
 const [nightLight, setNightLight] = createState(false)
 export { nightLight }
 
+/** Leftovers from a previous run of the shell. */
+const stopStrayNightLight = () => sh(["bash", "-c", "pkill -x 'hyprsunset|wlsunset|gammastep' || true"])
+
 export function setNightLightEnabled(on: boolean) {
     if (on === nightLight.peek()) return
     if (on) {
-        sh(["pkill", "-x", "hyprsunset"]).finally(() => {
+        const cmd = command("nightlight", { temp: settings.nightLight.temperature.peek() })
+        if (!cmd) return
+        stopStrayNightLight().finally(() => {
             sunset = subprocess(
-                ["hyprsunset", "-t", String(settings.nightLight.temperature.peek())],
+                ["bash", "-c", cmd],
                 () => {},
                 () => {},
             )
@@ -65,7 +76,7 @@ export function setNightLightEnabled(on: boolean) {
     } else {
         sunset?.kill()
         sunset = null
-        sh(["pkill", "-x", "hyprsunset"])
+        stopStrayNightLight()
         setNightLight(false)
     }
 }
@@ -100,21 +111,28 @@ export type Preset = "none" | "gaming" | "saver"
 const [preset, setPresetState] = createState<Preset>(settings.presets.active.peek())
 export { preset }
 
-/** The part of a preset that Hyprland forgets when it restarts. */
+/** The part of a preset that Hyprland forgets when it restarts or reloads its config. */
 function applyPresetToHyprland(p: Preset) {
-    const { monitor, highRefresh, lowRefresh } = settings.presets
+    const { monitor, highRefresh, lowRefresh, changeRefresh, changeEffects } = settings.presets
     const effects = p === "none"
-    setConfig(
-        `decoration = { blur = { enabled = ${effects} }, shadow = { enabled = ${effects} } }, ` +
-            `animations = { enabled = ${p !== "gaming"} }`,
-    )
-    if (!SAFE_MODE) setMonitorMode(monitor.peek(), (p === "saver" ? lowRefresh : highRefresh).peek())
+    if (changeEffects.peek()) {
+        setConfig(
+            `decoration = { blur = { enabled = ${effects} }, shadow = { enabled = ${effects} } }, ` +
+                `animations = { enabled = ${p !== "gaming"} }`,
+        )
+    }
+    if (changeRefresh.peek() && !SAFE_MODE) {
+        if (p === "saver") setRefresh(monitor.peek(), "low", lowRefresh.peek())
+        else setRefresh(monitor.peek(), "high", highRefresh.peek())
+    }
 }
 
 /** Gaming: max performance. Saver: stretch the battery. None: back to defaults. */
 export function applyPreset(p: Preset) {
-    setPowerProfile(p === "gaming" ? "performance" : p === "saver" ? "power-saver" : "balanced")
-    setFan(p === "gaming" ? "max" : "auto")
+    if (settings.presets.changePower.peek()) {
+        setPowerProfile(p === "gaming" ? "performance" : p === "saver" ? "power-saver" : "balanced")
+    }
+    if (settings.presets.maxFans.peek()) setFan(p === "gaming" ? "max" : "auto")
     applyPresetToHyprland(p)
     if (p === "saver") setBrightness(Math.min(brightness.peek(), 0.45))
     setPresetState(p)
@@ -123,26 +141,40 @@ export function applyPreset(p: Preset) {
 
 /** On startup. Never touches fans, power profile or brightness: those keep whatever they are set to. */
 export function restorePreset() {
-    if (preset.peek() !== "none") applyPresetToHyprland(preset.peek())
+    const restore = () => preset.peek() !== "none" && applyPresetToHyprland(preset.peek())
+    restore()
+    hypr.connect("config-reloaded", restore)
 }
 
 // ----------------------------------------------------------------------------- misc
+/** Sleep, restart or shut down with the tool picked in Customize. */
+export function powerAction(action: "suspend" | "reboot" | "poweroff", flags = "") {
+    const cmd = command("power", { action })
+    if (cmd && !SAFE_MODE) sh(["bash", "-c", `${cmd} ${flags}`])
+}
+
 export function screenshot(mode: "region" | "screen" = "region") {
     const dir = `${GLib.get_home_dir()}/Pictures/Screenshots`
     GLib.mkdir_with_parents(dir, 0o755)
-    const file = `${dir}/${GLib.DateTime.new_now_local().format("%Y-%m-%d_%H-%M-%S")}.png`
-    const grab = mode === "region" ? `grim -g "$(slurp -d)" -` : "grim -"
-    const edit = which("satty") ? `satty --filename - --output-filename ${file} --copy-command wl-copy` : `tee ${file} | wl-copy`
+    const output = `${dir}/${GLib.DateTime.new_now_local().format("%Y-%m-%d_%H-%M-%S")}.png`
+    const file = `${GLib.get_user_runtime_dir()}/ags-screenshot.png`
     // small delay so the popup that triggered this is gone before the capture
     GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
-        sh(["bash", "-c", `${grab} | ${edit}`])
+        GLib.unlink(file)
+        runTool("screenshot", { mode, file }).then(() => {
+            // no file means the selection was cancelled
+            if (exists(file)) runTool("editor", { file, output })
+        })
         return GLib.SOURCE_REMOVE
     })
 }
 
 export function colorPicker() {
     GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
-        sh(["hyprpicker", "-a"])
+        runTool("picker").then((out) => {
+            const color = out.trim().split("\n").pop()
+            if (color) sh(["wl-copy", color])
+        })
         return GLib.SOURCE_REMOVE
     })
 }

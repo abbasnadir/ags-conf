@@ -14,6 +14,7 @@ import { closeAllPopups } from "../../lib/popup"
 import { sh, exists, writeText } from "../../lib/util"
 import * as status from "../../services/status"
 import { activePlayer } from "../media/players"
+import { powerAction } from "../../services/system"
 
 const [locked, setLocked] = createState(false)
 const [checking, setChecking] = createState(false)
@@ -187,13 +188,13 @@ function LockWindow() {
                             <Icon name={status.btIcon} size={18} />
                         </box>
                         <box $type="end" spacing={8}>
-                            <button class="lock-power" tooltipText="Sleep" onClicked={() => sh(["systemctl", "suspend"])}>
+                            <button class="lock-power" tooltipText="Sleep" onClicked={() => powerAction("suspend")}>
                                 <Icon name="bedtime" size={20} />
                             </button>
-                            <button class="lock-power" tooltipText="Restart" onClicked={() => sh(["systemctl", "reboot"])}>
+                            <button class="lock-power" tooltipText="Restart" onClicked={() => powerAction("reboot")}>
                                 <Icon name="restart_alt" size={20} />
                             </button>
-                            <button class="lock-power" tooltipText="Shut down" onClicked={() => sh(["systemctl", "poweroff"])}>
+                            <button class="lock-power" tooltipText="Shut down" onClicked={() => powerAction("poweroff")}>
                                 <Icon name="power_settings_new" size={20} />
                             </button>
                         </box>

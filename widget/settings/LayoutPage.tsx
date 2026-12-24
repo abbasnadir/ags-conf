@@ -2,8 +2,10 @@ import { Gtk } from "ags/gtk4"
 import { For, createComputed, createState } from "gnim"
 import { BAR_LAYOUTS, BAR_SLOTS, BarLayout, BarModule, BarSlot, settings } from "../../lib/settings"
 import { Icon } from "../../lib/icons"
-import { Edge, MODULES, MODULE_INFO, slotModules } from "../bar/layout"
-import { ChoiceRow, Section, SliderRow, SwitchRow } from "./common"
+import { BARS, Edge, MODULES, MODULE_INFO, slotModules } from "../bar/layout"
+import { Segmented } from "../sidebar/common"
+import { ChoiceRow, Flow, Section, SliderRow, SwitchRow, percent } from "./common"
+import ItemOptions from "./ItemOptions"
 
 const { modules } = settings.bar
 const [selected, setSelected] = createState<BarModule | null>(null)
@@ -95,7 +97,9 @@ function SelectionTools() {
                 hexpand
                 halign={Gtk.Align.START}
                 label={selected((s) =>
-                    s ? `${MODULE_INFO[s].label}: choose where it goes` : "Click an item, then choose where it goes",
+                    s
+                        ? `${MODULE_INFO[s].label}: choose where it goes, its options are below`
+                        : "Click an item to move it or change its options",
                 )}
             />
             <button class="icon-button small" tooltipText="Earlier" sensitive={placed} onClicked={withSelected((id) => shift(id, -1))}>
@@ -108,6 +112,59 @@ function SelectionTools() {
                 <label label="Hide" />
             </button>
         </box>
+    )
+}
+
+type Scope = "both" | Edge
+const [scope, setScope] = createState<Scope>("both")
+
+function StyleRows({ of }: { of: Scope }) {
+    const shared = { style: settings.bar.style, height: settings.bar.height, opacity: settings.theme.barOpacity }
+    const options = of === "both" ? shared : BARS[of]
+    const { perEdge } = settings.bar
+    return (
+        <box orientation={Gtk.Orientation.VERTICAL} spacing={12} visible={scope((s) => s === of)}>
+            <ChoiceRow
+                title="Shape"
+                option={options.style}
+                options={[
+                    { id: "full", label: "Full width" },
+                    { id: "floating", label: "Floating" },
+                    { id: "islands", label: "Islands" },
+                ]}
+            />
+            <SliderRow title="Height" option={options.height} min={42} max={64} step={1} format={(v) => `${v} px`} />
+            <SliderRow title="Opacity" option={options.opacity} min={0} max={1} step={0.05} format={percent} />
+            {of !== "both" && (
+                <button
+                    class="pill-button"
+                    halign={Gtk.Align.START}
+                    sensitive={perEdge.get((e) => Object.values(e[of] ?? {}).some((v) => v !== undefined))}
+                    onClicked={() => perEdge.set({ ...perEdge.peek(), [of]: {} })}
+                >
+                    <label label="Same as the shared style" />
+                </button>
+            )}
+        </box>
+    )
+}
+
+function BarStyle() {
+    return (
+        <Section title="Bar style">
+            <Segmented
+                options={[
+                    { id: "both", label: "Shared" },
+                    { id: "top", label: "Top bar only" },
+                    { id: "bottom", label: "Bottom bar only" },
+                ]}
+                value={scope}
+                onSelect={setScope}
+            />
+            <StyleRows of="both" />
+            <StyleRows of="top" />
+            <StyleRows of="bottom" />
+        </Section>
     )
 }
 
@@ -139,41 +196,14 @@ export default function LayoutPage() {
                 <BarCard edge="bottom" />
                 <box orientation={Gtk.Orientation.VERTICAL} spacing={6} visible={hidden((h) => h.length > 0)}>
                     <label class="settings-title" label="Hidden" halign={Gtk.Align.START} />
-                    <Gtk.FlowBox
-                        selectionMode={Gtk.SelectionMode.NONE}
-                        maxChildrenPerLine={4}
-                        columnSpacing={6}
-                        rowSpacing={6}
-                    >
-                        <For each={hidden}>{(id) => <Chip id={id} />}</For>
-                    </Gtk.FlowBox>
+                    <Flow items={hidden} perLine={4}>
+                        {(id) => <Chip id={id as BarModule} />}
+                    </Flow>
                 </box>
             </Section>
-            <Section title="Bar style">
-                <ChoiceRow
-                    title="Shape"
-                    option={settings.bar.style}
-                    options={[
-                        { id: "full", label: "Full width" },
-                        { id: "floating", label: "Floating" },
-                        { id: "islands", label: "Islands" },
-                    ]}
-                />
-                <SliderRow title="Height" option={settings.bar.height} min={42} max={64} step={1} format={(v) => `${v} px`} />
-                <SliderRow
-                    title="Window title length"
-                    hint="When the window title is shown"
-                    option={settings.bar.titleLength}
-                    min={10}
-                    max={80}
-                    step={1}
-                />
-                <SwitchRow title="Fold tray icons" hint="Hide them behind an arrow" option={settings.bar.collapseTray} />
-                <SwitchRow
-                    title="Fewer status icons"
-                    hint="Show Bluetooth only when connected and sound only when muted"
-                    option={settings.bar.compactStatus}
-                />
+            <ItemOptions selected={selected} />
+            <BarStyle />
+            <Section title="Screen">
                 <SwitchRow title="Rounded screen corners" option={settings.corners.enabled} />
             </Section>
         </box>

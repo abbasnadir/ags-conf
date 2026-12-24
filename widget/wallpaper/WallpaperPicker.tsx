@@ -4,7 +4,8 @@ import { For, createState } from "gnim"
 import { Popup, closePopup } from "../../lib/popup"
 import { Icon } from "../../lib/icons"
 import { settings } from "../../lib/settings"
-import { launch } from "../../lib/util"
+import { runTool } from "../../lib/tools"
+import { expandHome } from "../../lib/util"
 import { wallpapers, refreshWallpapers, setWallpaper, thumbnail, randomWallpaper } from "../../services/wallpaper"
 import { generating, regenerate, setMode } from "../../services/theme"
 import { Segmented } from "../sidebar/common"
@@ -74,7 +75,7 @@ export default function WallpaperPicker() {
                         class="pill-button"
                         onClicked={() => {
                             closePopup("wallpaper")
-                            launch(`xdg-open ${settings.wallpaper.directory.peek()}`)
+                            runTool("files", { path: expandHome(settings.wallpaper.directory.peek()) })
                         }}
                     >
                         <box spacing={4}>

@@ -1,7 +1,8 @@
 import { Gtk } from "ags/gtk4"
 import { Accessor, For, With, createComputed, createState, onCleanup } from "gnim"
 import { hstate, dsp, HClient, HMonitor } from "../../lib/hypr"
-import { settings, SpecialWorkspace } from "../../lib/settings"
+import { settings, WorkspaceLook } from "../../lib/settings"
+import { workspaceLook, workspaceTitle } from "../../services/workspaces"
 import { appIcon, gicon, Icon } from "../../lib/icons"
 import { ellipsize } from "../../lib/util"
 import { Edge, groupHeight } from "./layout"
@@ -104,39 +105,63 @@ export function Minimap({
 
 const plural = (n: number) => `${n} window${n === 1 ? "" : "s"}`
 
+/** Icon if there is one, otherwise the name or number. */
+function Badge({ look, fallback, class: cls }: { look: Accessor<WorkspaceLook>; fallback: string; class: string }) {
+    const css = look((l) => (l.color ? `color: ${l.color};` : ""))
+    return (
+        <box spacing={3} class={cls} css={css} canTarget={false} halign={Gtk.Align.START} valign={Gtk.Align.CENTER}>
+            <box visible={look((l) => !!l.icon)}>
+                <Icon name={look((l) => l.icon ?? "")} size={12} />
+            </box>
+            <label visible={look((l) => !l.icon || !!l.label)} label={look((l) => ellipsize(l.label || fallback, 14))} />
+        </box>
+    )
+}
+
+/** Colored line under workspaces that have their own color. */
+const colorLine = (look: Accessor<WorkspaceLook>) =>
+    look((l) => (l.color ? `box-shadow: inset 0 -2px ${l.color};` : ""))
+
+const styleOf = (look: Accessor<WorkspaceLook>) =>
+    createComputed(() => {
+        const own = look().look
+        return own && own !== "default" ? own : settings.bar.workspaceStyle()
+    })
+
 function WorkspaceButton({ id, monitor, height }: { id: number; monitor: string; height: Accessor<number> }) {
     const active = createComputed(() => monitorFor(hstate().monitors, monitor)?.activeWorkspace.id === id)
     const count = createComputed(() => hstate().clients.filter((c) => c.workspace.id === id).length)
+    const look = workspaceLook(String(id))
     const classes = createComputed(() =>
         ["workspace", active() ? "active" : "", count() ? "occupied" : "empty"].join(" "),
     )
-    const tooltip = count((n) => (n ? `Workspace ${id} · ${plural(n)}` : `Workspace ${id}`))
+    const tooltip = createComputed(() => {
+        const title = workspaceTitle(String(id), look())
+        return count() ? `${title} · ${plural(count())}` : title
+    })
     // Empty, unfocused workspaces collapse to a numbered pill; the rest show a live minimap.
     const expanded = createComputed(() => active() || count() > 0)
 
     return (
-        <button class={classes} tooltipText={tooltip} onClicked={() => dsp.focusWorkspace(id)}>
+        <button class={classes} css={colorLine(look)} tooltipText={tooltip} onClicked={() => dsp.focusWorkspace(id)}>
             <box>
-                <With value={settings.bar.workspaceStyle.get}>
+                <With value={styleOf(look)}>
                     {(style) =>
                         style === "dots" ? (
                             <box class="workspace-dot" valign={Gtk.Align.CENTER} />
                         ) : style === "numbers" ? (
-                            <label class="workspace-pill number" label={String(id)} />
+                            <Badge class="workspace-pill number" look={look} fallback={String(id)} />
                         ) : (
                             <box>
                                 <overlay visible={expanded}>
                                     <Minimap monitor={monitor} height={height} match={(c) => c.workspace.id === id} />
-                                    <label
-                                        $type="overlay"
-                                        class="workspace-number"
-                                        label={String(id)}
-                                        halign={Gtk.Align.START}
-                                        valign={Gtk.Align.START}
-                                        canTarget={false}
-                                    />
+                                    <box $type="overlay" halign={Gtk.Align.START} valign={Gtk.Align.START} canTarget={false}>
+                                        <Badge class="workspace-number" look={look} fallback={String(id)} />
+                                    </box>
                                 </overlay>
-                                <label class="workspace-pill" label={String(id)} visible={expanded((e) => !e)} />
+                                <box visible={expanded((e) => !e)}>
+                                    <Badge class="workspace-pill" look={look} fallback={String(id)} />
+                                </box>
                             </box>
                         )
                     }
@@ -146,27 +171,31 @@ function WorkspaceButton({ id, monitor, height }: { id: number; monitor: string;
     )
 }
 
-function SpecialButton({ ws, monitor }: { ws: SpecialWorkspace; monitor: string }) {
-    const full = `special:${ws.name}`
+function SpecialButton({ name, monitor, edge }: { name: string; monitor: string; edge: Edge }) {
+    const full = `special:${name}`
+    const look = workspaceLook(full)
+    const style = styleOf(look)
     const count = createComputed(() => hstate().clients.filter((c) => c.workspace.name === full).length)
     const active = createComputed(() => monitorFor(hstate().monitors, monitor)?.specialWorkspace?.name === full)
-    const preview = createComputed(() => settings.bar.workspaceStyle() === "preview" && (count() > 0 || active()))
 
     return (
         <button
             class={createComputed(() =>
                 ["workspace", "special", active() ? "active" : "", count() ? "occupied" : "empty"].join(" "),
             )}
-            tooltipText={count((n) => `${ws.label} · ${plural(n)}`)}
-            onClicked={() => dsp.toggleSpecial(ws.name)}
+            css={colorLine(look)}
+            tooltipText={createComputed(() => `${workspaceTitle(full, look())} · ${plural(count())}`)}
+            onClicked={() => dsp.toggleSpecial(name)}
         >
             <box spacing={6}>
-                <Icon name={ws.icon} size={16} />
-                <box visible={preview}>
+                <box css={look((l) => (l.color ? `color: ${l.color};` : ""))}>
+                    <Icon name={look((l) => l.icon || "auto_awesome")} size={16} />
+                </box>
+                <box visible={createComputed(() => style() === "preview" && (count() > 0 || active()))}>
                     <Minimap
                         monitor={monitor}
                         match={(c) => c.workspace.name === full}
-                        height={groupHeight((h) => h - 18)}
+                        height={groupHeight(edge)((h) => h - 18)}
                     />
                 </box>
             </box>
@@ -214,7 +243,7 @@ function OverflowMenu({ ids, monitor, edge }: { ids: Accessor<number[]>; monitor
                                             <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER}>
                                                 <label
                                                     class="list-title"
-                                                    label={`Workspace ${id}`}
+                                                    label={workspaceLook(String(id))((l) => workspaceTitle(String(id), l))}
                                                     halign={Gtk.Align.START}
                                                 />
                                                 <label
@@ -251,6 +280,8 @@ export default function Workspaces({ monitor, edge }: { monitor: string; edge: E
         const set = new Set(occupied)
         for (const w of s.workspaces) if (w.id > 0) set.add(w.id)
         for (let i = 1; i <= minWorkspaces(); i++) set.add(i)
+        const pinned = new Set(Object.entries(settings.workspaces()).filter(([, l]) => l.pinned).map(([id]) => Number(id)))
+        pinned.forEach((id) => id > 0 && set.add(id))
         const ids = [...set].sort((a, b) => a - b)
         const max = maxWorkspaces()
 
@@ -259,14 +290,15 @@ export default function Workspaces({ monitor, edge }: { monitor: string; edge: E
             const half = Math.ceil(ids.length / 2)
             return { first: ids.slice(0, half), second: ids.slice(half), menu: [] }
         }
-        // The focused workspace always stays in the bar, then the ones with windows.
+        // The focused workspace always stays in the bar, then pinned ones and ones with windows.
         const active = monitorFor(s.monitors, monitor)?.activeWorkspace.id
-        const rank = (id: number) => (id === active ? 0 : occupied.has(id) ? 1 : 2)
+        const rank = (id: number) => (id === active ? 0 : pinned.has(id) ? 1 : occupied.has(id) ? 2 : 3)
         const shown = new Set([...ids].sort((a, b) => rank(a) - rank(b) || a - b).slice(0, max))
         return { first: ids.filter((id) => shown.has(id)), second: [], menu: ids.filter((id) => !shown.has(id)) }
     })
     const twoRows = layout((l) => l.second.length > 0)
-    const height = createComputed(() => (twoRows() ? Math.floor((groupHeight() - 2) / 2) - 2 : groupHeight() - 10))
+    const group = groupHeight(edge)
+    const height = createComputed(() => (twoRows() ? Math.floor((group() - 2) / 2) - 2 : group() - 10))
     const button = (id: number) => <WorkspaceButton id={id} monitor={monitor} height={height} />
 
     return (
@@ -296,8 +328,8 @@ export default function Workspaces({ monitor, edge }: { monitor: string; edge: E
             <OverflowMenu ids={layout((l) => l.menu)} monitor={monitor} edge={edge} />
             <box class="workspace-separator" visible={settings.bar.specialWorkspaces.get((s) => s.length > 0)} />
             <box spacing={4}>
-                <For each={settings.bar.specialWorkspaces.get}>
-                    {(ws) => <SpecialButton ws={ws} monitor={monitor} />}
+                <For each={settings.bar.specialWorkspaces.get((s) => s.map((w) => w.name))}>
+                    {(name: string) => <SpecialButton name={name} monitor={monitor} edge={edge} />}
                 </For>
             </box>
         </box>
