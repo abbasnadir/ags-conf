@@ -1,0 +1,240 @@
+import app from "ags/gtk4/app"
+import { Astal, Gtk, Gdk } from "ags/gtk4"
+import { Accessor, createState, Setter } from "gnim"
+import GLib from "gi://GLib"
+import { focusedMonitorName } from "./hypr"
+
+export type PopupLayout =
+    | "top-left"
+    | "top-center"
+    | "top-right"
+    | "left"
+    | "right"
+    | "center"
+    | "bottom-center"
+    | "fill"
+
+interface Entry {
+    win: Astal.Window
+    setRevealed: Setter<boolean>
+    open: Accessor<boolean>
+    setOpen: Setter<boolean>
+    duration: number
+    exclusive: boolean
+    hideId: number | null
+    onOpen?: (arg?: string) => void
+    onClose?: () => void
+}
+
+const registry = new Map<string, Entry>()
+const openStates = new Map<string, [Accessor<boolean>, Setter<boolean>]>()
+
+function stateFor(name: string) {
+    let s = openStates.get(name)
+    if (!s) {
+        s = createState(false)
+        openStates.set(name, s)
+    }
+    return s
+}
+
+/** Reactive "is this popup open" flag, handy for highlighting bar buttons. */
+export function popupOpen(name: string): Accessor<boolean> {
+    return stateFor(name)[0]
+}
+
+export function gdkMonitorFor(connector: string): Gdk.Monitor | undefined {
+    return app.get_monitors().find((m) => m.get_connector() === connector)
+}
+
+export function focusedGdkMonitor() {
+    return gdkMonitorFor(focusedMonitorName()) ?? app.get_monitors()[0]
+}
+
+export function openPopup(name: string, arg?: string) {
+    const p = registry.get(name)
+    if (!p) return console.warn(`popup "${name}" is not registered`)
+
+    if (p.exclusive) {
+        for (const [other, entry] of registry) {
+            if (other !== name && entry.exclusive && entry.open.peek()) closePopup(other)
+        }
+    }
+
+    if (p.hideId !== null) {
+        GLib.source_remove(p.hideId)
+        p.hideId = null
+    }
+
+    if (!p.win.visible) {
+        const mon = focusedGdkMonitor()
+        if (mon) p.win.gdkmonitor = mon
+    }
+
+    p.setOpen(true)
+    p.win.visible = true
+    p.onOpen?.(arg)
+    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+        p.setRevealed(true)
+        return GLib.SOURCE_REMOVE
+    })
+}
+
+export function closePopup(name: string) {
+    const p = registry.get(name)
+    if (!p || !p.open.peek()) return
+    p.setOpen(false)
+    p.setRevealed(false)
+    p.onClose?.()
+    if (p.hideId !== null) GLib.source_remove(p.hideId)
+    p.hideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, p.duration + 20, () => {
+        p.hideId = null
+        p.win.visible = false
+        return GLib.SOURCE_REMOVE
+    })
+}
+
+export function togglePopup(name: string, arg?: string) {
+    const p = registry.get(name)
+    if (!p) return
+    if (p.open.peek()) closePopup(name)
+    else openPopup(name, arg)
+}
+
+export function closeAllPopups() {
+    for (const name of registry.keys()) closePopup(name)
+}
+
+export function isPopup(name: string) {
+    return registry.has(name)
+}
+
+const LAYOUT: Record<PopupLayout, { h: Gtk.Align; v: Gtk.Align; t: Gtk.RevealerTransitionType }> = {
+    "top-left": { h: Gtk.Align.START, v: Gtk.Align.START, t: Gtk.RevealerTransitionType.SLIDE_DOWN },
+    "top-center": { h: Gtk.Align.CENTER, v: Gtk.Align.START, t: Gtk.RevealerTransitionType.SLIDE_DOWN },
+    "top-right": { h: Gtk.Align.END, v: Gtk.Align.START, t: Gtk.RevealerTransitionType.SLIDE_DOWN },
+    "left": { h: Gtk.Align.START, v: Gtk.Align.FILL, t: Gtk.RevealerTransitionType.SLIDE_RIGHT },
+    "right": { h: Gtk.Align.END, v: Gtk.Align.FILL, t: Gtk.RevealerTransitionType.SLIDE_LEFT },
+    "center": { h: Gtk.Align.CENTER, v: Gtk.Align.CENTER, t: Gtk.RevealerTransitionType.CROSSFADE },
+    "bottom-center": { h: Gtk.Align.CENTER, v: Gtk.Align.END, t: Gtk.RevealerTransitionType.SLIDE_UP },
+    "fill": { h: Gtk.Align.FILL, v: Gtk.Align.FILL, t: Gtk.RevealerTransitionType.CROSSFADE },
+}
+
+type PopupProps = {
+    name: string
+    layout?: PopupLayout
+    transition?: Gtk.RevealerTransitionType
+    duration?: number
+    keymode?: Astal.Keymode
+    /** Dim the screen behind the popup. */
+    dim?: boolean
+    /** Close other exclusive popups when this one opens. */
+    exclusive?: boolean
+    /** Cover the bar too (exclusive zones ignored). */
+    coverBar?: boolean
+    class?: string
+    onOpen?: (arg?: string) => void
+    onClose?: () => void
+    onKey?: (keyval: number, state: Gdk.ModifierType) => boolean
+    children?: JSX.Element | JSX.Element[]
+}
+
+export function Popup({
+    name,
+    layout = "top-right",
+    transition,
+    duration = 220,
+    keymode = Astal.Keymode.EXCLUSIVE,
+    dim = false,
+    exclusive = true,
+    coverBar = false,
+    class: cls = "",
+    onOpen,
+    onClose,
+    onKey,
+    children,
+}: PopupProps) {
+    const [revealed, setRevealed] = createState(false)
+    const [open, setOpen] = stateFor(name)
+    const l = LAYOUT[layout]
+    const { TOP, BOTTOM, LEFT, RIGHT } = Astal.WindowAnchor
+
+    const setup = (win: Astal.Window) => {
+        registry.set(name, {
+            win,
+            setRevealed,
+            open,
+            setOpen,
+            duration,
+            exclusive,
+            hideId: null,
+            onOpen,
+            onClose,
+        })
+
+        // `ags toggle <name>` flips visibility directly; keep the animation state in sync.
+        win.connect("notify::visible", () => {
+            if (win.visible && !open.peek()) {
+                setOpen(true)
+                onOpen?.()
+                GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                    setRevealed(true)
+                    return GLib.SOURCE_REMOVE
+                })
+            } else if (!win.visible && open.peek()) {
+                setOpen(false)
+                setRevealed(false)
+                onClose?.()
+            }
+        })
+
+        const keys = new Gtk.EventControllerKey()
+        keys.connect("key-pressed", (_, keyval, _code, state) => {
+            if (onKey?.(keyval, state)) return true
+            if (keyval === Gdk.KEY_Escape) {
+                closePopup(name)
+                return true
+            }
+            return false
+        })
+        win.add_controller(keys)
+    }
+
+    return (
+        <window
+            name={name}
+            namespace={`ags-popup-${name}`}
+            visible={false}
+            application={app}
+            layer={Astal.Layer.OVERLAY}
+            exclusivity={coverBar ? Astal.Exclusivity.IGNORE : Astal.Exclusivity.NORMAL}
+            keymode={keymode}
+            anchor={TOP | BOTTOM | LEFT | RIGHT}
+            class={`popup-window ${dim ? "dim" : ""} ${cls}`}
+            $={setup}
+        >
+            <overlay>
+                <box
+                    class="popup-backdrop"
+                    hexpand
+                    vexpand
+                    $={(self) => {
+                        const click = new Gtk.GestureClick({ button: 0 })
+                        click.connect("released", () => closePopup(name))
+                        self.add_controller(click)
+                    }}
+                />
+                <revealer
+                    $type="overlay"
+                    halign={l.h}
+                    valign={l.v}
+                    transitionType={transition ?? l.t}
+                    transitionDuration={duration}
+                    revealChild={revealed}
+                >
+                    <box class={`popup-surface popup-${layout}`}>{children}</box>
+                </revealer>
+            </overlay>
+        </window>
+    )
+}
