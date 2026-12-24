@@ -1,11 +1,12 @@
 import app from "ags/gtk4/app"
 import { Gdk, Gtk } from "ags/gtk4"
+import GLib from "gi://GLib"
 import { createRoot } from "gnim"
 import style from "./style/main.scss"
 
 import { initTheme, setMode, toggleMode } from "./services/theme"
 import { restoreWallpaper, randomWallpaper, setWallpaper } from "./services/wallpaper"
-import { applyPreset, Preset, screenshot, setBrightness, brightness } from "./services/system"
+import { applyPreset, preset, Preset, screenshot, setBrightness, brightness } from "./services/system"
 import { setFan, FanMode } from "./services/laptop"
 import * as status from "./services/status"
 import { openPopup, closePopup, togglePopup, closeAllPopups, isPopup } from "./lib/popup"
@@ -21,7 +22,7 @@ import Session from "./widget/session/Session"
 import WallpaperPicker from "./widget/wallpaper/WallpaperPicker"
 import Overview from "./widget/overview/Overview"
 import AiPanel, { toggleAi } from "./widget/ai/AiPanel"
-import { lock } from "./widget/lock/Lock"
+import { lock, restoreLock } from "./widget/lock/Lock"
 
 /** Create windows for every monitor and keep them in sync with hotplug. */
 function perMonitor(make: (m: Gdk.Monitor) => Gtk.Window | Gtk.Window[]) {
@@ -126,7 +127,11 @@ function handle(argv: string[]): string {
 app.start({
     instanceName: "ags",
     main() {
+        // `ags run` preloads gtk4-layer-shell into this process; don't pass it on to launched apps.
+        GLib.unsetenv("LD_PRELOAD")
         initTheme(style)
+        // Hyprland forgets the preset's settings between sessions.
+        if (preset.peek() !== "none") applyPreset(preset.peek())
         restoreWallpaper()
 
         perMonitor((m) => [<BatteryStrip gdkmonitor={m} />, <Bar gdkmonitor={m} />, ...Corners({ gdkmonitor: m })] as Gtk.Window[])
@@ -139,6 +144,7 @@ app.start({
         WallpaperPicker()
         Overview()
         AiPanel()
+        restoreLock()
     },
     requestHandler(argv, respond) {
         try {

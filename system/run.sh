@@ -1,0 +1,25 @@
+#!/bin/sh
+# Runs the shell, logs to ~/.local/state/ags-shell/ags.log and restarts it after a crash.
+# `ags quit` exits cleanly and is not restarted. Gives up after 5 crashes within a minute.
+dir="${XDG_STATE_HOME:-$HOME/.local/state}/ags-shell"
+log="$dir/ags.log"
+mkdir -p "$dir"
+[ -f "$log" ] && mv -f "$log" "$log.old"
+
+crashes=0
+window=$(date +%s)
+while :; do
+    ags run -d "$HOME/.config/ags" >>"$log" 2>&1
+    code=$?
+    [ "$code" -eq 0 ] && exit 0
+
+    now=$(date +%s)
+    [ $((now - window)) -gt 60 ] && crashes=0 && window=$now
+    crashes=$((crashes + 1))
+    echo "=== $(date '+%F %T') shell exited with code $code (crash $crashes) ===" >>"$log"
+    if [ "$crashes" -ge 5 ]; then
+        hyprctl notify 3 15000 0 "AGS shell keeps crashing, see $log" >/dev/null
+        exit 1
+    fi
+    sleep 1
+done

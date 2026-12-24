@@ -7,7 +7,8 @@ Material You Hyprland shell for AGS v3 / GTK4. Colors come from the wallpaper vi
 `aylurs-gtk-shell` 3, `libastal-*` (hyprland, battery, network, bluetooth, tray, mpris, notifd,
 wireplumber, apps, powerprofiles, auth), `gtk4-layer-shell`, `gtk4-session-lock`, `webkitgtk-6.0`,
 `matugen`, `awww`, `cliphist`, `wl-clipboard`, `libqalculate`, `brightnessctl`, `grim`, `slurp`,
-`satty` (optional), `hyprsunset`, `envycontrol` (optional), Material Symbols Rounded + Roboto fonts.
+`satty` (optional), `hyprsunset`, `envycontrol` (optional), Material Symbols Rounded + Google Sans Flex
+fonts (falls back to Adwaita Sans / Roboto).
 
 ## Hyprland
 
@@ -22,16 +23,20 @@ require("ags.shell")
 | Keys | Action |
 | --- | --- |
 | Super+Tab | Overview |
-| Super+R | App launcher (`>` run, `=` calculator, `;` clipboard) |
+| Super+R | App launcher: all apps, type to filter (`>` run, `=` calculator, `;` clipboard) |
 | Super+N | Sidebar |
 | Omen key | Sidebar: laptop controls |
 | Super+L | Lock |
 | Super+Escape | Session menu |
 | Super+W / Super+Shift+W | Wallpaper picker / random wallpaper |
-| Super+Shift+F23 | AI chat |
+| Copilot key (Super+Shift+F23, bound as `code:201`) | AI chat |
 | Print / Shift+Print | Screenshot region / screen |
 
 Everything is also reachable from scripts: `ags request help`.
+
+Start the shell with `system/run.sh` instead of `ags run`: it logs to
+`~/.local/state/ags-shell/ags.log`, restarts the shell after a crash and locks the screen again if it
+was locked. `ags quit` stops it for good.
 
 ## Fan and performance controls (HP Victus)
 
@@ -46,7 +51,8 @@ sudo udevadm trigger --action=add -s hwmon -s platform-profile
 
 ## If the lock screen crashes
 
-Hyprland shows a red "lockscreen died" screen. Switch to a TTY (Ctrl+Alt+F3), log in, then:
+`system/run.sh` restarts the shell and locks again by itself. If Hyprland still shows a red
+"lockscreen died" screen, switch to a TTY (Ctrl+Alt+F3), log in, then:
 
 ```sh
 export WAYLAND_DISPLAY=wayland-1 HYPRLAND_INSTANCE_SIGNATURE=$(ls /run/user/1000/hypr | head -1)
