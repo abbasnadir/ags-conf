@@ -698,18 +698,21 @@ function ChatPage() {
                         })
                     }}
                 >
-                    <box
-                        class="ai-messages"
-                        orientation={Gtk.Orientation.VERTICAL}
-                        spacing={14}
-                        valign={Gtk.Align.START}
-                        $={(self) => {
-                            list = self
-                            views = []
-                            for (const m of messages) appendView(m)
-                            setEmpty(messages.length === 0)
-                        }}
-                    />
+                    {/* The default policy squeezes open thoughts to their minimum height. */}
+                    <Gtk.Viewport vscrollPolicy={Gtk.ScrollablePolicy.NATURAL}>
+                        <box
+                            class="ai-messages"
+                            orientation={Gtk.Orientation.VERTICAL}
+                            spacing={14}
+                            valign={Gtk.Align.START}
+                            $={(self) => {
+                                list = self
+                                views = []
+                                for (const m of messages) appendView(m)
+                                setEmpty(messages.length === 0)
+                            }}
+                        />
+                    </Gtk.Viewport>
                 </scrolledwindow>
                 <box $type="overlay" halign={Gtk.Align.FILL} valign={Gtk.Align.CENTER} canTarget={empty}>
                     <box hexpand />
