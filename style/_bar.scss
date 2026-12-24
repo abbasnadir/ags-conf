@@ -1,0 +1,277 @@
+@use "lib" as *;
+
+$bar-alpha: 0.4;
+
+// The bar is translucent so the battery strip (bottom layer) glows through it.
+.bar {
+    background-color: ca(surface, $bar-alpha);
+    color: c(on-surface);
+    padding: 0 8px;
+    font-size: 13px;
+}
+
+.bar-group {
+    @include reset-button;
+    background-color: ca(surface-container, 0.82);
+    border-radius: $r-full;
+    padding: 4px 10px;
+    min-height: 32px;
+    transition: background-color $dur $ease;
+}
+
+button.bar-group {
+    &:hover {
+        background-color: ca(surface-container-high, 0.95);
+    }
+    &.active {
+        background-color: c(primary-container);
+        color: c(on-primary-container);
+        .indicator {
+            color: c(on-primary-container);
+        }
+    }
+}
+
+.bar-button {
+    @include reset-button;
+    @include state-layer;
+    min-width: 34px;
+    min-height: 34px;
+    border-radius: $r-full;
+    &.active {
+        background-color: c(primary-container);
+        color: c(on-primary-container);
+    }
+}
+
+.launcher-button {
+    color: c(primary);
+    background-color: ca(surface-container, 0.82);
+}
+
+.bell .badge {
+    background-color: c(error);
+    color: c(on-error);
+    border-radius: $r-full;
+    font-size: 9px;
+    font-weight: 700;
+    min-width: 14px;
+    min-height: 14px;
+    padding: 0 3px;
+    margin: 2px 0 0;
+}
+
+// ---------------------------------------------------------------- workspaces
+.workspaces {
+    padding: 3px 5px;
+}
+
+.workspace {
+    @include reset-button;
+    border-radius: $r-xs + 2;
+    padding: 2px;
+    transition: background-color $dur $ease, box-shadow $dur $ease;
+    &:hover {
+        background-color: ca(on-surface, 0.08);
+    }
+
+    .minimap {
+        border-radius: 7px;
+        background-color: ca(surface-container-highest, 0.5);
+        border: 1px solid ca(outline-variant, 0.6);
+    }
+
+    .workspace-number {
+        font-size: 9px;
+        font-weight: 700;
+        margin: 1px 0 0 4px;
+        color: c(on-surface-variant);
+    }
+
+    &.empty {
+        .minimap {
+            background-color: transparent;
+            border-style: dashed;
+        }
+        .workspace-number {
+            opacity: 0.6;
+        }
+    }
+
+    &.active {
+        background-color: ca(primary, 0.18);
+        .minimap {
+            border-color: c(primary);
+            background-color: ca(primary-container, 0.6);
+        }
+        .workspace-number {
+            color: c(primary);
+        }
+    }
+
+    &.special {
+        padding: 2px 6px;
+        color: c(on-surface-variant);
+        &.occupied {
+            color: c(tertiary);
+        }
+        &.active {
+            background-color: ca(tertiary, 0.2);
+            color: c(tertiary);
+            .minimap {
+                border-color: c(tertiary);
+                background-color: ca(tertiary-container, 0.6);
+            }
+        }
+    }
+
+    .workspace-dot {
+        min-width: 10px;
+        min-height: 10px;
+        margin: 6px;
+        border-radius: $r-full;
+        background-color: c(outline);
+    }
+}
+
+.minimap-client {
+    border-radius: 3px;
+    background-color: ca(on-surface, 0.16);
+    border: 1px solid ca(on-surface, 0.22);
+    &.focused {
+        background-color: ca(primary, 0.45);
+        border-color: c(primary);
+    }
+    &.floating {
+        box-shadow: 0 1px 2px ca(shadow, 0.5);
+    }
+}
+
+.workspace-separator {
+    min-width: 1px;
+    margin: 6px 3px;
+    background-color: c(outline-variant);
+}
+
+// ---------------------------------------------------------------- center
+.active-window {
+    margin-left: 6px;
+    .active-window-class {
+        font-size: 10px;
+        color: c(on-surface-variant);
+    }
+    .active-window-title {
+        font-size: 12px;
+        font-weight: 500;
+    }
+}
+
+.clock {
+    .clock-time {
+        font-weight: 700;
+        font-size: 14px;
+    }
+    .clock-date {
+        color: c(on-surface-variant);
+    }
+}
+
+.media-mini {
+    padding-left: 4px;
+    .media-mini-art {
+        min-width: 24px;
+        min-height: 24px;
+        border-radius: $r-full;
+        background-color: c(secondary-container);
+        background-size: cover;
+        background-position: center;
+    }
+    .media-mini-state {
+        color: c(on-secondary-container);
+        background-color: ca(secondary-container, 0.55);
+        border-radius: $r-full;
+    }
+    .media-mini-title {
+        font-size: 12px;
+    }
+}
+
+// ---------------------------------------------------------------- right
+.tray {
+    padding: 4px 8px;
+}
+
+.tray-item {
+    padding: 4px;
+    border-radius: $r-full;
+    transition: background-color $dur $ease;
+    &:hover {
+        background-color: ca(on-surface, 0.1);
+    }
+}
+
+.indicators {
+    padding: 4px 12px;
+    .indicator {
+        color: c(on-surface);
+        &.accent {
+            color: c(primary);
+        }
+        &.warn {
+            color: c(error);
+        }
+    }
+    .battery-indicator label {
+        font-weight: 600;
+        font-size: 12px;
+    }
+}
+
+// ---------------------------------------------------------------- battery strip
+.battery-strip {
+    background: none;
+}
+
+@mixin battery-glow($role, $pulse: null) {
+    background-image: linear-gradient(to right, ca($role, 0.22), ca($role, 0.5) 80%, ca($role, 0.95));
+    .battery-edge {
+        background-color: c($role);
+        box-shadow: 0 0 18px 4px ca($role, 0.9);
+    }
+    @if $pulse {
+        animation: battery-pulse $pulse ease-in-out infinite;
+    }
+}
+
+.battery-fill {
+    transition: min-width 600ms $ease;
+    @include battery-glow(primary);
+
+    .battery-edge {
+        min-width: 3px;
+    }
+    &.low {
+        @include battery-glow(tertiary);
+    }
+    &.critical {
+        @include battery-glow(error, 1.6s);
+    }
+    &.charging {
+        @include battery-glow(primary, 3s);
+    }
+}
+
+@keyframes battery-pulse {
+    50% {
+        opacity: 0.75;
+    }
+}
+
+// ---------------------------------------------------------------- corners
+.corner-top {
+    color: ca(surface, $bar-alpha);
+}
+
+.corner-bottom {
+    color: black;
+}

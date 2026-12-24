@@ -1,0 +1,235 @@
+@use "lib" as *;
+
+.overview {
+    @include surface(surface-container, $surface-alpha);
+    @include elevation(3);
+    border-radius: $r-xl;
+    padding: 18px;
+    margin-top: 8px;
+    font-family: $font;
+}
+
+// ---------------------------------------------------------------- search
+
+.overview-search {
+    min-width: 600px;
+    min-height: 52px;
+    padding: 0 20px;
+    border-radius: $r-full;
+    background-color: c(surface-container-high);
+    color: c(on-surface);
+    border: 1px solid transparent;
+    transition: border-color $dur $ease, background-color $dur $ease;
+
+    &:focus-within {
+        border-color: ca(primary, 0.6);
+        background-color: c(surface-container-highest);
+    }
+}
+
+.overview-search-icon {
+    color: c(on-surface-variant);
+}
+
+.overview-entry {
+    background: none;
+    border: none;
+    box-shadow: none;
+    outline: none;
+    min-height: 50px;
+    padding: 0;
+    font-size: 16px;
+    color: c(on-surface);
+    caret-color: c(primary);
+
+    > text > placeholder {
+        color: c(on-surface-variant);
+    }
+
+    selection {
+        background-color: ca(primary, 0.35);
+        color: c(on-surface);
+    }
+}
+
+// ---------------------------------------------------------------- workspaces
+
+.overview-grid {
+    padding: 2px;
+}
+
+.overview-workspace {
+    padding: 8px;
+    border-radius: $r-md + 4px;
+    transition: background-color $dur $ease;
+
+    &:hover {
+        background-color: ca(on-surface, 0.05);
+    }
+
+    &:drop(active) {
+        background-color: ca(primary, 0.12);
+
+        .overview-workspace-canvas {
+            border-color: c(primary);
+        }
+    }
+
+    &.active .overview-workspace-canvas {
+        border-color: ca(primary, 0.55);
+    }
+
+    &.current {
+        .overview-workspace-canvas {
+            border-color: c(primary);
+        }
+
+        .overview-workspace-title {
+            color: c(primary);
+        }
+    }
+}
+
+.overview-workspace-header {
+    padding: 0 4px;
+}
+
+.overview-workspace-title {
+    font-size: 12px;
+    font-weight: 500;
+    color: c(on-surface-variant);
+}
+
+.overview-workspace-icon {
+    font-size: 16px;
+    color: c(on-surface-variant);
+}
+
+.overview-workspace-count {
+    font-size: 11px;
+    color: c(on-surface-variant);
+    padding: 0 7px;
+    border-radius: $r-full;
+    background-color: c(surface-container-highest);
+}
+
+.overview-workspace-canvas {
+    border-radius: $r-md;
+    background-color: c(surface-container-low);
+    border: 2px solid c(outline-variant);
+    transition: border-color $dur $ease;
+}
+
+.overview-workspace-empty {
+    font-size: 34px;
+    font-weight: 300;
+    color: ca(on-surface-variant, 0.35);
+
+    &.icon {
+        font-size: 30px;
+    }
+}
+
+.overview-window {
+    border-radius: 10px;
+    background-color: c(surface-container-highest);
+    border: 1px solid ca(outline-variant, 0.8);
+    color: c(on-surface);
+    transition: background-color $dur $ease, border-color $dur $ease, opacity $dur $ease;
+
+    &:hover {
+        background-color: cm(surface-container-highest, on-surface, 0.92);
+    }
+
+    &.focused {
+        background-color: cm(surface-container-highest, primary, 0.84);
+        border-color: ca(primary, 0.7);
+    }
+
+    &.floating {
+        @include elevation(1);
+    }
+
+    &.dragging {
+        opacity: 0.4;
+    }
+}
+
+.overview-window-title {
+    font-size: 11px;
+    color: c(on-surface-variant);
+}
+
+.overview-specials .overview-workspace-canvas {
+    border-style: dashed;
+}
+
+// ---------------------------------------------------------------- results
+
+.overview-results-page {
+    min-width: 640px;
+}
+
+.overview-results {
+    background: none;
+}
+
+.overview-results-list {
+    padding: 2px;
+}
+
+.overview-result {
+    @include reset-button;
+    @include state-layer(on-surface);
+    min-height: 56px;
+    padding: 4px 14px;
+    border-radius: $r-lg;
+    color: c(on-surface);
+
+    &.active {
+        background-color: c(primary-container);
+        color: c(on-primary-container);
+
+        .overview-result-subtitle,
+        .overview-result-action {
+            color: ca(on-primary-container, 0.8);
+        }
+
+        .overview-result-glyph {
+            background-color: c(primary);
+            color: c(on-primary);
+        }
+    }
+}
+
+.overview-result-title {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.overview-result-subtitle {
+    font-size: 12px;
+    color: c(on-surface-variant);
+}
+
+.overview-result-glyph {
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: $r-full;
+    background-color: c(secondary-container);
+    color: c(on-secondary-container);
+
+    .icon {
+        font-size: 20px;
+    }
+}
+
+.overview-result-action {
+    font-size: 12px;
+    color: c(on-surface-variant);
+}
+
+.overview-no-results {
+    padding: 24px;
+    font-size: 14px;
+}

@@ -1,0 +1,108 @@
+@use "lib" as *;
+
+.notification-popups {
+    padding: 8px 8px 0 0;
+}
+
+.notification {
+    border-radius: $r-lg;
+    padding: 10px 12px;
+    background-color: c(surface-container-high);
+    color: c(on-surface);
+
+    &.popup {
+        @include surface(surface-container, 0.96);
+        @include elevation(3);
+        border: 1px solid ca(outline-variant, 0.4);
+        margin: 2px 4px 6px;
+    }
+
+    &.critical {
+        border: 1px solid c(error);
+        .notif-app-icon,
+        .notif-app {
+            color: c(error);
+        }
+    }
+
+    .notif-header {
+        margin-bottom: 4px;
+    }
+    .notif-app-icon {
+        color: c(primary);
+    }
+    .notif-app {
+        font-size: 12px;
+        font-weight: 600;
+        color: c(on-surface-variant);
+    }
+    .notif-time {
+        font-size: 11px;
+        color: c(on-surface-variant);
+    }
+    .notif-close {
+        @include reset-button;
+        @include state-layer;
+        min-width: 24px;
+        min-height: 24px;
+        border-radius: $r-full;
+        color: c(on-surface-variant);
+    }
+    .notif-image {
+        min-width: 52px;
+        min-height: 52px;
+        border-radius: $r-sm;
+        background-size: cover;
+        background-position: center;
+    }
+    .notif-summary {
+        font-weight: 600;
+        font-size: 14px;
+    }
+    .notif-body {
+        font-size: 13px;
+        color: c(on-surface-variant);
+    }
+    .notif-actions {
+        margin-top: 8px;
+    }
+    .notif-action {
+        @include reset-button;
+        @include state-layer;
+        padding: 6px 10px;
+        border-radius: $r-full;
+        background-color: c(secondary-container);
+        color: c(on-secondary-container);
+        font-size: 13px;
+        font-weight: 500;
+    }
+    .notif-progress {
+        margin-top: 8px;
+        trough,
+        block.filled,
+        block.high,
+        block.low,
+        block.full {
+            min-height: 3px;
+        }
+    }
+}
+
+// ---------------------------------------------------------------- OSD
+.osd {
+    @include surface(surface-container, 0.95);
+    @include elevation(3);
+    border-radius: $r-full;
+    padding: 10px 18px;
+    margin: 10px;
+    border: 1px solid ca(outline-variant, 0.4);
+    .osd-icon {
+        color: c(primary);
+    }
+    .osd-level.over block.filled {
+        background-color: c(error);
+    }
+    .osd-label {
+        font-weight: 600;
+    }
+}

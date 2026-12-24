@@ -1,0 +1,158 @@
+@use "lib" as *;
+
+window.lock-window {
+    background-color: black;
+}
+
+.lock-background {
+    background-color: c(surface-dim);
+    background-size: cover;
+    background-position: center;
+    filter: blur(24px);
+}
+
+.lock-scrim {
+    background-color: ca(scrim, 0.38);
+}
+
+.lock-content {
+    padding: 28px 36px;
+    color: white;
+}
+
+.lock-time {
+    font-size: 112px;
+    font-weight: 300;
+    color: white;
+    text-shadow: 0 2px 24px ca(shadow, 0.6);
+}
+
+.lock-date {
+    font-size: 20px;
+    color: ca(on-surface, 0.9);
+}
+
+.lock-auth {
+    min-width: 340px;
+}
+
+.lock-avatar {
+    min-width: 88px;
+    min-height: 88px;
+    border-radius: $r-full;
+    background-color: c(primary-container);
+    color: c(on-primary-container);
+    .lock-avatar-img {
+        min-width: 88px;
+        min-height: 88px;
+        border-radius: $r-full;
+        background-size: cover;
+        background-position: center;
+    }
+}
+
+.lock-user {
+    font-size: 18px;
+    font-weight: 600;
+    color: white;
+}
+
+.lock-entry-box {
+    @include surface(surface-container-high, 0.82);
+    border-radius: $r-full;
+    padding: 4px 4px 4px 16px;
+    min-width: 320px;
+    border: 1px solid ca(outline-variant, 0.5);
+
+    .lock-entry {
+        border: none;
+        background: none;
+        min-height: 40px;
+        padding: 0;
+        &:focus-within {
+            border: none;
+        }
+    }
+    .lock-submit {
+        @include reset-button;
+        min-width: 40px;
+        min-height: 40px;
+        border-radius: $r-full;
+        background-color: c(primary);
+        color: c(on-primary);
+    }
+}
+
+.lock-entry.shake {
+    animation: shake 0.4s ease-in-out;
+}
+
+@keyframes shake {
+    20% {
+        margin-left: -12px;
+        margin-right: 12px;
+    }
+    40% {
+        margin-left: 10px;
+        margin-right: -10px;
+    }
+    60% {
+        margin-left: -6px;
+        margin-right: 6px;
+    }
+    80% {
+        margin-left: 3px;
+        margin-right: -3px;
+    }
+}
+
+.lock-message {
+    color: c(error);
+    font-weight: 600;
+}
+
+.lock-caps {
+    color: c(tertiary);
+    font-size: 12px;
+}
+
+.lock-media {
+    @include surface(surface-container, 0.7);
+    border-radius: $r-full;
+    padding: 6px 8px 6px 6px;
+    .lock-media-art {
+        min-width: 40px;
+        min-height: 40px;
+        border-radius: $r-full;
+        background-color: c(secondary-container);
+        background-size: cover;
+        background-position: center;
+    }
+    .lock-media-title {
+        font-weight: 600;
+        font-size: 13px;
+    }
+    .lock-media-artist {
+        font-size: 12px;
+        color: c(on-surface-variant);
+    }
+}
+
+.lock-status {
+    @include surface(surface-container, 0.6);
+    border-radius: $r-full;
+    padding: 8px 16px;
+}
+
+.lock-power {
+    @include reset-button;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: $r-full;
+    background-color: ca(surface-container, 0.6);
+    color: c(on-surface);
+    &:hover {
+        background-color: c(error-container);
+        color: c(on-error-container);
+    }
+}

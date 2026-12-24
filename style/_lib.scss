@@ -1,0 +1,71 @@
+// Design tokens + helpers. Colors are CSS variables generated at runtime by matugen
+// (services/theme.ts), so every partial must use these helpers instead of hex values.
+//
+//   c(primary)              -> var(--primary)
+//   ca(on-surface, 0.08)    -> alpha(var(--on-surface), 0.08)
+//   cm(primary, surface, .5)-> mix(var(--primary), var(--surface), .5)
+
+@function c($name) {
+    @return var(--#{$name});
+}
+
+@function ca($name, $alpha) {
+    @return #{"alpha(var(--#{$name}), #{$alpha})"};
+}
+
+@function cm($a, $b, $amount) {
+    @return #{"mix(var(--#{$a}), var(--#{$b}), #{$amount})"};
+}
+
+$font: "Roboto", "Adwaita Sans", sans-serif;
+$font-mono: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace;
+$font-icon: "Material Symbols Rounded";
+
+$r-full: 999px;
+$r-xl: 28px;
+$r-lg: 22px;
+$r-md: 16px;
+$r-sm: 12px;
+$r-xs: 8px;
+
+$ease: cubic-bezier(0.2, 0, 0, 1);
+$ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+$dur: 180ms;
+
+// Translucency of large surfaces (bar, sidebar). Lower = more see-through.
+$surface-alpha: 0.86;
+
+@mixin state-layer($on: on-surface) {
+    transition: background-color $dur $ease, color $dur $ease, box-shadow $dur $ease;
+    &:hover {
+        background-color: ca($on, 0.08);
+    }
+    &:active {
+        background-color: ca($on, 0.14);
+    }
+}
+
+@mixin surface($level: surface-container, $alpha: $surface-alpha) {
+    background-color: ca($level, $alpha);
+    color: c(on-surface);
+}
+
+@mixin elevation($level: 1) {
+    @if $level == 1 {
+        box-shadow: 0 1px 3px ca(shadow, 0.3), 0 1px 2px ca(shadow, 0.2);
+    } @else if $level == 2 {
+        box-shadow: 0 4px 12px ca(shadow, 0.35), 0 1px 4px ca(shadow, 0.2);
+    } @else {
+        box-shadow: 0 10px 30px ca(shadow, 0.45), 0 2px 8px ca(shadow, 0.25);
+    }
+}
+
+@mixin reset-button {
+    background: none;
+    border: none;
+    box-shadow: none;
+    outline: none;
+    padding: 0;
+    min-height: 0;
+    min-width: 0;
+}
