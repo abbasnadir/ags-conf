@@ -42,7 +42,7 @@ export function isValidMarkup(markup: string) {
 
 type Segment = { type: "text"; text: string } | { type: "code"; lang: string; code: string; open: boolean }
 
-const FENCE_OPEN = /^( {0,3})(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/
+const FENCE_OPEN = /^([ \t]*)(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/
 
 export function splitFences(src: string): Segment[] {
     const lines = src.replace(/\r\n?/g, "\n").split("\n")
@@ -65,7 +65,7 @@ export function splitFences(src: string): Segment[] {
         const char = m[2][0]
         const len = m[2].length
         const lang = m[3] ?? ""
-        const close = new RegExp(`^ {0,3}\\${char}{${len},}\\s*$`)
+        const close = new RegExp(`^[ \\t]*\\${char}{${len},}\\s*$`)
         const code: string[] = []
         let closed = false
         for (i++; i < lines.length; i++) {
@@ -254,8 +254,11 @@ export function renderMarkdown(src: string, opts: RenderOptions = {}): Block[] {
         if (seg.type === "code") {
             blocks.push(seg)
         } else {
-            const markup = textToMarkup(seg.text, opts)
-            if (markup.trim() !== "") blocks.push({ type: "text", markup })
+            // One block per paragraph: while streaming only the last label is laid out again.
+            for (const part of seg.text.split(/\n[ \t]*\n/)) {
+                const markup = textToMarkup(part, opts)
+                if (markup.trim() !== "") blocks.push({ type: "text", markup })
+            }
         }
     }
     return blocks

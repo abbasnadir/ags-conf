@@ -122,7 +122,7 @@ function fetchFavicon(url: string) {
     soup.send_and_read_async(msg, GLib.PRIORITY_LOW, null, (s, res) => {
         try {
             const bytes = s!.send_and_read_finish(res)
-            if (msg.get_status() !== 200 || !bytes || bytes.get_size() === 0) throw new Error(`HTTP ${msg.get_status()}`)
+            if (msg.status_code !== 200 || !bytes || bytes.get_size() === 0) throw new Error(`HTTP ${msg.status_code}`)
             GLib.mkdir_with_parents(FAVICON_DIR, 0o755)
             Gio.File.new_for_path(path).replace_contents_bytes_async(
                 bytes,
@@ -197,6 +197,22 @@ function createWebView(W: WebKitNS): WebView {
     view.connect("permission-request", (_v, request) => {
         request.allow()
         return true
+    })
+
+    // Links that want a new window go to the default browser.
+    view.connect("create", (_v, action) => {
+        const uri = action.get_request().get_uri()
+        if (uri) launch(`xdg-open ${GLib.shell_quote(uri)}`)
+        return null as any
+    })
+
+    let lastCrash = 0
+    view.connect("web-process-terminated", (_v, reason) => {
+        if (reason === W.WebProcessTerminationReason.TERMINATED_BY_API) return
+        const now = GLib.get_monotonic_time()
+        const again = lastCrash > 0 && now - lastCrash < 30_000_000
+        lastCrash = now
+        if (!again) GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => (view.reload(), GLib.SOURCE_REMOVE))
     })
 
     // WebKit's own chooser triggers a Wayland protocol error (71) on layer-shell surfaces.
@@ -445,15 +461,17 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
                                                 onClicked={() => openChat(p.url)}
                                             >
                                                 <box spacing={12}>
-                                                    <With value={favicons((m) => m[domainOf(p.url)] ?? "")}>
-                                                        {(path: string) =>
-                                                            path ? (
-                                                                <image class="ai-web-favicon" file={path} pixelSize={24} />
-                                                            ) : (
-                                                                <label class="ai-web-badge" label={p.badge || p.name.charAt(0)} />
-                                                            )
-                                                        }
-                                                    </With>
+                                                    <box>
+                                                        <With value={favicons((m) => m[domainOf(p.url)] ?? "")}>
+                                                            {(path: string) =>
+                                                                path ? (
+                                                                    <image class="ai-web-favicon" file={path} pixelSize={24} />
+                                                                ) : (
+                                                                    <label class="ai-web-badge" label={p.badge || p.name.charAt(0)} />
+                                                                )
+                                                            }
+                                                        </With>
+                                                    </box>
                                                     <label label={p.name} halign={Gtk.Align.START} hexpand ellipsize={3} />
                                                 </box>
                                             </button>

@@ -430,7 +430,8 @@ export function streamChat(opts: StreamOptions, handlers: StreamHandlers): Gio.C
             return finish({ cancelled: false, error: e instanceof Error ? e.message : String(e) })
         }
 
-        const status = message.get_status()
+        // get_status() throws for codes missing from Soup.Status, such as 429
+        const status = message.status_code
         if (status < 200 || status >= 300) {
             readAll(stream, cancellable, (body) =>
                 finish({

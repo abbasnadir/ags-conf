@@ -271,7 +271,7 @@ function assistantView(msg: ChatMessage): MessageView {
 
     const schedule = () => {
         if (timer !== null) return
-        timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, RENDER_INTERVAL, () => {
+        timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, RENDER_INTERVAL + msg.content.length / 100, () => {
             timer = null
             render()
             return GLib.SOURCE_REMOVE
@@ -379,6 +379,9 @@ async function send(raw: string) {
         } else if (result.cancelled && reply.content.trim() === "") {
             reply.error = true
             reply.content = "Stopped."
+        } else if (reply.content.trim() === "") {
+            reply.error = true
+            reply.content = "The model returned an empty reply."
         }
         view.render()
         if (messages.includes(reply)) persist()

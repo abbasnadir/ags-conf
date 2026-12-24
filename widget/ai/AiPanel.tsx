@@ -95,6 +95,8 @@ export default function AiPanel() {
         const region = new Cairo.Region()
         region.unionRectangle({ x: 0, y: 0, width: winW, height: winH })
         surface.set_input_region(region)
+        // the region is only sent along with a rendered frame
+        win!.queue_draw()
     }
 
     const updateInputRegion = () => {
@@ -111,6 +113,8 @@ export default function AiPanel() {
         const region = new Cairo.Region()
         region.unionRectangle({ x, y, width: w, height: h })
         surface.set_input_region(region)
+        // the region is only sent along with a rendered frame
+        win!.queue_draw()
     }
 
     /**
