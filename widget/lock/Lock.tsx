@@ -1,0 +1,325 @@
+// AGS-drawn lock screen using ext-session-lock (gtk4-layer-shell's Gtk4SessionLock) and
+// PAM via AstalAuth (service "astal-auth"). Also locks before suspend and on
+// `loginctl lock-session`.
+import { Gtk, Gdk } from "ags/gtk4"
+import Gtk4SessionLock from "gi://Gtk4SessionLock"
+import AstalAuth from "gi://AstalAuth"
+import AstalMpris from "gi://AstalMpris"
+import GLib from "gi://GLib"
+import Gio from "gi://Gio"
+import { createRoot, createState, With, createBinding, onCleanup } from "gnim"
+import { Icon } from "../../lib/icons"
+import { settings } from "../../lib/settings"
+import { closeAllPopups } from "../../lib/popup"
+import { sh, exists } from "../../lib/util"
+import * as status from "../../services/status"
+import { activePlayer } from "../media/players"
+
+const [locked, setLocked] = createState(false)
+const [checking, setChecking] = createState(false)
+const [message, setMessage] = createState("")
+const [failCount, setFailCount] = createState(0)
+export { locked }
+
+let instance: Gtk4SessionLock.Instance | null = null
+const disposers: (() => void)[] = []
+const entries: Gtk.PasswordEntry[] = []
+
+function realName() {
+    const name = GLib.get_real_name()
+    return name && name !== "Unknown" ? name : GLib.get_user_name()
+}
+
+function authenticate(password: string) {
+    if (checking.peek()) return
+    setChecking(true)
+    setMessage("")
+    AstalAuth.Pam.authenticate(password, (_, res) => {
+        let ok = false
+        try {
+            ok = AstalAuth.Pam.authenticate_finish(res) === 0
+        } catch {
+            ok = false
+        }
+        setChecking(false)
+        if (ok) {
+            setFailCount(0)
+            instance?.unlock()
+        } else {
+            setFailCount(failCount.peek() + 1)
+            setMessage(failCount.peek() >= 3 ? "Wrong password — Caps Lock?" : "Wrong password")
+            for (const e of entries) {
+                e.text = ""
+                e.add_css_class("shake")
+                GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => (e.remove_css_class("shake"), GLib.SOURCE_REMOVE))
+            }
+        }
+    })
+}
+
+function Clock() {
+    const [now, setNow] = createState(GLib.DateTime.new_now_local())
+    const id = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => (setNow(GLib.DateTime.new_now_local()), GLib.SOURCE_CONTINUE))
+    onCleanup(() => GLib.source_remove(id))
+    return (
+        <box orientation={Gtk.Orientation.VERTICAL} halign={Gtk.Align.CENTER}>
+            <label class="lock-time" label={now((t) => t.format("%H:%M")!)} />
+            <label class="lock-date" label={now((t) => t.format("%A, %d %B")!)} />
+        </box>
+    )
+}
+
+function Media() {
+    return (
+        <box halign={Gtk.Align.CENTER}>
+            <With value={activePlayer}>
+                {(p: AstalMpris.Player | null) =>
+                    p && (
+                        <box class="lock-media" spacing={10}>
+                            <box
+                                class="lock-media-art"
+                                css={createBinding(p, "coverArt")((a) => (a ? `background-image: url("file://${a}");` : ""))}
+                            />
+                            <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER}>
+                                <label class="lock-media-title" label={createBinding(p, "title")} ellipsize={3} maxWidthChars={26} halign={Gtk.Align.START} />
+                                <label class="lock-media-artist" label={createBinding(p, "artist")} ellipsize={3} maxWidthChars={26} halign={Gtk.Align.START} />
+                            </box>
+                            <button class="icon-button" onClicked={() => p.previous()}>
+                                <Icon name="skip_previous" size={20} fill />
+                            </button>
+                            <button class="icon-button" onClicked={() => p.play_pause()}>
+                                <Icon
+                                    name={createBinding(p, "playbackStatus")((s) => (s === AstalMpris.PlaybackStatus.PLAYING ? "pause" : "play_arrow"))}
+                                    size={22}
+                                    fill
+                                />
+                            </button>
+                            <button class="icon-button" onClicked={() => p.next()}>
+                                <Icon name="skip_next" size={20} fill />
+                            </button>
+                        </box>
+                    )
+                }
+            </With>
+        </box>
+    )
+}
+
+function PasswordBox() {
+    const capsLock = createState(false)
+    return (
+        <box class="lock-auth" orientation={Gtk.Orientation.VERTICAL} spacing={10} halign={Gtk.Align.CENTER}>
+            <box class="lock-avatar" halign={Gtk.Align.CENTER}>
+                {exists(`${GLib.get_home_dir()}/.face`) ? (
+                    <box class="lock-avatar-img" css={`background-image: url("file://${GLib.get_home_dir()}/.face");`} />
+                ) : (
+                    <Icon name="person" size={44} fill />
+                )}
+            </box>
+            <label class="lock-user" label={realName()} />
+            <box class="lock-entry-box" spacing={8}>
+                <Icon name="lock" size={18} class="dim" />
+                <Gtk.PasswordEntry
+                    class="lock-entry"
+                    hexpand
+                    placeholderText="Password"
+                    showPeekIcon
+                    sensitive={checking((c) => !c)}
+                    $={(self) => {
+                        entries.push(self)
+                        self.connect("activate", () => authenticate(self.text))
+                        const kb = Gdk.Display.get_default()?.get_default_seat()?.get_keyboard()
+                        if (kb) {
+                            capsLock[1](kb.capsLockState)
+                            const id = kb.connect("notify::caps-lock-state", () => capsLock[1](kb.capsLockState))
+                            onCleanup(() => kb.disconnect(id))
+                        }
+                    }}
+                />
+                <button
+                    class="lock-submit"
+                    sensitive={checking((c) => !c)}
+                    onClicked={() => authenticate(entries.find((e) => e.has_focus)?.text ?? entries[0]?.text ?? "")}
+                >
+                    <Icon name={checking((c) => (c ? "hourglass_top" : "arrow_forward"))} size={20} />
+                </button>
+            </box>
+            <label class="lock-message" label={message} visible={message((m) => m !== "")} />
+            <label class="lock-caps" label="Caps Lock is on" visible={capsLock[0]} />
+        </box>
+    )
+}
+
+function LockWindow() {
+    const wallpaper = settings.wallpaper.current.peek()
+    return (
+        <Gtk.Window class="lock-window" decorated={false}>
+            <overlay>
+                <box
+                    class="lock-background"
+                    hexpand
+                    vexpand
+                    css={exists(wallpaper) ? `background-image: url("file://${wallpaper}");` : ""}
+                />
+                <box $type="overlay" class="lock-scrim" hexpand vexpand />
+                <box $type="overlay" orientation={Gtk.Orientation.VERTICAL} class="lock-content">
+                    <box vexpand valign={Gtk.Align.START} halign={Gtk.Align.CENTER} class="lock-top">
+                        <Media />
+                    </box>
+                    <box orientation={Gtk.Orientation.VERTICAL} spacing={36} valign={Gtk.Align.CENTER} vexpand>
+                        <Clock />
+                        <PasswordBox />
+                    </box>
+                    <centerbox class="lock-bottom" valign={Gtk.Align.END} vexpand>
+                        <box $type="start" spacing={14} class="lock-status">
+                            <box spacing={4} visible={status.batteryPresent}>
+                                <Icon name={status.batteryIcon} size={18} />
+                                <label label={status.batteryPercent((p) => `${Math.round(p * 100)}%`)} />
+                            </box>
+                            <Icon name={status.networkIcon} size={18} />
+                            <Icon name={status.btIcon} size={18} />
+                        </box>
+                        <box $type="end" spacing={8}>
+                            <button class="lock-power" tooltipText="Sleep" onClicked={() => sh(["systemctl", "suspend"])}>
+                                <Icon name="bedtime" size={20} />
+                            </button>
+                            <button class="lock-power" tooltipText="Restart" onClicked={() => sh(["systemctl", "reboot"])}>
+                                <Icon name="restart_alt" size={20} />
+                            </button>
+                            <button class="lock-power" tooltipText="Shut down" onClicked={() => sh(["systemctl", "poweroff"])}>
+                                <Icon name="power_settings_new" size={20} />
+                            </button>
+                        </box>
+                    </centerbox>
+                </box>
+            </overlay>
+        </Gtk.Window>
+    ) as Gtk.Window
+}
+
+function cleanup() {
+    for (const d of disposers.splice(0)) d()
+    entries.length = 0
+    setMessage("")
+    setLocked(false)
+    instance = null
+}
+
+export function lock() {
+    if (instance) return
+    if (!Gtk4SessionLock.is_supported()) {
+        console.error("ext-session-lock is not supported by the compositor")
+        return
+    }
+    closeAllPopups()
+
+    const inst = Gtk4SessionLock.Instance.new()
+    instance = inst
+
+    inst.connect("monitor", (_, monitor: Gdk.Monitor) => {
+        const win = createRoot((dispose) => {
+            disposers.push(dispose)
+            return LockWindow()
+        })
+        inst.assign_window_to_monitor(win, monitor)
+        win.present()
+        GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            entries[0]?.grab_focus()
+            return GLib.SOURCE_REMOVE
+        })
+    })
+    inst.connect("locked", () => setLocked(true))
+    inst.connect("unlocked", cleanup)
+    inst.connect("failed", () => {
+        console.error("failed to acquire the session lock")
+        cleanup()
+    })
+    inst.lock()
+}
+
+// --- logind integration: lock on `loginctl lock-session` and before sleep -------------
+// A "delay" inhibitor makes logind wait (up to InhibitDelayMaxSec) until we've drawn the
+// lock screen, so the desktop never flashes on resume.
+let sleepInhibitFd = -1
+
+function takeSleepInhibitor() {
+    if (sleepInhibitFd >= 0) return
+    try {
+        const [, fds] = Gio.DBus.system.call_with_unix_fd_list_sync(
+            "org.freedesktop.login1",
+            "/org/freedesktop/login1",
+            "org.freedesktop.login1.Manager",
+            "Inhibit",
+            new GLib.Variant("(ssss)", ["sleep", "ags-shell", "Lock the screen before sleeping", "delay"]),
+            new GLib.VariantType("(h)"),
+            Gio.DBusCallFlags.NONE,
+            -1,
+            null,
+            null,
+        )
+        if (fds) sleepInhibitFd = fds.get(0)
+    } catch (e) {
+        console.error("could not take sleep inhibitor:", e)
+    }
+}
+
+function releaseSleepInhibitor() {
+    if (sleepInhibitFd < 0) return
+    try {
+        GLib.close(sleepInhibitFd)
+    } catch {
+        /* already closed */
+    }
+    sleepInhibitFd = -1
+}
+
+function watchLogind() {
+    const bus = Gio.DBus.system
+    takeSleepInhibitor()
+    bus.call(
+        "org.freedesktop.login1",
+        "/org/freedesktop/login1",
+        "org.freedesktop.login1.Manager",
+        "GetSessionByPID",
+        new GLib.Variant("(u)", [new Gio.Credentials().get_unix_pid()]),
+        new GLib.VariantType("(o)"),
+        Gio.DBusCallFlags.NONE,
+        -1,
+        null,
+        (_, res) => {
+            try {
+                const [path] = bus.call_finish(res).deepUnpack() as [string]
+                bus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Session", "Lock", path, null, Gio.DBusSignalFlags.NONE, () => lock())
+                bus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Session", "Unlock", path, null, Gio.DBusSignalFlags.NONE, () => instance?.unlock())
+            } catch (e) {
+                console.error("logind session lookup failed, listening on all sessions:", e)
+                bus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Session", "Lock", null, null, Gio.DBusSignalFlags.NONE, () => lock())
+            }
+        },
+    )
+    bus.signal_subscribe(
+        "org.freedesktop.login1",
+        "org.freedesktop.login1.Manager",
+        "PrepareForSleep",
+        "/org/freedesktop/login1",
+        null,
+        Gio.DBusSignalFlags.NONE,
+        (_c, _s, _p, _i, _sig, params) => {
+            const [sleeping] = params.deepUnpack() as [boolean]
+            if (!sleeping) return takeSleepInhibitor()
+            if (instance && locked.peek()) return releaseSleepInhibitor()
+            lock()
+            // give the compositor a moment to show the lock surface, then let sleep proceed
+            const started = GLib.get_monotonic_time()
+            GLib.timeout_add(GLib.PRIORITY_DEFAULT, 50, () => {
+                if (locked.peek() || GLib.get_monotonic_time() - started > 2_000_000) {
+                    GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => (releaseSleepInhibitor(), GLib.SOURCE_REMOVE))
+                    return GLib.SOURCE_REMOVE
+                }
+                return GLib.SOURCE_CONTINUE
+            })
+        },
+    )
+}
+
+watchLogind()
