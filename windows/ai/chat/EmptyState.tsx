@@ -1,16 +1,23 @@
 // What a new chat shows.
 import { Gtk } from "ags/gtk4"
+import { createComputed, For } from "gnim"
 import { firstName } from "../../../shared/lib/util"
+import { SavedChat } from "../../../shared/services/desktop/ai/history"
 import { providerInfo } from "../../../shared/services/desktop/ai/providers"
 import { settings } from "../../../shared/settings/options"
 import { Icon } from "../../../shared/ui/Icon"
-import { empty, send } from "./conversation"
+import { ChatRow } from "./HistoryPage"
+import { chats, empty, send } from "./conversation"
+import { setChatView } from "./view"
 
 const SUGGESTIONS = [
     { icon: "terminal", text: "Explain what journalctl -b -p err shows" },
     { icon: "code", text: "Write a bash script that renames photos by their EXIF date" },
     { icon: "lightbulb", text: "Give me 3 ideas to make my Hyprland setup feel snappier" },
 ]
+
+/** Earlier chats to offer before "Show all" */
+const RECENT = 3
 
 export function EmptyState() {
     return (
@@ -37,6 +44,17 @@ export function EmptyState() {
                         </box>
                     </button>
                 ))}
+            </box>
+            <box orientation={Gtk.Orientation.VERTICAL} spacing={2} class="ai-earlier" visible={chats((c) => c.length > 0)}>
+                <box spacing={8}>
+                    <label class="section-label" label="Your earlier chats" hexpand halign={Gtk.Align.START} />
+                    <button class="ai-link" visible={chats((c) => c.length > RECENT)} onClicked={() => setChatView("history")}>
+                        <label label={chats((c) => `Show all ${c.length}`)} />
+                    </button>
+                </box>
+                <For each={createComputed(() => chats().slice(0, RECENT))}>
+                    {(chat: SavedChat) => <ChatRow chat={chat} />}
+                </For>
             </box>
         </box>
     )

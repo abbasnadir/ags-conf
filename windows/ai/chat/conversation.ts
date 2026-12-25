@@ -1,8 +1,17 @@
-// The conversation: sending, stopping and starting over.
+// The conversation: sending, stopping, starting a new one and going back to an earlier one.
 import { Gtk } from "ags/gtk4"
 import Gio from "gi://Gio"
 import { createState } from "gnim"
-import { ChatMessage, loadConversation, saveConversation } from "../../../shared/services/desktop/ai/history"
+import {
+    ChatMessage,
+    deleteChat,
+    importOldChat,
+    listChats,
+    loadChat,
+    newChatId,
+    SavedChat,
+    saveChat,
+} from "../../../shared/services/desktop/ai/history"
 import { getApiKey } from "../../../shared/services/desktop/ai/keys"
 import { ProviderId } from "../../../shared/services/desktop/ai/providers"
 import { streamChat } from "../../../shared/services/desktop/ai/stream"
@@ -13,9 +22,15 @@ import { focusChatInput, setChatView } from "./view"
 
 const [streaming, setStreaming] = createState(false)
 export { streaming }
-const messages: ChatMessage[] = loadConversation()
+const oldChat = importOldChat()
+if (oldChat) settings.ai.chat.set(oldChat)
+const messages: ChatMessage[] = loadChat(settings.ai.chat.peek())
 const [empty, setEmpty] = createState(messages.length === 0)
 export { empty }
+/** All saved chats, the newest first */
+const [chats, setChats] = createState<SavedChat[]>(listChats())
+export { chats }
+export const refreshChats = () => setChats(listChats())
 
 let list: Gtk.Box | null = null
 let views: MessageView[] = []
@@ -24,13 +39,19 @@ let cancellable: Gio.Cancellable | null = null
 let stopRequested = false
 
 function persist() {
-    saveConversation(messages)
+    if (!messages.length) return
+    if (!settings.ai.chat.peek()) settings.ai.chat.set(newChatId())
+    saveChat(settings.ai.chat.peek(), messages)
 }
 
 /** Shows the conversation in `box`, when the chat opens for the first time. */
 export function showMessages(box: Gtk.Box) {
     list = box
     views = []
+    fill()
+}
+
+function fill() {
     for (const m of messages) appendView(m)
     setEmpty(messages.length === 0)
 }
@@ -60,14 +81,35 @@ export function stopGeneration() {
     cancellable?.cancel()
 }
 
-export function newChat() {
-    stopGeneration()
-    messages.length = 0
-    for (const v of views) list?.remove(v.root)
-    views = []
-    setEmpty(true)
-    persist()
+/** Opens a saved chat, or a new one without an id. The one that was open stays saved. */
+export function openChat(id = "") {
+    setChatView("chat")
+    if (id !== settings.ai.chat.peek() || !id) {
+        persist() // also what has arrived of an unfinished answer
+        stopGeneration()
+        messages.length = 0
+        for (const v of views) list?.remove(v.root)
+        views = []
+        settings.ai.chat.set(id)
+        messages.push(...loadChat(id))
+        stick = true
+        fill()
+        refreshChats()
+    }
     focusChatInput()
+}
+
+export const newChat = () => openChat()
+
+export function removeChat(id: string) {
+    if (id === settings.ai.chat.peek()) {
+        stopGeneration()
+        messages.length = 0
+        openChat()
+        setChatView("history")
+    }
+    deleteChat(id)
+    refreshChats()
 }
 
 export async function send(raw: string) {

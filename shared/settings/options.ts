@@ -217,6 +217,8 @@ export const settings = {
             ollama: "llama3.2",
         }),
         showThoughts: opt("ai.showThoughts", true),
+        /** id of the open chat, empty = a new one. See shared/services/desktop/ai/history.ts */
+        chat: opt("ai.chat", ""),
         look: {
             opacity: opt("ai.look.opacity", 0.97),
             /** blurs what is behind it */

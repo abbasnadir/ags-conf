@@ -5,7 +5,7 @@ import { providerInfo } from "../../../shared/services/desktop/ai/providers"
 import { settings } from "../../../shared/settings/options"
 import { Icon } from "../../../shared/ui/Icon"
 import { ProviderMenu } from "./ProviderMenu"
-import { newChat, send, stopGeneration, streaming } from "./conversation"
+import { empty, newChat, send, stopGeneration, streaming } from "./conversation"
 import { setChatInput } from "./view"
 
 export function Composer() {
@@ -75,7 +75,12 @@ export function Composer() {
             <box class="ai-composer-bar" spacing={6}>
                 <ProviderMenu />
                 <box hexpand />
-                <button class="icon-button small" tooltipText="New chat" onClicked={newChat}>
+                <button
+                    class="icon-button small"
+                    tooltipText="New chat. This one stays in your chats."
+                    sensitive={empty((e) => !e)}
+                    onClicked={newChat}
+                >
                     <Icon name="add_comment" size={18} />
                 </button>
             </box>

@@ -37,4 +37,38 @@
     }
 }
 
+.ai-earlier {
+    margin-top: 10px;
+}
+
+.ai-link {
+    @include reset-button;
+    padding: 2px 6px;
+    border-radius: $r-xs;
+    font-size: 12px;
+    color: c(primary);
+    &:hover {
+        background-color: ca(primary, 0.1);
+    }
+}
+
+.ai-chat-row {
+    border-radius: $r-sm;
+    &:hover {
+        background-color: ca(on-surface, 0.06);
+    }
+    &.active {
+        background-color: c(secondary-container);
+        color: c(on-secondary-container);
+    }
+    .ai-chat-open {
+        @include reset-button;
+        padding: 7px 10px;
+    }
+    .confirm {
+        color: c(error);
+        background-color: ca(error, 0.14);
+    }
+}
+
 // ------------------------------------------------------------------ native chat: composer

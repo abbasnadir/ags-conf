@@ -418,6 +418,14 @@ function AiPanel() {
                             </box>
                             <box $type="end" spacing={2}>
                                 <button
+                                    class={chatView((v) => `icon-button small ${v === "history" ? "active" : ""}`)}
+                                    tooltipText="Your chats"
+                                    visible={settings.ai.tab.get((t) => t === "chat")}
+                                    onClicked={() => setChatView(chatView.peek() === "history" ? "chat" : "history")}
+                                >
+                                    <Icon name="history" size={18} />
+                                </button>
+                                <button
                                     class={chatView((v) => `icon-button small ${v === "settings" ? "active" : ""}`)}
                                     tooltipText="Chat settings"
                                     visible={settings.ai.tab.get((t) => t === "chat")}

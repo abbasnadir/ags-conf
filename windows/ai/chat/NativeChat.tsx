@@ -3,6 +3,7 @@ import { Gtk } from "ags/gtk4"
 import { animated } from "../../../shared/settings/animations"
 import { Composer } from "./Composer"
 import { EmptyState } from "./EmptyState"
+import { HistoryPage } from "./HistoryPage"
 import { SettingsPage } from "./SettingsPage"
 import { empty, followNewest, showMessages } from "./conversation"
 import { chatView } from "./view"
@@ -51,6 +52,9 @@ export default function NativeChat() {
         >
             <box $type="named" name="chat" vexpand>
                 <ChatPage />
+            </box>
+            <box $type="named" name="history" vexpand>
+                <HistoryPage />
             </box>
             <box $type="named" name="settings" vexpand>
                 <SettingsPage />

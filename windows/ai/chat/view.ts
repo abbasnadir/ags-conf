@@ -2,7 +2,7 @@
 import { Gtk } from "ags/gtk4"
 import { createState } from "gnim"
 
-export const [chatView, setChatView] = createState<"chat" | "settings">("chat")
+export const [chatView, setChatView] = createState<"chat" | "history" | "settings">("chat")
 
 let inputView: Gtk.TextView | null = null
 
