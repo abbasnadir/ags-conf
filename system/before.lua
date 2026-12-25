@@ -5,7 +5,7 @@
 
 local raw_bind, raw_unbind, raw_submap = hl.bind, hl.unbind, hl.define_submap
 
-local ok, changes = pcall(dofile, os.getenv("HOME") .. "/.config/hypr/ags/changes.lua")
+local ok, changes = pcall(dofile, (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/ags/changes.lua")
 if not ok or type(changes) ~= "table" then
 	changes = {}
 end

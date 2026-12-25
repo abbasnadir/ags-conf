@@ -1,19 +1,28 @@
 // Grid with all workspaces.
 import { Gtk } from "ags/gtk4"
 import { HState } from "../../shared/lib/hyprland"
-import { isPinned, workspaceTitle } from "../../shared/services/desktop/workspaces"
+import { nextWorkspace, usedWorkspaces, workspaceTitle } from "../../shared/services/desktop/workspaces"
 import { settings } from "../../shared/settings/options"
 import { createPreview, monitorArea, Preview } from "./workspace-preview"
 
 /** What the overview needs around the previews: per column, per row, and once for all of them */
 const EXTRA = { column: 32, row: 58, width: 50, height: 170 }
 
-/** Size of a preview: the part picked in Customize of the biggest size that lets all of them fit on the screen. */
-function previewSize(area: { w: number; h: number }, rows: number, perRow: number) {
-    const byWidth = (area.w - EXTRA.width) / perRow - EXTRA.column
-    const byHeight = (((area.h - EXTRA.height) / rows - EXTRA.row) * area.w) / area.h
-    const w = Math.round(Math.max(120, Math.min(byWidth, byHeight) * settings.overview.scale.peek()))
-    return { w, h: Math.round((w * area.h) / area.w) }
+/** Part of the screen that a preview takes at most, so that two workspaces don't fill all of it */
+const BIGGEST = 0.3
+
+/** As many next to each other as makes the previews biggest, times the size picked in Customize. */
+function arrange(area: { w: number; h: number }, normal: number, magic: number) {
+    let best = { perRow: 1, w: 0 }
+    for (let perRow = 1; perRow <= Math.max(normal, magic); perRow++) {
+        const rows = Math.ceil(normal / perRow) + Math.ceil(magic / perRow)
+        const byWidth = (area.w - EXTRA.width) / perRow - EXTRA.column
+        const byHeight = (((area.h - EXTRA.height) / rows - EXTRA.row) * area.w) / area.h
+        const w = Math.min(byWidth, byHeight, area.w * BIGGEST)
+        if (w >= best.w) best = { perRow, w }
+    }
+    const w = Math.round(Math.max(120, best.w * settings.overview.scale.peek()))
+    return { perRow: best.perRow, w, h: Math.round((w * area.h) / area.w) }
 }
 
 function clear(grid: Gtk.Grid) {
@@ -41,19 +50,15 @@ export function createGrid(close: () => void) {
         const focused = s.monitors.find((m) => m.focused) ?? s.monitors[0]
         const area = monitorArea(focused)
 
-        const perRow = settings.overview.perRow.peek()
-        const set = new Set<number>()
-        for (const w of s.workspaces) if (w.id > 0) set.add(w.id)
-        for (const c of s.clients) if (c.workspace.id > 0) set.add(c.workspace.id)
-        // The first row is always full, so that there are empty ones to drag windows to.
-        for (let i = 1; i <= 10; i++) if (i <= perRow || isPinned(i)) set.add(i)
-        const ids = [...set].sort((a, b) => a - b)
+        const names = settings.workspaces.peek()
+        // The ones in use, those with a name, and always an empty one to drag windows to.
+        const named = Object.keys(names).filter((id) => names[id].label).map(Number)
+        const used = [...new Set([...usedWorkspaces(s), ...named])]
+        const ids = [...used, nextWorkspace(used)].sort((a, b) => a - b)
         const sws = settings.bar.specialWorkspaces.peek()
 
-        const rows = Math.ceil(ids.length / perRow) + Math.ceil(sws.length / perRow)
-        const { w, h } = previewSize(area, rows, perRow)
-        const magic = settings.overview.magicSize.peek()
-        const newSize = [w, h, magic, perRow].join()
+        const { perRow, w, h } = arrange(area, ids.length, sws.length)
+        const newSize = [w, h, perRow].join()
         if (newSize !== size) {
             size = newSize
             layoutKey = ""
@@ -61,7 +66,6 @@ export function createGrid(close: () => void) {
             specials = new Map()
         }
 
-        const names = settings.workspaces.peek()
         const label = (id: number) => workspaceTitle(String(id), names[id] ?? {})
 
         const key = `${ids.map((id) => `${id}:${label(id)}`).join(",")}|${sws.map((w) => `${w.name}:${w.icon}:${w.label}`).join(",")}`
@@ -83,7 +87,7 @@ export function createGrid(close: () => void) {
             sws.forEach((ws, i) => {
                 const k = `${ws.name}:${ws.icon}:${ws.label}`
                 const p =
-                    specials.get(k) ?? createPreview({ kind: "special", ...ws }, Math.round(w * magic), Math.round(h * magic), close)
+                    specials.get(k) ?? createPreview({ kind: "special", ...ws }, w, h, close)
                 nextSpecial.set(k, p)
                 specialGrid.attach(p.widget, i % perRow, Math.floor(i / perRow), 1, 1)
             })

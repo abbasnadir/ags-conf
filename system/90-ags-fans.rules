@@ -1,0 +1,6 @@
+# Optional: lets administrators switch the fans of HP, ThinkPad and ASUS laptops between automatic and full speed.
+# There is no standard service for fans. Power profiles don't need this, they use power-profiles-daemon.
+# The group is "wheel" or "sudo", whichever the distribution uses. Install:
+#   sudo install -m644 ~/.config/ags/system/90-ags-fans.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload && sudo udevadm trigger --action=add -s hwmon
+ACTION=="add", SUBSYSTEM=="hwmon", ATTR{name}=="hp|thinkpad|asus", RUN+="/bin/sh -c 'cd /sys%p && { chgrp wheel pwm1_enable || chgrp sudo pwm1_enable; } && chmod 664 pwm1_enable'"

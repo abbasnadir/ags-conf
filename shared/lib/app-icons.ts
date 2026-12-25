@@ -5,10 +5,11 @@ import AstalApps from "gi://AstalApps"
 import Gio from "gi://Gio"
 import { appBinary, getApps, onAppsChanged } from "./apps"
 import { localPath } from "./image"
+import { DATA_DIRS } from "./util"
 
 const display = Gdk.Display.get_default()!
 const theme = Gtk.IconTheme.get_for_display(display)
-theme.add_search_path(GLib.get_home_dir() + "/.local/share/icons")
+theme.add_search_path(`${GLib.get_user_data_dir()}/icons`)
 theme.add_search_path(GLib.get_home_dir() + "/.icons")
 
 const FALLBACK = "application-x-executable"
@@ -16,12 +17,8 @@ const EXTENSION = /\.(png|svg|xpm|ico|jpe?g)$/i
 
 // Icons that sit loose in these folders are not part of any theme.
 const LOOSE_DIRS = [
-    `${GLib.get_user_data_dir()}/icons`,
-    `${GLib.get_user_data_dir()}/pixmaps`,
     `${GLib.get_home_dir()}/.icons`,
-    "/usr/local/share/pixmaps",
-    "/usr/share/pixmaps",
-    "/usr/share/icons",
+    ...DATA_DIRS.flatMap((dir) => [`${dir}/pixmaps`, `${dir}/icons`]),
 ]
 
 const KNOWN: Record<string, string> = {

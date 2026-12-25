@@ -1,12 +1,12 @@
 // Tasks from the sidebar calendar, and the reminders for those with a date.
 import GLib from "gi://GLib"
 import AstalNotifd from "gi://AstalNotifd"
-import { exists, sh } from "../../lib/util"
+import { DATA_DIRS, exists, sh } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { Repeat, Task } from "../../settings/types"
 
 const SNOOZE_MINUTES = 10
-const SOUND = "/usr/share/sounds/freedesktop/stereo/complete.oga"
+const SOUND = DATA_DIRS.map((dir) => `${dir}/sounds/freedesktop/stereo/complete.oga`).find(exists)
 
 const now = () => GLib.DateTime.new_now_local()
 export const isoDate = (d: GLib.DateTime) => d.format("%Y-%m-%d")!
@@ -130,7 +130,7 @@ function remind(t: Task) {
     n.connect("resolved", () => shown.delete(n))
     shown.add(n)
     AstalNotifd.send_notification(n, null)
-    if (settings.tasks.sound.peek() && exists(SOUND)) sh(["bash", "-c", `pw-play ${SOUND} || paplay ${SOUND}`])
+    if (settings.tasks.sound.peek() && SOUND) sh(["bash", "-c", `pw-play ${SOUND} || paplay ${SOUND}`])
 }
 
 let timer: number | null = null

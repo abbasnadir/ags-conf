@@ -2,7 +2,7 @@
 import { Gdk, Gtk } from "ags/gtk4"
 import { createComputed, createState, For } from "gnim"
 import { keyCaps, prettyKeys } from "../../shared/lib/keys"
-import { GROUPS, isReplaced, keysOf, shortcuts } from "../../shared/services/desktop/shortcuts"
+import { GROUPS, keysOf, shortcuts, works } from "../../shared/services/desktop/shortcuts"
 import { closePopup, focusedGdkMonitor, openPopup } from "../../shared/services/popups"
 import { Icon } from "../../shared/ui/Icon"
 import { Popup } from "../../shared/ui/Popup"
@@ -34,7 +34,7 @@ function shorten(lines: (Line & { id: string })[]): Line[] {
 function cards(query: string): Card[] {
     const words = query.toLowerCase().trim()
     const lines = shortcuts()
-        .filter((s) => !isReplaced(s))
+        .filter(works)
         .map((s) => ({ id: s.id, group: s.group, label: s.label, text: keysOf(s) }))
         .filter((s) => s.text && `${s.label} ${s.group} ${prettyKeys(s.text)}`.toLowerCase().includes(words))
         .map((s) => ({ ...s, keys: keyCaps(s.text) }))

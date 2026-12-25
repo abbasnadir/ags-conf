@@ -1,7 +1,7 @@
 // Names, icons and looks of workspaces, plus adding and removing magic (special) ones.
 // A workspace is referred to by its number as a string, or by "special:<name>".
 import { createComputed, Accessor } from "gnim"
-import { dsp, hstate } from "../../lib/hyprland"
+import { dsp, HState, hstate } from "../../lib/hyprland"
 import { settings } from "../../settings/options"
 import { Option } from "../../settings/store"
 import { SpecialWorkspace, WorkspaceLook } from "../../settings/types"
@@ -50,18 +50,17 @@ export function lookField<K extends keyof WorkspaceLook>(
     return option
 }
 
-/** Whether a numbered workspace is always in the bar. */
-export const isPinned = (id: number) =>
-    settings.workspaces()[id]?.pinned ?? (settings.bar.showEmpty() && id <= settings.bar.minWorkspaces())
+/** Numbers of the workspaces that have windows or are on a screen. */
+export function usedWorkspaces(s: HState): number[] {
+    const ids = [...s.clients.map((c) => c.workspace.id), ...s.monitors.map((m) => m.activeWorkspace.id)]
+    return [...new Set(ids)].filter((id) => id > 0).sort((a, b) => a - b)
+}
 
-/** The same as an option, for every place that shows or changes it. */
-export function pinnedOption(ref: Accessor<string>): Option<boolean> {
-    const get = createComputed(() => isPinned(Number(ref())))
-    const option = (() => get()) as Option<boolean>
-    option.get = get
-    option.peek = () => get.peek()
-    option.set = (pinned) => setLook(ref.peek(), "pinned", pinned)
-    return option
+/** The first number that isn't taken. */
+export function nextWorkspace(taken: number[]) {
+    let id = 1
+    while (taken.includes(id)) id++
+    return id
 }
 
 /** Returns the new workspace's reference. */

@@ -1,7 +1,7 @@
 // Every saved option with its default. The text in quotes is its name in settings.json, so renaming one
 // makes users lose what they set.
 import { ColorOverrides } from "../lib/color"
-import { HOME } from "../lib/util"
+import { PICTURES } from "../lib/util"
 import { BAR_LAYOUTS, BarLayout, BarModule } from "./bar-layouts"
 import { opt } from "./store"
 import {
@@ -22,7 +22,7 @@ import {
 } from "./types"
 
 /** Wallpapers that belong to the ready-made themes */
-export const THEME_WALLPAPERS = `${HOME}/.config/ags/assets/wallpapers`
+export const THEME_WALLPAPERS = `${SRC}/assets/wallpapers`
 
 export const settings = {
     theme: {
@@ -64,7 +64,7 @@ export const settings = {
     },
     wallpaper: {
         current: opt("wallpaper.current", `${THEME_WALLPAPERS}/midnight.jpg`),
-        directory: opt("wallpaper.directory", `${HOME}/Pictures/Wallpaper`),
+        directory: opt("wallpaper.directory", `${PICTURES}/Wallpaper`),
         transition: opt("wallpaper.transition", "grow"),
     },
     bar: {
@@ -79,15 +79,12 @@ export const settings = {
         modules: opt<BarLayout>("bar.modules", BAR_LAYOUTS[0].layout),
         style: opt<BarStyle>("bar.style", "full"),
         workspaceStyle: opt<WorkspaceStyle>("bar.workspaceStyle", "preview"),
-        /** from older versions: pins the first workspaces that have no `pinned` of their own */
-        showEmpty: opt("bar.showEmpty", false),
-        minWorkspaces: opt("bar.minWorkspaces", 5),
-        /** more workspaces than this go into a menu or a second row */
-        maxWorkspaces: opt("bar.maxWorkspaces", 6),
-        overflow: opt<"menu" | "rows" | "all">("bar.overflow", "menu"),
+        /** next = one empty workspace is always there to go to */
+        emptyWorkspaces: opt<"hide" | "next">("bar.emptyWorkspaces", "hide"),
+        /** where workspaces go that have no room in the bar */
+        overflow: opt<"menu" | "rows">("bar.overflow", "menu"),
         /** previews of workspaces, 1 = as high as the bar allows */
         previewSize: opt("bar.previewSize", 1),
-        magicPreviewSize: opt("bar.magicPreviewSize", 1),
         titleLength: opt("bar.titleLength", 30),
         /** options that differ from the shared ones, per bar */
         perEdge: opt<Partial<Record<BarEdge, Partial<EdgeValues>>>>("bar.perEdge", {}),
@@ -103,16 +100,13 @@ export const settings = {
     overview: {
         /** size of a workspace, 1 = as big as the screen has room for */
         scale: opt("overview.scale", 0.9),
-        perRow: opt("overview.perRow", 5),
-        /** magic workspaces, compared to the others */
-        magicSize: opt("overview.magicSize", 1),
     },
     /** by workspace number */
     workspaces: opt<Record<string, WorkspaceLook>>("workspaces", {}),
     /** by action id, see shared/services/desktop/shortcuts.ts */
     shortcuts: opt<Record<string, string>>("shortcuts", {}),
     /** own commands with a shortcut */
-    commands: opt<{ id: string; command: string; keys: string }[]>("shortcuts.commands", []),
+    commands: opt<{ id: string; command: string; keys: string; label?: string }[]>("shortcuts.commands", []),
     /** changed shortcuts of hyprland.lua, "" = off. See system/before.lua */
     hyprShortcuts: opt<Record<string, string | undefined>>("shortcuts.hyprland", {}),
     power: {

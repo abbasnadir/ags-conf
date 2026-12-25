@@ -51,8 +51,6 @@ export type WorkspaceLook = {
     icon?: string
     look?: WorkspaceStyle | "default"
     color?: string
-    /** always in the bar, even when empty. Unset follows bar.showEmpty, see isPinned() */
-    pinned?: boolean
     /** shortcut to open it / to move the focused window there */
     key?: string
     moveKey?: string

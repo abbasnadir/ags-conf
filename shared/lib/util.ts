@@ -10,6 +10,14 @@ export const HOME = GLib.get_home_dir()
 export const CACHE_DIR = `${GLib.get_user_cache_dir()}/ags-shell`
 export const STATE_DIR = `${GLib.get_user_state_dir()}/ags-shell`
 export const CONFIG_DIR = `${GLib.get_user_config_dir()}/ags-shell`
+/** Files that Hyprland loads. They are written from settings.json, which is what counts. */
+export const HYPR_DIR = `${GLib.get_user_config_dir()}/hypr/ags`
+
+/** Has another name in every language */
+export const PICTURES = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ?? `${HOME}/Pictures`
+
+/** Where programs keep shared files such as icons and sounds, which differs between distributions. */
+export const DATA_DIRS = [GLib.get_user_data_dir(), ...GLib.get_system_data_dirs()]
 
 export function expandHome(path: string) {
     return path.startsWith("~") ? HOME + path.slice(1) : path

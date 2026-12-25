@@ -5,6 +5,11 @@
 # GTK turns off blur behind its windows unless it is told to leave that to Hyprland.
 export GDK_WAYLAND_DISABLE=ext_background_effect_manager_v1
 
+if [ -z "$HYPRLAND_INSTANCE_SIGNATURE" ]; then
+    echo "This shell only runs inside Hyprland, because it gets windows, workspaces and shortcuts from it." >&2
+    exit 1
+fi
+
 dir="${XDG_STATE_HOME:-$HOME/.local/state}/ags-shell"
 log="$dir/ags.log"
 mkdir -p "$dir"
@@ -15,11 +20,12 @@ chmod 700 "$dir"
 # down, would keep the shell from showing any.
 pkill -x 'swaync|mako|dunst' 2>/dev/null
 
+shell=$(dirname "$(dirname "$(readlink -f "$0")")")
 crashes=0
 window=$(date +%s)
 while :; do
     started=$(date +%s)
-    ags run -d "$HOME/.config/ags" >>"$log" 2>&1
+    ags run -d "$shell" >>"$log" 2>&1
     code=$?
     [ "$code" -eq 0 ] && exit 0
 

@@ -2,14 +2,18 @@
 -- Link it to ~/.config/hypr/ags/shell.lua and add `require("ags.shell")` to the end of hyprland.lua.
 -- All other shortcuts are set in the Customize window, which writes them to ags/binds.lua.
 
-local home = os.getenv("HOME")
-
--- Sound when changing the volume, if you have one
+-- Sound when changing the volume, if there is a drop.wav next to hyprland.lua
 local drop = ""
-local sound = io.open(home .. "/.config/hypr/drop.wav")
+local wav = (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/drop.wav"
+local sound = io.open(wav)
 if sound then
 	sound:close()
-	drop = " && paplay " .. home .. "/.config/hypr/drop.wav"
+	drop = "; paplay " .. wav .. " || pw-play " .. wav
+end
+
+-- wpctl comes with PipeWire, pactl also works with PulseAudio
+local function volume(change)
+	return hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%" .. change .. " || pactl set-sink-volume @DEFAULT_SINK@ " .. change .. "5%" .. drop)
 end
 
 local function rebind(keys, action, opts)
@@ -19,7 +23,7 @@ end
 
 -- Falls back to brightnessctl while the shell isn't running
 local function brightness(direction, step)
-	return hl.dsp.exec_cmd("ags request brightness " .. direction .. " || brightnessctl -q set " .. step)
+	return hl.dsp.exec_cmd("ags request brightness " .. direction .. " || brightnessctl -q set " .. step .. " || light " .. (direction == "up" and "-A" or "-U") .. " 5")
 end
 
 hl.config({
@@ -42,18 +46,18 @@ pcall(require, "ags.binds")
 ---- MEDIA KEYS ----
 --------------------
 
+rebind("XF86AudioRaiseVolume", volume("+"), { locked = true, repeating = true })
+rebind("XF86AudioLowerVolume", volume("-"), { locked = true, repeating = true })
 rebind(
-	"XF86AudioRaiseVolume",
-	hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+" .. drop),
-	{ locked = true, repeating = true }
+	"XF86AudioMute",
+	hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle || pactl set-sink-mute @DEFAULT_SINK@ toggle"),
+	{ locked = true }
 )
 rebind(
-	"XF86AudioLowerVolume",
-	hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" .. drop),
-	{ locked = true, repeating = true }
+	"XF86AudioMicMute",
+	hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle || pactl set-source-mute @DEFAULT_SOURCE@ toggle"),
+	{ locked = true }
 )
-rebind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })
-rebind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
 rebind("XF86MonBrightnessUp", brightness("up", "5%+"), { locked = true, repeating = true })
 rebind("XF86MonBrightnessDown", brightness("down", "5%-"), { locked = true, repeating = true })
 

@@ -1,25 +1,28 @@
 // Customize > Workspaces.
 import { Gtk } from "ags/gtk4"
 import { createState, createComputed, For } from "gnim"
+import { hstate } from "../../../shared/lib/hyprland"
 import { prettyKeys } from "../../../shared/lib/keys"
 import { actionShortcut, keysOf, workspaceShortcut } from "../../../shared/services/desktop/shortcuts"
 import {
     addSpecial,
     lookField,
-    pinnedOption,
+    nextWorkspace,
     removeSpecial,
     sortSpecials,
+    usedWorkspaces,
     workspaceLook,
     workspaceTitle,
 } from "../../../shared/services/desktop/workspaces"
 import { openPopup } from "../../../shared/services/popups"
 import { settings } from "../../../shared/settings/options"
 import { WorkspaceLook, WorkspaceStyle } from "../../../shared/settings/types"
+import { Flow } from "../../../shared/ui/Flow"
 import { Icon } from "../../../shared/ui/Icon"
 import { ColorRow } from "../rows/ColorRow"
 import { IconRow } from "../rows/IconRow"
 import ShortcutRow from "../rows/ShortcutRow"
-import { ChoiceRow, percent, SliderRow, SwitchRow, TextRow } from "../rows/controls"
+import { ChoiceRow, percent, SliderRow, TextRow } from "../rows/controls"
 import { draggable, dropList, moved } from "../rows/drag"
 import { Block, Page, Row, Section } from "../rows/layout"
 
@@ -36,7 +39,13 @@ export function closeWorkspace() {
     return open
 }
 
-const IDS = Array.from({ length: 10 }, (_, i) => String(i + 1))
+/** "pinned" is what older versions saved. */
+const hasOwnLook = (look: WorkspaceLook) => Object.entries(look).some(([key, value]) => key !== "pinned" && value)
+/** The ones in use and the ones that were changed */
+const ids = createComputed(() => {
+    const changed = Object.entries(settings.workspaces()).filter(([, look]) => hasOwnLook(look)).map(([id]) => Number(id))
+    return [...new Set([...usedWorkspaces(hstate()), ...changed])].sort((a, b) => a - b).map(String)
+})
 const magic = bar.specialWorkspaces.get((s) => s.map((w) => `special:${w.name}`))
 const STYLES: { id: WorkspaceStyle; label: string }[] = [
     { id: "preview", label: "Preview" },
@@ -122,12 +131,6 @@ function Detail() {
                     option={own("look", "default")}
                     options={[{ id: "default", label: "Default" }, ...STYLES]}
                 />
-                <SwitchRow
-                    title="Always in the bar"
-                    hint="Even when it's empty"
-                    option={pinnedOption(ref)}
-                    visible={isSpecial((s) => !s)}
-                />
             </Section>
             <Section title="Shortcuts">
                 <ShortcutRow title="Open it" shortcut={() => workspaceShortcut(ref(), "go")} />
@@ -159,19 +162,25 @@ function Detail() {
 export default function WorkspacesPage() {
     return (
         <box>
-            <Page title="Workspaces" hint="Click a workspace to change its name, look and shortcuts" visible={selected((s) => s === null)}>
+            <Page title="Workspaces" hint="They come and go with your windows. Click one to give it a name, a look and shortcuts." visible={selected((s) => s === null)}>
                 <Section title="Workspaces">
                     <Block>
-                        {[0, 5].map((from) => (
-                            <box spacing={6} homogeneous>
-                                {IDS.slice(from, from + 5).map((id) => (
-                                    <Chip id={id} />
-                                ))}
-                            </box>
-                        ))}
+                        <box spacing={6}>
+                            <Flow items={ids} perLine={8}>
+                                {(id) => <Chip id={id} />}
+                            </Flow>
+                            <button
+                                class="icon-button"
+                                valign={Gtk.Align.START}
+                                tooltipText="Set up another one"
+                                onClicked={() => setSelected(String(nextWorkspace(ids.peek().map(Number))))}
+                            >
+                                <Icon name="add" size={20} />
+                            </button>
+                        </box>
                     </Block>
                 </Section>
-                <Section title="Magic workspaces" hint="They open on top of the current workspace. Drag them into the order you want.">
+                <Section title="Magic workspaces" hint="They open on top of the current workspace. Drag to sort them.">
                     <box
                         orientation={Gtk.Orientation.VERTICAL}
                         class="settings-rows"
@@ -183,52 +192,24 @@ export default function WorkspacesPage() {
                     </box>
                     <AddMagic />
                 </Section>
-                <Section title="In the overview" hint="The screen that shows all workspaces at once">
-                    <SliderRow title="Workspaces next to each other" option={settings.overview.perRow} min={2} max={8} step={1} />
-                    <SliderRow
-                        title="Size"
-                        hint="100% is as big as all of them fit on the screen"
-                        option={settings.overview.scale}
-                        min={0.4}
-                        max={1}
-                        step={0.05}
-                        format={percent}
-                    />
-                    <SliderRow
-                        title="Size of magic workspaces"
-                        hint="Compared to the others"
-                        option={settings.overview.magicSize}
-                        min={0.5}
-                        max={1}
-                        step={0.05}
-                        format={percent}
-                    />
-                    <Row title="See how it looks" hint={overviewKeys}>
-                        <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => openPopup("overview")}>
-                            <label label="Open the overview" />
-                        </button>
-                    </Row>
-                </Section>
                 <Section title="In the bar">
-                    <ChoiceRow title="Show as" hint="Each workspace can also have its own" option={bar.workspaceStyle} options={STYLES} />
-                    <Block
-                        title="Always there"
-                        hint="Also when they're empty. The others come and go with their windows."
-                    >
-                        <box spacing={6} homogeneous>
-                            {IDS.map((id) => {
-                                const pinned = pinnedOption(createState(id)[0])
-                                return (
-                                    <button
-                                        class={pinned.get((p) => `chip ${p ? "active" : ""}`)}
-                                        onClicked={() => pinned.set(!pinned.peek())}
-                                    >
-                                        <label label={id} />
-                                    </button>
-                                )
-                            })}
-                        </box>
-                    </Block>
+                    <ChoiceRow title="Show as" option={bar.workspaceStyle} options={STYLES} />
+                    <ChoiceRow
+                        title="Empty workspaces"
+                        option={bar.emptyWorkspaces}
+                        options={[
+                            { id: "hide", label: "Hide" },
+                            { id: "next", label: "Show the next one" },
+                        ]}
+                    />
+                    <ChoiceRow
+                        title="When there is no room left"
+                        option={bar.overflow}
+                        options={[
+                            { id: "menu", label: "Menu" },
+                            { id: "rows", label: "Second row" },
+                        ]}
+                    />
                     <SliderRow
                         title="Size of previews"
                         option={bar.previewSize}
@@ -238,33 +219,14 @@ export default function WorkspacesPage() {
                         format={percent}
                         visible={bar.workspaceStyle.get((s) => s === "preview")}
                     />
-                    <SliderRow
-                        title="Size of magic previews"
-                        option={bar.magicPreviewSize}
-                        min={0.5}
-                        max={1}
-                        step={0.05}
-                        format={percent}
-                        visible={bar.workspaceStyle.get((s) => s === "preview")}
-                    />
-                    <SliderRow
-                        title="Fit in the bar"
-                        hint="The ones that are always there stay, even when it's more"
-                        option={bar.maxWorkspaces}
-                        min={2}
-                        max={12}
-                        step={1}
-                        visible={bar.overflow.get((o) => o !== "all")}
-                    />
-                    <ChoiceRow
-                        title="Put the rest"
-                        option={bar.overflow}
-                        options={[
-                            { id: "menu", label: "In a menu" },
-                            { id: "rows", label: "Second row" },
-                            { id: "all", label: "In the bar" },
-                        ]}
-                    />
+                </Section>
+                <Section title="In the overview">
+                    <SliderRow title="Size" option={settings.overview.scale} min={0.4} max={1} step={0.05} format={percent} />
+                    <Row title="See how it looks" hint={overviewKeys}>
+                        <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => openPopup("overview")}>
+                            <label label="Open" />
+                        </button>
+                    </Row>
                 </Section>
             </Page>
             <Detail />

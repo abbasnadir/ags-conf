@@ -3,9 +3,7 @@ import { Gdk, Gtk } from "ags/gtk4"
 import { createComputed, createState, onCleanup } from "gnim"
 import { parseKeys, prettyKeys } from "../../../shared/lib/keys"
 import {
-    defaultKeys,
     keysOf,
-    noteOf,
     pauseShortcuts,
     resumeShortcuts,
     setKeys,
@@ -17,13 +15,13 @@ import { Icon } from "../../../shared/ui/Icon"
 
 const MODIFIERS = /^(Shift|Control|Alt|Meta|Super|Hyper|ISO_Level3|Caps|Num)_?/
 const TIMEOUT = 8000
+/** The Copilot key, which xkb reports as something else on every layout */
+const F23 = 201
 
 /** Key name as Hyprland writes it, ignoring Shift ("1" rather than "exclam"). */
 function keyName(keycode: number): string | null {
-    // xkb reports the Copilot key as something else on every layout
-    if (keycode === 201) return "code:201"
     const [ok, keyval] = Gdk.Display.get_default()!.translate_key(keycode, 0 as Gdk.ModifierType, 0)
-    const name = ok ? Gdk.keyval_name(keyval) : null
+    const name = ok && keycode !== F23 ? Gdk.keyval_name(keyval) : null
     if (name && MODIFIERS.test(name)) return null
     return name && /^\w+$/.test(name) ? name : `code:${keycode}`
 }
@@ -47,14 +45,16 @@ type Props = {
     shortcut: () => Shortcut
     /** instead of the name of the shortcut */
     title?: string
+    /** waits for keys as soon as it is shown */
+    record?: boolean
+    onDone?: () => void
+    /** Without it the row stays when its keys are removed. */
     onDelete?: () => void
 }
 
-export default function ShortcutRow({ shortcut, title, onDelete }: Props) {
+export default function ShortcutRow({ shortcut, title, record: atOnce, onDone, onDelete }: Props) {
     const name = title ?? shortcut().label
     const keysNow = createComputed(() => keysOf(shortcut()))
-    const note = createComputed(() => noteOf(shortcut()))
-    const fallback = createComputed(() => defaultKeys(shortcut()))
     const [recording, setRecording] = createState(false)
     const [notice, setNotice] = createState("")
     const [conflict, setConflict] = createState<string | null>(null)
@@ -63,6 +63,7 @@ export default function ShortcutRow({ shortcut, title, onDelete }: Props) {
         setKeys(shortcut(), keys)
         setConflict(null)
         setNotice("")
+        onDone?.()
     }
 
     const record = (button: Gtk.Button) => {
@@ -113,7 +114,6 @@ export default function ShortcutRow({ shortcut, title, onDelete }: Props) {
         <box class="settings-row" spacing={8}>
             <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
                 <label class="settings-title" label={name} tooltipText={name} halign={Gtk.Align.START} ellipsize={3} maxWidthChars={40} />
-                <label class="hint" label={note} visible={note((n) => n !== "")} halign={Gtk.Align.START} xalign={0} wrap />
                 <label class="error-text" label={notice} visible={notice((n) => n !== "")} halign={Gtk.Align.START} />
             </box>
             <button class="pill-button" visible={conflict((c) => c !== null)} onClicked={() => accept(conflict.peek()!)}>
@@ -123,6 +123,7 @@ export default function ShortcutRow({ shortcut, title, onDelete }: Props) {
                 class={recording((r) => `shortcut-keys ${r ? "active" : ""}`)}
                 tooltipText="Click, then press the keys. Escape cancels."
                 onClicked={record}
+                $={(self) => atOnce && setTimeout(() => record(self), 50)}
             >
                 <box halign={Gtk.Align.CENTER}>
                     <label label="Press keys…" visible={recording} />
@@ -131,17 +132,12 @@ export default function ShortcutRow({ shortcut, title, onDelete }: Props) {
             </button>
             <button
                 class="icon-button small"
-                tooltipText={createComputed(() => (keysNow() || !fallback() ? "Remove" : `Back to ${prettyKeys(fallback())}`))}
-                sensitive={createComputed(() => (keysNow() || fallback()) !== "")}
-                onClicked={() => accept(keysNow.peek() ? "" : fallback.peek())}
+                tooltipText="Delete"
+                sensitive={onDelete ? true : keysNow((k) => k !== "")}
+                onClicked={onDelete ?? (() => accept(""))}
             >
-                <Icon name={createComputed(() => (keysNow() || !fallback() ? "close" : "undo"))} size={16} />
+                <Icon name="delete" size={16} />
             </button>
-            {onDelete && (
-                <button class="icon-button small" tooltipText="Delete" onClicked={onDelete}>
-                    <Icon name="delete" size={16} />
-                </button>
-            )}
         </box>
     )
 }

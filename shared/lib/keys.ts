@@ -19,7 +19,6 @@ export function parseKeys(text: string): string | null {
 export const canonical = (keys: string) => (parseKeys(keys) ?? keys).toLowerCase()
 
 const NAMES: Record<string, string> = {
-    xf86launch2: "Omen key (Launch2)",
     comma: ",",
     period: ".",
     slash: "/",
@@ -56,7 +55,7 @@ export function keyCaps(keys: string): string[] {
         .map((part) => {
             const known = NAMES[part.toLowerCase()]
             if (known) return known
-            const name = part.replace(/^XF86/, "")
+            const name = part.replace(/^XF86/, "").replace(/^Launch(\w+)$/, "Extra key $1")
             return /^(SUPER|CTRL|ALT|SHIFT|TAB|ESCAPE)$/i.test(name) ? name[0].toUpperCase() + name.slice(1).toLowerCase() : name
         })
 }

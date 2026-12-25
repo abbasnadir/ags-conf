@@ -1,6 +1,0 @@
-# Optional: lets the "wheel" group switch the fans of HP laptops between automatic and full speed.
-# There is no standard service for fans. Power profiles don't need this, they use power-profiles-daemon.
-# Install:
-#   sudo install -m644 ~/.config/ags/system/90-ags-hp-controls.rules /etc/udev/rules.d/
-#   sudo udevadm control --reload && sudo udevadm trigger --action=add -s hwmon
-ACTION=="add", SUBSYSTEM=="hwmon", ATTR{name}=="hp", RUN+="/usr/bin/chown root:wheel /sys%p/pwm1_enable", RUN+="/usr/bin/chmod 664 /sys%p/pwm1_enable"
