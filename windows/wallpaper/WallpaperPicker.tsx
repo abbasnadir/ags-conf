@@ -1,7 +1,7 @@
 // Wallpaper picker.
 import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
-import { createState } from "gnim"
+import { createState, onCleanup } from "gnim"
 import { pictureStyle, thumbnail } from "../../shared/lib/image"
 import { runTool } from "../../shared/lib/tools"
 import { expandHome } from "../../shared/lib/util"
@@ -18,7 +18,10 @@ import { Segmented } from "../../shared/ui/Segmented"
 function Thumb({ path }: { path: string }) {
     // Thumbnails are generated lazily on idle so opening the picker never stalls.
     const [thumb, setThumb] = createState("")
-    GLib.idle_add(GLib.PRIORITY_LOW, () => (setThumb(thumbnail(path)), GLib.SOURCE_REMOVE))
+    const load = () => GLib.idle_add(GLib.PRIORITY_LOW, () => (setThumb(thumbnail(path)), GLib.SOURCE_REMOVE))
+    load()
+    // The picture may have been edited.
+    onCleanup(wallpapers.subscribe(load))
     const name = GLib.path_get_basename(path)
 
     return (

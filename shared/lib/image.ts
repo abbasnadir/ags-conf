@@ -44,11 +44,20 @@ export const cssUrl = (path: string) => `url("${GLib.filename_to_uri(path, null)
 export const pictureStyle = (path: string | null | undefined) =>
     isPicture(path) ? `background-image: ${cssUrl(path)};` : ""
 
+function changed(path: string): string {
+    try {
+        const info = Gio.File.new_for_path(path).query_info("time::modified,time::modified-usec", Gio.FileQueryInfoFlags.NONE, null)
+        return `${info.get_attribute_uint64("time::modified")}.${info.get_attribute_uint32("time::modified-usec")}`
+    } catch {
+        return ""
+    }
+}
+
 /** Path of a smaller copy of a picture, made on first use. Falls back to the picture itself. */
 export function scaledImage(path: string, width: number, height: number): string {
     ensureDir(THUMBS)
-    // Same names as before for thumbnails, so existing ones are reused.
-    const key = width === 320 ? path : `${path}@${width}x${height}`
+    // With the time of the last change, so that an edited picture gets a new copy.
+    const key = `${path}@${width}x${height}@${changed(path)}`
     const copy = `${THUMBS}/${GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, key, -1)}.png`
     if (exists(copy)) return copy
     if (!isPicture(path)) return path

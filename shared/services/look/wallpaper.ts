@@ -1,9 +1,12 @@
-// The wallpaper and the list to pick from.
+// The wallpaper and the list to pick from. Follows changes of the files: pictures that come, go, get another
+// name or are edited. Like Windows, it keeps a copy of the wallpaper in case you delete the picture.
 import Gio from "gi://Gio"
+import GLib from "gi://GLib"
 import { createState } from "gnim"
 import { runTool } from "../../lib/tools"
-import { exists, expandHome } from "../../lib/util"
+import { debounce, ensureDir, exists, expandHome, STATE_DIR } from "../../lib/util"
 import { settings, THEME_WALLPAPERS } from "../../settings/options"
+import { notify } from "../desktop/notifications"
 import { regenerate } from "./theme"
 
 const IMAGE_EXT = /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i
@@ -12,14 +15,55 @@ const [wallpapers, setWallpapers] = createState<string[]>([])
 export { wallpapers }
 
 export async function setWallpaper(path: string, transition = true) {
-    if (!exists(path)) return console.error(`wallpaper not found: ${path}`)
+    if (!exists(path)) {
+        notify("Wallpaper not found", `${path} was moved or deleted.`)
+        refreshWallpapers()
+        return
+    }
     await runTool("wallpaper", { file: path, transition: transition ? settings.wallpaper.transition.peek() : "none" })
     settings.wallpaper.current.set(path)
+    keepCopy()
     if (settings.theme.source.peek() === "wallpaper") await regenerate()
+}
+
+const COPIES = `${STATE_DIR}/wallpaper`
+
+/** Copies the current wallpaper and removes the copy of the last one. */
+function keepCopy() {
+    const path = settings.wallpaper.current.peek()
+    if (path.startsWith(`${COPIES}/`) || !exists(path)) return
+    const old = imagesIn(COPIES)
+    ensureDir(COPIES)
+    // Another name each time, so that a changed picture isn't taken for the old one.
+    const copy = `${COPIES}/${GLib.get_real_time()}-${GLib.path_get_basename(path)}`
+    Gio.File.new_for_path(path).copy_async(
+        Gio.File.new_for_path(copy), Gio.FileCopyFlags.OVERWRITE, GLib.PRIORITY_LOW, null, null,
+        (file, res) => {
+            try {
+                file!.copy_finish(res)
+                for (const f of old) GLib.unlink(f)
+            } catch (e) {
+                console.error("could not keep a copy of the wallpaper:", e)
+            }
+        },
+    )
+}
+
+/** When the picture is gone: its copy, or else the first other one. */
+function replaceMissing() {
+    const current = settings.wallpaper.current.peek()
+    if (exists(current)) return
+    const copy = imagesIn(COPIES).at(-1)
+    if (copy) return settings.wallpaper.current.set(copy)
+    const other = wallpapers.peek()[0]
+    if (!other) return
+    notify("Your wallpaper is gone", `${GLib.path_get_basename(current)} was moved or deleted. This is another one.`)
+    setWallpaper(other)
 }
 
 function imagesIn(dir: string): string[] {
     const files: string[] = []
+    if (!exists(dir)) return files
     try {
         const en = Gio.File.new_for_path(dir).enumerate_children(
             "standard::name,standard::type",
@@ -45,10 +89,54 @@ export function refreshWallpapers() {
     return files
 }
 
+/** Shows the wallpaper again, e.g. after logging in. */
 export async function restoreWallpaper() {
+    replaceMissing()
     const current = settings.wallpaper.current.peek()
-    if (!exists(current)) return
-    await runTool("wallpaper", { file: current, transition: "none" })
+    if (exists(current)) await runTool("wallpaper", { file: current, transition: "none" })
+}
+
+let monitor: Gio.FileMonitor | null = null
+
+function watchFolder() {
+    monitor?.cancel()
+    const folder = Gio.File.new_for_path(expandHome(settings.wallpaper.directory.peek()))
+    const { RENAMED, CHANGES_DONE_HINT } = Gio.FileMonitorEvent
+    let renamed = ""
+    let edited = false
+    const follow = debounce(500, () => {
+        refreshWallpapers()
+        if (renamed && exists(renamed)) settings.wallpaper.current.set(renamed)
+        else if (edited && exists(settings.wallpaper.current.peek())) setWallpaper(settings.wallpaper.current.peek())
+        else replaceMissing()
+        renamed = ""
+        edited = false
+    })
+    try {
+        monitor = folder.monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null)
+    } catch (e) {
+        console.error("can't watch the wallpapers:", e)
+        return
+    }
+    monitor.connect("changed", (_, file, other, event) => {
+        const current = settings.wallpaper.current.peek()
+        if (event === RENAMED && file.get_path() === (renamed || current)) renamed = other?.get_path() ?? ""
+        // Some programs save to another file and then give it the name of the picture.
+        if (event === RENAMED && other?.get_path() === current) edited = true
+        if (event === CHANGES_DONE_HINT && file.get_path() === current) edited = true
+        follow()
+    })
+}
+
+export function initWallpaper() {
+    refreshWallpapers()
+    restoreWallpaper()
+    if (imagesIn(COPIES).length === 0) keepCopy()
+    watchFolder()
+    settings.wallpaper.directory.get.subscribe(() => {
+        refreshWallpapers()
+        watchFolder()
+    })
 }
 
 export async function randomWallpaper() {

@@ -13,7 +13,7 @@ import { initTasks } from "./shared/services/desktop/tasks"
 import { initCss } from "./shared/services/look/custom-css"
 import { initHyprlandAnimations } from "./shared/services/look/hyprland-animations"
 import { initTheme } from "./shared/services/look/theme"
-import { restoreWallpaper } from "./shared/services/look/wallpaper"
+import { initWallpaper } from "./shared/services/look/wallpaper"
 import { initPower } from "./shared/services/power/buttons"
 import { initIdle } from "./shared/services/power/idle"
 import { restorePreset } from "./shared/services/power/presets"
@@ -45,7 +45,7 @@ function startServices() {
     initPairing()
     initPower()
     initIdle()
-    restoreWallpaper()
+    initWallpaper()
 }
 
 function createWindows() {
