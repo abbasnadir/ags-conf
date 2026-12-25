@@ -2,9 +2,9 @@
 import GLib from "gi://GLib"
 import { createState } from "gnim"
 import { evalLua, luaStr } from "../../lib/hyprland"
+import { canonical } from "../../lib/keys"
 import { ensureDir, HOME, readText, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
-import { canonical } from "./shortcuts"
 
 const LIST = `${GLib.get_user_runtime_dir()}/ags-hypr-keys.json`
 const CHANGES = `${HOME}/.config/hypr/ags/changes.lua`
@@ -26,7 +26,11 @@ export type HyprKey = {
 const [hyprKeys, setHyprKeys] = createState<HyprKey[] | null>(null)
 export { hyprKeys }
 
-export async function loadHyprKeys() {
+let loading: Promise<void> = Promise.resolve()
+/** Reads the list again. One after the other, because they share a file. */
+export const loadHyprKeys = () => (loading = loading.then(readHyprKeys))
+
+async function readHyprKeys() {
     GLib.unlink(LIST)
     await evalLua(`if ags_keys then ags_keys.save(${luaStr(LIST)}) end`)
     try {
@@ -55,6 +59,18 @@ const NAMES: Record<string, string> = {
     "group.next": "Next window in the group",
     "group.prev": "Previous window in the group",
     "function": "Own Lua function",
+}
+
+/**
+ * What a shortcut does, written the same way as in shortcuts.ts, to find out that both mean the same:
+ * "run <command>", "go <workspace>" or "move <workspace>".
+ */
+export function purposeOf({ name, arg }: HyprKey): string {
+    if (name === "exec_cmd") return `run ${String(arg).trim()}`
+    if (name === "workspace.toggle_special") return `go special:${arg}`
+    if (typeof arg !== "object" || arg.workspace === undefined) return ""
+    if (name === "focus") return `go ${arg.workspace}`
+    return name === "window.move" ? `move ${arg.workspace}` : ""
 }
 
 function workspaceName(ws: unknown) {
@@ -92,8 +108,7 @@ export function describeKey({ name, arg }: HyprKey): string {
     return NAMES[name] ?? name.replace(/[._]/g, " ")
 }
 
-export const KEY_GROUPS = ["Programs", "Windows", "Workspaces", "Sound and brightness"] as const
-export function keyGroup(k: HyprKey): (typeof KEY_GROUPS)[number] {
+export function keyGroup(k: HyprKey): "Programs" | "Windows" | "Workspaces" | "Sound and brightness" {
     if (/^XF86(Audio|MonBrightness)/i.test(k.keys)) return "Sound and brightness"
     if (typeof k.arg === "object" && k.arg.workspace !== undefined) return "Workspaces"
     if (k.name.startsWith("exec") || k.name === "exit" || k.name === "function") return "Programs"
@@ -120,15 +135,13 @@ export async function changeHyprKey(id: string, keys: string) {
 
 const usedBy = (keys: string) => {
     const wanted = canonical(keys)
-    return (hyprKeys.peek() ?? []).filter((k) => k.now && canonical(k.now) === wanted)
+    return (hyprKeys() ?? []).filter((k) => k.now && canonical(k.now) === wanted)
 }
 
-/** What hyprland.lua uses these keys for, or null. */
-export function hyprKeyUser(keys: string) {
-    const user = usedBy(keys).find((k) => !k.taken)
-    return user ? `“${describeKey(user)}”` : null
-}
+/** What hyprland.lua uses these keys for, unless a shortcut of the shell replaces it. */
+export const hyprKeyUser = (keys: string) => usedBy(keys).find((k) => !k.taken) ?? null
 
+/** Switches off what hyprland.lua has on these keys. */
 export async function releaseHyprKey(keys: string, except: string) {
     for (const k of usedBy(keys)) if (k.id !== except) await changeHyprKey(k.id, "")
 }

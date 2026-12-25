@@ -1,7 +1,8 @@
 // Customize > Workspaces.
 import { Gtk } from "ags/gtk4"
 import { createState, createComputed, For } from "gnim"
-import { ACTIONS, prettyKeys } from "../../../shared/services/desktop/shortcuts"
+import { prettyKeys } from "../../../shared/lib/keys"
+import { actionShortcut, keysOf, workspaceShortcut } from "../../../shared/services/desktop/shortcuts"
 import {
     addSpecial,
     lookField,
@@ -42,8 +43,8 @@ const STYLES: { id: WorkspaceStyle; label: string }[] = [
     { id: "numbers", label: "Number or icon" },
     { id: "dots", label: "Dot" },
 ]
-const overviewKeys = settings.shortcuts.get((s) => {
-    const keys = s.overview ?? ACTIONS.find((a) => a.id === "overview")!.keys
+const overviewKeys = createComputed(() => {
+    const keys = keysOf(actionShortcut("overview"))
     return keys ? `Or press ${prettyKeys(keys)}` : ""
 })
 
@@ -69,6 +70,7 @@ function Chip({ id }: { id: string }) {
 
 function MagicRow({ id }: { id: string }) {
     const look = workspaceLook(id)
+    const keys = createComputed(() => prettyKeys(keysOf(workspaceShortcut(id, "go"))) || "No shortcut")
     return (
         <box class="settings-row" $={(self) => draggable(self, "magic", id)}>
             <button class="disclosure" hexpand onClicked={() => setSelected(id)}>
@@ -78,7 +80,7 @@ function MagicRow({ id }: { id: string }) {
                         <Icon name={look((l) => l.icon ?? "")} size={20} class="accent" />
                     </box>
                     <label class="settings-title" label={look((l) => workspaceTitle(id, l))} hexpand halign={Gtk.Align.START} />
-                    <label class="row-value" label={look((l) => (l.key ? prettyKeys(l.key) : "No shortcut"))} />
+                    <label class="row-value" label={keys} />
                     <Icon name="chevron_right" size={20} class="dim" />
                 </box>
             </button>
@@ -128,8 +130,8 @@ function Detail() {
                 />
             </Section>
             <Section title="Shortcuts">
-                <ShortcutRow title="Open it" option={own("key", "")} />
-                <ShortcutRow title="Move the focused window there" option={own("moveKey", "")} />
+                <ShortcutRow title="Open it" shortcut={() => workspaceShortcut(ref(), "go")} />
+                <ShortcutRow title="Move the focused window there" shortcut={() => workspaceShortcut(ref(), "move")} />
             </Section>
             <Section visible={isSpecial}>
                 <box class="settings-row" spacing={6}>

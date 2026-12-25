@@ -10,7 +10,7 @@ const specials = settings.bar.specialWorkspaces
 const isSpecial = (ref: string) => ref.startsWith("special:")
 const specialName = (ref: string) => ref.slice("special:".length)
 
-function lookOf(ref: string): WorkspaceLook {
+export function lookOf(ref: string): WorkspaceLook {
     return (
         (isSpecial(ref)
             ? specials().find((w) => w.name === specialName(ref))
@@ -25,6 +25,16 @@ export function workspaceTitle(ref: string, look: WorkspaceLook) {
     return look.label || (isSpecial(ref) ? specialName(ref) : `Workspace ${ref}`)
 }
 
+export function setLook<K extends keyof WorkspaceLook>(ref: string, prop: K, value: WorkspaceLook[K]) {
+    if (isSpecial(ref)) {
+        const name = specialName(ref)
+        specials.set(specials.peek().map((w) => (w.name === name ? { ...w, [prop]: value } : w)))
+    } else {
+        const all = settings.workspaces.peek()
+        settings.workspaces.set({ ...all, [ref]: { ...all[ref], [prop]: value } })
+    }
+}
+
 /** One property of the workspace `ref` points at, for use in the settings rows. */
 export function lookField<K extends keyof WorkspaceLook>(
     ref: Accessor<string>,
@@ -36,17 +46,7 @@ export function lookField<K extends keyof WorkspaceLook>(
     const option = (() => get()) as Option<T>
     option.get = get
     option.peek = () => get.peek()
-    option.set = (value) => {
-        const target = ref.peek()
-        const next = value === fallback ? undefined : value
-        if (isSpecial(target)) {
-            const name = specialName(target)
-            specials.set(specials.peek().map((w) => (w.name === name ? { ...w, [prop]: next } : w)))
-        } else {
-            const all = settings.workspaces.peek()
-            settings.workspaces.set({ ...all, [target]: { ...all[target], [prop]: next } })
-        }
-    }
+    option.set = (value) => setLook(ref.peek(), prop, value === fallback ? undefined : value)
     return option
 }
 
@@ -60,10 +60,7 @@ export function pinnedOption(ref: Accessor<string>): Option<boolean> {
     const option = (() => get()) as Option<boolean>
     option.get = get
     option.peek = () => get.peek()
-    option.set = (pinned) => {
-        const all = settings.workspaces.peek()
-        settings.workspaces.set({ ...all, [ref.peek()]: { ...all[ref.peek()], pinned } })
-    }
+    option.set = (pinned) => setLook(ref.peek(), "pinned", pinned)
     return option
 }
 

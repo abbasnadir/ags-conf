@@ -107,6 +107,7 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | `.popup-title` | Title of a popup |
 | `#sidebar` | Sidebar |
 | `#overview` | Overview and launcher |
+| `#shortcuts` | List of all shortcuts |
 | `#media` | Music popup |
 | `#wallpaper` | Wallpaper picker |
 | `#settings` | This window |
@@ -191,6 +192,15 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | `.overview-result-icon` | Its icon |
 | `.overview-result-title` | Its name |
 | `.overview-result-subtitle` | Its small text |
+
+## List of all shortcuts
+
+| Selector | What it is |
+| --- | --- |
+| `.keys` | All of it |
+| `.keys-card` | One group |
+| `.keys-title` | Its title |
+| `.keycap` | One key |
 
 ## Music, wallpapers and power menu
 

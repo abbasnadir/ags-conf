@@ -27,6 +27,7 @@ import Osd from "./windows/osd/Osd"
 import Overview from "./windows/overview/Overview"
 import Session from "./windows/session/Session"
 import Settings from "./windows/settings/Settings"
+import Shortcuts from "./windows/shortcuts/Shortcuts"
 import WallpaperPicker from "./windows/wallpaper/WallpaperPicker"
 
 function startServices() {
@@ -60,6 +61,7 @@ function createWindows() {
     WallpaperPicker()
     Overview()
     Settings()
+    Shortcuts()
 }
 
 app.start({

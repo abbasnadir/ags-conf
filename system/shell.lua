@@ -71,7 +71,7 @@ hl.layer_rule({
 -- Blur only behind solid surfaces (bar, cards, OSD), not the transparent backdrop.
 hl.layer_rule({
 	name = "ags-blur",
-	match = { namespace = "^ags-(bar|osd|notifications|popup-(sidebar|media|overview|wallpaper|settings))$" },
+	match = { namespace = "^ags-(bar|osd|notifications|popup-(sidebar|media|overview|wallpaper|settings|shortcuts))$" },
 	blur = true,
 	ignore_alpha = 0.5,
 })

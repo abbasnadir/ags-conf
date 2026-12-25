@@ -1,0 +1,29 @@
+// List of all shortcuts.
+@use "../shared/lib" as *;
+
+.keys {
+    padding: 8px;
+    font-family: $font;
+}
+
+.keys-card {
+    padding: 14px 16px;
+    border-radius: $r-lg;
+    background-color: ca(surface-container-high, 0.7);
+}
+
+.keys-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: c(primary);
+}
+
+.keycap {
+    min-width: 14px;
+    padding: 2px 7px;
+    border-radius: $r-xs;
+    border: 1px solid c(outline-variant);
+    background-color: c(surface-container-highest);
+    font-size: 12px;
+    font-weight: 500;
+}

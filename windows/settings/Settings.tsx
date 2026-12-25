@@ -9,13 +9,12 @@ import DevicePage, { refreshMonitors } from "./pages/DevicePage"
 import PanelsPage from "./pages/PanelsPage"
 import PowerPage from "./pages/PowerPage"
 import ProgramsPage from "./pages/ProgramsPage"
+import ShortcutsPage from "./pages/ShortcutsPage"
 import WorkspacesPage, { closeWorkspace } from "./pages/WorkspacesPage"
 import BarPage from "./pages/bar/BarPage"
 import { closeItem } from "./pages/bar/items"
 import CssPage from "./pages/css/CssPage"
 import { closeStyle } from "./pages/css/state"
-import { closeHyprland } from "./pages/shortcuts/HyprlandKeys"
-import ShortcutsPage from "./pages/shortcuts/ShortcutsPage"
 import ThemePage from "./pages/theme/ThemePage"
 
 const PAGES = [
@@ -40,7 +39,7 @@ const [opened, setOpened] = createState(false)
 const [size, setSize] = createState({ width: 940, height: 720 })
 
 /** Closes the detail screens; false when none was open. */
-const goBack = () => [closeItem(), closeWorkspace(), closeStyle(), closeHyprland()].some(Boolean)
+const goBack = () => [closeItem(), closeWorkspace(), closeStyle()].some(Boolean)
 
 export default function Settings() {
     return (

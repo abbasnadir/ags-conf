@@ -1,112 +1,229 @@
-// Keyboard shortcuts set in Customize. They are written to ~/.config/hypr/ags/binds.lua, which
-// shell.lua loads when Hyprland starts, and applied to the running Hyprland right away.
-import { evalLua, json, luaStr } from "../../lib/hyprland"
+// All keyboard shortcuts in one list: those of the shell, of the workspaces, your own commands, and
+// everything in hyprland.lua.
+//
+// hyprland.lua comes first. When it has a shortcut for something, that is the one shown and changed
+// everywhere, and a default of the shell is only used when nothing there does the same or uses the
+// same keys. The file itself is never written, see hyprland-keys.ts and system/before.lua.
+//
+// Shortcuts that only the shell knows are written to ~/.config/hypr/ags/binds.lua, which shell.lua loads
+// when Hyprland starts, and applied to the running Hyprland right away.
+import { createComputed } from "gnim"
+import { evalLua, hypr, json, luaStr } from "../../lib/hyprland"
+import { canonical, MODS, parseKeys, prettyKeys } from "../../lib/keys"
 import { debounce, ensureDir, HOME, readText, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
-import { WorkspaceLook } from "../../settings/types"
+import {
+    changeHyprKey,
+    describeKey,
+    HyprKey,
+    hyprKeys,
+    hyprKeyUser,
+    keyGroup,
+    loadHyprKeys,
+    purposeOf,
+    releaseHyprKey,
+} from "./hyprland-keys"
+import { lookOf, setLook, workspaceTitle } from "./workspaces"
 
 const FILE = `${HOME}/.config/hypr/ags/binds.lua`
 
-export const ACTIONS = [
-    { id: "launcher", label: "App launcher", keys: "SUPER + R", request: "launcher" },
-    { id: "overview", label: "Workspace overview", keys: "SUPER + TAB", request: "overview" },
-    { id: "sidebar", label: "Sidebar", keys: "SUPER + N", request: "sidebar" },
-    { id: "laptop", label: "Fans and performance", keys: "XF86Launch2", request: "sidebar laptop" },
-    { id: "ai", label: "AI chat", keys: "SUPER + SHIFT + code:201", request: "ai" },
-    { id: "settings", label: "Customize", keys: "SUPER + comma", request: "settings" },
-    { id: "wallpaper", label: "Wallpapers", keys: "SUPER + W", request: "wallpaper" },
-    { id: "random-wallpaper", label: "Random wallpaper", keys: "SUPER + SHIFT + W", request: "wallpaper random" },
-    { id: "theme", label: "Switch dark / light", keys: "", request: "theme toggle" },
-    { id: "screenshot", label: "Screenshot an area", keys: "Print", request: "screenshot region" },
-    { id: "screenshot-screen", label: "Screenshot the screen", keys: "SHIFT + Print", request: "screenshot screen" },
-    { id: "lock", label: "Lock", keys: "SUPER + L", request: "lock" },
-    { id: "session", label: "Power menu", keys: "SUPER + ESCAPE", request: "session" },
-    { id: "sleep", label: "Sleep", keys: "", request: "power sleep" },
-    { id: "hibernate", label: "Hibernate", keys: "", request: "power hibernate" },
-    { id: "screen-off", label: "Turn the screen off", keys: "", request: "screen off" },
-    { id: "caffeine", label: "Keep awake", keys: "", request: "caffeine" },
-    { id: "logout", label: "Log out", keys: "", request: "power logout" },
-    { id: "reboot", label: "Restart", keys: "", request: "power reboot" },
-    { id: "poweroff", label: "Shut down", keys: "", request: "power poweroff" },
-    { id: "media", label: "Music player", keys: "", request: "media" },
+export const GROUPS = [
+    "Open",
+    "Screenshots",
+    "Look",
+    "Power",
+    "Programs",
+    "Workspaces",
+    "Windows",
+    "Sound and brightness",
+] as const
+export type Group = (typeof GROUPS)[number]
+
+export interface Shortcut {
+    id: string
+    group: Group
+    label: string
+    /** what it does, to find the same in hyprland.lua */
+    purpose: string
+    lua: string
+    /** keys it has when nobody chose any */
+    fallback: string
+    /** keys chosen in Customize, "" = none, undefined = never changed */
+    own: () => string | undefined
+    setOwn: (keys?: string) => void
+    /** id of the one in hyprland.lua, for shortcuts that only exist there */
+    entry?: string
+    /** seldom used, so not shown right away */
+    more?: boolean
+}
+
+// ---------------------------------------------------------------- the shell
+
+type Action = { id: string; group: Group; label: string; keys: string; request: string; more?: boolean }
+
+const ACTIONS: Action[] = [
+    { id: "launcher", group: "Open", label: "App launcher", keys: "SUPER + R", request: "launcher" },
+    { id: "overview", group: "Open", label: "Workspace overview", keys: "SUPER + TAB", request: "overview" },
+    { id: "sidebar", group: "Open", label: "Sidebar", keys: "SUPER + N", request: "sidebar" },
+    { id: "laptop", group: "Open", label: "Fans and performance", keys: "XF86Launch2", request: "sidebar laptop" },
+    { id: "ai", group: "Open", label: "AI chat", keys: "SUPER + SHIFT + code:201", request: "ai" },
+    { id: "settings", group: "Open", label: "Customize", keys: "SUPER + comma", request: "settings" },
+    { id: "shortcuts", group: "Open", label: "List of all shortcuts", keys: "SUPER + slash", request: "shortcuts" },
+    { id: "media", group: "Open", label: "Music player", keys: "", request: "media" },
+    { id: "screenshot", group: "Screenshots", label: "Screenshot an area", keys: "Print", request: "screenshot region" },
+    { id: "screenshot-screen", group: "Screenshots", label: "Screenshot the screen", keys: "SHIFT + Print", request: "screenshot screen" },
+    { id: "wallpaper", group: "Look", label: "Wallpapers", keys: "SUPER + W", request: "wallpaper" },
+    { id: "random-wallpaper", group: "Look", label: "Random wallpaper", keys: "SUPER + SHIFT + W", request: "wallpaper random" },
+    { id: "theme", group: "Look", label: "Switch dark / light", keys: "", request: "theme toggle" },
+    { id: "session", group: "Power", label: "Power menu", keys: "SUPER + ESCAPE", request: "session" },
+    { id: "lock", group: "Power", label: "Lock", keys: "SUPER + L", request: "lock" },
+    { id: "sleep", group: "Power", label: "Sleep", keys: "", request: "power sleep" },
+    { id: "screen-off", group: "Power", label: "Turn the screen off", keys: "", request: "screen off", more: true },
+    { id: "caffeine", group: "Power", label: "Keep awake", keys: "", request: "caffeine", more: true },
+    { id: "hibernate", group: "Power", label: "Hibernate", keys: "", request: "power hibernate", more: true },
+    { id: "logout", group: "Power", label: "Log out", keys: "", request: "power logout", more: true },
+    { id: "reboot", group: "Power", label: "Restart", keys: "", request: "power reboot", more: true },
+    { id: "poweroff", group: "Power", label: "Shut down", keys: "", request: "power poweroff", more: true },
 ]
 
-const MODS = ["SUPER", "CTRL", "ALT", "SHIFT"]
-const MOD_ALIASES: Record<string, string> = { WIN: "SUPER", META: "SUPER", MOD4: "SUPER", CONTROL: "CTRL" }
+const run = (command: string) => ({ purpose: `run ${command.trim()}`, lua: `hl.dsp.exec_cmd(${luaStr(command)})` })
+
+const actions = ACTIONS.map(
+    ({ id, group, label, keys, request, more }): Shortcut => ({
+        id,
+        group,
+        label,
+        more,
+        ...run(`ags request ${request}`),
+        fallback: keys,
+        own: () => settings.shortcuts()[id],
+        setOwn: (value) => {
+            const { [id]: _, ...rest } = settings.shortcuts.peek()
+            settings.shortcuts.set(value === undefined ? rest : { ...rest, [id]: value })
+        },
+    }),
+)
+
+/** A shortcut of the shell itself, by its id in ACTIONS. */
+export const actionShortcut = (id: string) => actions.find((a) => a.id === id)!
+
+// ---------------------------------------------------------------- your own commands, workspaces
+
+const commandShortcut = ({ id, command }: { id: string; command: string }): Shortcut => ({
+    id: `command:${id}`,
+    group: "Programs",
+    label: command,
+    ...run(command),
+    fallback: "",
+    own: () => settings.commands().find((c) => c.id === id)?.keys || undefined,
+    setOwn: (keys = "") => settings.commands.set(settings.commands.peek().map((c) => (c.id === id ? { ...c, keys } : c))),
+})
+
+/** Goes to a workspace ("3" or "special:magic"), or moves the focused window there. */
+export function workspaceShortcut(ref: string, kind: "go" | "move"): Shortcut {
+    const magic = ref.startsWith("special:")
+    const title = workspaceTitle(ref, lookOf(ref))
+    const name = !magic && title === `Workspace ${ref}` ? `workspace ${ref}` : title
+    const target = magic ? luaStr(ref) : ref
+    const prop = kind === "go" ? "key" : "moveKey"
+    return {
+        id: `${kind}:${ref}`,
+        group: "Workspaces",
+        label: kind === "move" ? `Move the window to ${name}` : magic ? `Open ${name}` : `Go to ${name}`,
+        purpose: `${kind} ${ref}`,
+        lua:
+            kind === "move"
+                ? `hl.dsp.window.move({ workspace = ${target} })`
+                : magic
+                  ? `hl.dsp.workspace.toggle_special(${luaStr(ref.slice("special:".length))})`
+                  : `hl.dsp.focus({ workspace = ${target} })`,
+        fallback: "",
+        own: () => lookOf(ref)[prop] || undefined,
+        setOwn: (keys) => setLook(ref, prop, keys || undefined),
+    }
+}
+
+function workspaceShortcuts(): Shortcut[] {
+    const both = (ref: string) => [workspaceShortcut(ref, "go"), workspaceShortcut(ref, "move")]
+    const numbers = Array.from({ length: 10 }, (_, i) => String(i + 1))
+    const more = Object.keys(settings.workspaces()).filter((id) => /^\d+$/.test(id) && !numbers.includes(id))
+    return [
+        ...[...numbers, ...more].flatMap(both).filter((s) => s.own() || entryOf(s)),
+        ...settings.bar.specialWorkspaces().flatMap((w) => both(`special:${w.name}`)),
+    ]
+}
+
+/** What the shell can bind itself */
+const shellShortcuts = createComputed(() => [...actions, ...settings.commands().map(commandShortcut), ...workspaceShortcuts()])
+
+// ---------------------------------------------------------------- everything together
+
+/** The same shortcut in hyprland.lua, or null. */
+function entryOf(s: Shortcut): HyprKey | null {
+    return (hyprKeys() ?? []).find((k) => (s.entry ? k.id === s.entry : purposeOf(k) === s.purpose)) ?? null
+}
+
+const entryShortcut = (k: HyprKey): Shortcut => ({
+    id: `hyprland:${k.id}`,
+    group: keyGroup(k),
+    label: describeKey(k),
+    purpose: purposeOf(k),
+    lua: "",
+    fallback: "",
+    own: () => undefined,
+    setOwn: () => {},
+    entry: k.id,
+})
+
+export const shortcuts = createComputed((): Shortcut[] => {
+    const shell = shellShortcuts()
+    const known = new Set(shell.map((s) => entryOf(s)?.id))
+    return [...shell, ...(hyprKeys() ?? []).filter((k) => !known.has(k.id)).map(entryShortcut)]
+})
+
+/** What hyprland.lua already uses the default keys for. */
+const blockedBy = (s: Shortcut) =>
+    (s.fallback && hyprKeys()?.find((k) => k.now && canonical(k.now) === canonical(s.fallback))) || null
+
+/** Keys that the shell has to bind for it, "" when there are none or hyprland.lua does it. */
+function shellKeys(s: Shortcut): string {
+    if (s.entry) return ""
+    const own = s.own()
+    if (own !== undefined) return own
+    return entryOf(s) || blockedBy(s) ? "" : s.fallback
+}
+
+/** The keys that work right now, "" for none. */
+export const keysOf = (s: Shortcut) => shellKeys(s) || entryOf(s)?.now || ""
+
+/** The keys to go back to after switching it off. */
+export const defaultKeys = (s: Shortcut) => entryOf(s)?.keys ?? s.fallback
+
+/** Without the options of a command, which can be long */
+const shortName = (k: HyprKey) => describeKey(k).replace(/^(Run \S+) .*/s, "$1")
+
+/** Why it has these keys, when that isn't obvious. */
+export function noteOf(s: Shortcut): string {
+    const entry = entryOf(s)
+    if (entry?.taken && !shellKeys(s)) {
+        const user = shellUser(entry.now)
+        return `Replaced by “${user?.label ?? "a shortcut of the shell"}”`
+    }
+    if (entry && !s.entry && !shellKeys(s)) return "From your hyprland.lua"
+    const blocker = s.own() === undefined && !entry ? blockedBy(s) : null
+    return blocker ? `${prettyKeys(s.fallback)} is “${shortName(blocker)}” in your hyprland.lua` : ""
+}
+
+const shellUser = (keys: string) => shellShortcuts().find((s) => canonical(shellKeys(s)) === canonical(keys))
+
 const MOD_BITS: Record<string, number> = { SHIFT: 1, CTRL: 4, ALT: 8, SUPER: 64 }
 
-/** "win+shift + s" -> "SUPER + SHIFT + s". Null when it isn't a usable shortcut. */
-export function parseKeys(text: string): string | null {
-    const parts = text.split("+").map((p) => p.trim()).filter(Boolean)
-    const key = parts.pop()
-    if (!key || !/^(code:\d+|[\w]+)$/.test(key)) return null
-    const mods = parts.map((p) => MOD_ALIASES[p.toUpperCase()] ?? p.toUpperCase())
-    if (mods.some((m) => !MODS.includes(m)) || MODS.includes(key.toUpperCase())) return null
-    // Letters, Enter and so on would become unusable for typing without Super, Ctrl or Alt.
-    if (!mods.some((m) => m !== "SHIFT") && !/^(F\d+|XF86\w+|Print|Pause|Menu|Scroll_Lock|code:\d+)$/.test(key)) return null
-    return [...MODS.filter((m) => mods.includes(m)), key.length === 1 ? key.toUpperCase() : key].join(" + ")
-}
-
-/** Same string for every spelling of a shortcut. */
-export const canonical = (keys: string) => (parseKeys(keys) ?? keys).toLowerCase()
-
-export function prettyKeys(keys: string) {
-    return keys
-        .replace("SHIFT + code:201", "Copilot key")
-        .replace("SUPER + Copilot", "Copilot")
-        .replace("XF86Launch2", "Omen key (Launch2)")
-        .replace("XF86", "")
-        .replace(/\bcomma$/, ",")
-        .replace(/\b(SUPER|CTRL|ALT|SHIFT|TAB|ESCAPE)\b/g, (m) => m[0] + m.slice(1).toLowerCase())
-}
-
-interface Bind {
-    keys: string
-    label: string
-    lua: string
-}
-
-const actionKeys = (id: string) =>
-    settings.shortcuts.peek()[id] ?? ACTIONS.find((a) => a.id === id)?.keys ?? ""
-
-function binds(): Bind[] {
-    const list: Bind[] = ACTIONS.map((a) => ({
-        keys: actionKeys(a.id),
-        label: a.label,
-        lua: `hl.dsp.exec_cmd(${luaStr(`ags request ${a.request}`)})`,
-    }))
-    for (const c of settings.commands.peek()) {
-        list.push({ keys: c.keys, label: c.command, lua: `hl.dsp.exec_cmd(${luaStr(c.command)})` })
-    }
-    for (const ws of settings.bar.specialWorkspaces.peek()) {
-        const label = ws.label || ws.name
-        list.push({ keys: ws.key ?? "", label, lua: `hl.dsp.workspace.toggle_special(${luaStr(ws.name)})` })
-        list.push({
-            keys: ws.moveKey ?? "",
-            label: `Move window to ${label}`,
-            lua: `hl.dsp.window.move({ workspace = ${luaStr(`special:${ws.name}`)} })`,
-        })
-    }
-    for (const [id, look] of Object.entries(settings.workspaces.peek())) {
-        if (!/^\d+$/.test(id)) continue
-        const label = look.label || `Workspace ${id}`
-        list.push({ keys: look.key ?? "", label, lua: `hl.dsp.focus({ workspace = ${id} })` })
-        list.push({
-            keys: look.moveKey ?? "",
-            label: `Move window to ${label}`,
-            lua: `hl.dsp.window.move({ workspace = ${id} })`,
-        })
-    }
-    return list.filter((b) => b.keys !== "" && parseKeys(b.keys) !== null)
-}
-
-/** What the shell itself uses a shortcut for, or null. */
-export const shellUser = (keys: string) => binds().find((b) => canonical(b.keys) === canonical(keys))?.label ?? null
-
-/** What a shortcut is already used for, or null if it's free. */
+/** What these keys are already used for, or null if they are free. */
 export async function shortcutUser(keys: string): Promise<string | null> {
-    const mine = shellUser(keys)
-    if (mine) return mine
+    const shell = shellUser(keys)
+    if (shell) return `“${shell.label}”`
+    const entry = hyprKeyUser(keys)
+    if (entry) return `“${shortName(entry)}”`
     const wanted = canonical(keys)
     const all = await json<{ modmask: number; key: string; keycode: number; submap: string }[]>("binds")
     const taken = (all ?? []).some((b) => {
@@ -116,28 +233,19 @@ export async function shortcutUser(keys: string): Promise<string | null> {
     return taken ? "your Hyprland config" : null
 }
 
-/** Take a shortcut away from whatever uses it in Customize. */
-export function releaseShortcut(keys: string) {
-    const wanted = canonical(keys)
-    const free = (k?: string) => (k && canonical(k) === wanted ? "" : k)
-    const release = <T extends WorkspaceLook>(w: T): T => ({ ...w, key: free(w.key), moveKey: free(w.moveKey) })
-
-    const actions = ACTIONS.filter((a) => canonical(actionKeys(a.id)) === wanted)
-    if (actions.length) {
-        settings.shortcuts.set({ ...settings.shortcuts.peek(), ...Object.fromEntries(actions.map((a) => [a.id, ""])) })
+/** Gives a shortcut other keys, "" for none, and takes them away from what had them. */
+export async function setKeys(s: Shortcut, keys: string) {
+    const entry = entryOf(s)
+    if (keys) {
+        for (const other of shellShortcuts()) if (canonical(shellKeys(other)) === canonical(keys)) other.setOwn("")
+        if (entry) await releaseHyprKey(keys, entry.id)
     }
-    const { commands } = settings
-    if (commands.peek().some((c) => c.keys && canonical(c.keys) === wanted)) {
-        commands.set(commands.peek().map((c) => ({ ...c, keys: free(c.keys) ?? "" })))
-    }
-    const uses = (w: WorkspaceLook) => [w.key, w.moveKey].some((k) => k && canonical(k) === wanted)
-    const specials = settings.bar.specialWorkspaces
-    if (specials.peek().some(uses)) specials.set(specials.peek().map(release))
-    const numbered = Object.entries(settings.workspaces.peek())
-    if (numbered.some(([, w]) => uses(w))) {
-        settings.workspaces.set(Object.fromEntries(numbered.map(([id, w]) => [id, release(w)])))
-    }
+    if (!entry) return s.setOwn(keys)
+    if (s.own() !== undefined) s.setOwn(undefined)
+    await changeHyprKey(entry.id, keys)
 }
+
+// ---------------------------------------------------------------- recording new ones
 
 const CAPTURE = "ags-capture"
 
@@ -152,13 +260,17 @@ export const pauseShortcuts = () =>
 export const resumeShortcuts = () =>
     evalLua(`if hl.get_current_submap() == "${CAPTURE}" then hl.dispatch(hl.dsp.submap("reset")) end`)
 
-const line = (b: Bind) => `bind(${luaStr(b.keys)}, ${b.lua})`
+// ---------------------------------------------------------------- telling Hyprland
 
 /** key -> line that is active in Hyprland right now */
 let active = new Map<string, string>()
 
-function sync() {
-    const next = new Map(binds().map((b) => [b.keys, line(b)]))
+async function sync() {
+    const next = new Map<string, string>()
+    for (const s of shellShortcuts.peek()) {
+        const keys = shellKeys(s)
+        if (keys && parseKeys(keys)) next.set(keys, `bind(${luaStr(keys)}, ${s.lua})`)
+    }
     const text = [
         "-- Generated by ags-shell. Change shortcuts in the Customize window instead of here.",
         "local function bind(keys, action)",
@@ -179,29 +291,29 @@ function sync() {
 
     const lua: string[] = []
     for (const keys of active.keys()) if (!next.has(keys)) lua.push(`free(${luaStr(keys)})`)
-    for (const [keys, l] of next) {
-        if (active.get(keys) !== l) lua.push(l)
-    }
+    for (const [keys, line] of next) if (active.get(keys) !== line) lua.push(line)
     active = next
     if (!lua.length) return
     // Without before.lua, whatever hyprland.lua had on these keys is gone until the config is reloaded.
-    evalLua(
+    await evalLua(
         `local free = ags_keys and ags_keys.free or function(k) pcall(hl.unbind, k) end ` +
             `local bind = ags_keys and ags_keys.own or function(k, a) pcall(hl.unbind, k) hl.bind(k, a) end ` +
             lua.join(" "),
     )
+    loadHyprKeys() // which ones of hyprland.lua are replaced now
 }
 
-export function initShortcuts() {
+export async function initShortcuts() {
     resumeShortcuts() // in case the shell was stopped while recording one
     for (const l of (readText(FILE) ?? "").split("\n")) {
         const keys = l.match(/^bind\("([^"]+)"/)?.[1]
         if (keys) active.set(keys, l)
     }
+    await loadHyprKeys()
     sync()
     const queue = debounce(150, sync)
-    settings.shortcuts.get.subscribe(queue)
-    settings.workspaces.get.subscribe(queue)
-    settings.commands.get.subscribe(queue)
-    settings.bar.specialWorkspaces.get.subscribe(queue)
+    const { commands, workspaces, bar } = settings
+    for (const o of [settings.shortcuts.get, commands.get, workspaces.get, bar.specialWorkspaces.get, hyprKeys]) o.subscribe(queue)
+    // After saving hyprland.lua
+    hypr.connect("config-reloaded", () => void loadHyprKeys())
 }

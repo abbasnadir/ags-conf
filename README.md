@@ -47,8 +47,8 @@ ln -s ~/.config/ags/system/shell.lua ~/.config/hypr/ags/shell.lua
 ln -s ~/.config/ags/system/before.lua ~/.config/hypr/ags/before.lua
 ```
 
-Make this the first line of `~/.config/hypr/hyprland.lua`. It is optional and lets Customize show and change
-the shortcuts in that file:
+Make this the first line of `~/.config/hypr/hyprland.lua`. It lets the shell read the shortcuts in that file, so
+that it can show, change and respect them:
 
 ```lua
 pcall(require, "ags.before")
@@ -62,9 +62,15 @@ require("ags.shell")
 hl.on("hyprland.start", function() hl.exec_cmd(os.getenv("HOME") .. "/.config/ags/system/run.sh") end)
 ```
 
-The shell writes the shortcuts to `~/.config/hypr/ags/binds.lua`. These are the defaults, and
-Customize > Shortcuts changes them. Changed shortcuts of `hyprland.lua` go to `ags/changes.lua` next to it, so
-that file itself is never edited:
+Your `hyprland.lua` comes first. The shell reads its shortcuts, again after every change of the file, and shows them
+everywhere together with its own. If the file already has a shortcut for something, such as a screenshot or a
+workspace, that is the one you see. A default from the table below is only used when the file doesn't use those keys
+or already do the same.
+
+The shell never writes to `hyprland.lua`, because one mistake in it can leave you without any shortcuts. What you
+change in Customize goes to two files next to it: `ags/changes.lua` for shortcuts of `hyprland.lua`, and
+`ags/binds.lua` for those of the shell. Editing `hyprland.lua` yourself is fine. Hyprland shows an error at the top of
+the screen when something is wrong with it.
 
 | Keys | Action |
 | --- | --- |
@@ -75,6 +81,7 @@ that file itself is never edited:
 | Super+L | Lock |
 | Super+Escape | Session menu |
 | Super+, | Customize |
+| Super+/ | List of all shortcuts |
 | Super+S / Super+A | Magic workspaces (Customize > Workspaces) |
 | Super+W / Super+Shift+W | Wallpaper picker / random wallpaper |
 | Copilot key (Super+Shift+F23, bound as `code:201`) | AI chat |
@@ -102,7 +109,7 @@ button in the sidebar. Changes apply at once and are saved in `~/.config/ags-she
 - **Workspaces**: name, icon, color, look and shortcuts of each workspace, which ones are always in the bar, size of
   the previews in the bar and the overview. Add, remove and drag magic workspaces.
 - **Shortcuts**: click one and press the new keys. It warns when they are already used. Your own commands and
-  the shortcuts of Hyprland are there too.
+  everything in `hyprland.lua` are there too.
 - **Power**: locking, screen off and sleep when nobody uses the PC, what sleep means, what the power button and
   the lid do, and the buttons of the power menu.
 - **Programs**: which program does each job, and the web search of the launcher.

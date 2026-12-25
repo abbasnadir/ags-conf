@@ -23,6 +23,7 @@ export const windowCommands: Commands = {
     media: (arg) => togglePopup("media", arg),
     session: (arg) => togglePopup("session", arg),
     settings: (page) => togglePopup("settings", page),
+    shortcuts: () => togglePopup("shortcuts"),
     ai: () => toggleAi(),
     lock: () => lock(),
 }

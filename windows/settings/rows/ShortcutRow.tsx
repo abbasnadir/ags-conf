@@ -1,17 +1,18 @@
 // Row to record a keyboard shortcut.
 import { Gdk, Gtk } from "ags/gtk4"
-import { createState, onCleanup } from "gnim"
-import { hyprKeyUser } from "../../../shared/services/desktop/hyprland-keys"
+import { createComputed, createState, onCleanup } from "gnim"
+import { parseKeys, prettyKeys } from "../../../shared/lib/keys"
 import {
-    parseKeys,
+    defaultKeys,
+    keysOf,
+    noteOf,
     pauseShortcuts,
-    prettyKeys,
-    releaseShortcut,
     resumeShortcuts,
+    setKeys,
+    Shortcut,
     shortcutUser,
 } from "../../../shared/services/desktop/shortcuts"
 import { popupOpen } from "../../../shared/services/popups"
-import { Option } from "../../../shared/settings/store"
 import { Icon } from "../../../shared/ui/Icon"
 
 const MODIFIERS = /^(Shift|Control|Alt|Meta|Super|Hyper|ISO_Level3|Caps|Num)_?/
@@ -42,23 +43,24 @@ function modifiers(state: Gdk.ModifierType) {
 let stopCurrent: (() => void) | null = null
 
 type Props = {
-    title: string
-    hint?: string
-    option: Option<string>
-    fallback?: string
-    /** takes the keys away from whatever has them */
-    release?: (keys: string) => void
+    /** may change, e.g. with the workspace on the page */
+    shortcut: () => Shortcut
+    /** instead of the name of the shortcut */
+    title?: string
     onDelete?: () => void
 }
 
-export default function ShortcutRow({ title, hint, option, fallback, release = releaseShortcut, onDelete }: Props) {
+export default function ShortcutRow({ shortcut, title, onDelete }: Props) {
+    const name = title ?? shortcut().label
+    const keysNow = createComputed(() => keysOf(shortcut()))
+    const note = createComputed(() => noteOf(shortcut()))
+    const fallback = createComputed(() => defaultKeys(shortcut()))
     const [recording, setRecording] = createState(false)
     const [notice, setNotice] = createState("")
     const [conflict, setConflict] = createState<string | null>(null)
 
     const accept = (keys: string) => {
-        release(keys)
-        option.set(keys)
+        setKeys(shortcut(), keys)
         setConflict(null)
         setNotice("")
     }
@@ -86,8 +88,8 @@ export default function ShortcutRow({ title, hint, option, fallback, release = r
             stop()
             const combo = parseKeys([...mods, name].join(" + "))
             if (!combo) setNotice("Add Super, Ctrl or Alt")
-            else if (combo !== option.peek()) {
-                Promise.resolve(hyprKeyUser(combo) ?? shortcutUser(combo)).then((user) => {
+            else if (combo !== keysNow.peek()) {
+                shortcutUser(combo).then((user) => {
                     if (!user) return accept(combo)
                     setConflict(combo)
                     setNotice(`${prettyKeys(combo)} is used by ${user}`)
@@ -110,8 +112,8 @@ export default function ShortcutRow({ title, hint, option, fallback, release = r
     return (
         <box class="settings-row" spacing={8}>
             <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
-                <label class="settings-title" label={title} tooltipText={title} halign={Gtk.Align.START} ellipsize={3} maxWidthChars={40} />
-                {hint && <label class="hint" label={hint} halign={Gtk.Align.START} ellipsize={3} maxWidthChars={48} />}
+                <label class="settings-title" label={name} tooltipText={name} halign={Gtk.Align.START} ellipsize={3} maxWidthChars={40} />
+                <label class="hint" label={note} visible={note((n) => n !== "")} halign={Gtk.Align.START} xalign={0} wrap />
                 <label class="error-text" label={notice} visible={notice((n) => n !== "")} halign={Gtk.Align.START} />
             </box>
             <button class="pill-button" visible={conflict((c) => c !== null)} onClicked={() => accept(conflict.peek()!)}>
@@ -124,19 +126,16 @@ export default function ShortcutRow({ title, hint, option, fallback, release = r
             >
                 <box halign={Gtk.Align.CENTER}>
                     <label label="Press keys…" visible={recording} />
-                    <label label={option.get((k) => (k ? prettyKeys(k) : "Not set"))} visible={recording((r) => !r)} />
+                    <label label={keysNow((k) => (k ? prettyKeys(k) : "Not set"))} visible={recording((r) => !r)} />
                 </box>
             </button>
             <button
                 class="icon-button small"
-                tooltipText={option.get((k) => (k || !fallback ? "Remove" : `Back to ${prettyKeys(fallback)}`))}
-                sensitive={option.get((k) => k !== "" || !!fallback)}
-                onClicked={() => {
-                    if (option.peek()) option.set("")
-                    else if (fallback) accept(fallback)
-                }}
+                tooltipText={createComputed(() => (keysNow() || !fallback() ? "Remove" : `Back to ${prettyKeys(fallback())}`))}
+                sensitive={createComputed(() => (keysNow() || fallback()) !== "")}
+                onClicked={() => accept(keysNow.peek() ? "" : fallback.peek())}
             >
-                <Icon name={option.get((k) => (k || !fallback ? "close" : "undo"))} size={16} />
+                <Icon name={createComputed(() => (keysNow() || !fallback() ? "close" : "undo"))} size={16} />
             </button>
             {onDelete && (
                 <button class="icon-button small" tooltipText="Delete" onClicked={onDelete}>
