@@ -1,5 +1,11 @@
 // Wi-Fi page.
+@use "../shared/lib" as *;
 
 .ap-password {
     padding: 8px 4px 4px;
+}
+
+.sign-in {
+    background-color: c(secondary-container);
+    color: c(on-secondary-container);
 }

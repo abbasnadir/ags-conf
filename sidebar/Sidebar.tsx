@@ -2,6 +2,8 @@
 import { Gtk } from "ags/gtk4"
 import { settings } from "../shared/settings/options"
 import { animated } from "../shared/settings/animations"
+import { question } from "../shared/services/devices/bluetooth-pairing"
+import { openPopup, popupOpen } from "../shared/services/popups"
 import { Popup } from "../shared/ui/Popup"
 import { Arranged } from "./Arranged"
 import { Connections } from "./Connections"
@@ -16,6 +18,7 @@ import PerformanceCard, { setPerformanceExpanded } from "./performance/Performan
 import { QuickToggles } from "./quick-toggles/QuickToggles"
 import { Sliders } from "./sliders/Sliders"
 import WifiPage from "./wifi/WifiPage"
+import { resetView } from "./wifi/view"
 
 /** Every section. Their order and which ones show is up to Customize > Panels. */
 const SECTION_WIDGETS: Record<string, () => JSX.Element> = {
@@ -38,12 +41,18 @@ function MainPage() {
 
 export default function Sidebar() {
     const back = () => setPage("main")
+    // A device that starts pairing, e.g. your phone, needs an answer.
+    question.subscribe(() => {
+        if (!question.peek() || (popupOpen("sidebar").peek() && page.peek() === "bluetooth")) return
+        openPopup("sidebar", "bluetooth")
+    })
     return (
         <Popup
             name="sidebar"
             layout={settings.sidebar.side.get}
             onOpen={(arg) => {
                 setPage("main")
+                resetView()
                 resetCalendar()
                 setPerformanceExpanded(arg === "laptop")
                 if (arg === "calendar" || arg === "notifications") setTab(arg)

@@ -1,7 +1,7 @@
-// Joining Wi-Fi networks and saving their passwords.
-import { execAsync } from "ags/process"
+// Joining Wi-Fi networks and saving their passwords. Everything about saved ones is in connections.ts.
 import NM from "gi://NM"
 import GLib from "gi://GLib"
+import { commit, connectSaved, Failure, nmcli, setPassword, wrongFormat } from "./connections"
 import { AccessPoint, client, keyOf, networkKey } from "./network"
 
 // Bits of NM80211ApSecurityFlags
@@ -14,6 +14,17 @@ const OWE = 0x800 | 0x1000
 export const needsPassword = (ap: AccessPoint) =>
     ap.secured && (!(ap.security & OWE) || !!(ap.security & (PSK | SAE | ENTERPRISE)))
 
+/** Networks of schools and companies, where everyone has an own user name. */
+export const needsUser = (ap: AccessPoint) => !!(ap.security & ENTERPRISE) && !(ap.security & (PSK | SAE))
+
+/** Ways to send the password. Both ask for a user name; PEAP is by far the most common. */
+export type LoginMethod = "peap" | "ttls"
+export interface Login {
+    password: string
+    user?: string
+    method?: LoginMethod
+}
+
 /**
  * Saved networks by name and whether they are secured, so that an open network can't pass for a saved
  * one. Don't use ap.get_connections() here: its introspection data makes gjs free connections libnm still
@@ -21,21 +32,16 @@ export const needsPassword = (ap: AccessPoint) =>
  */
 export function savedNetworks() {
     const saved = new Map<string, NM.RemoteConnection>()
+    const used = (c?: NM.RemoteConnection) => Number(c?.get_setting_connection()?.timestamp ?? -1)
     for (const c of client?.get_connections() ?? []) {
         const ssid = c.get_setting_wireless()?.get_ssid()
         const text = ssid && NM.utils_ssid_to_utf8(ssid.toArray())
-        if (text) saved.set(networkKey(text, c.get_setting_wireless_security() !== null), c)
+        if (!text) continue
+        const key = networkKey(text, c.get_setting_wireless_security() !== null)
+        // Other programs may have saved it twice.
+        if (used(c) > used(saved.get(key))) saved.set(key, c)
     }
     return saved
-}
-
-function setPassword(s: NM.SettingWirelessSecurity, password: string) {
-    if (s.keyMgmt === "none") {
-        s.set_wep_key(0, password)
-    } else {
-        s.psk = password
-        s.pskFlags = NM.SettingSecretFlags.NONE
-    }
 }
 
 function addConnection(connection: NM.Connection) {
@@ -50,14 +56,23 @@ function addConnection(connection: NM.Connection) {
     )
 }
 
+function enterpriseLogin({ user = "", password, method = "peap" }: Login) {
+    const s = new NM.Setting8021x({ identity: user, password, passwordFlags: NM.SettingSecretFlags.NONE })
+    s.add_eap_method(method)
+    if (method === "peap") s.phase2Auth = "mschapv2"
+    else s.phase2Auth = "pap"
+    return s
+}
+
 /** Saves a network with its password. It goes over D-Bus, because everyone can read the arguments of a command. */
-async function saveNetwork(ssid: string, password: string, keyMgmt: string, hidden = false) {
+async function saveNetwork(ssid: string, login: Login, keyMgmt: string, hidden = false) {
     const connection = NM.SimpleConnection.new()
     const general = new NM.SettingConnection({ id: ssid, uuid: NM.utils_uuid_generate(), type: "802-11-wireless" })
     connection.add_setting(general)
     connection.add_setting(new NM.SettingWireless({ ssid: new GLib.Bytes(new TextEncoder().encode(ssid)), hidden }))
     const s = new NM.SettingWirelessSecurity({ keyMgmt })
-    setPassword(s, password)
+    if (keyMgmt === "wpa-eap") connection.add_setting(enterpriseLogin(login))
+    else setPassword(s, login.password)
     connection.add_setting(s)
     try {
         return await addConnection(connection)
@@ -68,78 +83,49 @@ async function saveNetwork(ssid: string, password: string, keyMgmt: string, hidd
     }
 }
 
-function changePassword(connection: NM.RemoteConnection, password: string) {
-    setPassword(connection.get_setting_wireless_security()!, password)
-    return new Promise<void>((resolve, reject) =>
-        connection.commit_changes_async(true, null, (_, res) => {
-            try {
-                connection.commit_changes_finish(res)
-                resolve()
-            } catch (e) {
-                reject(e)
-            }
-        }),
-    )
-}
-
-/** Resolves to an error message, or "". */
-async function nmcli(args: string[], password: boolean): Promise<string> {
-    try {
-        await execAsync(["env", "LC_ALL=C.UTF-8", "nmcli", "--wait", "30", ...args])
-        return ""
-    } catch (e) {
-        const text = String(e)
-        if (/No such file/.test(text)) return "nmcli is missing, it belongs to NetworkManager"
-        if (password && /secrets|password|timeout/i.test(text)) return "Could not connect. Is the password right?"
-        return text.match(/Error: (?!Error)(.+)/)?.[1] ?? "Could not connect"
+async function changeLogin(connection: NM.RemoteConnection, login: Login, keyMgmt: string) {
+    if (keyMgmt === "wpa-eap") {
+        // Replaces the old one, which may have another method.
+        connection.add_setting(enterpriseLogin(login))
+    } else {
+        setPassword(connection.get_setting_wireless_security()!, login.password)
     }
+    await commit(connection)
 }
 
-function wrongFormat(password: string, keyMgmt: string) {
-    if (keyMgmt === "wpa-psk" && !NM.utils_wpa_psk_valid(password)) return "The password has 8 to 63 characters"
-    if (keyMgmt === "none" && !NM.utils_wep_key_valid(password, NM.WepKeyType.UNKNOWN)) return "The password doesn't fit this network"
-    return ""
-}
-
-async function connectWithPassword(ssid: string, password: string, keyMgmt: string, hidden: boolean) {
-    const wrong = wrongFormat(password, keyMgmt)
-    if (wrong) return wrong
+async function connectWithLogin(ssid: string, login: Login, keyMgmt: string, hidden: boolean): Promise<Failure | null> {
+    const wrong = keyMgmt === "wpa-eap" ? (login.user ? "" : "Enter your user name too") : wrongFormat(login.password, keyMgmt)
+    if (wrong) return { message: wrong, login: true }
     try {
         const saved = savedNetworks().get(networkKey(ssid, true))
-        if (saved) await changePassword(saved, password)
-        const connection = saved ?? (await saveNetwork(ssid, password, keyMgmt, hidden))
-        const error = await nmcli(["connection", "up", "uuid", connection.get_uuid()!], true)
-        // A mistyped password isn't worth keeping.
-        if (error && !saved) connection.delete_async(null, null)
-        return error
+        if (saved) await changeLogin(saved, login, keyMgmt)
+        const connection = saved ?? (await saveNetwork(ssid, login, keyMgmt, hidden))
+        const failed = await connectSaved(connection.get_uuid()!)
+        // A mistyped password isn't worth keeping. After any other problem it may well be right.
+        if (failed?.login && !saved) connection.delete_async(null, null)
+        return failed
     } catch (e) {
         console.error("could not save the network:", e)
-        return "NetworkManager didn't accept this network"
+        return { message: "NetworkManager didn't accept this network", login: false }
     }
 }
 
-/** Connects and resolves to an error message, or "". Saved networks don't need the password again. */
-export function connectTo(ap: AccessPoint, password = ""): Promise<string> | string {
+/** Connects and resolves to what went wrong, or null. Saved networks don't need the password again. */
+export async function connectTo(ap: AccessPoint, login?: Login): Promise<Failure | null> {
     const { ssid } = ap
-    if (password) {
-        return connectWithPassword(ssid, password, ap.security & PSK ? "wpa-psk" : ap.security & SAE ? "sae" : "none", false)
+    if (login) {
+        const keyMgmt = needsUser(ap) ? "wpa-eap" : ap.security & PSK ? "wpa-psk" : ap.security & SAE ? "sae" : "none"
+        return connectWithLogin(ssid, login, keyMgmt, false)
     }
     const saved = savedNetworks().get(keyOf(ap))
-    if (saved) return nmcli(["connection", "up", "uuid", saved.get_uuid()!], needsPassword(ap))
-    if (ap.security & ENTERPRISE && !(ap.security & PSK)) {
-        return "This network needs a user name. Add it in the advanced network settings below."
-    }
-    return nmcli(["device", "wifi", "connect", ssid], false)
+    if (saved) return connectSaved(saved.get_uuid()!)
+    return nmcli("device", "wifi", "connect", ssid)
 }
 
-export function connectHidden(ssid: string, password: string) {
-    return password
-        ? connectWithPassword(ssid, password, "wpa-psk", true)
-        : nmcli(["device", "wifi", "connect", ssid, "hidden", "yes"], false)
-}
+export const connectHidden = (ssid: string, password: string) =>
+    password
+        ? connectWithLogin(ssid, { password }, "wpa-psk", true)
+        : nmcli("device", "wifi", "connect", ssid, "hidden", "yes")
 
 /** Whether the click on a network has to ask for the password first */
-export function asksPassword(ap: AccessPoint) {
-    const enterprise = ap.security & ENTERPRISE && !(ap.security & PSK)
-    return needsPassword(ap) && !enterprise && !savedNetworks().has(networkKey(ap.ssid, true))
-}
+export const asksPassword = (ap: AccessPoint) => needsPassword(ap) && !savedNetworks().has(networkKey(ap.ssid, true))

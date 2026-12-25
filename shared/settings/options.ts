@@ -134,6 +134,8 @@ export const settings = {
         /** also counts while music or a video plays */
         whilePlaying: opt("idle.whilePlaying", false),
     },
+    /** opens the sign-in page of networks that have one */
+    openPortal: opt("network.openPortal", true),
     /** by tool id, see shared/lib/tools.ts */
     tools: {
         selected: opt<Record<string, string>>("tools.selected", {}),

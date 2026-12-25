@@ -5,7 +5,9 @@ import Gio from "gi://Gio"
 import { createBinding, createState, createComputed, With, For } from "gnim"
 import { bluetooth } from "../../shared/services/devices/bluetooth"
 import { Icon } from "../../shared/ui/Icon"
+import { question } from "../../shared/services/devices/bluetooth-pairing"
 import { PageHeader } from "../PageHeader"
+import { Pairing } from "./Pairing"
 
 function deviceIcon(icon: string) {
     if (icon.includes("headset") || icon.includes("headphone")) return "headphones"
@@ -26,6 +28,13 @@ function Device({ device }: { device: AstalBluetooth.Device }) {
     const batteryLevel = createBinding(device, "batteryPercentage")
     const [error, setError] = createState("")
     const [pairing, setPairing] = createState(false)
+    const readable = (e: unknown) => {
+        const text = String(e).replace(/^.*:\s*/, "")
+        if (/AuthenticationFailed|Authentication Failed/i.test(String(e))) return "The code wasn't right, or the device said no"
+        if (/Rejected|Canceled/i.test(String(e))) return "Cancelled"
+        if (/page-timeout|Page Timeout|Host is down/i.test(String(e))) return "The device doesn't answer. Is it switched on and near?"
+        return text
+    }
 
     const status = createComputed(() => {
         if (error()) return error()
@@ -47,7 +56,7 @@ function Device({ device }: { device: AstalBluetooth.Device }) {
                 await device.connect_device()
             }
         } catch (e) {
-            setError("Failed: " + String(e).replace(/^.*?:\s*/, ""))
+            setError(readable(e))
         }
     }
 
@@ -61,11 +70,13 @@ function Device({ device }: { device: AstalBluetooth.Device }) {
             Gio.DBusCallFlags.NONE, 60000, null,
             (bus, res) => {
                 setPairing(false)
+                // A code to type on the device isn't needed any more.
+                if (question.peek()?.kind === "show") question.peek()!.answer(null)
                 try {
                     bus!.call_finish(res)
                     toggleConnection()
                 } catch (e) {
-                    setError("Pairing failed: " + String(e).replace(/^.*:\s*/, ""))
+                    setError(readable(e))
                 }
             },
         )
@@ -157,6 +168,28 @@ export default function BluetoothPage({ onBack }: { onBack: () => void }) {
                     }}
                 />
             </PageHeader>
+            <Pairing />
+            <With value={adapter}>
+                {(a: AstalBluetooth.Adapter | null) =>
+                    a && (
+                        <box class="list-item" spacing={12} visible={powered}>
+                            <box orientation={Gtk.Orientation.VERTICAL} hexpand>
+                                <label class="list-title" label="Visible to other devices" halign={Gtk.Align.START} />
+                                <label class="list-subtitle" label="To pair from your phone, for a few minutes" halign={Gtk.Align.START} />
+                            </box>
+                            <switch
+                                valign={Gtk.Align.CENTER}
+                                active={createBinding(a, "discoverable")}
+                                onNotifyActive={(self) => {
+                                    if (self.active === a.discoverable) return
+                                    a.pairable = self.active
+                                    a.discoverable = self.active
+                                }}
+                            />
+                        </box>
+                    )
+                }
+            </With>
             <scrolledwindow vexpand hscrollbarPolicy={Gtk.PolicyType.NEVER}>
                 <box orientation={Gtk.Orientation.VERTICAL} spacing={4}>
                     <label class="dim empty-label" label="Bluetooth is off" visible={powered((p) => !p)} vexpand />

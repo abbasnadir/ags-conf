@@ -6,6 +6,8 @@ import GLib from "gi://GLib"
 import style from "./styles/main.scss"
 import Bar from "./bar/Bar"
 import { handleCommand } from "./commands"
+import { initPairing } from "./shared/services/devices/bluetooth-pairing"
+import { initPortal } from "./shared/services/devices/portal"
 import { initShortcuts } from "./shared/services/desktop/shortcuts"
 import { initTasks } from "./shared/services/desktop/tasks"
 import { initCss } from "./shared/services/look/custom-css"
@@ -39,6 +41,8 @@ function startServices() {
     restorePreset()
     initShortcuts()
     initTasks()
+    initPortal()
+    initPairing()
     initPower()
     initIdle()
     restoreWallpaper()

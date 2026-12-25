@@ -1,151 +1,39 @@
-// List of networks, joining them and their passwords.
+// The network page: networks around, with the saved ones and their settings behind it.
 import { Gtk } from "ags/gtk4"
-import { Accessor, createState, createComputed, With, For } from "gnim"
-import { runTool } from "../../shared/lib/tools"
-import {
-    AccessPoint,
-    disconnectWifi,
-    keyOf,
-    networkKey,
-    networkState,
-    scan,
-    scanning,
-    setWifiEnabled,
-    strengthIcon,
-} from "../../shared/services/devices/network"
-import {
-    asksPassword,
-    connectHidden,
-    connectTo,
-    needsPassword,
-    savedNetworks,
-} from "../../shared/services/devices/wifi"
+import { createState, createComputed, With, For } from "gnim"
+import { AccessPoint, keyOf, networkState, scan, scanning, setWifiEnabled } from "../../shared/services/devices/network"
+import { openPortal } from "../../shared/services/devices/portal"
 import { closePopup } from "../../shared/services/popups"
 import { Icon } from "../../shared/ui/Icon"
 import { PageHeader } from "../PageHeader"
+import { ConnectionPage } from "./ConnectionPage"
+import { HiddenNetwork, Network } from "./Network"
+import { SavedPage } from "./SavedPage"
+import { openView, view } from "./view"
 
-/** Joins a network that doesn't show its name. */
-function HiddenNetwork({ ssid }: { ssid: Accessor<string> }) {
-    const [message, setMessage] = createState("")
-    let entry: Gtk.PasswordEntry
-    const connect = async () => {
-        setMessage("Connecting…")
-        setMessage((await connectHidden(ssid.peek().trim(), entry.text)) || "Connected")
-    }
+/** For cables, a Wi-Fi network has the button in its row. */
+function SignIn() {
     return (
-        <box class="list-item" orientation={Gtk.Orientation.VERTICAL} spacing={6}>
-            <label class="list-title" label={ssid((s) => `Hidden network “${s.trim()}”`)} halign={Gtk.Align.START} ellipsize={3} />
-            <box spacing={6}>
-                <Gtk.PasswordEntry
-                    hexpand
-                    showPeekIcon
-                    placeholderText="Password, if it has one"
-                    $={(self) => {
-                        entry = self
-                        self.connect("activate", connect)
-                    }}
-                />
-                <button class="pill-button primary" onClicked={connect}>
-                    <label label="Connect" />
-                </button>
+        <box class="list-item sign-in" spacing={12} visible={networkState((n) => n.internet === "portal" && !n.connected)}>
+            <Icon name="captive_portal" size={22} />
+            <box orientation={Gtk.Orientation.VERTICAL} hexpand>
+                <label class="list-title" label="Sign in to get internet" halign={Gtk.Align.START} />
+                <label class="list-subtitle" label="This network has a page for that" halign={Gtk.Align.START} />
             </box>
-            <label class="list-subtitle" label={message} visible={message((m) => m !== "")} wrap xalign={0} />
-        </box>
-    )
-}
-
-function Network({ ap }: { ap: AccessPoint }) {
-    const [expanded, setExpanded] = createState(false)
-    const [error, setError] = createState("")
-    const [busy, setBusy] = createState(false)
-    const active = networkState((n) => n.connected && !!n.active && keyOf(n.active) === keyOf(ap))
-    const strength = networkState((n) => n.accessPoints.find((a) => keyOf(a) === keyOf(ap))?.strength ?? ap.strength)
-    let entry: Gtk.PasswordEntry | null = null
-
-    const known = () => savedNetworks().has(keyOf(ap))
-    /** Has the name of a saved network, but not its password */
-    const suspicious = () => !ap.secured && !known() && savedNetworks().has(networkKey(ap.ssid, true))
-
-    const connect = async (password = "") => {
-        setBusy(true)
-        setError("")
-        const failed = await connectTo(ap, password)
-        setError(failed)
-        setExpanded(failed !== "")
-        setBusy(false)
-    }
-
-    const onClick = () => {
-        if (active.peek()) return
-        if (asksPassword(ap)) setExpanded(!expanded.peek())
-        else connect()
-    }
-
-    return (
-        <box class={active((a) => `list-item ap ${a ? "active" : ""}`)} orientation={Gtk.Orientation.VERTICAL}>
-            <button class="list-row" onClicked={onClick}>
-                <box spacing={12}>
-                    <Icon name={strength(strengthIcon)} size={20} />
-                    <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
-                        <label class="list-title" label={ap.ssid} halign={Gtk.Align.START} ellipsize={3} />
-                        <label
-                            class="list-subtitle"
-                            halign={Gtk.Align.START}
-                            label={createComputed(() =>
-                                busy()
-                                    ? "Connecting…"
-                                    : active()
-                                      ? "Connected"
-                                      : ap.secured
-                                        ? known()
-                                            ? "Saved"
-                                            : "Secured"
-                                        : suspicious()
-                                          ? "Open, not the network you saved"
-                                          : "Open",
-                            )}
-                        />
-                    </box>
-                    {ap.secured && <Icon name="lock" size={16} class="dim" />}
-                    <box visible={active}>
-                        <button
-                            class="pill-button"
-                            onClicked={disconnectWifi}
-                        >
-                            <label label="Disconnect" />
-                        </button>
-                    </box>
-                </box>
+            <button class="pill-button primary" valign={Gtk.Align.CENTER} onClicked={() => (closePopup("sidebar"), openPortal())}>
+                <label label="Open it" />
             </button>
-            <revealer revealChild={expanded} transitionType={Gtk.RevealerTransitionType.SLIDE_DOWN}>
-                <box class="ap-password" orientation={Gtk.Orientation.VERTICAL} spacing={6}>
-                    <box spacing={6} visible={needsPassword(ap)}>
-                        <Gtk.PasswordEntry
-                            hexpand
-                            showPeekIcon
-                            placeholderText="Password"
-                            $={(self) => {
-                                entry = self
-                                self.connect("activate", () => connect(self.text))
-                            }}
-                        />
-                        <button class="pill-button primary" sensitive={busy((b) => !b)} onClicked={() => connect(entry?.text ?? "")}>
-                            <label label="Connect" />
-                        </button>
-                    </box>
-                    <label class="error-text" label={error} visible={error((e) => e !== "")} wrap xalign={0} />
-                </box>
-            </revealer>
         </box>
     )
 }
 
-export default function WifiPage({ onBack }: { onBack: () => void }) {
+/** Networks in reach */
+function Around({ onBack }: { onBack: () => void }) {
     const [query, setQuery] = createState("")
     const matches = (ssid: string) => ssid.toLowerCase().includes(query().trim().toLowerCase())
 
     return (
-        <box class="sidebar-page" orientation={Gtk.Orientation.VERTICAL} spacing={8}>
+        <box orientation={Gtk.Orientation.VERTICAL} spacing={8} hexpand visible={view((v) => v === "list")}>
             <box vexpand>
                 <With value={networkState((n) => n.wifi)}>
                     {(hasWifi: boolean) =>
@@ -167,6 +55,7 @@ export default function WifiPage({ onBack }: { onBack: () => void }) {
                                         }}
                                     />
                                 </PageHeader>
+                                <SignIn />
                                 <box class="search-field" spacing={8}>
                                     <Icon name="search" size={18} class="dim" />
                                     <entry
@@ -182,20 +71,20 @@ export default function WifiPage({ onBack }: { onBack: () => void }) {
                                 <scrolledwindow vexpand hscrollbarPolicy={Gtk.PolicyType.NEVER}>
                                     <box orientation={Gtk.Orientation.VERTICAL} spacing={4}>
                                         <box orientation={Gtk.Orientation.VERTICAL} spacing={4}>
-                                        <For
-                                            each={createComputed(() => {
-                                                const { accessPoints, active } = networkState()
-                                                const current = active && keyOf(active)
-                                                return accessPoints
-                                                    .filter((ap) => matches(ap.ssid))
-                                                    .sort((a, b) =>
-                                                        keyOf(a) === current ? -1 : keyOf(b) === current ? 1 : b.strength - a.strength,
-                                                    )
-                                            })}
-                                            id={keyOf}
-                                        >
-                                            {(ap: AccessPoint) => <Network ap={ap} />}
-                                        </For>
+                                            <For
+                                                each={createComputed(() => {
+                                                    const { accessPoints, active } = networkState()
+                                                    const current = active && keyOf(active)
+                                                    return accessPoints
+                                                        .filter((ap) => matches(ap.ssid))
+                                                        .sort((a, b) =>
+                                                            keyOf(a) === current ? -1 : keyOf(b) === current ? 1 : b.strength - a.strength,
+                                                        )
+                                                })}
+                                                id={keyOf}
+                                            >
+                                                {(ap: AccessPoint) => <Network ap={ap} />}
+                                            </For>
                                         </box>
                                         <box
                                             visible={createComputed(
@@ -218,18 +107,23 @@ export default function WifiPage({ onBack }: { onBack: () => void }) {
                     }
                 </With>
             </box>
-            <button
-                class="pill-button wide"
-                onClicked={() => {
-                    closePopup("sidebar")
-                    runTool("terminal", { cmd: "nmtui" })
-                }}
-            >
+            <button class="pill-button wide" onClicked={() => openView("saved")}>
                 <box spacing={6} halign={Gtk.Align.CENTER}>
                     <Icon name="settings" size={16} />
-                    <label label="Advanced network settings" />
+                    <label label="Saved networks and VPN" />
                 </box>
             </button>
+        </box>
+    )
+}
+
+export default function WifiPage({ onBack }: { onBack: () => void }) {
+    return (
+        <box class="sidebar-page">
+            <Around onBack={onBack} />
+            <With value={view}>
+                {(v) => (v === "saved" ? <SavedPage /> : v !== "list" && <ConnectionPage uuid={v} />)}
+            </With>
         </box>
     )
 }

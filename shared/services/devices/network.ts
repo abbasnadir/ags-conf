@@ -1,4 +1,5 @@
-// Network state from NetworkManager: cable, Wi-Fi and the networks around. Joining them is in wifi.ts.
+// Network state from NetworkManager: cable, Wi-Fi and the networks around. Joining them is in wifi.ts, saved
+// networks and VPNs are in connections.ts, networks with a sign-in page in portal.ts.
 import NM from "gi://NM"
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
@@ -14,6 +15,9 @@ export interface AccessPoint {
     security: number
 }
 
+/** "portal": a web page has to be opened first. "limited": connected, but no internet. */
+type Internet = "yes" | "portal" | "limited" | "unknown"
+
 interface NetworkState {
     /** Connected by cable */
     wired: boolean
@@ -22,6 +26,7 @@ interface NetworkState {
     enabled: boolean
     connecting: boolean
     connected: boolean
+    internet: Internet
     active: AccessPoint | null
     /** The strongest access point of each network, without hidden ones */
     accessPoints: AccessPoint[]
@@ -33,6 +38,7 @@ const [networkState, setState] = createState<NetworkState>({
     enabled: false,
     connecting: false,
     connected: false,
+    internet: "unknown",
     active: null,
     accessPoints: [],
 })
@@ -44,6 +50,9 @@ export const networkKey = (ssid: string, secured: boolean) => `${secured ? "secu
 export const keyOf = (ap: AccessPoint) => networkKey(ap.ssid, ap.secured)
 
 export let client: NM.Client | null = null
+let gotClient: (client: NM.Client) => void
+/** Never resolves without NetworkManager */
+export const clientReady = new Promise<NM.Client>((resolve) => (gotClient = resolve))
 
 function wifiDevice(): NM.DeviceWifi | null {
     const all = (client?.get_devices() ?? []).filter((d): d is NM.DeviceWifi => d instanceof NM.DeviceWifi)
@@ -64,6 +73,19 @@ function watchStrength(ap: NM.AccessPoint | null) {
     if (ap === (watched?.[0] ?? null)) return
     if (watched) watched[0].disconnect(watched[1])
     watched = ap && [ap, ap.connect("notify::strength", update)]
+}
+
+function internet(): Internet {
+    switch (client?.connectivity) {
+        case NM.ConnectivityState.FULL:
+            return "yes"
+        case NM.ConnectivityState.PORTAL:
+            return "portal"
+        case NM.ConnectivityState.LIMITED:
+            return "limited"
+        default:
+            return "unknown"
+    }
 }
 
 const update = debounce(100, () => {
@@ -89,6 +111,7 @@ const update = debounce(100, () => {
         enabled: client.wirelessEnabled,
         connecting: deviceState >= NM.DeviceState.PREPARE && deviceState < NM.DeviceState.ACTIVATED,
         connected,
+        internet: internet(),
         active: current && read(current),
         accessPoints: [...strongest.values()],
     })
@@ -119,10 +142,11 @@ NM.Client.new_async(null, (_, res) => {
         watchDevice(device as NM.Device)
         update()
     })
-    for (const signal of ["device-removed", "notify::primary-connection", "notify::wireless-enabled", "notify::nm-running"] as const) {
+    for (const signal of ["device-removed", "notify::primary-connection", "notify::wireless-enabled", "notify::nm-running", "notify::connectivity"] as const) {
         client.connect(signal, update)
     }
     update()
+    gotClient(client)
 })
 
 export function setWifiEnabled(on: boolean) {
@@ -182,10 +206,14 @@ export const networkIcon = networkState((n) => {
     if (!n.wifi || !n.enabled) return "wifi_off"
     if (n.connecting) return "wifi_find"
     if (!n.connected) return "signal_wifi_statusbar_not_connected"
+    if (n.internet === "portal") return "captive_portal"
+    if (n.internet === "limited") return "signal_wifi_bad"
     return strengthIcon(n.active?.strength ?? 0)
 })
 
 export const networkLabel = networkState((n) => {
+    if (n.internet === "portal" && (n.wired || n.connected)) return "Sign in needed"
+    if (n.internet === "limited" && (n.wired || n.connected)) return "No internet"
     if (n.wired) return "Ethernet"
     if (!n.wifi || !n.enabled) return "Off"
     return n.connected && n.active ? n.active.ssid : "Not connected"
