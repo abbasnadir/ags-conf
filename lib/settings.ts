@@ -23,6 +23,9 @@ export interface Option<T> {
     peek(): T
 }
 
+/** Every option by its name in settings.json */
+export const options = new Map<string, Option<any>>()
+
 function opt<T>(key: string, fallback: T): Option<T> {
     const initial = key in stored ? (stored[key] as T) : fallback
     const [get, setState] = createState<T>(initial)
@@ -34,6 +37,7 @@ function opt<T>(key: string, fallback: T): Option<T> {
         stored[key] = value
         save()
     }
+    options.set(key, option)
     return option
 }
 
@@ -134,6 +138,14 @@ export type ThemeValues = {
     fontScale: number
 }
 
+/** Value of every option that belongs to a look, by its name in settings.json */
+export type Look = Record<string, unknown>
+/** `values` is what older versions saved */
+export type SavedTheme = { name: string; look?: Look; values?: Partial<ThemeValues> }
+
+/** Parts of the shell that can have a picture as background */
+export type Surface = BarEdge | "sidebar" | "overview" | "media" | "ai" | "settings"
+
 export type WorkspaceStyle = "preview" | "numbers" | "dots"
 /** Per-workspace settings; anything unset follows the general ones. */
 export type WorkspaceLook = {
@@ -151,6 +163,15 @@ export type SpecialWorkspace = WorkspaceLook & { name: string; icon: string; lab
 
 export type BarEdge = "top" | "bottom"
 export type BarStyle = "full" | "floating" | "islands"
+export type EdgeValues = {
+    style: BarStyle
+    height: number
+    opacity: number
+    padding: number
+    sidePadding: number
+    spacing: number
+    gap: number
+}
 
 export const settings = {
     theme: {
@@ -168,11 +189,13 @@ export const settings = {
         /** empty = the default font */
         font: opt("theme.font", ""),
         fontScale: opt("theme.fontScale", 1),
-        saved: opt<{ name: string; values: ThemeValues }[]>("theme.saved", []),
+        saved: opt<SavedTheme[]>("theme.saved", []),
         /** ready-made themes also change the wallpaper */
         withWallpaper: opt("theme.withWallpaper", true),
         /** also writes kitty/hyprland color files */
         applyToApps: opt("theme.applyToApps", true),
+        /** image: a path, or "wallpaper". strength: how much of it shows through the color */
+        pictures: opt<Partial<Record<Surface, { image?: string; strength?: number }>>>("theme.pictures", {}),
     },
     /** see services/css.ts */
     css: {
@@ -186,16 +209,24 @@ export const settings = {
     },
     bar: {
         height: opt("bar.height", 46),
+        /** space above and below the items */
+        padding: opt("bar.padding", 3),
+        /** space before the first and after the last item */
+        sidePadding: opt("bar.sidePadding", 8),
+        spacing: opt("bar.spacing", 6),
+        /** distance to the screen edges when floating */
+        gap: opt("bar.gap", 8),
         modules: opt<BarLayout>("bar.modules", BAR_LAYOUTS[0].layout),
         style: opt<BarStyle>("bar.style", "full"),
         workspaceStyle: opt<WorkspaceStyle>("bar.workspaceStyle", "preview"),
+        showEmpty: opt("bar.showEmpty", false),
         minWorkspaces: opt("bar.minWorkspaces", 5),
         /** more workspaces than this go into a menu or a second row */
         maxWorkspaces: opt("bar.maxWorkspaces", 6),
         overflow: opt<"menu" | "rows" | "all">("bar.overflow", "menu"),
         titleLength: opt("bar.titleLength", 30),
-        /** style, height and opacity that differ from the shared ones, per bar */
-        perEdge: opt<Partial<Record<BarEdge, { style?: BarStyle; height?: number; opacity?: number }>>>("bar.perEdge", {}),
+        /** options that differ from the shared ones, per bar */
+        perEdge: opt<Partial<Record<BarEdge, Partial<EdgeValues>>>>("bar.perEdge", {}),
         /** options of single bar items */
         items: opt<Partial<Record<BarModule, Record<string, unknown>>>>("bar.items", {}),
         collapseTray: opt("bar.collapseTray", false),
@@ -237,6 +268,8 @@ export const settings = {
         colors: opt<"health" | "theme">("battery.colors", "health"),
         /** charge line under the battery icon */
         underline: opt("battery.underline", true),
+        /** also colored at 100% */
+        colorFull: opt("battery.colorFull", true),
     },
     corners: {
         enabled: opt("corners.enabled", true),
@@ -279,11 +312,40 @@ export const settings = {
     },
 }
 
-/** Shape, height and opacity of one bar. */
-export const edgeOptions = (edge: BarEdge) => ({
-    style: field<BarStyle>(settings.bar.perEdge, edge, "style", settings.bar.style),
-    height: field<number>(settings.bar.perEdge, edge, "height", settings.bar.height),
-    opacity: field<number>(settings.bar.perEdge, edge, "opacity", settings.theme.barOpacity),
+/** What both bars use unless they have their own value. */
+const sharedEdge: { [K in keyof EdgeValues]: Option<EdgeValues[K]> } = {
+    style: settings.bar.style,
+    height: settings.bar.height,
+    opacity: settings.theme.barOpacity,
+    padding: settings.bar.padding,
+    sidePadding: settings.bar.sidePadding,
+    spacing: settings.bar.spacing,
+    gap: settings.bar.gap,
+}
+const EDGE_KEYS = Object.keys(sharedEdge) as (keyof EdgeValues)[]
+type EdgeOptions = typeof sharedEdge
+
+const mapEdge = (make: (key: keyof EdgeValues) => unknown) =>
+    Object.fromEntries(EDGE_KEYS.map((k) => [k, make(k)])) as EdgeOptions
+
+/** Shape and sizes of one bar. */
+export const edgeOptions = (edge: BarEdge) =>
+    mapEdge((k) => field<unknown>(settings.bar.perEdge, edge, k, sharedEdge[k] as Option<unknown>))
+
+/** Shape and sizes of both bars: setting one also replaces what the single bars had. */
+export const bothEdges = mapEdge((key) => {
+    const shared = sharedEdge[key] as Option<unknown>
+    const option = (() => shared()) as Option<unknown>
+    option.get = shared.get
+    option.peek = shared.peek
+    option.set = (value) => {
+        shared.set(value)
+        const { perEdge } = settings.bar
+        const own = perEdge.peek()
+        if (!own.top?.[key] && own.top?.[key] !== 0 && !own.bottom?.[key] && own.bottom?.[key] !== 0) return
+        perEdge.set({ top: { ...own.top, [key]: undefined }, bottom: { ...own.bottom, [key]: undefined } })
+    }
+    return option
 })
 
 export const itemOption = <T>(id: BarModule, prop: string, fallback: T) =>

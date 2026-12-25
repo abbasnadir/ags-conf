@@ -203,6 +203,18 @@
     }
 }
 
+.picture-choice {
+    @include reset-button;
+    border-radius: $r-xs;
+    border: 2px solid transparent;
+    background-size: cover;
+    background-position: center;
+    &:hover,
+    &.active {
+        border-color: c(primary);
+    }
+}
+
 .theme-picture {
     border-radius: $r-sm $r-sm 0 0;
     background-size: cover;

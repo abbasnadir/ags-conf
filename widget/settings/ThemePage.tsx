@@ -1,14 +1,12 @@
 import { Gtk } from "ags/gtk4"
 import { createComputed, createState } from "gnim"
-import { THEME_WALLPAPERS, ThemeValues, settings } from "../../lib/settings"
+import { Look, Surface, THEME_WALLPAPERS, field, settings } from "../../lib/settings"
 import { ColorOverrides, ColorRole, Hsl, hexToHsl, hslToHex, parseHex } from "../../lib/color"
 import { Icon } from "../../lib/icons"
 import { closePopup, openPopup } from "../../lib/popup"
 import { runTool } from "../../lib/tools"
 import { debounce, exists, timeout } from "../../lib/util"
 import {
-    applyTheme,
-    currentTheme,
     generating,
     palette,
     regenerate,
@@ -16,10 +14,11 @@ import {
     setOverrides,
     setSeed,
 } from "../../services/theme"
-import { setWallpaper, thumbnail } from "../../services/wallpaper"
+import { applyLook, currentLook, isCurrentLook, savedLook, undoLook, undoName } from "../../services/looks"
+import { thumbnail } from "../../lib/image"
 import { Segmented } from "../sidebar/common"
 import { SCHEMES } from "../wallpaper/WallpaperPicker"
-import { Block, Disclosure, Flow, Page, Row, SWATCHES, Section, SliderRow, SwitchRow, TextRow, percent } from "./common"
+import { Block, Disclosure, Flow, ImageRow, Page, Row, SWATCHES, Section, SliderRow, SwitchRow, TextRow, percent } from "./common"
 
 const { theme } = settings
 
@@ -27,17 +26,27 @@ const { theme } = settings
 
 interface Theme {
     name: string
-    values: Partial<ThemeValues>
-    /** file in THEME_WALLPAPERS */
-    wallpaper?: string
+    look: Look
 }
 
+const COLORS = "theme.overrides"
+const WALLPAPER = "wallpaper.current"
+
 function ready(name: string, mode: "dark" | "light", wallpaper: string, overrides: Required<ColorOverrides>): Theme {
-    return { name, wallpaper, values: { mode, source: "color", seed: overrides.primary, overrides } }
+    return {
+        name,
+        look: {
+            "theme.mode": mode,
+            "theme.source": "color",
+            "theme.seed": overrides.primary,
+            [COLORS]: overrides,
+            [WALLPAPER]: `${THEME_WALLPAPERS}/${wallpaper}.jpg`,
+        },
+    }
 }
 
 const THEMES: Theme[] = [
-    { name: "From wallpaper", values: { source: "wallpaper", overrides: {} } },
+    { name: "From wallpaper", look: { "theme.source": "wallpaper", [COLORS]: {} } },
     ready("Midnight", "dark", "midnight", { primary: "#8fb0ff", secondary: "#8b93c9", tertiary: "#c3a6f5", surface: "#0f1220", on_surface: "#e3e6f5" }),
     ready("Catppuccin", "dark", "catppuccin", { primary: "#cba6f7", secondary: "#89b4fa", tertiary: "#f5c2e7", surface: "#1e1e2e", on_surface: "#cdd6f4" }),
     ready("Tokyo Night", "dark", "tokyo-night", { primary: "#7aa2f7", secondary: "#bb9af7", tertiary: "#ff9e9e", surface: "#1a1b26", on_surface: "#c0caf5" }),
@@ -51,21 +60,19 @@ const THEMES: Theme[] = [
     ready("Rosé Dawn", "light", "rose-dawn", { primary: "#a8485f", secondary: "#cf7d8b", tertiary: "#b8651b", surface: "#faf4ed", on_surface: "#4a4467" }),
 ]
 
-function ThemeCard({ name, values, wallpaper, onDelete }: Theme & { onDelete?: () => void }) {
-    const c = values.overrides ?? {}
-    const active = createComputed(
-        () =>
-            theme.source() === values.source &&
-            (values.source !== "color" || theme.seed() === values.seed) &&
-            JSON.stringify(theme.overrides()) === JSON.stringify(values.overrides ?? {}),
-    )
-    const file = wallpaper && `${THEME_WALLPAPERS}/${wallpaper}.jpg`
+function ThemeCard({ name, look, onDelete }: Theme & { onDelete?: () => void }) {
+    const c = (look[COLORS] ?? {}) as ColorOverrides
+    const active = createComputed(() => isCurrentLook(look))
     const apply = () => {
-        if (file && theme.withWallpaper.peek()) setWallpaper(file)
-        applyTheme(values)
+        const { [WALLPAPER]: wallpaper, ...rest } = look
+        applyLook(name, (onDelete || theme.withWallpaper.peek()) && wallpaper ? look : rest)
     }
-    const image = (path: string) => (path && exists(path) ? `background-image: url("file://${thumbnail(path)}");` : "")
-    const picture = file ? image(file) : values.source === "wallpaper" ? settings.wallpaper.current.get(image) : ""
+    const image = (path: string) => (path && exists(path) ? `background-image: url("file://${encodeURI(thumbnail(path))}");` : "")
+    const picture = look[WALLPAPER]
+        ? image(look[WALLPAPER] as string)
+        : look["theme.source"] === "wallpaper"
+          ? settings.wallpaper.current.get(image)
+          : ""
     const colors = [c.surface, c.primary, c.secondary, c.tertiary].filter(Boolean)
     return (
         <button class={active((a) => `theme-card ${a ? "active" : ""}`)} onClicked={apply}>
@@ -73,7 +80,7 @@ function ThemeCard({ name, values, wallpaper, onDelete }: Theme & { onDelete?: (
                 <box orientation={Gtk.Orientation.VERTICAL}>
                     <box
                         class="theme-picture"
-                        css={picture || `background-color: ${c.surface ?? values.seed ?? "#444444"};`}
+                        css={picture || `background-color: ${c.surface ?? look["theme.seed"] ?? "#444444"};`}
                         heightRequest={84}
                     >
                         <box class="theme-dots" spacing={3} valign={Gtk.Align.END} halign={Gtk.Align.START} visible={colors.length > 0}>
@@ -106,7 +113,7 @@ function Themes() {
     const save = () => {
         const name = entry.text.trim()
         if (!name) return entry.grab_focus()
-        theme.saved.set([...theme.saved.peek().filter((t) => t.name !== name), { name, values: currentTheme() }])
+        theme.saved.set([...theme.saved.peek().filter((t) => t.name !== name), { name, look: currentLook() }])
         entry.text = ""
     }
     return (
@@ -118,17 +125,17 @@ function Themes() {
                     ))}
                 </Gtk.FlowBox>
             </Block>
-            <SwitchRow title="Change the wallpaper too" hint="Each theme comes with a matching one" option={theme.withWallpaper} />
+            <SwitchRow title="Change the wallpaper too" hint="Each ready-made theme comes with one. Your own always bring theirs back." option={theme.withWallpaper} />
             <Block title="Your themes" visible={theme.saved.get((s) => s.length > 0)}>
                 <Flow items={theme.saved.get((s) => s.map((t) => JSON.stringify(t)))} minPerLine={4} perLine={4} spacing={10}>
                     {(item) => {
-                        const t: Theme = JSON.parse(item)
+                        const t = JSON.parse(item)
                         const remove = () => theme.saved.set(theme.saved.peek().filter((x) => x.name !== t.name))
-                        return <ThemeCard name={t.name} values={t.values} onDelete={remove} />
+                        return <ThemeCard name={t.name} look={savedLook(t)} onDelete={remove} />
                     }}
                 </Flow>
             </Block>
-            <Row title="Save the current look">
+            <Row title="Save the current look" hint="Colors, wallpaper, bars, pictures, battery and custom CSS">
                 <entry widthChars={20} valign={Gtk.Align.CENTER} placeholderText="Name" $={(self) => (entry = self)} onActivate={save} />
                 <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={save}>
                     <label label="Save" />
@@ -261,9 +268,32 @@ function ColorEditor() {
 
 // ---------------------------------------------------------------- page
 
+const SURFACES: [Surface, string][] = [
+    ["top", "Top bar"],
+    ["bottom", "Bottom bar"],
+    ["sidebar", "Sidebar"],
+    ["overview", "Overview and launcher"],
+    ["media", "Music player"],
+    ["ai", "AI chat"],
+    ["settings", "This window"],
+]
+
 export default function ThemePage() {
     return (
-        <Page title="Theme" hint="Colors, shapes and text of the whole shell">
+        <Page
+            title="Theme"
+            hint="Colors, shapes and text of the whole shell"
+            end={
+                (
+                    <button class="pill-button" valign={Gtk.Align.CENTER} visible={undoName((n) => n !== "")} onClicked={undoLook}>
+                        <box spacing={6}>
+                            <Icon name="undo" size={16} />
+                            <label label={undoName((n) => `Undo ${n}`)} ellipsize={3} maxWidthChars={24} />
+                        </box>
+                    </button>
+                ) as JSX.Element
+            }
+        >
             <Themes />
             <Section title="Colors">
                 <Row title="Mode">
@@ -299,20 +329,30 @@ export default function ThemePage() {
                 <SliderRow title="Text size" option={theme.fontScale} min={0.8} max={1.3} step={0.05} format={percent} />
                 <TextRow title="Font" hint="Name of an installed font" option={theme.font} placeholder="Google Sans Flex" width={24} />
             </Section>
+            <Section title="Background pictures" hint="Use the wallpaper or any picture behind parts of the shell">
+                {SURFACES.map(([id, label]) => (
+                    <ImageRow
+                        title={label}
+                        image={field(theme.pictures, id, "image", "")}
+                        strength={field(theme.pictures, id, "strength", 0.5)}
+                    />
+                ))}
+            </Section>
             <button
                 class="pill-button wide"
                 halign={Gtk.Align.START}
                 onClicked={() =>
-                    applyTheme({
-                        mode: "dark",
-                        scheme: "scheme-tonal-spot",
-                        source: "wallpaper",
-                        overrides: {},
-                        roundness: 1,
-                        barOpacity: 0.4,
-                        panelOpacity: 0.97,
-                        font: "",
-                        fontScale: 1,
+                    applyLook("reset", {
+                        "theme.mode": "dark",
+                        "theme.scheme": "scheme-tonal-spot",
+                        "theme.source": "wallpaper",
+                        "theme.overrides": {},
+                        "theme.roundness": 1,
+                        "theme.barOpacity": 0.4,
+                        "theme.panelOpacity": 0.97,
+                        "theme.font": "",
+                        "theme.fontScale": 1,
+                        "theme.pictures": {},
                     })
                 }
             >

@@ -275,15 +275,15 @@ function OverflowMenu({ ids, monitor, edge }: { ids: Accessor<number[]>; monitor
 }
 
 export default function Workspaces({ monitor, edge }: { monitor: string; edge: Edge }) {
-    const { minWorkspaces, maxWorkspaces, overflow, workspaceStyle } = settings.bar
+    const { showEmpty, minWorkspaces, maxWorkspaces, overflow, workspaceStyle } = settings.bar
 
     /** Split into the bar's row(s) and the overflow menu. */
     const layout = createComputed(() => {
         const s = hstate()
         const occupied = new Set(s.clients.map((c) => c.workspace.id).filter((id) => id > 0))
         const set = new Set(occupied)
-        for (const w of s.workspaces) if (w.id > 0) set.add(w.id)
-        for (let i = 1; i <= minWorkspaces(); i++) set.add(i)
+        for (const m of s.monitors) if (m.activeWorkspace.id > 0) set.add(m.activeWorkspace.id)
+        for (let i = 1; showEmpty() && i <= minWorkspaces(); i++) set.add(i)
         const pinned = new Set(Object.entries(settings.workspaces()).filter(([, l]) => l.pinned).map(([id]) => Number(id)))
         pinned.forEach((id) => id > 0 && set.add(id))
         const ids = [...set].sort((a, b) => a - b)

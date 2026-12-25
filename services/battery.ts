@@ -3,7 +3,7 @@ import { createComputed } from "gnim"
 import { BarEdge, edgeOptions, settings } from "../lib/settings"
 import { slotModules, hasBar } from "../widget/bar/layout"
 import { batteryPercent, batteryPresent } from "./status"
-import { palette } from "./theme"
+import { palette, pictureLayers } from "./theme"
 
 type Level = "good" | "mid" | "low"
 
@@ -13,14 +13,14 @@ const HEALTH: Record<"dark" | "light", Record<Level, string>> = {
 }
 const ROLES = { good: "primary", mid: "tertiary" }
 
-/** Null at 100%, where nothing needs attention. */
+/** Null when nothing should be colored. */
 const level = createComputed<Level | null>(() => {
     const p = batteryPercent()
-    if (!batteryPresent() || p >= 0.995) return null
+    if (!batteryPresent() || (p >= 0.995 && !settings.battery.colorFull())) return null
     return p >= 0.5 ? "good" : p >= 0.2 ? "mid" : "low"
 })
 
-/** Color of the current level, or "" when the battery is full or missing. */
+/** Color of the current level, or "" for none. */
 export const batteryColor = createComputed(() => {
     const l = level()
     if (!l) return ""
@@ -38,6 +38,7 @@ export const batteryLineCss = createComputed(() => {
     return c ? `background-image: linear-gradient(to right, ${c} ${p}, alpha(${c}, 0.28) ${p});` : ""
 })
 
+const pictures = { top: pictureLayers("top"), bottom: pictureLayers("bottom") }
 const styles = { top: edgeOptions("top").style, bottom: edgeOptions("bottom").style }
 
 /** The bar with the battery icon shows the charge, or the only bar there is. */
@@ -56,8 +57,11 @@ export const chargeFillCss = (edge: BarEdge) =>
         // Islands have no background to fill.
         if (!c || !settings.batteryStrip.enabled() || chargeEdge() !== edge || styles[edge]() === "islands") return ""
         const p = batteryPercent()
+        // The end of the charge is marked, except when it is the end of the bar.
+        const mark = p < 0.995 ? `, ${c} ${percent(p - 0.0015)}, ${c} ${percent(p)}, alpha(${c}, 0.06) ${percent(p)}` : ""
+        const picture = pictures[edge]()
         return (
-            `background-image: linear-gradient(to right, alpha(${c}, 0.12), alpha(${c}, 0.38) ${percent(p - 0.0015)}, ` +
-            `${c} ${percent(p - 0.0015)}, ${c} ${percent(p)}, alpha(${c}, 0.06) ${percent(p)});`
+            `background-image: linear-gradient(to right, alpha(${c}, 0.12), alpha(${c}, 0.38) ${percent(p - 0.0015)}${mark})` +
+            (picture ? `, ${picture}; background-size: 100% 100%, 100% 100%, cover;` : ";")
         )
     })

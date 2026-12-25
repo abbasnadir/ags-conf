@@ -31,6 +31,8 @@ interface Entry {
     duration: number
     exclusive: boolean
     hideId: number | null
+    /** what it was opened with */
+    arg?: string
     onOpen?: (arg?: string) => void
     onClose?: () => void
 }
@@ -112,6 +114,7 @@ export function openPopup(name: string, arg?: string) {
         p.hideId = null
     }
 
+    p.arg = arg
     p.setOpen(true)
     p.win.visible = true
     p.onOpen?.(arg)
@@ -135,10 +138,11 @@ export function closePopup(name: string) {
     })
 }
 
+/** Closes an open popup, unless `arg` asks for another part of it. */
 export function togglePopup(name: string, arg?: string) {
     const p = registry.get(name)
     if (!p) return
-    if (p.open.peek()) closePopup(name)
+    if (p.open.peek() && (!arg || arg === p.arg)) closePopup(name)
     else openPopup(name, arg)
 }
 

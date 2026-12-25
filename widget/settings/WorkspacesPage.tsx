@@ -170,13 +170,14 @@ export default function WorkspacesPage() {
                             { id: "dots", label: "Dot" },
                         ]}
                     />
+                    <SwitchRow title="Show empty workspaces" hint="Otherwise only the ones with windows, and the one you're on" option={bar.showEmpty} />
                     <SliderRow
-                        title="Always show at least"
-                        hint="Filled up with empty workspaces"
+                        title="Show at least"
                         option={bar.minWorkspaces}
                         min={1}
                         max={10}
                         step={1}
+                        visible={bar.showEmpty.get}
                     />
                     <SliderRow
                         title="Fit in the bar"

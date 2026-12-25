@@ -1,8 +1,9 @@
 import { Gtk, Gdk } from "ags/gtk4"
 import GdkPixbuf from "gi://GdkPixbuf"
-import { createState } from "gnim"
+import { createComputed, createState } from "gnim"
 import { execAsync } from "ags/process"
-import { BarEdge, edgeOptions, settings, ThemeValues } from "../lib/settings"
+import { BarEdge, Surface, edgeOptions, settings } from "../lib/settings"
+import { scaledImage } from "../lib/image"
 import { applyOverrides, ColorOverrides, hexToHsl, hslToHex, parseHex, refine } from "../lib/color"
 import { currentTool } from "../lib/tools"
 import { CACHE_DIR, HOME, debounce, ensureDir, exists, readText, writeText, sh } from "../lib/util"
@@ -62,6 +63,38 @@ function itemCss() {
     return rules.join("\n")
 }
 
+/** Widgets behind each surface. Islands have no background of their own. */
+const SURFACES: Record<Surface, string> = {
+    top: ".bar.top:not(.islands)",
+    bottom: ".bar.bottom:not(.islands)",
+    sidebar: "#sidebar .popup-surface",
+    overview: "#overview .popup-surface",
+    media: "#media .popup-surface",
+    settings: "#settings .popup-surface",
+    ai: ".ai-panel",
+}
+
+/** CSS background layers with the picture of a surface, "" without one. */
+export const pictureLayers = (surface: Surface) =>
+    createComputed(() => {
+        const { image, strength = 0.5 } = settings.theme.pictures()[surface] ?? {}
+        const path = image === "wallpaper" ? settings.wallpaper.current() : image
+        const color = palette().surface
+        if (!path || !color || !exists(path)) return ""
+        const tint = `alpha(${color}, ${(1 - strength).toFixed(2)})`
+        return `linear-gradient(${tint}, ${tint}), url("file://${encodeURI(scaledImage(path, 1920, 1200))}")`
+    })
+const pictures = Object.fromEntries(
+    (Object.keys(SURFACES) as Surface[]).map((s) => [s, pictureLayers(s)]),
+) as Record<Surface, ReturnType<typeof pictureLayers>>
+
+function pictureCss() {
+    return (Object.keys(SURFACES) as Surface[])
+        .filter((s) => pictures[s].peek())
+        .map((s) => `${SURFACES[s]} { background-image: ${pictures[s].peek()}; background-size: 100% 100%, cover; background-position: center; }`)
+        .join("\n")
+}
+
 /** Non-color design tokens from the settings. */
 function styleVars() {
     const t = settings.theme
@@ -73,7 +106,10 @@ function styleVars() {
     }
     for (const edge of EDGES) {
         vars[`bar-alpha-${edge}`] = String(bars[edge].opacity.peek())
-        vars[`bar-group-${edge}`] = `${bars[edge].height.peek() - 6}px`
+        const group = bars[edge].height.peek() - 2 * bars[edge].padding.peek()
+        vars[`bar-group-${edge}`] = `${group}px`
+        vars[`bar-button-${edge}`] = `${Math.min(34, group)}px`
+        vars[`bar-side-${edge}`] = `${bars[edge].sidePadding.peek()}px`
     }
     for (const r of ["r-xl", "r-lg", "r-md", "r-sm", "r-xs"]) {
         vars[r] = `${Math.round(parseFloat(defaults[r]) * round)}px`
@@ -108,7 +144,7 @@ function applyCss(colors: Record<string, string>) {
     if (scale !== 1) {
         css = css.replace(/font-size:\s*([\d.]+)px/g, (_, px) => `font-size: ${(Number(px) * scale).toFixed(1)}px`)
     }
-    css += `\n${itemCss()}\n`
+    css += `\n${itemCss()}\n${pictureCss()}\n`
     if (css === currentCss) return
     currentCss = css
 
@@ -176,8 +212,8 @@ function apply() {
         }
     }
     colors = applyOverrides(colors, settings.theme.overrides.peek(), mode === "dark")
-    applyCss(colors)
     setPalette(colors)
+    applyCss(colors)
     if (data) writeAppColors(colors)
 }
 
@@ -291,22 +327,6 @@ export function setOverrides(overrides: ColorOverrides) {
     refreshStyle()
 }
 
-const THEME_KEYS = [
-    "mode", "scheme", "source", "seed", "overrides", "roundness", "barOpacity", "panelOpacity", "font", "fontScale",
-] as const
-
-export function currentTheme(): ThemeValues {
-    return Object.fromEntries(THEME_KEYS.map((k) => [k, settings.theme[k].peek()])) as ThemeValues
-}
-
-export function applyTheme(values: Partial<ThemeValues>) {
-    for (const k of THEME_KEYS) {
-        if (values[k] !== undefined) (settings.theme[k].set as (v: unknown) => void)(values[k])
-    }
-    setMode(settings.theme.mode.peek())
-    regenerate()
-}
-
 export function setMode(mode: "dark" | "light") {
     settings.theme.mode.set(mode)
     sh([
@@ -334,8 +354,12 @@ export function initTheme(css: string) {
         settings.theme.font,
         settings.theme.fontScale,
         settings.bar.height,
+        settings.bar.padding,
+        settings.bar.sidePadding,
         settings.bar.perEdge,
         settings.bar.items,
+        settings.theme.pictures,
+        settings.wallpaper.current,
     ]) {
         o.get.subscribe(refreshStyle)
     }

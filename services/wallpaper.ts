@@ -1,13 +1,10 @@
 import Gio from "gi://Gio"
-import GLib from "gi://GLib"
-import GdkPixbuf from "gi://GdkPixbuf"
 import { createState } from "gnim"
 import { THEME_WALLPAPERS, settings } from "../lib/settings"
 import { runTool } from "../lib/tools"
-import { CACHE_DIR, ensureDir, exists, expandHome } from "../lib/util"
+import { exists, expandHome } from "../lib/util"
 import { regenerate } from "./theme"
 
-const THUMBS = `${CACHE_DIR}/thumbs`
 const IMAGE_EXT = /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i
 
 const [wallpapers, setWallpapers] = createState<string[]>([])
@@ -45,22 +42,6 @@ export function refreshWallpapers() {
     const files = [...imagesIn(expandHome(settings.wallpaper.directory.peek())), ...imagesIn(THEME_WALLPAPERS)]
     setWallpapers(files)
     return files
-}
-
-/** Returns a cached 320px thumbnail path, generating it if needed. */
-export function thumbnail(path: string): string {
-    ensureDir(THUMBS)
-    const id = GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, path, -1)
-    const thumb = `${THUMBS}/${id}.png`
-    if (exists(thumb)) return thumb
-    try {
-        const pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 320, 200, true)
-        pb.savev(thumb, "png", [], [])
-        return thumb
-    } catch (e) {
-        console.error(`thumbnail(${path}):`, e)
-        return path
-    }
 }
 
 export async function restoreWallpaper() {

@@ -3,7 +3,10 @@ import { Accessor, With, createComputed, createState } from "gnim"
 import { Option } from "../../lib/settings"
 import { parseHex } from "../../lib/color"
 import { Icon } from "../../lib/icons"
+import { thumbnail } from "../../lib/image"
+import { closePopup, openPopup } from "../../lib/popup"
 import { clamp } from "../../lib/util"
+import { refreshWallpapers, wallpapers } from "../../services/wallpaper"
 import { Segmented } from "../sidebar/common"
 
 type Visible = Accessor<boolean> | boolean
@@ -24,6 +27,7 @@ export function Page({
     title,
     hint,
     icon,
+    end,
     onBack,
     visible = true,
     children,
@@ -31,6 +35,8 @@ export function Page({
     title: Text
     hint?: string
     icon?: Text
+    /** shown at the right of the title */
+    end?: JSX.Element
     onBack?: () => void
     visible?: Visible
     children?: Child | Child[]
@@ -44,10 +50,11 @@ export function Page({
                     </button>
                 )}
                 {icon && <Icon name={icon} size={22} class="accent" />}
-                <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER}>
+                <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER} hexpand>
                     <label class="settings-heading" label={title} halign={Gtk.Align.START} />
                     {hint && <label class="hint" label={hint} halign={Gtk.Align.START} />}
                 </box>
+                {end}
             </box>
             <scrolledwindow hexpand vexpand hscrollbarPolicy={Gtk.PolicyType.NEVER}>
                 <box class="settings-page" orientation={Gtk.Orientation.VERTICAL} spacing={18}>
@@ -131,19 +138,21 @@ export function Disclosure({
     hint,
     end,
     visible = true,
+    onOpen,
     children,
 }: {
     title: Text
     hint?: Text
     /** shown on the right while folded */
     end?: JSX.Element
+    onOpen?: () => void
     visible?: Visible
     children?: Child | Child[]
 }) {
     const [open, setOpen] = createState(false)
     return (
         <box class="settings-row" orientation={Gtk.Orientation.VERTICAL} visible={visible}>
-            <button class="disclosure" onClicked={() => setOpen(!open.peek())}>
+            <button class="disclosure" onClicked={() => (setOpen(!open.peek()), open.peek() && onOpen?.())}>
                 <box spacing={10}>
                     <Texts title={title} hint={hint} />
                     {end}
@@ -474,6 +483,63 @@ export function IconRow({
                     }}
                 />
             </box>
+        </Disclosure>
+    )
+}
+
+/** Opens a file dialog. The settings window has to make room, because it covers everything. */
+async function choosePicture(): Promise<string | null> {
+    closePopup("settings")
+    const images = new Gtk.FileFilter({ name: "Pictures" })
+    images.add_pixbuf_formats()
+    const dialog = new Gtk.FileDialog({ title: "Choose a picture", defaultFilter: images })
+    return new Promise((resolve) => {
+        dialog.open(null, null, (_, res) => {
+            let path: string | null = null
+            try {
+                path = dialog.open_finish(res)?.get_path() ?? null
+            } catch {
+                /* cancelled */
+            }
+            openPopup("settings")
+            resolve(path)
+        })
+    })
+}
+
+/** A picture for a background: none, the wallpaper, one from the wallpaper list or any file. */
+export function ImageRow({ title, image, strength }: { title: string; image: Option<string>; strength: Option<number> }) {
+    const chip = (id: string, label: string) => (
+        <button class={image.get((v) => `chip ${v === id ? "active" : ""}`)} onClicked={() => image.set(id)}>
+            <label label={label} />
+        </button>
+    )
+    const name = (v: string) => (!v ? "None" : v === "wallpaper" ? "Wallpaper" : (v.split("/").pop() ?? v))
+    return (
+        <Disclosure
+            title={title}
+            end={(<label class="row-value" label={image.get(name)} ellipsize={3} maxWidthChars={28} />) as JSX.Element}
+            onOpen={refreshWallpapers}
+        >
+            <box spacing={6}>
+                {chip("", "None")}
+                {chip("wallpaper", "Current wallpaper")}
+                <button class="chip" onClicked={() => choosePicture().then((path) => path && image.set(path))}>
+                    <label label="Choose a file…" />
+                </button>
+            </box>
+            <Flow items={wallpapers} minPerLine={8} perLine={8}>
+                {(path) => (
+                    <button
+                        class={image.get((v) => `picture-choice ${v === path ? "active" : ""}`)}
+                        css={`background-image: url("file://${encodeURI(thumbnail(path))}");`}
+                        heightRequest={44}
+                        tooltipText={name(path)}
+                        onClicked={() => image.set(path)}
+                    />
+                )}
+            </Flow>
+            <SliderRow title="Strength" option={strength} min={0.05} max={1} step={0.05} format={percent} visible={image.get((v) => v !== "")} />
         </Disclosure>
     )
 }

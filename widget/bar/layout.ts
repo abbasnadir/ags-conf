@@ -1,4 +1,4 @@
-import { Accessor } from "gnim"
+import { Accessor, createComputed } from "gnim"
 import { BarEdge, BarLayout, BarModule, BarSlot, edgeOptions, settings } from "../../lib/settings"
 
 export type Edge = BarEdge
@@ -38,4 +38,4 @@ function edgeUsed(layout: BarLayout, edge: Edge) {
 export const hasBar = (edge: Edge) => edges[edge]
 
 /** Height available inside a rounded bar group; matches --bar-group-* in services/theme.ts. */
-export const groupHeight = (edge: Edge) => BARS[edge].height.get((h) => h - 6)
+export const groupHeight = (edge: Edge) => createComputed(() => BARS[edge].height() - 2 * BARS[edge].padding())

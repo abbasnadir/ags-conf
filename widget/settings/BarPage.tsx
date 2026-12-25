@@ -1,11 +1,11 @@
 import { Gtk } from "ags/gtk4"
 import { For, With, createComputed, createState } from "gnim"
-import { BAR_LAYOUTS, BAR_SLOTS, BarLayout, BarModule, BarSlot, settings } from "../../lib/settings"
+import { BAR_LAYOUTS, BAR_SLOTS, BarLayout, BarModule, BarSlot, bothEdges, settings } from "../../lib/settings"
 import { Icon } from "../../lib/icons"
 import { batteryPresent } from "../../services/status"
 import { BARS, Edge, MODULES, MODULE_INFO, hasBar, slotModules } from "../bar/layout"
 import { Segmented } from "../sidebar/common"
-import { Block, ChoiceRow, Flow, Page, Section, SliderRow, SwitchRow, percent } from "./common"
+import { Block, ChoiceRow, Disclosure, Flow, Page, Section, SliderRow, SwitchRow, percent } from "./common"
 import ItemOptions from "./ItemOptions"
 
 const { modules } = settings.bar
@@ -115,9 +115,10 @@ function Position({ id }: { id: BarModule }) {
 type Scope = "both" | Edge
 const [scope, setScope] = createState<Scope>("both")
 
+const px = (v: number) => `${v} px`
+
 function StyleRows({ of, visible }: { of: Scope; visible: ReturnType<typeof hasBar> }) {
-    const shared = { style: settings.bar.style, height: settings.bar.height, opacity: settings.theme.barOpacity }
-    const options = of === "both" ? shared : BARS[of]
+    const options = of === "both" ? bothEdges : BARS[of]
     const { perEdge } = settings.bar
     const changed = perEdge.get((e) => of !== "both" && Object.values(e[of] ?? {}).some((v) => v !== undefined))
     return (
@@ -131,7 +132,7 @@ function StyleRows({ of, visible }: { of: Scope; visible: ReturnType<typeof hasB
                     { id: "islands", label: "Islands" },
                 ]}
             />
-            <SliderRow title="Height" option={options.height} min={42} max={64} step={1} format={(v) => `${v} px`} />
+            <SliderRow title="Height" option={options.height} min={34} max={72} step={1} format={px} />
             <SliderRow
                 title="Opacity"
                 option={options.opacity}
@@ -141,6 +142,20 @@ function StyleRows({ of, visible }: { of: Scope; visible: ReturnType<typeof hasB
                 format={percent}
                 visible={options.style.get((s) => s !== "islands")}
             />
+            <Disclosure title="Spacing" hint="Padding, gaps between items, distance to the screen edges">
+                <SliderRow title="Above and below the items" option={options.padding} min={0} max={14} step={1} format={px} />
+                <SliderRow title="At both ends" option={options.sidePadding} min={0} max={60} step={1} format={px} />
+                <SliderRow title="Between items" option={options.spacing} min={0} max={30} step={1} format={px} />
+                <SliderRow
+                    title="To the screen edges"
+                    option={options.gap}
+                    min={0}
+                    max={30}
+                    step={1}
+                    format={px}
+                    visible={options.style.get((s) => s === "floating")}
+                />
+            </Disclosure>
             <box class="settings-row" visible={changed}>
                 <button class="pill-button" onClicked={() => perEdge.set({ ...perEdge.peek(), [of]: {} })}>
                     <label label="Same as the other bar" />
@@ -180,7 +195,7 @@ function BarStyle() {
 function Battery() {
     const { battery, batteryStrip } = settings
     return (
-        <Section title="Battery" hint="The color changes below 50% and below 20%. At 100% nothing is colored." visible={batteryPresent}>
+        <Section title="Battery" hint="The color changes below 50% and below 20%" visible={batteryPresent}>
             <ChoiceRow
                 title="Colors"
                 option={battery.colors}
@@ -189,6 +204,7 @@ function Battery() {
                     { id: "theme", label: "Theme" },
                 ]}
             />
+            <SwitchRow title="Also at 100%" hint="Otherwise nothing is colored when the battery is full" option={battery.colorFull} />
             <SwitchRow title="Line under the icon" option={battery.underline} />
             <SwitchRow
                 title="Fill the bar up to the charge level"

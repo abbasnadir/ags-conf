@@ -6,6 +6,7 @@ import style from "./style/main.scss"
 
 import { initCss } from "./services/css"
 import { initTheme, setMode, toggleMode } from "./services/theme"
+import { undoLook } from "./services/looks"
 import { restoreWallpaper, randomWallpaper, setWallpaper } from "./services/wallpaper"
 import { applyPreset, restorePreset, Preset, screenshot, setBrightness, brightness } from "./services/system"
 import { setFan, FanMode } from "./services/laptop"
@@ -57,7 +58,7 @@ const HELP = `ags request <command>
   media | session | wallpaper [random|<path>] | ai | lock
   settings [theme|bar|workspaces|shortcuts|programs|css|pc]
   volume up|down|mute   mic mute   brightness up|down
-  theme dark|light|toggle   css on|off   preset gaming|saver|none   fan auto|max
+  theme dark|light|toggle|undo   css on|off   preset gaming|saver|none   fan auto|max
   screenshot [region|screen]`
 
 function handle(argv: string[]): string {
@@ -113,6 +114,7 @@ function handle(argv: string[]): string {
             setBrightness(brightness.peek() + (a === "down" ? -0.05 : 0.05))
             return "ok"
         case "theme":
+            if (a === "undo") return undoLook() ? "ok" : "nothing to undo"
             if (a === "dark" || a === "light") setMode(a)
             else toggleMode()
             return "ok"

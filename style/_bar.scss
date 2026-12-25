@@ -2,20 +2,23 @@
 
 .bar {
     color: c(on-surface);
-    padding: 0 8px;
     font-size: 13px;
     font-weight: 500;
     @each $edge in top, bottom {
         &.#{$edge} {
             background-color: ca(surface, var(--bar-alpha-#{$edge}));
+            padding: 0 var(--bar-side-#{$edge});
             .bar-group {
                 min-height: var(--bar-group-#{$edge});
+            }
+            .bar-button {
+                min-height: var(--bar-button-#{$edge});
+                min-width: var(--bar-button-#{$edge});
             }
         }
     }
     &.floating {
         border-radius: $r-lg;
-        padding: 0 4px;
     }
     // no background, only the groups
     &.islands {
@@ -54,8 +57,6 @@ button.bar-group {
 .bar-button {
     @include reset-button;
     @include state-layer;
-    min-width: 34px;
-    min-height: 34px;
     border-radius: $r-full;
     &.active {
         background-color: c(primary-container);

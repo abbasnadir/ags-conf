@@ -318,12 +318,12 @@ function openEditorOnRightClick(bar: Gtk.Widget) {
 export default function Bar({ gdkmonitor, edge }: { gdkmonitor: Gdk.Monitor; edge: Edge }) {
     const { TOP, BOTTOM, LEFT, RIGHT } = Astal.WindowAnchor
     const monitor = gdkmonitor.get_connector() ?? ""
-    const { height, style } = BARS[edge]
+    const { height, style, spacing, gap: distance } = BARS[edge]
     const { modules } = settings.bar
-    const gap = style.get((s) => (s === "floating" ? 8 : 0))
+    const gap = createComputed(() => (style() === "floating" ? distance() : 0))
 
     const slot = (name: "left" | "center" | "right") => (
-        <box $type={name === "left" ? "start" : name === "right" ? "end" : "center"} spacing={6} valign={Gtk.Align.CENTER}>
+        <box $type={name === "left" ? "start" : name === "right" ? "end" : "center"} spacing={spacing.get} valign={Gtk.Align.CENTER}>
             <For each={modules.get((l) => slotModules(l, `${edge}-${name}`))}>
                 {(id: BarModule) => createItem(id, { monitor, edge })}
             </For>
@@ -345,6 +345,11 @@ export default function Bar({ gdkmonitor, edge }: { gdkmonitor: Gdk.Monitor; edg
             marginBottom={gap((g) => (edge === "bottom" ? g : 0))}
             marginLeft={gap}
             marginRight={gap}
+            $={(win) => {
+                // GTK windows grow with their content, but don't shrink again by themselves.
+                const shrink = () => win.set_default_size(1, 1)
+                for (const o of [height, BARS[edge].padding, style, modules]) onCleanup(o.get.subscribe(shrink))
+            }}
         >
             <centerbox class={style.get((s) => `bar ${edge} ${s}`)} heightRequest={height.get} css={chargeFillCss(edge)} $={openEditorOnRightClick}>
                 {slot("left")}
