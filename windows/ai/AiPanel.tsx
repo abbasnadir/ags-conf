@@ -401,7 +401,11 @@ function AiPanel() {
                     visible={geom((g) => g.docked || (g.x >= 0 && g.y >= 0))}
                     $={(self) => (panel = self)}
                 >
+                    {/* The size only comes from widthRequest and heightRequest above: an overlay on this
+                        empty area can't stretch it, whatever long text it shows. */}
+                    <drawingarea canTarget={false} hexpand vexpand onResize={queueRegion} />
                     <box
+                        $type="overlay"
                         class={docked((d) => `ai-panel ${d ? "docked" : "floating"}`)}
                         orientation={Gtk.Orientation.VERTICAL}
                         hexpand
@@ -463,13 +467,6 @@ function AiPanel() {
                         </stack>
                     </box>
 
-                    <drawingarea
-                        $type="overlay"
-                        canTarget={false}
-                        halign={Gtk.Align.FILL}
-                        valign={Gtk.Align.FILL}
-                        onResize={queueRegion}
-                    />
                     <Handle edge="n" />
                     <Handle edge="s" />
                     <Handle edge="w" />

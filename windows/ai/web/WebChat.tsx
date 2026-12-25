@@ -8,6 +8,7 @@ import { ChatbotList } from "./ChatbotList"
 import { PermissionBar } from "./PermissionBar"
 import { config, normalizeUrl, saveConfig } from "./config"
 import { fetchFavicon } from "./favicons"
+import { fitPages } from "./fit"
 import { createWebView } from "./web-view"
 import { canSandbox, loadWebKit, WebView } from "./webkit"
 
@@ -23,6 +24,7 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
     let progress: Gtk.Box
     let progressTrack: Gtk.Box
     let starting = false
+    let refit = () => {}
 
     const updateProgress = () => {
         if (!view || !view.is_loading) return
@@ -46,6 +48,7 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
         }
         view = createWebView(W)
         const v = view
+        refit = fitPages(W, v)
         const syncHeader = () => {
             setAddress(v.uri ?? "")
             setCanGoBack(v.can_go_back())
@@ -119,6 +122,7 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
                         tooltipText={address}
                         ellipsize={3}
                         widthChars={1}
+                        maxWidthChars={1}
                         hexpand
                         xalign={0}
                     />
@@ -171,6 +175,7 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
                         <label class="dim" label={status} wrap justify={Gtk.Justification.CENTER} />
                     </box>
                 </scrolledwindow>
+                <drawingarea $type="overlay" canTarget={false} onResize={() => refit()} />
                 <ChatbotList $type="overlay" open={sidebarOpen} address={address} onPick={openChat} />
             </overlay>
         </box>

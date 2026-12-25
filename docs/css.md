@@ -247,6 +247,7 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | `.ai-send` | Send button |
 | `.ai-greeting` | Greeting in an empty chat |
 | `.ai-chip` | Suggestion |
+| `.ai-chat-row` | Chat in the list of your chats |
 
 ## Settings window
 
