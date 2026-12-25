@@ -28,7 +28,7 @@ const ITEMS: Record<BarModule, (props: { monitor: string; edge: Edge }) => JSX.E
     power: () => <Power />,
 }
 
-/** Name the widget for its CSS rules (shared/services/look/generated-css.ts) and add the custom click commands. */
+/** Name the widget for its CSS rules (shared/services/look/item-css.ts) and add the custom click commands. */
 export function createItem(id: BarModule, props: { monitor: string; edge: Edge }) {
     const widget = ITEMS[id](props) as Gtk.Widget
     widget.name = `item-${id}`

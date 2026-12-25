@@ -4,13 +4,18 @@ Nothing open. Add new points here.
 
 # Done
 
+- [x] **Not tied to one PC**: folders, programs, keys and hardware are looked up, see "Other PCs" in
+  [docs/architecture.md](docs/architecture.md).
+- [x] **Shortcuts can be deleted** and added for any app or command, with undo.
+- [x] **Backgrounds**: color, gradient, picture, blur, border, corners and more for every part.
+- [x] **No counting or pinning of workspaces**: the bar and the overview adapt to what is in use.
+- [x] **Calmer Customize window**: fewer pages and folded sections, with a search.
 - [x] **Network and Bluetooth in the own UI, not a TUI**: "Saved networks and VPN" on the Wi-Fi page replaced `nmtui`.
   Bluetooth asks for PINs and shows codes itself. Passwords stay saved, and only a wrong one is asked again.
 - [x] **Wi-Fi with a sign-in page**: opens it in the browser, like Windows. Slow networks get more time before giving up.
-- [x] **Settings that overlap**: "always in the bar" is one setting, in the list and on the page of each workspace.
 - [x] **"Same as others"** is now "Default".
 - [x] **Workspace icon**: "none" really shows none.
-- [x] **Size in the overview**: works, with the number of workspaces next to each other and a button to look at it.
+- [x] **Size in the overview**: works, with a button to look at it.
 - [x] **Shortcuts**: one list, and `hyprland.lua` comes first. See "Hyprland" in the README.
 - [x] **Is editing `hyprland.lua` dangerous?** By hand no, by a program yes. So the shell only reads it.
 - [x] **AI chat blur**: in the settings of the chat, with the opacity.

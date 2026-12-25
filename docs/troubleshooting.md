@@ -16,20 +16,19 @@ udev rule that caused exactly that, installing the one below replaces it.
 Sensors, GPUs, screens and the backlight are detected, and anything missing is hidden.
 
 Linux has no standard service for fans, so the fan buttons are an optional extra. They only show up when
-the shell may write the fan mode of the laptop's driver. That is known to work on an HP Victus, and this
-rule allows it for the `wheel` group:
+the shell may write the fan mode of the laptop's driver. This rule allows it for administrators, which are the group
+`wheel` or `sudo`, on HP, ThinkPad and ASUS laptops:
 
 ```sh
-sudo install -m644 ~/.config/ags/system/90-ags-hp-controls.rules /etc/udev/rules.d/
+sudo install -m644 ~/.config/ags/system/90-ags-fans.rules /etc/udev/rules.d/
 sudo udevadm control --reload
 sudo udevadm trigger --action=add -s hwmon
 ```
 
-On systems without a `wheel` group (Debian, Ubuntu), put your own group in the rule before the last two commands:
-`sudo sed -i "s/root:wheel/root:$(id -gn)/" /etc/udev/rules.d/90-ags-hp-controls.rules`
+It is known to work on an HP Victus. ThinkPad and ASUS are untested. For other laptops, Customize > System > Hardware
+takes the file of the fan mode. Starting the shell never changes the fans.
 
-ThinkPad and ASUS drivers are looked for too, but they need their own rule and are untested. Starting the
-shell never changes the fans.
+The rule used to be called `90-ags-hp-controls.rules`. An installed one keeps working.
 
 To try changes without touching fans, power profile, refresh rate, brightness or GPU mode, start it
 with `AGS_SHELL_SAFE=1 system/run.sh`.

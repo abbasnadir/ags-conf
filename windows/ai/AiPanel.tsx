@@ -1,5 +1,5 @@
 // Window of the AI chat: moving, resizing, docking, and the Chat and Web tabs.
-// How it looks is set in Customize > Panels, see shared/services/look/generated-css.ts.
+// How it looks is set in Customize > Backgrounds, see shared/services/look/surface-css.ts.
 import app from "ags/gtk4/app"
 import { Astal, Gtk, Gdk } from "ags/gtk4"
 import Cairo from "cairo"

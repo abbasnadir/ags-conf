@@ -17,8 +17,12 @@ wireplumber, apps, powerprofiles, auth), `networkmanager` (with `libnm`), `power
 `cliphist`, `wl-clipboard`, Material Symbols Rounded + Google Sans Flex fonts (falls back to
 Adwaita Sans / Roboto). Hyprland 0.57 or newer with a Lua config.
 
+It runs on any Linux distribution that has these, on laptops and desktops. Folders, programs and hardware are looked
+up instead of assumed, and what a PC doesn't have is hidden. Other desktops than Hyprland don't work: windows,
+workspaces and shortcuts all come from it.
+
 One program for each of these jobs. The first one is the default, the others are used when it isn't
-installed, and Customize > Programs can pick any of them or your own command:
+installed, and Customize > System can pick any of them or your own command:
 
 | Job | Programs |
 | --- | --- |
@@ -68,8 +72,9 @@ workspace, that is the one you see. A default from the table below is only used 
 or already do the same.
 
 The shell never writes to `hyprland.lua`, because one mistake in it can leave you without any shortcuts. What you
-change in Customize goes to two files next to it: `ags/changes.lua` for shortcuts of `hyprland.lua`, and
-`ags/binds.lua` for those of the shell. Editing `hyprland.lua` yourself is fine. Hyprland shows an error at the top of
+change in Customize is saved with the other settings, and written for Hyprland to two files next to it:
+`ags/changes.lua` for shortcuts of `hyprland.lua`, and `ags/binds.lua` for those of the shell. Copy your
+`settings.json` to another PC and they are made again there. Editing `hyprland.lua` yourself is fine. Hyprland shows an error at the top of
 the screen when something is wrong with it.
 
 | Keys | Action |
@@ -77,15 +82,16 @@ the screen when something is wrong with it.
 | Super+Tab | Overview |
 | Super+R | App launcher: all apps, type to filter (`>` run, `=` calculator, `;` clipboard) |
 | Super+N | Sidebar |
-| Omen key | Sidebar: laptop controls |
 | Super+L | Lock |
 | Super+Escape | Session menu |
 | Super+, | Customize |
 | Super+/ | List of all shortcuts |
 | Super+S / Super+A | Magic workspaces (Customize > Workspaces) |
 | Super+W / Super+Shift+W | Wallpaper picker / random wallpaper |
-| Copilot key (Super+Shift+F23, bound as `code:201`) | AI chat |
 | Print / Shift+Print | Screenshot region / screen |
+
+Extra keys that only some keyboards have, such as the Copilot key, have no default. Give them something to do with
+Customize > Shortcuts > Add a shortcut.
 
 Everything is also reachable from scripts: `ags request help`.
 
@@ -97,27 +103,28 @@ was locked. `ags quit` stops it for good.
 
 Open the Customize window with Super+, , a right-click on an empty part of the bar, or the sliders
 button in the sidebar. Changes apply at once and are saved in `~/.config/ags-shell/settings.json`.
+Type what you are looking for in the search at the top left, it finds every option.
 
-- **Theme**: ready-made themes, each in dark and light with matching wallpapers, your own saved themes, single
-  colors, roundness, opacity, font, animations of the shell and of windows.
+- **Look**: ready-made themes, each in dark and light with matching wallpapers, your own saved themes, single
+  colors, roundness, font, animations of the shell and of windows.
+- **Backgrounds**: the wallpaper, also a new one every hour or day. Then color, gradient, opacity, picture, blur,
+  corners, border, text color and shadow of every window, both bars, their items and the parts of the sidebar. "All
+  windows" changes them together, and each can still have its own.
 - **Bar**: drag the items to where you want them on the top and bottom bar. Click one for its own options: icon,
-  color, background, format and size of the clock, which status icons show, middle and right click commands. Shape,
-  height and opacity can be shared or different for each bar, and a note says where the two differ. Battery colors
-  are here too.
-- **Panels**: what the sidebar shows and in which order, the look of the music player, first day of the week,
-  and a separate look for the AI chat.
-- **Workspaces**: name, icon, color, look and shortcuts of each workspace, which ones are always in the bar, size of
-  the previews in the bar and the overview. Add, remove and drag magic workspaces.
-- **Shortcuts**: click one and press the new keys. It warns when they are already used. Your own commands and
-  everything in `hyprland.lua` are there too.
+  color, background, format and size of the clock, which status icons show, middle and right click commands. Shape
+  and sizes can be shared or different for each bar, and a note says where the two differ. Battery colors are here too.
+- **Panels**: what the sidebar shows and in which order, its performance card, first day of the week, music player and
+  text size of the AI chat.
+- **Workspaces**: name, icon, color, look and shortcuts of each workspace, and the size of the previews. The bar shows
+  the workspaces in use, as many as there is room for, and the overview always has an empty one. Add, remove and drag
+  magic workspaces.
+- **Shortcuts**: click one and press the new keys, or delete it. "Add a shortcut" gives keys to an app, a command or
+  anything the shell can do. It warns when they are already used. Everything in `hyprland.lua` is there too.
 - **Power**: locking, screen off and sleep when nobody uses the PC, what sleep means, what the power button and
-  the lid do, and the buttons of the power menu.
-- **Programs**: which program does each job, and the web search of the launcher.
+  the lid do, what Gaming and Battery mode change, and the buttons of the power menu.
+- **System**: which program does each job, the web search of the launcher, and the hardware that was found.
 - **Custom CSS**: your own styles for any part of the shell, with a searchable list of every class. The
   same list is in [docs/css.md](docs/css.md).
-- **This PC**: what the performance card shows, what Gaming and Battery mode change
-  (fans, power profile, refresh rate, effects), fan control file for other laptops. Options this
-  PC doesn't support are hidden.
 
 Model thoughts can be turned off in the AI chat's settings, and blur and opacity of the chat are there too.
 

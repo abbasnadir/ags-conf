@@ -1,4 +1,4 @@
-// How long animations of the shell take, from Customize > Theme > Animations.
+// How long animations of the shell take, from Customize > Look > Animations.
 import { settings } from "./options"
 
 const SPEED = { off: 0, fast: 0.6, normal: 1, slow: 1.7 }

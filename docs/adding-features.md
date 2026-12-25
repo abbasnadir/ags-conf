@@ -54,12 +54,15 @@ Both need the same id. Then turn it on in Customize > Panels.
    short one to copy. `Popup` takes care of the position, the animation and closing with Esc.
 2. Create it in `createWindows()` in `app.tsx`.
 3. Open it with `togglePopup("name")`, or `ags request toggle name`.
+4. For its own background in Customize, add it to `Surface` in `shared/settings/types.ts` and to `SURFACES` in
+   `shared/settings/surfaces.ts`.
 
 ## An option
 
 1. One line in `shared/settings/options.ts`.
 2. A row on a page in `windows/settings/pages/`. The rows are in `windows/settings/rows/`: `SwitchRow`, `SliderRow`,
-   `ChoiceRow`, `TextRow`, `ColorRow` and so on.
+   `ChoiceRow`, `TextRow`, `ColorRow` and so on. The search finds it by itself. Rarely used ones go into a
+   `<Section folded>` or a `<Disclosure>`, so that pages stay short.
 
 ## A command
 

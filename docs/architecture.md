@@ -60,11 +60,33 @@ any state: `settings.bar.height.get` in a widget, `.peek()` to read it once, `.s
 
 Don't rename the text in quotes: everybody who changed that option would lose their value.
 
-Options that several places show or change get one function that all of them use, such as `isPinned()` and
-`pinnedOption()` in `shared/services/desktop/workspaces.ts`, or `bothEdges` in `shared/settings/bar.ts`.
+Options that several places show or change get one function that all of them use, such as `usedWorkspaces()` in
+`shared/services/desktop/workspaces.ts`, or `bothEdges` in `shared/settings/bar.ts`.
 
 Shortcuts work the same way: `shared/services/desktop/shortcuts.ts` has one list of all of them, and the Customize
-pages and the list of shortcuts read and change them only with `keysOf()` and `setKeys()`.
+pages and the list of shortcuts read and change them only with `keysOf()` and `setKeys()`. They are saved in
+`settings.json`, and the files that Hyprland loads are written from that.
+
+Backgrounds are described in `shared/settings/surfaces.ts` and turned into styles in
+`shared/services/look/surface-css.ts`.
+
+## The Customize window
+
+`windows/settings/nav.ts` knows which page is open. `goTo("bar/clock")` opens the clock on the Bar page, and
+`ags request settings bar/clock` does the same.
+
+The search (`search.ts`) reads the labels of the pages, so new rows are found without doing anything. Only what is on
+detail screens, such as the options of a bar item, has a few words listed there.
+
+## Other PCs
+
+Nothing in the code may belong to a single PC or distribution:
+
+- Folders come from `shared/lib/util.ts` (`CONFIG_DIR`, `DATA_DIRS`, `PICTURES` ...), and `SRC` is the folder of the shell.
+- Programs go through `runTool()`, which picks one that is installed.
+- Hardware is detected in `shared/services/devices/`, and its options are hidden without it.
+- Keys that only some keyboards have get no default.
+- Don't ask how many there are of something, such as workspaces or screens. Count them.
 
 ## Animations
 
