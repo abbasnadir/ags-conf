@@ -150,6 +150,9 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | `.calendar-dot` | Dot on days with tasks |
 | `.todo-item` | One task |
 | `.todo-item.done` | Finished task |
+| `.pairing` | Question while pairing a Bluetooth device |
+| `.pairing-code` | Number in it |
+| `.sign-in` | Hint that the network has a sign-in page |
 | `.page-title` | Title of the Wi-Fi, Bluetooth and sound pages |
 
 ## Notifications and volume display

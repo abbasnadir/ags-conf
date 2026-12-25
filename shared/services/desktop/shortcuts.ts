@@ -193,8 +193,11 @@ function shellKeys(s: Shortcut): string {
     return entryOf(s) || blockedBy(s) ? "" : s.fallback
 }
 
-/** The keys that work right now, "" for none. */
+/** Its keys, "" for none. */
 export const keysOf = (s: Shortcut) => shellKeys(s) || entryOf(s)?.now || ""
+
+/** It has keys, but the shell uses them for something else. */
+export const isReplaced = (s: Shortcut) => !shellKeys(s) && !!entryOf(s)?.taken
 
 /** The keys to go back to after switching it off. */
 export const defaultKeys = (s: Shortcut) => entryOf(s)?.keys ?? s.fallback
@@ -205,7 +208,7 @@ const shortName = (k: HyprKey) => describeKey(k).replace(/^(Run \S+) .*/s, "$1")
 /** Why it has these keys, when that isn't obvious. */
 export function noteOf(s: Shortcut): string {
     const entry = entryOf(s)
-    if (entry?.taken && !shellKeys(s)) {
+    if (entry && isReplaced(s)) {
         const user = shellUser(entry.now)
         return `Replaced by “${user?.label ?? "a shortcut of the shell"}”`
     }

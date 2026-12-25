@@ -119,7 +119,22 @@ button in the sidebar. Changes apply at once and are saved in `~/.config/ags-she
   (fans, power profile, refresh rate, effects), fan control file for other laptops. Options this
   PC doesn't support are hidden.
 
-Model thoughts can be turned off in the AI chat's settings.
+Model thoughts can be turned off in the AI chat's settings, and blur and opacity of the chat are there too.
+
+## Good to know
+
+- **Networks**: the Wi-Fi page of the sidebar joins networks, also those with a user name (schools, companies) or a
+  hidden name. Passwords are saved by NetworkManager. A network that wants you to sign in on a web page opens that
+  page in your browser by itself. "Saved networks and VPN" has passwords, addresses, DNS, connecting by itself, and
+  adds a VPN from an `.ovpn` or WireGuard `.conf` file.
+- **Bluetooth**: the page shows codes and asks for PINs while pairing. Switch on "Visible to other devices" to pair from
+  your phone.
+- **AI chats**: every chat is kept in `~/.local/state/ags-shell/ai-chats`. The clock button in the chat lists them.
+- **Wallpapers**: add, rename, edit or delete pictures while the shell runs, it follows. It keeps a copy of the current
+  one, so deleting the picture doesn't leave you with a black screen.
+- **Settings**: `~/.config/ags-shell/settings.json` is only read at the start. Run `ags quit` before you edit it by hand,
+  or the running shell overwrites your change. A damaged file is kept as `settings.json.broken` and the last good
+  one is used.
 
 ## I want to change ...
 

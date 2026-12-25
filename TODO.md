@@ -1,57 +1,24 @@
-- **Network & Bluetooth Management**
-  - Control `nmcli`/Bluetooth via internal UI (avoid TUI)
-  - Passwords should auto-persist without re-prompting
+# To do
 
-- **Wi-Fi Portal Handling**
-  - System disconnects when Wi-Fi requires portal-based login (e.g., browser sign-in)
-  - Example: Should open portal page (like Windows) instead of failing
+Nothing open. Add new points here.
 
-- **Settings overlap & sync issues**  
-  Some settings (e.g., minimum windows, "always in bar") overlap. They are handled but could be better synced.
+# Done
 
-- **"Same as others" option**  
-  Replace with default option for clear separation.
-
-- **Workspace icon persistence**  
-  Default workspace icon remains visible even when set to "nothing".
-
-- **In overview size setting**  
-  Size adjustment for "In the overview" does nothing (unclear purpose).
-
-- **Shortcuts overlap & sync**
-  - Workspace/custom shortcuts must auto-read from `hyprland.lua`
-  - Repeating shortcuts (e.g., screenshots) exist across multiple places
-  - `hyprland.lua` should be the primary source for all shortcuts
-
-- **Editing shortcuts**  
-  How do you edit shortcuts? Is writing directly to `hyprland.lua` dangerous?
-
-- **AI chat blur**  
-  Add option to set blur for AI chat.
-
-- **Recurring AI chat bug**  
-  Websites force display beyond current web view (e.g., login pages) – fixed previously but reappeared.
-
-- **Slider heads placement**  
-  Improperly positioned slider heads in settings (e.g., opacity).
-
-- **Bar adjustment**  
-  Bars should be adjustable via dragging (not separate "earlier/later/hide" settings).
-
-- **Battery color effect**  
-  Battery color setting doesn't update rounded corners in top bar.
-
-- **Clock/time formatting**  
-  Option to customize clock/time appearance and format.
-
-- **User file safety**  
-  Prepared for manual file operations (e.g., deleting/altering wallpapers)?
-
-- **Shortcuts list**  
-  Keyboard shortcuts list hasn't been updated or made accessible
-
-model name blinks weirdly when it's processing an input in AI-chat
-
-when we click new chat in AI-chat it opens a new chat with no idea where previous one goes, it'd be good if you could clarify that
-
-When we switch to "both" while adjusting bars it should clearly tell if any of the bar setting is different in both (with a question mark maybe or something like that)
+- [x] **Network and Bluetooth in the own UI, not a TUI**: "Saved networks and VPN" on the Wi-Fi page replaced `nmtui`.
+  Bluetooth asks for PINs and shows codes itself. Passwords stay saved, and only a wrong one is asked again.
+- [x] **Wi-Fi with a sign-in page**: opens it in the browser, like Windows. Slow networks get more time before giving up.
+- [x] **Settings that overlap**: "always in the bar" is one setting, in the list and on the page of each workspace.
+- [x] **"Same as others"** is now "Default".
+- [x] **Workspace icon**: "none" really shows none.
+- [x] **Size in the overview**: works, with the number of workspaces next to each other and a button to look at it.
+- [x] **Shortcuts**: one list, and `hyprland.lua` comes first. See "Hyprland" in the README.
+- [x] **Is editing `hyprland.lua` dangerous?** By hand no, by a program yes. So the shell only reads it.
+- [x] **AI chat blur**: in the settings of the chat, with the opacity.
+- [x] **Web pages wider than the chat**: long addresses stretched the window. Pages that are too wide now shrink.
+- [x] **Slider heads**, **battery color in the round corners**, **blinking model name**.
+- [x] **Bars by dragging**, also magic workspaces and the parts of the sidebar.
+- [x] **Clock**: format, date, size and thickness.
+- [x] **Changing files by hand**: see "Good to know" in the README.
+- [x] **List of shortcuts**: Super+/
+- [x] **New chat**: the old one stays, "Your chats" lists all.
+- [x] **"Both bars"** says where the two differ.

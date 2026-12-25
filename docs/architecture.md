@@ -8,7 +8,7 @@
 | --- | --- |
 | `bar/` | The bars. One file or folder in `items/` for each item: clock, workspaces, media, tray, status ... |
 | `sidebar/` | The sidebar. One folder for each part: `wifi`, `bluetooth`, `audio`, `performance`, `calendar` ... |
-| `windows/` | Every other window: `overview`, `media`, `notifications`, `osd`, `lock`, `session`, `wallpaper`, `ai`, `settings`, `corners` |
+| `windows/` | Every other window: `overview`, `media`, `notifications`, `osd`, `lock`, `session`, `wallpaper`, `ai`, `settings`, `shortcuts`, `corners` |
 | `shared/` | Everything that is used in more than one place |
 | `styles/` | The look, in the same folders as the code. See [styling.md](styling.md) |
 | `commands/` | Answers `ags request ...` |
@@ -62,6 +62,9 @@ Don't rename the text in quotes: everybody who changed that option would lose th
 
 Options that several places show or change get one function that all of them use, such as `isPinned()` and
 `pinnedOption()` in `shared/services/desktop/workspaces.ts`, or `bothEdges` in `shared/settings/bar.ts`.
+
+Shortcuts work the same way: `shared/services/desktop/shortcuts.ts` has one list of all of them, and the Customize
+pages and the list of shortcuts read and change them only with `keysOf()` and `setKeys()`.
 
 ## Animations
 
