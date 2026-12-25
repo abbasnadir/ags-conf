@@ -1,7 +1,7 @@
 // Saves the chats, one file for each. They are only on this PC.
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
-import { debounce, exists, privateDir, readText, STATE_DIR, writeText } from "../../../lib/util"
+import { CONFIG_DIR, debounce, exists, privateDir, readText, relocate, STATE_DIR, writeText } from "../../../lib/util"
 
 export interface ChatMessage {
     role: "user" | "assistant"
@@ -24,7 +24,7 @@ export interface SavedChat {
     count: number
 }
 
-const DIR = `${STATE_DIR}/ai-chats`
+const DIR = relocate(`${STATE_DIR}/ai-chats`, `${CONFIG_DIR}/ai-chats`)
 /** The only chat that older versions kept */
 const OLD_FILE = `${STATE_DIR}/ai-chat.json`
 
@@ -91,7 +91,6 @@ function flush() {
     if (!pending) return
     const { id, messages } = pending
     pending = null
-    privateDir(STATE_DIR)
     privateDir(DIR)
     writeText(fileOf(id), JSON.stringify({ version: 1, updated: now(), messages }))
 }

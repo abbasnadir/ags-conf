@@ -1,10 +1,12 @@
 -- AGS shell integration: media keys, layer rules and autostart helpers.
 -- Link it to ~/.config/hypr/ags/shell.lua and add `require("ags.shell")` to the end of hyprland.lua.
--- All other shortcuts are set in the Customize window, which writes them to ags/binds.lua.
+-- All other shortcuts are set in the Customize window, which writes them to ~/.config/ags-shell.
+
+local config = os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config"
 
 -- Sound when changing the volume, if there is a drop.wav next to hyprland.lua
 local drop = ""
-local wav = (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/drop.wav"
+local wav = config .. "/hypr/drop.wav"
 local sound = io.open(wav)
 if sound then
 	sound:close()
@@ -40,7 +42,9 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("wl-paste --type image --watch cliphist store")
 end)
 
-pcall(require, "ags.binds")
+-- Written by the shell: border colors and shortcuts
+pcall(dofile, config .. "/ags-shell/hyprland/colors.lua")
+pcall(dofile, config .. "/ags-shell/hyprland/binds.lua")
 
 --------------------
 ---- MEDIA KEYS ----

@@ -1,12 +1,14 @@
-// Saved chatbots and logins of the Web tab.
+// Chatbots and logins of the Web tab.
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
-import { privateDir } from "../../../shared/lib/util"
+import { CONFIG_DIR, exists, privateDir } from "../../../shared/lib/util"
 
-// Same paths/format as the old AIChat widget (main branch) so logins and providers survive.
+/** Logins. The same folder as in the old shell (branch old-v1), so they survive. */
 export const DATA_DIR = `${GLib.get_user_data_dir()}/ags-ai-chat`
 export const CACHE_DIR = `${GLib.get_user_cache_dir()}/ags-ai-chat`
-const CONFIG_PATH = `${DATA_DIR}/config.json`
+const CONFIG_PATH = `${CONFIG_DIR}/web-chats.json`
+/** Where the old shell keeps the list of chatbots. It is only read, so that going back works. */
+const OLD_CONFIG = `${DATA_DIR}/config.json`
 
 export interface WebProvider {
     name: string
@@ -37,7 +39,7 @@ function loadConfig(): WebConfig {
         windowHeight: 550,
     }
     try {
-        const [ok, contents] = GLib.file_get_contents(CONFIG_PATH)
+        const [ok, contents] = GLib.file_get_contents(exists(CONFIG_PATH) ? CONFIG_PATH : OLD_CONFIG)
         if (ok) {
             const data = JSON.parse(new TextDecoder().decode(contents))
             Object.assign(config, data)
@@ -54,6 +56,7 @@ privateDir(DATA_DIR)
 privateDir(CACHE_DIR)
 
 export const config = loadConfig()
+if (!exists(CONFIG_PATH) && exists(OLD_CONFIG)) saveConfig()
 
 export function saveConfig() {
     try {

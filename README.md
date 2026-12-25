@@ -61,7 +61,6 @@ pcall(require, "ags.before")
 Then add this to the end of `~/.config/hypr/hyprland.lua`:
 
 ```lua
-pcall(require, "ags.colors") -- borders from the wallpaper palette
 require("ags.shell")
 hl.on("hyprland.start", function() hl.exec_cmd(os.getenv("HOME") .. "/.config/ags/system/run.sh") end)
 ```
@@ -72,9 +71,8 @@ workspace, that is the one you see. A default from the table below is only used 
 or already do the same.
 
 The shell never writes to `hyprland.lua`, because one mistake in it can leave you without any shortcuts. What you
-change in Customize is saved with the other settings, and written for Hyprland to two files next to it:
-`ags/changes.lua` for shortcuts of `hyprland.lua`, and `ags/binds.lua` for those of the shell. Copy your
-`settings.json` to another PC and they are made again there. Editing `hyprland.lua` yourself is fine. Hyprland shows an error at the top of
+change in Customize is saved with the other settings, and written for Hyprland to `~/.config/ags-shell/hyprland/`:
+`changes.lua` for shortcuts of `hyprland.lua`, and `binds.lua` for those of the shell. Editing `hyprland.lua` yourself is fine. Hyprland shows an error at the top of
 the screen when something is wrong with it.
 
 | Keys | Action |
@@ -136,9 +134,20 @@ Model thoughts can be turned off in the AI chat's settings, and blur and opacity
   adds a VPN from an `.ovpn` or WireGuard `.conf` file.
 - **Bluetooth**: the page shows codes and asks for PINs while pairing. Switch on "Visible to other devices" to pair from
   your phone.
-- **AI chats**: every chat is kept in `~/.local/state/ags-shell/ai-chats`. The clock button in the chat lists them.
+- **AI chats**: every chat is kept in `~/.config/ags-shell/ai-chats`. The clock button in the chat lists them.
 - **Wallpapers**: add, rename, edit or delete pictures while the shell runs, it follows. It keeps a copy of the current
   one, so deleting the picture doesn't leave you with a black screen.
+- **Your files**: everything you customize is in `~/.config/ags-shell/`, so copying that folder is a backup, also for
+  another PC. Only what is secret or belongs to the system isn't in it: API keys are in the keyring, logins of the Web
+  tab in `~/.local/share/ags-ai-chat`, and networks in NetworkManager.
+
+  | File or folder | What it is |
+  | --- | --- |
+  | `settings.json` | Everything from the Customize window, with shortcuts, themes and tasks |
+  | `css/` | Your own styles |
+  | `ai-chats/` | Chats with the AI |
+  | `web-chats.json` | Chatbots of the Web tab |
+  | `hyprland/` | Made from `settings.json` for Hyprland, don't edit |
 - **Settings**: `~/.config/ags-shell/settings.json` is only read at the start. Run `ags quit` before you edit it by hand,
   or the running shell overwrites your change. A damaged file is kept as `settings.json.broken` and the last good
   one is used.

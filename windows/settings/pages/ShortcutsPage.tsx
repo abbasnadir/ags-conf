@@ -3,7 +3,7 @@ import { Gtk } from "ags/gtk4"
 import { createComputed, createState, For, With } from "gnim"
 import { getApps } from "../../../shared/lib/apps"
 import { runTool } from "../../../shared/lib/tools"
-import { HYPR_DIR } from "../../../shared/lib/util"
+import { HYPRLAND_CONFIG } from "../../../shared/lib/util"
 import { hyprKeys } from "../../../shared/services/desktop/hyprland-keys"
 import {
     addCommand,
@@ -186,7 +186,7 @@ export default function ShortcutsPage() {
                     <Row title="Edit it yourself" hint="This list follows when you save the file">
                         {pill("Open", () => {
                             closePopup("settings")
-                            runTool("files", { path: `${HYPR_DIR}/../hyprland.lua` })
+                            runTool("files", { path: HYPRLAND_CONFIG })
                         })}
                     </Row>
                     <Row title="Undo every change made here" hint="Your own commands and the shortcuts of workspaces stay">

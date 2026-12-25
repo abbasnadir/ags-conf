@@ -9,9 +9,11 @@ export const SAFE_MODE = GLib.getenv("AGS_SHELL_SAFE") === "1"
 export const HOME = GLib.get_home_dir()
 export const CACHE_DIR = `${GLib.get_user_cache_dir()}/ags-shell`
 export const STATE_DIR = `${GLib.get_user_state_dir()}/ags-shell`
+/** Everything that belongs to the user: settings, styles, chats. Copying this folder is a full backup. */
 export const CONFIG_DIR = `${GLib.get_user_config_dir()}/ags-shell`
 /** Files that Hyprland loads. They are written from settings.json, which is what counts. */
-export const HYPR_DIR = `${GLib.get_user_config_dir()}/hypr/ags`
+export const HYPR_DIR = `${CONFIG_DIR}/hyprland`
+export const HYPRLAND_CONFIG = `${GLib.get_user_config_dir()}/hypr/hyprland.lua`
 
 /** Has another name in every language */
 export const PICTURES = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ?? `${HOME}/Pictures`
@@ -37,6 +39,12 @@ export function privateDir(path: string) {
 
 export function exists(path: string) {
     return GLib.file_test(path, GLib.FileTest.EXISTS)
+}
+
+/** Moves a file or folder from where older versions kept it. Returns where it is now. */
+export function relocate(from: string, to: string): string {
+    if (!exists(from) || exists(to)) return to
+    return GLib.rename(from, to) === 0 ? to : from
 }
 
 /** Synchronous read meant for tiny files such as sysfs attributes. */

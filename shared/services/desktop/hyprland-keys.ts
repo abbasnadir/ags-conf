@@ -3,7 +3,7 @@ import GLib from "gi://GLib"
 import { createState } from "gnim"
 import { evalLua, luaStr } from "../../lib/hyprland"
 import { canonical } from "../../lib/keys"
-import { ensureDir, HYPR_DIR, readText, writeText } from "../../lib/util"
+import { ensureDir, HYPR_DIR, readText, relocate, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
 
 const LIST = `${GLib.get_user_runtime_dir()}/ags-hypr-keys.json`
@@ -139,8 +139,18 @@ export async function setHyprChanges(all: Changes, before: Changes = settings.hy
     await loadHyprKeys()
 }
 
+/** Older versions wrote them next to hyprland.lua. */
+function moveOldFiles() {
+    ensureDir(HYPR_DIR)
+    for (const name of ["binds.lua", "changes.lua", "colors.lua"]) {
+        const old = `${GLib.get_user_config_dir()}/hypr/ags/${name}`
+        if (relocate(old, `${HYPR_DIR}/${name}`) !== old) GLib.unlink(old)
+    }
+}
+
 /** At the start: settings.json counts, also when it was copied from another PC. */
 export async function initHyprKeys() {
+    moveOldFiles()
     if (writeChanges(settings.hyprShortcuts.peek())) await setHyprChanges(settings.hyprShortcuts.peek(), {})
     else await loadHyprKeys()
 }
