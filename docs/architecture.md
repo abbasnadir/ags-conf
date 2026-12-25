@@ -1,0 +1,78 @@
+# How the shell is built
+
+`app.tsx` starts everything: first the services, then the windows. It holds no logic of its own.
+
+## Folders
+
+| Folder | What is in it |
+| --- | --- |
+| `bar/` | The bars. One file or folder in `items/` for each item: clock, workspaces, media, tray, status ... |
+| `sidebar/` | The sidebar. One folder for each part: `wifi`, `bluetooth`, `audio`, `performance`, `calendar` ... |
+| `windows/` | Every other window: `overview`, `media`, `notifications`, `osd`, `lock`, `session`, `wallpaper`, `ai`, `settings`, `corners` |
+| `shared/` | Everything that is used in more than one place |
+| `styles/` | The look, in the same folders as the code. See [styling.md](styling.md) |
+| `commands/` | Answers `ags request ...` |
+| `system/` | Files for Hyprland and udev, and the script that runs the shell |
+| `scripts/` | Tools for working on the shell. It doesn't need them to run |
+
+Inside `shared/`:
+
+| Folder | What is in it |
+| --- | --- |
+| `services/devices/` | The PC: network, Bluetooth, sound, battery, brightness, fans, sensors, GPU, power profile |
+| `services/desktop/` | The desktop: workspaces, shortcuts, notifications, media players, tasks, screenshots, AI |
+| `services/look/` | Colors, theme, wallpaper, custom CSS |
+| `services/power/` | Sleep and restart, power button and lid, idle, keep awake, Gaming and Battery mode, night light |
+| `services/popups.ts` | Opens and closes popups by name |
+| `services/windows.ts` | Opens the lock screen and the AI chat, for code that may not import them |
+| `ui/` | Building blocks: icon, popup frame, player, notification |
+| `settings/` | The saved options (`options.ts`) and what belongs to them |
+| `lib/` | Small helpers: files, commands, colors, Hyprland |
+
+## Where does something go?
+
+1. Used in **one** place: next to the code that uses it.
+2. Used in **two or more** places: in `shared/`.
+
+`bar/`, `sidebar/` and `windows/` import from `shared/`, but never from each other, and `shared/` never imports
+from them. So a change in the sidebar can't break the bar, and any folder can be taken out without looking through the rest.
+
+The lock screen and the AI chat are opened from everywhere. They register themselves in
+`shared/services/windows.ts` at startup, and the others call `lock()` or `toggleAi()` from there.
+
+## Services and widgets
+
+A **service** knows something or does something, and has no widgets. A **widget** shows it. For the sound volume:
+
+- `shared/services/devices/audio.ts` has `speakerVolume`, `speakerIcon` and `toggleMute()`.
+- `bar/items/status/`, `sidebar/sliders/` and `windows/osd/` show it.
+
+State is an `Accessor` from gnim. In a widget, pass it as it is (`label={uptime}`) or change it on the way
+(`label={uptime((u) => "Up " + u)}`), and the widget follows it. `state.peek()` reads it once.
+
+Values that have to be looked up again and again, such as temperatures and the uptime, use `whileOpen("sidebar", ...)`
+and only update while that popup is open. Showing one somewhere else means changing that too.
+
+## Options
+
+Each option is one line in `shared/settings/options.ts`, with its name in `settings.json` and its default. Use it like
+any state: `settings.bar.height.get` in a widget, `.peek()` to read it once, `.set(value)` to change and save it.
+
+Don't rename the text in quotes: everybody who changed that option would lose their value.
+
+## Things to know
+
+- Some very large components are still one piece, because their parts share a lot of state:
+  `windows/ai/AiPanel.tsx` (moving and resizing) and `windows/overview/workspace-preview.ts` (dragging windows).
+- `windows/lock/` protects the PC. Test changes to it with a way out at hand, see "If the lock screen crashes" in
+  [troubleshooting.md](troubleshooting.md).
+
+## Trying a change
+
+```sh
+ags quit; setsid -f ~/.config/ags/system/run.sh     # restart
+tail -f ~/.local/state/ags-shell/ags.log            # errors
+npx -p typescript@5 tsc --noEmit --skipLibCheck -p . | grep -v /usr/share/ags   # check the types
+```
+
+`AGS_SHELL_SAFE=1 system/run.sh` leaves fans, power profile, refresh rate, brightness and GPU mode alone.

@@ -40,7 +40,7 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
             return
         }
         if (!(await canSandbox())) {
-            setStatus("This system blocks the sandbox web pages run in, see the README")
+            setStatus("This system blocks the sandbox web pages run in, see docs/troubleshooting.md")
             starting = false
             return
         }

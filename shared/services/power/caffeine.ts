@@ -6,7 +6,7 @@ let inhibitFd = -1
 const [caffeine, setCaffeine] = createState(false)
 export { caffeine }
 
-/** Also stops the idle times of the Power page, see services/idle.ts. */
+/** Also stops the idle times of the Power page, see idle.ts. */
 export function setCaffeineEnabled(on: boolean) {
     if (on === caffeine.peek()) return
     release(inhibitFd)

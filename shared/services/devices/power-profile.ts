@@ -4,8 +4,6 @@ import AstalPowerProfiles from "gi://AstalPowerProfiles"
 import { createBinding } from "gnim"
 import { SAFE_MODE, timeout } from "../../lib/util"
 
-// Only through the org.freedesktop.UPower.PowerProfiles service, which power-profiles-daemon and
-// tuned-ppd provide. It knows the hardware, so nothing here depends on the laptop.
 export type PowerProfile = "power-saver" | "balanced" | "performance"
 
 const powerProfiles = AstalPowerProfiles.get_default()

@@ -1,3 +1,4 @@
+// Customize > Shortcuts.
 import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
 import { For, With } from "gnim"

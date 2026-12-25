@@ -1,0 +1,48 @@
+# Changing the look
+
+There are two ways:
+
+- **Only for you**: Customize > Custom CSS. Changes show up at once and survive updates. See [css.md](css.md).
+- **In the shell itself**: the files in `styles/`. Restart the shell to see changes.
+
+## Files
+
+`styles/main.scss` lists every file. Later files win over earlier ones, so keep the order.
+
+| Folder | What it styles |
+| --- | --- |
+| `styles/shared/` | Buttons, cards, inputs, popups: everything that shows up in several places |
+| `styles/bar/` | One file per bar item |
+| `styles/sidebar/` | One file per part of the sidebar |
+| `styles/windows/` | One file or folder per window |
+
+To find the file of something you see, open Customize > Custom CSS > Inspector, click it, and search `styles/` for its class.
+
+## Rules
+
+- **No fixed colors.** The palette changes with the wallpaper. Start the file with `@use "../shared/lib" as *;` and use:
+
+  | Write | Meaning |
+  | --- | --- |
+  | `c(primary)` | A color of the palette |
+  | `ca(on-surface, 0.08)` | The same, see-through |
+  | `cm(surface, primary, 0.1)` | Two colors mixed |
+  | `$r-lg`, `$r-full` | Round corners that follow the Roundness option |
+  | `@include state-layer` | Hover and pressed state of a button |
+
+  All colors are in [css.md](css.md#colors).
+- **It is GTK CSS**, not the CSS of browsers: no `display`, `position`, `width` or `height`.
+- **A new file** needs a line in `styles/main.scss`.
+- **Don't rename classes** without need, other people's custom CSS uses them.
+
+## Styles that are not in `styles/`
+
+- What depends on an option (color of a bar item, look of the AI chat, background pictures) is made in
+  `shared/services/look/generated-css.ts`.
+- The charge line and the fill of the bar follow the battery and are in `bar/charge.ts`.
+- Album covers and wallpapers are set right on their widget, with `css={pictureStyle(path)}`.
+
+## How it gets on the screen
+
+`main.scss` is compiled with placeholders such as `var(--primary)`. `shared/services/look/theme.ts` fills in the palette and
+the options, adds the generated styles, and loads the result. It does this again when the wallpaper or an option changes.

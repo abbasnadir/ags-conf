@@ -1,3 +1,4 @@
+// Customize > Custom CSS.
 import { Gtk } from "ags/gtk4"
 import { For, With } from "gnim"
 import { runTool } from "../../../../shared/lib/tools"

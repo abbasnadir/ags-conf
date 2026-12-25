@@ -2,7 +2,7 @@
 import Pango from "gi://Pango"
 import { isWebLink } from "../../../shared/lib/util"
 
-/** Matches $font-mono in style/_lib.scss */
+/** Matches $font-mono in styles/shared/_lib.scss */
 const MONO_FAMILY = "JetBrainsMono Nerd Font, JetBrains Mono, monospace"
 
 type Block =

@@ -5,8 +5,6 @@ import { which } from "../../../shared/lib/util"
 export type WebKitNS = typeof import("gi://WebKit?version=6.0").default
 export type WebView = InstanceType<WebKitNS["WebView"]>
 
-// ---------------------------------------------------------------- web view
-
 let WebKit: WebKitNS | null | undefined
 
 export async function loadWebKit() {

@@ -1,6 +1,6 @@
 """Draws the wallpapers that come with the themes. Needs numpy and Pillow.
 
-Usage: python3 make.py <output folder>
+Usage: python3 scripts/make-wallpapers.py assets/wallpapers
 """
 import sys
 import numpy as np

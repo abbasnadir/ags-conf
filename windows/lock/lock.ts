@@ -34,7 +34,7 @@ export function lockScreen() {
         return
     }
     if (!pamService) {
-        notify("The screen can't be locked", "No PAM service was found, so no password would be accepted. See the README.")
+        notify("The screen can't be locked", "No PAM service was found, so no password would be accepted. See docs/troubleshooting.md.")
         return
     }
     closeAllPopups()

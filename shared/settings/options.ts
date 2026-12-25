@@ -46,7 +46,7 @@ export const settings = {
         /** image: a path, or "wallpaper". strength: how much of it shows through the color */
         pictures: opt<Partial<Record<Surface, { image?: string; strength?: number }>>>("theme.pictures", {}),
     },
-    /** see services/css.ts */
+    /** see shared/services/look/custom-css.ts */
     css: {
         enabled: opt("css.enabled", true),
         styles: opt<{ file: string; on: boolean }[]>("css.styles", []),
@@ -87,7 +87,7 @@ export const settings = {
     },
     /** by workspace number */
     workspaces: opt<Record<string, WorkspaceLook>>("workspaces", {}),
-    /** by action id, see services/shortcuts.ts */
+    /** by action id, see shared/services/desktop/shortcuts.ts */
     shortcuts: opt<Record<string, string>>("shortcuts", {}),
     /** own commands with a shortcut */
     commands: opt<{ id: string; command: string; keys: string }[]>("shortcuts.commands", []),
@@ -112,7 +112,7 @@ export const settings = {
         /** also counts while music or a video plays */
         whilePlaying: opt("idle.whilePlaying", false),
     },
-    /** by tool id, see lib/tools.ts */
+    /** by tool id, see shared/lib/tools.ts */
     tools: {
         selected: opt<Record<string, string>>("tools.selected", {}),
         custom: opt<Record<string, string>>("tools.custom", {}),
@@ -171,7 +171,7 @@ export const settings = {
         sound: opt("tasks.sound", true),
         weekStart: opt<"auto" | "monday" | "sunday" | "saturday">("tasks.weekStart", "auto"),
     },
-    /** Lists hold what is shown, in order. See widget/sidebar/parts.ts for the names. */
+    /** Lists hold what is shown, in order. See sidebar-parts.ts for the names. */
     sidebar: {
         side: opt<"left" | "right">("sidebar.side", "right"),
         width: opt("sidebar.width", 420),

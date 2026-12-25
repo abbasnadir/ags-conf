@@ -1,5 +1,5 @@
 // Fan mode. Linux has no service for fans, so this only shows up when the driver's file can be written,
-// which needs the udev rule from the README.
+// which needs the udev rule from docs/troubleshooting.md.
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { createState } from "gnim"
@@ -7,8 +7,6 @@ import { exists, isWritable, readText, writeSysfs } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { findHwmon } from "./hardware"
 
-// Linux has no service for fans, so this is an extra: it only shows up when the driver's file can be
-// written, which needs the udev rule from the README.
 export type FanMode = "auto" | "max"
 
 // These laptop drivers all use pwm1_enable = 0 for full speed and 2 for automatic.

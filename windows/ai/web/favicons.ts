@@ -9,8 +9,6 @@ const FAVICON_DIR = `${CACHE_DIR}/favicons`
 
 const faviconPath = (url: string) => `${FAVICON_DIR}/${domainOf(url)}.png`
 
-// ---------------------------------------------------------------- favicons (async)
-
 const [favicons, setFavicons] = createState<Record<string, string>>(
     Object.fromEntries(
         config.providers

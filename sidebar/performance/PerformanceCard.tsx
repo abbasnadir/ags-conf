@@ -89,7 +89,7 @@ export default function PerformanceCard() {
                                 value={powerProfile((p) => p as PowerProfile)}
                                 onSelect={(id) =>
                                     setPowerProfile(id).then((ok) => {
-                                        if (!ok) flash("The system refused to switch the power profile, see the README")
+                                        if (!ok) flash("The system refused to switch the power profile, see docs/troubleshooting.md")
                                     })
                                 }
                             />

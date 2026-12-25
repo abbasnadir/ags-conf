@@ -74,7 +74,7 @@ export default function DevicePage() {
     const { hardware } = settings
     const fans = createComputed(() => {
         if (hasFanControl()) return `${fanCount || 1}, can be controlled`
-        if (hardware.fanPath() || detectedFanPath) return `${fanCount || 1}, control needs the udev rule from the README`
+        if (hardware.fanPath() || detectedFanPath) return `${fanCount || 1}, control needs the udev rule from docs/troubleshooting.md`
         return fanCount ? `${fanCount}, speed can only be read` : "None found"
     })
     return (

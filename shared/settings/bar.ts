@@ -81,5 +81,5 @@ function edgeUsed(layout: BarLayout, edge: Edge) {
 
 export const hasBar = (edge: Edge) => edges[edge]
 
-/** Height available inside a rounded bar group; matches --bar-group-* in services/theme.ts. */
+/** Height available inside a rounded bar group; matches --bar-group-* in shared/services/look/stylesheet.ts. */
 export const groupHeight = (edge: Edge) => createComputed(() => BARS[edge].height() - 2 * BARS[edge].padding())

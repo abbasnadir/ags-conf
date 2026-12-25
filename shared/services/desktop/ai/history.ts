@@ -13,8 +13,6 @@ export interface ChatMessage {
     model?: string
 }
 
-// ---------------------------------------------------------------- conversation persistence
-
 const CHAT_FILE = `${STATE_DIR}/ai-chat.json`
 
 export function loadConversation(): ChatMessage[] {

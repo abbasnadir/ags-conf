@@ -1,3 +1,4 @@
+// Shown by `ags request help` and for unknown commands.
 export const HELP = `ags request <command>
   toggle|open|close <popup> [arg]   popups: sidebar overview media session wallpaper settings
   overview [query] | launcher | sidebar [notifications|calendar|wifi|bluetooth|audio|laptop]

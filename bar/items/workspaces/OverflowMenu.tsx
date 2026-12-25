@@ -8,7 +8,6 @@ import { Edge } from "../../../shared/settings/bar"
 import { Icon } from "../../../shared/ui/Icon"
 import { Minimap } from "./Minimap"
 
-/** Dropdown with the workspaces that don't fit in the bar. */
 export function OverflowMenu({ ids, monitor, edge }: { ids: Accessor<number[]>; monitor: string; edge: Edge }) {
     let menu: Gtk.MenuButton
     const [mapHeight] = createState(40)

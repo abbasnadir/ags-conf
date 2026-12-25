@@ -1,5 +1,5 @@
 // Design tokens + helpers. Colors are CSS variables generated at runtime by matugen
-// (services/theme.ts), so every partial must use these helpers instead of hex values.
+// (shared/services/look), so every partial must use these helpers instead of hex values.
 //
 //   c(primary)              -> var(--primary)
 //   ca(on-surface, 0.08)    -> alpha(var(--on-surface), 0.08)

@@ -1,3 +1,4 @@
+// Network state from NetworkManager: cable, Wi-Fi and the networks around. Joining them is in wifi.ts.
 import NM from "gi://NM"
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"

@@ -145,7 +145,7 @@ local function encode(value, depth)
 	end) .. '"'
 end
 
--- Used by services/shortcuts.ts and services/hyprkeys.ts
+-- Used by shared/services/desktop/shortcuts.ts and hyprland-keys.ts
 ags_keys = {
 	-- A shortcut of the shell. It wins over the one in the config, which comes back with free().
 	own = function(keys, action)

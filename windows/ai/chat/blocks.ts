@@ -9,8 +9,6 @@ function openUri(uri: string) {
     return true
 }
 
-// ---------------------------------------------------------------- message widgets
-
 type BlockView =
     | { type: "text"; widget: Gtk.Label }
     | { type: "code"; widget: Gtk.Box; lang: Gtk.Label; text: Gtk.Label; code: { value: string } }

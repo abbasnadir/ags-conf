@@ -1,0 +1,81 @@
+# Adding something
+
+Read [architecture.md](architecture.md) first, it is short.
+
+## An item in the bar
+
+As an example, a button that turns the night light on and off.
+
+1. The widget, `bar/items/NightLight.tsx`:
+
+   ```tsx
+   // Button for the night light.
+   import { nightLight, setNightLightEnabled } from "../../shared/services/power/night-light"
+   import { Icon } from "../../shared/ui/Icon"
+
+   export function NightLight() {
+       return (
+           <button
+               class={nightLight((on) => `bar-button ${on ? "active" : ""}`)}
+               tooltipText="Night light"
+               onClicked={() => setNightLightEnabled(!nightLight.peek())}
+           >
+               <Icon name="nightlight" size={20} />
+           </button>
+       )
+   }
+   ```
+
+   `bar-button` is a round button, `bar-group` a pill with more room.
+
+2. Its name: add `| "nightlight"` to `BarModule` in `shared/settings/bar-layouts.ts`.
+3. Its title and icon for Customize: add it to `MODULE_INFO` in `shared/settings/bar.ts`. Icon names are on
+   [fonts.google.com/icons](https://fonts.google.com/icons).
+4. Connect them: add `nightlight: () => <NightLight />` to `ITEMS` in `bar/items/index.tsx`.
+5. Restart the shell. It is now under "Hidden" in Customize > Bar, ready to be placed.
+
+Colors, background, and middle and right click commands work by themselves. For options of its own, add a case to
+`OwnOptions` in `windows/settings/pages/bar/ItemOptions.tsx` and read them with `itemOption("nightlight", "name", fallback)`.
+
+## A part of the sidebar
+
+| What | Widget | Name and icon in `shared/settings/sidebar-parts.ts` |
+| --- | --- | --- |
+| Section | a folder in `sidebar/`, then `SECTION_WIDGETS` in `sidebar/Sidebar.tsx` | `SECTIONS` |
+| Round button | `TOGGLE_WIDGETS` in `sidebar/quick-toggles/QuickToggles.tsx` | `TOGGLES` |
+| Slider | `SLIDER_WIDGETS` in `sidebar/sliders/Sliders.tsx` | `SLIDERS` |
+| Button at the top | `BUTTON_ACTIONS` in `sidebar/Header.tsx` | `BUTTONS` |
+
+Both need the same id. Then turn it on in Customize > Panels.
+
+## A window
+
+1. Make a folder in `windows/` with a component that returns `<Popup name="...">`. `windows/session/Session.tsx` is a
+   short one to copy. `Popup` takes care of the position, the animation and closing with Esc.
+2. Create it in `createWindows()` in `app.tsx`.
+3. Open it with `togglePopup("name")`, or `ags request toggle name`.
+
+## An option
+
+1. One line in `shared/settings/options.ts`.
+2. A row on a page in `windows/settings/pages/`. The rows are in `windows/settings/rows/`: `SwitchRow`, `SliderRow`,
+   `ChoiceRow`, `TextRow`, `ColorRow` and so on.
+
+## A command
+
+Add it to the file in `commands/` that fits, and to the text in `commands/help.ts`. Return a text to answer something else
+than "ok".
+
+## A program for a job
+
+Another terminal, screenshot tool or wallpaper program is one more entry in `TOOLS` in `shared/lib/tools.ts`.
+
+## An AI service
+
+Name and default model go in `shared/services/desktop/ai/providers.ts`, the request in `stream.ts` and reading the answer in
+`parsers.ts` next to it. Anything that speaks the OpenAI format needs no code: set its address in the chat's settings.
+
+## Its look
+
+Give widgets a class, style it in `styles/`, and add the class to the tables in [css.md](css.md). Customize > Custom CSS
+shows those tables to the user. More in [styling.md](styling.md).

@@ -3,7 +3,7 @@ import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
 import { copyToClipboard } from "../../../shared/lib/clipboard"
 
-/** Imperative counterpart of lib/icons `Icon`, for widgets built outside JSX. */
+/** Imperative counterpart of `Icon` in shared/ui, for widgets built outside JSX. */
 export function makeIcon(name: string, size: 16 | 18 = 18) {
     return new Gtk.Label({ label: name, cssClasses: ["icon", `ai-icon-${size}`] })
 }
