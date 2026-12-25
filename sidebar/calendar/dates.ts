@@ -14,6 +14,9 @@ export const [month, setMonth] = createState(today.peek().slice(0, 8) + "01")
 /** Day whose tasks are listed, "" for all tasks */
 export const [selected, setSelected] = createState("")
 
+/** What the calendar shows: the days of a month, the months of a year, or twelve years */
+export const [view, setView] = createState<"days" | "months" | "years">("days")
+
 whileOpen("sidebar", 30, () => {
     const date = isoDate(localNow())
     if (date !== today.peek()) setToday(date)
@@ -22,9 +25,20 @@ whileOpen("sidebar", 30, () => {
 export function resetCalendar() {
     setMonth(isoDate(localNow()).slice(0, 8) + "01")
     setSelected("")
+    setView("days")
 }
 
-export const turn = (months: number) => setMonth(isoDate(parseDate(month.peek())!.add_months(months)!))
+export const year = month((m) => Number(m.slice(0, 4)))
+/** First of the twelve years on screen */
+export const firstYear = year((y) => y - (y % 12))
+
+const STEP = { days: 1, months: 12, years: 12 * 12 }
+
+/** One page back (-1) or forward (1). */
+export function turn(direction: number) {
+    const next = parseDate(month.peek())!.add_months(direction * STEP[view.peek()])!
+    if (next.get_year() >= 1900 && next.get_year() < 2200) setMonth(isoDate(next))
+}
 
 // 1 = Monday ... 7 = Sunday, like GLib
 const [localeStart, setLocaleStart] = createState(1)

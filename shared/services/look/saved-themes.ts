@@ -3,6 +3,7 @@ import { createState } from "gnim"
 import { settings } from "../../settings/options"
 import { options } from "../../settings/store"
 import { Look, SavedTheme } from "../../settings/types"
+import { readyTheme } from "./ready-themes"
 import { regenerate, setMode } from "./theme"
 import { setWallpaper } from "./wallpaper"
 
@@ -48,6 +49,19 @@ function apply(look: Look) {
     if (wallpaper && wallpaper !== settings.wallpaper.current.peek()) setWallpaper(wallpaper)
     regenerate()
 }
+
+/** Switches between dark and light. The wallpaper of a ready-made theme goes along. */
+export function switchMode(mode: "dark" | "light") {
+    const before = settings.theme.mode.peek()
+    if (mode === before) return
+    const theme = readyTheme(settings.theme.overrides.peek())
+    setMode(mode)
+    if (theme && settings.theme.withWallpaper.peek() && settings.wallpaper.current.peek() === theme[before].wallpaper) {
+        setWallpaper(theme[mode].wallpaper)
+    }
+}
+
+export const toggleMode = () => switchMode(settings.theme.mode.peek() === "dark" ? "light" : "dark")
 
 const [undoStack, setUndoStack] = createState<{ name: string; before: Look }[]>([])
 /** Name of the theme that undo takes back, or "" */

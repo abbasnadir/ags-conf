@@ -33,7 +33,7 @@ function SliderRow({
 }) {
     return (
         <box class="slider-row" spacing={8}>
-            <button class="icon-button" onClicked={() => onIcon?.()} sensitive={!!onIcon}>
+            <button class="icon-button" onClicked={() => onIcon?.()} canTarget={!!onIcon} focusable={!!onIcon}>
                 <Icon name={icon} size={20} />
             </button>
             <slider

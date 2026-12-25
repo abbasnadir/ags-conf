@@ -91,7 +91,7 @@ was locked. `ags quit` stops it for good.
 Open the Customize window with Super+, , a right-click on an empty part of the bar, or the sliders
 button in the sidebar. Changes apply at once and are saved in `~/.config/ags-shell/settings.json`.
 
-- **Theme**: ready-made themes with matching wallpapers, your own saved themes, dark or light, single
+- **Theme**: ready-made themes, each in dark and light with matching wallpapers, your own saved themes, single
   colors, roundness, opacity, font, animations of the shell and of windows.
 - **Bar**: which items go on the top and bottom bar. Click an item for its own options: icon,
   color, background, clock format, which status icons show, middle and right click commands. Shape,

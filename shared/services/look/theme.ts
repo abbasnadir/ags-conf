@@ -1,6 +1,7 @@
 // Puts palette, stylesheet and settings together and applies them.
 import { Gtk, Gdk } from "ags/gtk4"
-import { applyOverrides, ColorOverrides, hexToHsl, refine } from "../../lib/color"
+import { createComputed } from "gnim"
+import { applyOverrides, ColorOverrides, ColorRole, contrast, hexToHsl, refine } from "../../lib/color"
 import { currentTool } from "../../lib/tools"
 import { CACHE_DIR, debounce, ensureDir, exists, readText, sh, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
@@ -15,6 +16,7 @@ import {
     setPalette,
     simplePalette,
 } from "./palette"
+import { colorsFor } from "./ready-themes"
 import { baseCss, defaults, loadStylesheet, setCssVars, styleVars } from "./stylesheet"
 
 const PALETTE_JSON = `${CACHE_DIR}/palette.json`
@@ -57,6 +59,9 @@ function applyCss(colors: Record<string, string>) {
     setCssVars(vars)
 }
 
+/** The hand-picked colors that are in use, which depends on the mode */
+export const shownOverrides = createComputed(() => colorsFor(settings.theme.overrides(), settings.theme.mode()))
+
 function apply() {
     const mode = settings.theme.mode.peek()
     let colors: Record<string, string> = {}
@@ -70,7 +75,7 @@ function apply() {
             if (value.startsWith("#")) colors[name.replace(/-/g, "_")] = value
         }
     }
-    colors = applyOverrides(colors, settings.theme.overrides.peek(), mode === "dark")
+    colors = applyOverrides(colors, shownOverrides.peek(), mode === "dark")
     // by its real color, a custom one can be dark in light mode too
     setGtkMode(colors.surface ? hexToHsl(colors.surface).l < 0.5 : mode === "dark")
     setPalette(colors)
@@ -111,8 +116,17 @@ export function setSeed(color: string) {
     queueRegenerate()
 }
 
-export function setOverrides(overrides: ColorOverrides) {
-    settings.theme.overrides.set(overrides)
+/** Changes one color, null goes back to the generated one. */
+export function setColor(role: ColorRole, color: string | null) {
+    const colors: ColorOverrides = { ...shownOverrides.peek(), [role]: color ?? undefined }
+    if (!color) delete colors[role]
+    if (role === "surface" && color) {
+        // A text color picked for another background may be invisible on this one.
+        if (colors.on_surface && contrast(colors.on_surface, color) < 4.5) delete colors.on_surface
+        settings.theme.overrides.set(colors)
+        const mode = hexToHsl(color).l < 0.5 ? "dark" : "light"
+        if (mode !== settings.theme.mode.peek()) return setMode(mode)
+    } else settings.theme.overrides.set(colors)
     refreshStyle()
 }
 
@@ -126,10 +140,6 @@ export function setMode(mode: "dark" | "light") {
         mode === "dark" ? "prefer-dark" : "prefer-light",
     ])
     apply()
-}
-
-export function toggleMode() {
-    setMode(settings.theme.mode.peek() === "dark" ? "light" : "dark")
 }
 
 /** Takes the compiled stylesheet (with var(--name) color placeholders) and applies it. */

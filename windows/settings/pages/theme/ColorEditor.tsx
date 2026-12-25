@@ -5,7 +5,7 @@ import { ColorRole, hexToHsl, Hsl, hslToHex, parseHex } from "../../../../shared
 import { runTool } from "../../../../shared/lib/tools"
 import { debounce, timeout } from "../../../../shared/lib/util"
 import { palette } from "../../../../shared/services/look/palette"
-import { regenerate, setOverrides, setSeed } from "../../../../shared/services/look/theme"
+import { regenerate, setColor, setSeed, shownOverrides } from "../../../../shared/services/look/theme"
 import { closePopup, openPopup } from "../../../../shared/services/popups"
 import { Icon } from "../../../../shared/ui/Icon"
 import { Segmented } from "../../../../shared/ui/Segmented"
@@ -28,7 +28,7 @@ export function ColorEditor() {
     const [target, setTarget] = createState<Target>("primary")
     const color = createComputed(() => {
         const t = target()
-        return t === "seed" ? theme.seed() : (theme.overrides()[t] ?? palette()[t] ?? "#888888")
+        return t === "seed" ? theme.seed() : (shownOverrides()[t] ?? palette()[t] ?? "#888888")
     })
     const [hsl, setHsl] = createState<Hsl>(hexToHsl(color.peek()))
     // Keep hue and saturation while dragging through grey or black, where the hex loses them.
@@ -39,7 +39,7 @@ export function ColorEditor() {
     const commit = (hex: string) => {
         const t = target.peek()
         if (t === "seed") setSeed(hex)
-        else setOverrides({ ...theme.overrides.peek(), [t]: hex })
+        else setColor(t, hex)
     }
     const queueCommit = debounce(25, commit)
     const change = (part: Partial<Hsl>) => {
@@ -60,7 +60,7 @@ export function ColorEditor() {
     }
     const customized = createComputed(() => {
         const t = target()
-        return t === "seed" ? theme.source() === "color" : t in theme.overrides()
+        return t === "seed" ? theme.source() === "color" : t in shownOverrides()
     })
     const reset = () => {
         const t = target.peek()
@@ -68,9 +68,7 @@ export function ColorEditor() {
             theme.source.set("wallpaper")
             return regenerate()
         }
-        const next = { ...theme.overrides.peek() }
-        delete next[t]
-        setOverrides(next)
+        setColor(t, null)
     }
 
     const slider = (label: string, cls: string, max: number, get: (c: Hsl) => number, set: (v: number) => Partial<Hsl>) => (

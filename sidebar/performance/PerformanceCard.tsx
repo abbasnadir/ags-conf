@@ -58,7 +58,7 @@ export default function PerformanceCard() {
     })
 
     return (
-        <box class="card laptop-card" orientation={Gtk.Orientation.VERTICAL} spacing={10} visible={showCard.get}>
+        <box class="card laptop-card" orientation={Gtk.Orientation.VERTICAL} visible={showCard.get}>
             <button class="card-header" onClicked={() => setPerformanceExpanded(!expanded.peek())}>
                 <box spacing={10}>
                     <Icon name="laptop_chromebook" size={20} class="accent" />
@@ -75,7 +75,7 @@ export default function PerformanceCard() {
                 transitionType={Gtk.RevealerTransitionType.SLIDE_DOWN}
                 transitionDuration={animated(250)}
             >
-                <box orientation={Gtk.Orientation.VERTICAL} spacing={10}>
+                <box orientation={Gtk.Orientation.VERTICAL} spacing={10} marginTop={10}>
                     <box class="stats" homogeneous visible={showSensors.get}>
                         <Stat icon="memory" label="CPU" value={sensors((s) => fmtTemp(s.cpu))} />
                         {hasGpuSensor && (

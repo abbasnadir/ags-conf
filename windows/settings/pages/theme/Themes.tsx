@@ -1,10 +1,11 @@
 // Ready-made and saved themes.
 import { Gtk } from "ags/gtk4"
-import { createComputed } from "gnim"
+import { createComputed, With } from "gnim"
 import { ColorOverrides } from "../../../../shared/lib/color"
 import { pictureStyle, thumbnail } from "../../../../shared/lib/image"
+import { READY_THEMES, readyTheme, ThemeVersion } from "../../../../shared/services/look/ready-themes"
 import { applyLook, currentLook, isCurrentLook, savedLook } from "../../../../shared/services/look/saved-themes"
-import { settings, THEME_WALLPAPERS } from "../../../../shared/settings/options"
+import { settings } from "../../../../shared/settings/options"
 import { Look } from "../../../../shared/settings/types"
 import { Flow } from "../../../../shared/ui/Flow"
 import { Icon } from "../../../../shared/ui/Icon"
@@ -18,42 +19,25 @@ export const { theme } = settings
 interface Theme {
     name: string
     look: Look
+    /** Whether it is in use, when that is more than having the same values */
+    isActive?: () => boolean
 }
 
 const COLORS = "theme.overrides"
 const WALLPAPER = "wallpaper.current"
 
-function ready(name: string, mode: "dark" | "light", wallpaper: string, overrides: Required<ColorOverrides>): Theme {
-    return {
-        name,
-        look: {
-            "theme.mode": mode,
-            "theme.source": "color",
-            "theme.seed": overrides.primary,
-            [COLORS]: overrides,
-            [WALLPAPER]: `${THEME_WALLPAPERS}/${wallpaper}.jpg`,
-        },
-    }
-}
+const FROM_WALLPAPER: Look = { "theme.source": "wallpaper", [COLORS]: {} }
 
-const THEMES: Theme[] = [
-    { name: "From wallpaper", look: { "theme.source": "wallpaper", [COLORS]: {} } },
-    ready("Midnight", "dark", "midnight", { primary: "#8fb0ff", secondary: "#8b93c9", tertiary: "#c3a6f5", surface: "#0f1220", on_surface: "#e3e6f5" }),
-    ready("Catppuccin", "dark", "catppuccin", { primary: "#cba6f7", secondary: "#89b4fa", tertiary: "#f5c2e7", surface: "#1e1e2e", on_surface: "#cdd6f4" }),
-    ready("Tokyo Night", "dark", "tokyo-night", { primary: "#7aa2f7", secondary: "#bb9af7", tertiary: "#ff9e9e", surface: "#1a1b26", on_surface: "#c0caf5" }),
-    ready("Nord", "dark", "nord", { primary: "#88c0d0", secondary: "#81a1c1", tertiary: "#b48ead", surface: "#2e3440", on_surface: "#eceff4" }),
-    ready("Gruvbox", "dark", "gruvbox", { primary: "#fabd2f", secondary: "#d79921", tertiary: "#fe8019", surface: "#282828", on_surface: "#ebdbb2" }),
-    ready("Everforest", "dark", "everforest", { primary: "#a7c080", secondary: "#83c092", tertiary: "#dbbc7f", surface: "#2d353b", on_surface: "#d3c6aa" }),
-    ready("Rosé Pine", "dark", "rose-pine", { primary: "#ebbcba", secondary: "#c4a7e7", tertiary: "#f6c177", surface: "#191724", on_surface: "#e0def4" }),
-    ready("Kanagawa", "dark", "kanagawa", { primary: "#7e9cd8", secondary: "#957fb8", tertiary: "#ffa066", surface: "#1f1f28", on_surface: "#dcd7ba" }),
-    ready("Pure black", "dark", "oled", { primary: "#8ab4f8", secondary: "#7d8fb3", tertiary: "#9ad0c2", surface: "#000000", on_surface: "#ececf1" }),
-    ready("Latte", "light", "latte", { primary: "#7a3fe0", secondary: "#9a6bea", tertiary: "#c2479f", surface: "#eff1f5", on_surface: "#3e4159" }),
-    ready("Rosé Dawn", "light", "rose-dawn", { primary: "#a8485f", secondary: "#cf7d8b", tertiary: "#b8651b", surface: "#faf4ed", on_surface: "#4a4467" }),
-]
+const readyLook = ({ colors, wallpaper }: ThemeVersion): Look => ({
+    "theme.source": "color",
+    "theme.seed": colors.primary,
+    [COLORS]: colors,
+    [WALLPAPER]: wallpaper,
+})
 
-function ThemeCard({ name, look, onDelete }: Theme & { onDelete?: () => void }) {
+function ThemeCard({ name, look, isActive = () => isCurrentLook(look), onDelete }: Theme & { onDelete?: () => void }) {
     const c = (look[COLORS] ?? {}) as ColorOverrides
-    const active = createComputed(() => isCurrentLook(look))
+    const active = createComputed(isActive)
     const apply = () => {
         const { [WALLPAPER]: wallpaper, ...rest } = look
         applyLook(name, (onDelete || theme.withWallpaper.peek()) && wallpaper ? look : rest)
@@ -108,13 +92,22 @@ export function Themes() {
         entry.text = ""
     }
     return (
-        <Section title="Themes">
+        <Section title="Themes" hint="Each has a dark and a light version, and the mode below picks which">
             <Block>
-                <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} minChildrenPerLine={4} maxChildrenPerLine={4} homogeneous columnSpacing={10} rowSpacing={10}>
-                    {THEMES.map((t) => (
-                        <ThemeCard {...t} />
-                    ))}
-                </Gtk.FlowBox>
+                <With value={theme.mode.get}>
+                    {(mode) => (
+                        <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} minChildrenPerLine={4} maxChildrenPerLine={4} homogeneous hexpand columnSpacing={10} rowSpacing={10}>
+                            <ThemeCard name="From wallpaper" look={FROM_WALLPAPER} />
+                            {READY_THEMES.map((t) => (
+                                <ThemeCard
+                                    name={t.name}
+                                    look={readyLook(t[mode])}
+                                    isActive={() => theme.source() === "color" && readyTheme(theme.overrides()) === t}
+                                />
+                            ))}
+                        </Gtk.FlowBox>
+                    )}
+                </With>
             </Block>
             <SwitchRow title="Change the wallpaper too" hint="Each ready-made theme comes with one. Your own always bring theirs back." option={theme.withWallpaper} />
             <Block title="Your themes" visible={theme.saved.get((s) => s.length > 0)}>

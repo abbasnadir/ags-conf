@@ -39,6 +39,6 @@ export const chargeFillCss = (edge: BarEdge) =>
         const picture = pictures[edge]()
         return (
             `background-image: linear-gradient(to right, alpha(${c}, 0.12), alpha(${c}, 0.38) ${percent(p - 0.0015)}${mark})` +
-            (picture ? `, ${picture}; background-size: 100% 100%, 100% 100%, cover;` : ";")
+            (picture ? `, ${picture}; background-size: 100% 100%, 100% 100%, cover; background-repeat: no-repeat;` : ";")
         )
     })

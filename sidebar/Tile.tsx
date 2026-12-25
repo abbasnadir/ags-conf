@@ -6,6 +6,7 @@ import { Icon } from "../shared/ui/Icon"
 export type MaybeAcc<T> = T | Accessor<T>
 
 export function Tile({
+    name,
     icon,
     title,
     subtitle,
@@ -13,6 +14,8 @@ export function Tile({
     onToggle,
     onExpand,
 }: {
+    /** Extra class, to style a single tile */
+    name: string
     icon: MaybeAcc<string>
     title: string
     subtitle: MaybeAcc<string>
@@ -21,7 +24,7 @@ export function Tile({
     onExpand?: () => void
 }) {
     return (
-        <box class={active((a) => `tile ${a ? "active" : ""}`)} hexpand>
+        <box class={active((a) => `tile ${name} ${a ? "active" : ""}`)} hexpand>
             <button class="tile-main" hexpand onClicked={onToggle}>
                 <box spacing={10}>
                     <Icon name={icon} size={20} class="tile-icon" fill={active} />

@@ -70,6 +70,11 @@ than "ok".
 
 Another terminal, screenshot tool or wallpaper program is one more entry in `TOOLS` in `shared/lib/tools.ts`.
 
+## A ready-made theme
+
+One more entry in `READY_THEMES` in `shared/services/look/ready-themes.ts`, with colors for dark and for light. The
+wallpapers in `assets/wallpapers/` are drawn by `scripts/make-wallpapers.py`, but any picture works.
+
 ## An AI service
 
 Name and default model go in `shared/services/desktop/ai/providers.ts`, the request in `stream.ts` and reading the answer in

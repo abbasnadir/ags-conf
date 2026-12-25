@@ -40,7 +40,8 @@ export type Look = Record<string, unknown>
 export type SavedTheme = { name: string; look?: Look; values?: Partial<ThemeValues> }
 
 /** Parts of the shell that can have a picture as background */
-export type Surface = BarEdge | "sidebar" | "overview" | "media" | "ai" | "settings"
+export type Surface = BarEdge | "sidebar" | "overview" | "media" | "ai" | "settings" | SidebarSurface
+export type SidebarSurface = "wifi" | "bluetooth" | "toggles" | "sliders" | "player" | "performance" | "tabs"
 
 export type WorkspaceStyle = "preview" | "numbers" | "dots"
 /** Per-workspace settings; anything unset follows the general ones. */

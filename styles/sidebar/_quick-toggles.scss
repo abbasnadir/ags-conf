@@ -10,18 +10,20 @@
     .tile-main {
         @include reset-button;
         @include state-layer;
-        border-radius: $r-lg;
+        border-radius: $r-lg 0 0 $r-lg;
         padding: 8px 12px;
+        &:only-child {
+            border-radius: $r-lg;
+        }
     }
     .tile-expand {
         @include reset-button;
         @include state-layer;
-        border-radius: $r-lg;
+        border-radius: 0 $r-lg $r-lg 0;
         padding: 0 10px;
     }
     .tile-divider {
         min-width: 1px;
-        margin: 16px 0;
         background-color: ca(outline-variant, 0.5);
     }
     .tile-title {

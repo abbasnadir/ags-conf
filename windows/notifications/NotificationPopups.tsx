@@ -4,7 +4,7 @@ import { Gtk, Astal } from "ags/gtk4"
 import AstalNotifd from "gi://AstalNotifd"
 import GLib from "gi://GLib"
 import { createState, For } from "gnim"
-import { popups } from "../../shared/services/desktop/notifications"
+import { holdPopups, popups } from "../../shared/services/desktop/notifications"
 import { focusedGdkMonitor, popupOpen } from "../../shared/services/popups"
 import { animated } from "../../shared/settings/animations"
 import { settings } from "../../shared/settings/options"
@@ -44,6 +44,7 @@ export default function NotificationPopups() {
                     const show = !!mon && popups.peek().length > 0 && !popupOpen("sidebar").peek()
                     if (show && !win.visible) win.gdkmonitor = mon
                     win.visible = show
+                    if (!show) holdPopups(false)
                     // GTK4 windows don't shrink on their own when children go away
                     if (show) win.set_default_size(-1, -1)
                 }
@@ -51,7 +52,17 @@ export default function NotificationPopups() {
                 popupOpen("sidebar").subscribe(sync)
             }}
         >
-            <box class="notification-popups" orientation={Gtk.Orientation.VERTICAL} spacing={8}>
+            <box
+                class="notification-popups"
+                orientation={Gtk.Orientation.VERTICAL}
+                spacing={8}
+                $={(self) => {
+                    const motion = new Gtk.EventControllerMotion()
+                    motion.connect("enter", () => holdPopups(true))
+                    motion.connect("leave", () => holdPopups(false))
+                    self.add_controller(motion)
+                }}
+            >
                 <For each={popups}>
                     {(n) => <Animated n={n} />}
                 </For>

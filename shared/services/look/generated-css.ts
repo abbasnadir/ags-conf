@@ -22,15 +22,25 @@ export function itemCss() {
     return rules.join("\n")
 }
 
-/** Widgets behind each surface. Islands have no background of their own. */
-const SURFACES: Record<Surface, string> = {
-    top: ".bar.top:not(.islands)",
-    bottom: ".bar.bottom:not(.islands)",
-    sidebar: "#sidebar .popup-surface",
-    overview: "#overview .popup-surface",
-    media: "#media .popup-surface",
-    settings: "#settings .popup-surface",
-    ai: ".ai-panel",
+/**
+ * Widgets behind each surface, and the color that covers the picture. It has to be the usual background,
+ * so that text stays readable. Islands have no background of their own.
+ */
+const SURFACES: Record<Surface, Record<string, string>> = {
+    top: { ".bar.top:not(.islands)": "surface" },
+    bottom: { ".bar.bottom:not(.islands)": "surface" },
+    sidebar: { "#sidebar .popup-surface": "surface" },
+    overview: { "#overview .popup-surface": "surface" },
+    media: { "#media .popup-surface": "surface" },
+    settings: { "#settings .popup-surface": "surface" },
+    ai: { ".ai-panel": "surface" },
+    wifi: { ".tile.wifi": "surface_container_high", ".tile.wifi.active": "primary" },
+    bluetooth: { ".tile.bluetooth": "surface_container_high", ".tile.bluetooth.active": "primary" },
+    toggles: { ".round-toggle": "surface_container_high", ".round-toggle.active": "secondary_container" },
+    sliders: { ".sidebar .sliders": "surface_container_low" },
+    player: { ".sidebar-media": "surface_container_low" },
+    performance: { ".laptop-card": "surface_container_low" },
+    tabs: { ".tabs-card": "surface_container_low" },
 }
 
 /** The AI chat has a look of its own, because it stays on top of other windows. */
@@ -45,22 +55,24 @@ export function aiCss() {
 }
 
 /** CSS background layers with the picture of a surface, "" without one. */
-export const pictureLayers = (surface: Surface) =>
+export const pictureLayers = (surface: Surface, tintColor = "surface") =>
     createComputed(() => {
         const { image, strength = 0.5 } = settings.theme.pictures()[surface] ?? {}
         const path = image === "wallpaper" ? settings.wallpaper.current() : image
-        const color = palette().surface
+        const color = palette()[tintColor]
         if (!color || !isPicture(path)) return ""
         const tint = `alpha(${color}, ${(1 - strength).toFixed(2)})`
         return `linear-gradient(${tint}, ${tint}), ${cssUrl(scaledImage(path, 1920, 1200))}`
     })
-const pictures = Object.fromEntries(
-    (Object.keys(SURFACES) as Surface[]).map((s) => [s, pictureLayers(s)]),
-) as Record<Surface, ReturnType<typeof pictureLayers>>
+const pictures = Object.entries(SURFACES).flatMap(([surface, widgets]) =>
+    Object.entries(widgets).map(([selector, tint]) => ({ selector, layers: pictureLayers(surface as Surface, tint) })),
+)
 
 export function pictureCss() {
-    return (Object.keys(SURFACES) as Surface[])
-        .filter((s) => pictures[s].peek())
-        .map((s) => `${SURFACES[s]} { background-image: ${pictures[s].peek()}; background-size: 100% 100%, cover; background-position: center; }`)
+    // Without no-repeat, GTK leaves a strip as wide as the padding empty.
+    const place = "background-size: 100% 100%, cover; background-position: center; background-repeat: no-repeat;"
+    return pictures
+        .filter(({ layers }) => layers.peek())
+        .map(({ selector, layers }) => `${selector} { background-image: ${layers.peek()}; ${place} }`)
         .join("\n")
 }

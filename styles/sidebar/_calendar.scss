@@ -8,7 +8,7 @@
 .calendar-title {
     @include reset-button;
     @include state-layer;
-    padding: 4px 10px;
+    padding: 4px 4px 4px 10px;
     border-radius: $r-full;
     font-size: 15px;
     font-weight: 600;
@@ -44,6 +44,25 @@
         .calendar-dot {
             background-color: c(on-primary);
         }
+    }
+}
+
+// a month or a year to pick
+.calendar-pick {
+    @include reset-button;
+    @include state-layer;
+    margin: 3px;
+    min-height: 44px;
+    border-radius: $r-md;
+    font-size: 13px;
+    font-weight: 500;
+    &.today {
+        color: c(primary);
+        font-weight: 700;
+    }
+    &.selected {
+        background-color: c(secondary-container);
+        color: c(on-secondary-container);
     }
 }
 

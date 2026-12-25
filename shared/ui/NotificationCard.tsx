@@ -8,8 +8,13 @@ import { createState, onCleanup } from "gnim"
 import { findIcon, gicon } from "../lib/app-icons"
 import { localPath, pictureStyle } from "../lib/image"
 import { relativeTime } from "../lib/util"
-import { hidePopup } from "../services/desktop/notifications"
+import { expirePopup, hidePopup, popupsHeld } from "../services/desktop/notifications"
 import { Icon } from "./Icon"
+
+/** Milliseconds a popup stays at least after the mouse leaves */
+const AFTER_HOVER = 1500
+/** Milliseconds after which a press counts as holding it, not as a click */
+const HOLD = 400
 
 const minute = createPoll(0, 30_000, () => Date.now())
 
@@ -52,15 +57,15 @@ export default function NotificationCard({ n, popup = false, timeout = 6000 }: P
     const expire = n.expireTimeout > 0 ? n.expireTimeout : timeout
     const sticky = n.urgency === AstalNotifd.Urgency.CRITICAL || n.resident
 
-    let hovered = false
     if (popup && !sticky) {
         let remaining = expire
         const step = 50
         const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, step, () => {
-            if (!hovered) remaining -= step
+            if (popupsHeld.peek()) remaining = Math.max(remaining, Math.min(expire, AFTER_HOVER))
+            else remaining -= step
             setProgress(Math.max(0, remaining / expire))
             if (remaining <= 0) {
-                hidePopup(n.id)
+                expirePopup(n)
                 return GLib.SOURCE_REMOVE
             }
             return GLib.SOURCE_CONTINUE
@@ -77,14 +82,12 @@ export default function NotificationCard({ n, popup = false, timeout = 6000 }: P
             orientation={Gtk.Orientation.VERTICAL}
             widthRequest={popup ? 380 : -1}
             $={(self) => {
-                const motion = new Gtk.EventControllerMotion()
-                motion.connect("enter", () => (hovered = true))
-                motion.connect("leave", () => (hovered = false))
-                self.add_controller(motion)
-
                 // click the body to trigger the default action (usually: focus the app)
                 const click = new Gtk.GestureClick({ button: 1 })
+                let pressedAt = 0
+                click.connect("pressed", () => (pressedAt = Date.now()))
                 click.connect("released", () => {
+                    if (Date.now() - pressedAt > HOLD) return
                     if (n.actions.some((a) => a.id === "default")) n.invoke("default")
                     if (popup) hidePopup(n.id)
                 })

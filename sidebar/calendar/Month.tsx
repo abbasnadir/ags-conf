@@ -1,10 +1,11 @@
-// The month grid.
+// The calendar: its header and the days of a month.
 import { Gtk } from "ags/gtk4"
 import { createComputed } from "gnim"
 import { isOnDay, parseDate } from "../../shared/services/desktop/tasks"
 import { settings } from "../../shared/settings/options"
 import { Icon } from "../../shared/ui/Icon"
-import { days, month, resetCalendar, selected, setMonth, setSelected, today, turn, weeks } from "./dates"
+import { MonthPicker, YearPicker } from "./Picker"
+import { days, firstYear, month, resetCalendar, selected, setMonth, setSelected, setView, today, turn, view, weeks, year } from "./dates"
 
 function Day({ index }: { index: number }) {
     const day = createComputed(() => days()[index])
@@ -42,32 +43,60 @@ function Day({ index }: { index: number }) {
     )
 }
 
+const ZOOM_OUT = { days: "months", months: "years", years: "days" } as const
+
+function Header() {
+    const title = createComputed(() => {
+        if (view() === "days") return parseDate(month())!.format("%B %Y")!
+        return view() === "months" ? String(year()) : `${firstYear()} – ${firstYear() + 11}`
+    })
+    const away = createComputed(() => view() !== "days" || selected() !== "" || month().slice(0, 7) !== today().slice(0, 7))
+    return (
+        <box class="calendar-header" spacing={2}>
+            <button
+                class="calendar-title"
+                tooltipText={view((v) => (v === "days" ? "Pick a month" : v === "months" ? "Pick a year" : "Back to the days"))}
+                onClicked={() => setView(ZOOM_OUT[view.peek()])}
+            >
+                <box spacing={2}>
+                    <label label={title} />
+                    <Icon name={view((v) => (v === "years" ? "arrow_drop_up" : "arrow_drop_down"))} size={20} />
+                </box>
+            </button>
+            <box hexpand />
+            <button class="pill-button" valign={Gtk.Align.CENTER} visible={away} onClicked={resetCalendar}>
+                <label label="Today" />
+            </button>
+            <button class="icon-button small" tooltipText="Back" onClicked={() => turn(-1)}>
+                <Icon name="chevron_left" size={20} />
+            </button>
+            <button class="icon-button small" tooltipText="Forward" onClicked={() => turn(1)}>
+                <Icon name="chevron_right" size={20} />
+            </button>
+        </box>
+    )
+}
+
 export function Month() {
     return (
         <box class="calendar" orientation={Gtk.Orientation.VERTICAL} spacing={2}>
-            <box class="calendar-header">
-                <button class="calendar-title" tooltipText="Back to today" hexpand halign={Gtk.Align.START} onClicked={resetCalendar}>
-                    <label label={month((m) => parseDate(m)!.format("%B %Y")!)} />
-                </button>
-                <button class="icon-button small" tooltipText="Previous month" onClicked={() => turn(-1)}>
-                    <Icon name="chevron_left" size={20} />
-                </button>
-                <button class="icon-button small" tooltipText="Next month" onClicked={() => turn(1)}>
-                    <Icon name="chevron_right" size={20} />
-                </button>
-            </box>
-            <box homogeneous>
-                {Array.from({ length: 7 }, (_, i) => (
-                    <label class="calendar-weekday" label={days((d) => parseDate(d[i])!.format("%a")!.slice(0, 3))} />
-                ))}
-            </box>
-            {Array.from({ length: 6 }, (_, week) => (
-                <box homogeneous visible={weeks((n) => week < n)}>
+            <Header />
+            <MonthPicker />
+            <YearPicker />
+            <box orientation={Gtk.Orientation.VERTICAL} spacing={2} visible={view((v) => v === "days")}>
+                <box homogeneous>
                     {Array.from({ length: 7 }, (_, i) => (
-                        <Day index={week * 7 + i} />
+                        <label class="calendar-weekday" label={days((d) => parseDate(d[i])!.format("%a")!.slice(0, 3))} />
                     ))}
                 </box>
-            ))}
+                {Array.from({ length: 6 }, (_, week) => (
+                    <box homogeneous visible={weeks((n) => week < n)}>
+                        {Array.from({ length: 7 }, (_, i) => (
+                            <Day index={week * 7 + i} />
+                        ))}
+                    </box>
+                ))}
+            </box>
         </box>
     )
 }

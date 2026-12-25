@@ -6,6 +6,7 @@ import { setPage } from "../navigation"
 export function WifiTile() {
     return (
         <Tile
+            name="wifi"
             icon={networkIcon}
             title="Wi-Fi"
             subtitle={networkLabel}

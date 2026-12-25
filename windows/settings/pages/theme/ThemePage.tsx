@@ -1,8 +1,8 @@
 // Customize > Theme.
 import { Gtk } from "ags/gtk4"
 import { generating, SCHEMES } from "../../../../shared/services/look/palette"
-import { applyLook, undoLook, undoName } from "../../../../shared/services/look/saved-themes"
-import { regenerate, setMode } from "../../../../shared/services/look/theme"
+import { applyLook, switchMode, undoLook, undoName } from "../../../../shared/services/look/saved-themes"
+import { regenerate } from "../../../../shared/services/look/theme"
 import { field } from "../../../../shared/settings/store"
 import { Surface } from "../../../../shared/settings/types"
 import { Icon } from "../../../../shared/ui/Icon"
@@ -23,6 +23,21 @@ const SURFACES: [Surface, string][] = [
     ["ai", "AI chat"],
     ["settings", "This window"],
 ]
+
+const SIDEBAR_SURFACES: [Surface, string][] = [
+    ["wifi", "Wi-Fi"],
+    ["bluetooth", "Bluetooth"],
+    ["toggles", "Quick buttons"],
+    ["sliders", "Sliders"],
+    ["player", "Music"],
+    ["performance", "Performance"],
+    ["tabs", "Notifications and calendar"],
+]
+
+const pictureRows = (surfaces: [Surface, string][]) =>
+    surfaces.map(([id, label]) => (
+        <ImageRow title={label} image={field(theme.pictures, id, "image", "")} strength={field(theme.pictures, id, "strength", 0.5)} />
+    ))
 
 export default function ThemePage() {
     return (
@@ -50,7 +65,7 @@ export default function ThemePage() {
                                 { id: "light", label: "Light", icon: "light_mode" },
                             ]}
                             value={theme.mode.get}
-                            onSelect={setMode}
+                            onSelect={switchMode}
                         />
                     </box>
                 </Row>
@@ -77,13 +92,10 @@ export default function ThemePage() {
             </Section>
             <Animations />
             <Section title="Background pictures" hint="Use the wallpaper or any picture behind parts of the shell">
-                {SURFACES.map(([id, label]) => (
-                    <ImageRow
-                        title={label}
-                        image={field(theme.pictures, id, "image", "")}
-                        strength={field(theme.pictures, id, "strength", 0.5)}
-                    />
-                ))}
+                {pictureRows(SURFACES)}
+            </Section>
+            <Section title="Pictures inside the sidebar" hint="One for each part of it">
+                {pictureRows(SIDEBAR_SURFACES)}
             </Section>
             <button
                 class="pill-button wide"

@@ -6,6 +6,7 @@ import { setPage } from "../navigation"
 export function BluetoothTile() {
     return (
         <Tile
+            name="bluetooth"
             icon={btIcon}
             title="Bluetooth"
             subtitle={btLabel}

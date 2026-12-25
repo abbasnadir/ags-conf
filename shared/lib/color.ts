@@ -33,7 +33,7 @@ function luminance(hex: string) {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-function contrast(a: string, b: string) {
+export function contrast(a: string, b: string) {
     const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
     return (hi + 0.05) / (lo + 0.05)
 }
@@ -64,8 +64,34 @@ export function hslToHex({ h, s, l }: Hsl) {
     return toHex([f(0), f(8), f(4)])
 }
 
+/** The same color, made darker or lighter until it can be read on `bg`. */
+function readable(color: string, bg: string, wanted: number) {
+    const { h, s, l } = hexToHsl(color)
+    const step = luminance(bg) > 0.18 ? -0.02 : 0.02
+    for (let next = l; next >= 0 && next <= 1; next += step) {
+        const result = hslToHex({ h, s, l: next })
+        if (contrast(result, bg) >= wanted) return result
+    }
+    return readableOn(bg)
+}
+
 export type ColorRole = "primary" | "secondary" | "tertiary" | "surface" | "on_surface"
 export type ColorOverrides = Partial<Record<ColorRole, string>>
+
+/** Turns the colors of a dark theme into a light one with the same hues, or the other way around. */
+export function invertOverrides(o: ColorOverrides, dark: boolean): ColorOverrides {
+    const surface = hexToHsl(o.surface ?? "#808080")
+    const bg = hslToHex({ h: surface.h, s: Math.min(surface.s, dark ? 0.22 : 0.45), l: dark ? 0.11 : 0.96 })
+    const result: ColorOverrides = { surface: bg }
+    for (const role of ["primary", "secondary", "tertiary"] as const) {
+        if (o[role]) result[role] = readable(o[role]!, bg, 4.5)
+    }
+    if (o.on_surface) {
+        const text = hexToHsl(o.on_surface)
+        result.on_surface = hslToHex({ h: text.h, s: Math.min(text.s, 0.3), l: dark ? 0.9 : 0.2 })
+    }
+    return result
+}
 
 const NEUTRAL = /^(surface|background|outline|on_surface|on_background|inverse_surface|inverse_on_surface)/
 
@@ -79,6 +105,11 @@ export function refine(palette: Record<string, string>, dark: boolean) {
         if (!NEUTRAL.test(name)) continue
         const hsl = hexToHsl(value)
         c[name] = hslToHex({ ...hsl, s: Math.min(hsl.s * 0.4, 0.14) })
+    }
+    if (!dark) {
+        // Light steps are so close to each other that buttons would vanish on the panels.
+        c.surface_container_high = mix(c.surface_container_high, "#000000", 0.05)
+        c.surface_container_highest = mix(c.surface_container_highest, "#000000", 0.06)
     }
     for (const role of ["primary", "tertiary"]) {
         const { h, s, l } = hexToHsl(c[role])
@@ -103,9 +134,9 @@ export function applyOverrides(palette: Record<string, string>, o: ColorOverride
         c.surface_container_lowest = mix(s, dark ? "#000000" : "#ffffff", 0.3)
         c.surface_container_low = mix(s, up, 0.03)
         c.surface_container = mix(s, up, 0.055)
-        c.surface_container_high = mix(s, up, 0.09)
-        c.surface_container_highest = mix(s, up, 0.13)
-        c.surface_bright = c.surface_variant = mix(s, up, 0.17)
+        c.surface_container_high = mix(s, up, dark ? 0.09 : 0.12)
+        c.surface_container_highest = mix(s, up, dark ? 0.13 : 0.165)
+        c.surface_bright = c.surface_variant = mix(s, up, dark ? 0.17 : 0.2)
         if (!o.on_surface && contrast(c.on_surface, s) < 7) c.on_surface = readableOn(s)
     }
     if (o.on_surface) c.on_surface = o.on_surface
@@ -120,8 +151,10 @@ export function applyOverrides(palette: Record<string, string>, o: ColorOverride
 
     // Selected chips and tabs use the secondary color, so keep it in tune with a custom accent.
     const secondary = o.secondary ?? (o.primary && mix(o.primary, c.on_surface, 0.4))
-    for (const [role, value] of [["primary", o.primary], ["secondary", secondary], ["tertiary", o.tertiary]] as const) {
-        if (!value) continue
+    for (const [role, picked] of [["primary", o.primary], ["secondary", secondary], ["tertiary", o.tertiary]] as const) {
+        if (!picked) continue
+        // Without a background of its own the theme has both modes, and a color picked in one may vanish in the other.
+        const value = !o.surface && contrast(picked, c.surface) < 2.5 ? readable(picked, c.surface, 3) : picked
         c[role] = value
         c[`on_${role}`] = readableOn(value)
         c[`${role}_container`] = mix(value, c.surface, dark ? 0.65 : 0.75)

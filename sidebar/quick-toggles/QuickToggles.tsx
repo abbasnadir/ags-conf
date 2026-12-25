@@ -1,7 +1,7 @@
 // The round on/off buttons. Names for Customize are in shared/settings/sidebar-parts.ts.
 import { dnd, setDnd } from "../../shared/services/desktop/notifications"
 import { micMuted, microphone, toggleMute } from "../../shared/services/devices/audio"
-import { toggleMode } from "../../shared/services/look/theme"
+import { toggleMode } from "../../shared/services/look/saved-themes"
 import { caffeine, setCaffeineEnabled } from "../../shared/services/power/caffeine"
 import { nightLight, setNightLightEnabled } from "../../shared/services/power/night-light"
 import { applyPreset, preset } from "../../shared/services/power/presets"

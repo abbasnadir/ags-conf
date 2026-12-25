@@ -119,6 +119,7 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | `.sidebar-greeting` | Your name |
 | `.sidebar-uptime` | Time since the start |
 | `.tile` | Wi-Fi and Bluetooth tile |
+| `.tile.wifi` | Only the Wi-Fi tile. The other one is `.tile.bluetooth` |
 | `.tile.active` | Tile that is on |
 | `.tile-icon` | Icon in a tile |
 | `.tile-title` | Name in a tile |
@@ -143,6 +144,7 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | `.calendar-weekday` | Names of the days |
 | `.calendar-day` | One day |
 | `.calendar-day.today` | Today |
+| `.calendar-pick` | A month or year to pick |
 | `.calendar-dot` | Dot on days with tasks |
 | `.todo-item` | One task |
 | `.todo-item.done` | Finished task |
