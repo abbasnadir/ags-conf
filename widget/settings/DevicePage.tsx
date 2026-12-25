@@ -5,13 +5,13 @@ import { monitorModes } from "../../lib/hypr"
 import {
     canSwitchGpu,
     detectedFanPath,
+    fanFile,
     detectedModel,
     fanCount,
     hasFanControl,
     hasGpuSensor,
     profileChoices,
 } from "../../services/laptop"
-import { exists } from "../../lib/util"
 import { backlights } from "../../services/system"
 import { ChipsRow, Disclosure, Flow, Page, Section, SwitchRow, TextRow, Texts } from "./common"
 
@@ -119,10 +119,7 @@ export default function DevicePage() {
                         width={38}
                         option={hardware.fanPath}
                         placeholder={detectedFanPath || "/sys/class/hwmon/hwmon3/pwm1_enable"}
-                        parse={(text) => {
-                            const path = text.trim()
-                            return path === "" || (path.startsWith("/sys/") && exists(path)) ? path : null
-                        }}
+                        parse={(text) => (text.trim() ? fanFile(text) : "")}
                     />
                     <TextRow title="Value for automatic" width={6} option={hardware.fanAuto} parse={number} />
                     <TextRow title="Value for full speed" width={6} option={hardware.fanMax} parse={number} />

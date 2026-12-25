@@ -1,19 +1,42 @@
 import { Accessor, createComputed, createState } from "gnim"
 import type { ColorOverrides } from "./color"
-import { CONFIG_DIR, HOME, ensureDir, readText, writeText, debounce } from "./util"
+import GLib from "gi://GLib"
+import { notify } from "../services/notifications"
+import { CONFIG_DIR, HOME, privateDir, readText, writeText, debounce } from "./util"
 
 const FILE = `${CONFIG_DIR}/settings.json`
 
-let stored: Record<string, unknown> = {}
-try {
-    stored = JSON.parse(readText(FILE) ?? "{}")
-} catch (e) {
-    console.error("settings.json is invalid, using defaults:", e)
+/** How it was when the shell started, in case the file gets damaged */
+const BACKUP = `${FILE}.bak`
+
+function parseSettings(text: string | null): Record<string, unknown> | null {
+    try {
+        const data = JSON.parse(text ?? "")
+        return data && typeof data === "object" && !Array.isArray(data) ? data : null
+    } catch {
+        return null
+    }
 }
 
+privateDir(CONFIG_DIR)
+let atStart = readText(FILE)
+let stored = parseSettings(atStart)
+if (!stored) {
+    if (atStart) {
+        console.error("settings.json is damaged, kept as settings.json.broken")
+        GLib.rename(FILE, `${FILE}.broken`)
+    }
+    atStart = null
+    stored = parseSettings(readText(BACKUP)) ?? {}
+}
+
+let saveFailed = false
 const save = debounce(300, () => {
-    ensureDir(CONFIG_DIR)
-    writeText(FILE, JSON.stringify(stored, null, 2))
+    if (atStart) writeText(BACKUP, atStart)
+    atStart = null
+    const saved = writeText(FILE, JSON.stringify(stored, null, 2))
+    if (!saved && !saveFailed) notify("Settings can't be saved", "The disk may be full. The last saved settings are kept.")
+    saveFailed = !saved
 })
 
 export interface Option<T> {
@@ -27,14 +50,14 @@ export interface Option<T> {
 export const options = new Map<string, Option<any>>()
 
 function opt<T>(key: string, fallback: T): Option<T> {
-    const initial = key in stored ? (stored[key] as T) : fallback
+    const initial = key in stored! ? (stored![key] as T) : fallback
     const [get, setState] = createState<T>(initial)
     const option = (() => get()) as Option<T>
     option.get = get
     option.peek = () => get.peek()
     option.set = (value: T) => {
         setState(value)
-        stored[key] = value
+        stored![key] = value
         save()
     }
     options.set(key, option)

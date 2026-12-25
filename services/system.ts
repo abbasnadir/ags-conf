@@ -5,6 +5,7 @@ import { subprocess, Process } from "ags/process"
 import { monitorFile } from "ags/file"
 import { settings } from "../lib/settings"
 import { SAFE_MODE, exists, readText, sh } from "../lib/util"
+import { inhibit, release } from "../lib/logind"
 import { hypr, setConfig, setRefresh } from "../lib/hypr"
 import { whileOpen } from "../lib/popup"
 import { command, runTool } from "../lib/tools"
@@ -27,9 +28,20 @@ function listBacklights(): string[] {
     return names
 }
 
+/** The kind the kernel recommends, and of those the one that belongs to a screen in use. */
+function bestBacklight(names: string[]) {
+    const score = (name: string) => {
+        const dir = `/sys/class/backlight/${name}`
+        const type = ["raw", "platform", "firmware"].indexOf(readText(`${dir}/type`) ?? "")
+        const screen = readText(`${dir}/device/enabled`)
+        return type * 10 + (screen === "enabled" ? 1 : screen === "disabled" ? -1 : 0) - (/screenpad|kbd/.test(name) ? 100 : 0)
+    }
+    return [...names].sort((a, b) => score(b) - score(a))[0]
+}
+
 export const backlights = listBacklights()
 const device = settings.hardware.backlight.peek()
-const backlight = backlights.includes(device) ? device : backlights[0]
+const backlight = backlights.includes(device) ? device : bestBacklight(backlights)
 const BACKLIGHT = backlight ? `/sys/class/backlight/${backlight}` : null
 const maxBrightness = Number(readText(`${BACKLIGHT}/max_brightness`) ?? 1) || 1
 const readBrightness = () => Number(readText(`${BACKLIGHT}/brightness`) ?? 0) / maxBrightness
@@ -83,28 +95,16 @@ export function setNightLightEnabled(on: boolean) {
 }
 
 // ----------------------------------------------------------------------------- caffeine
-let inhibitor: Process | null = null
+let inhibitFd = -1
 const [caffeine, setCaffeine] = createState(false)
 export { caffeine }
 
+/** Also stops the idle times of the Power page, see services/idle.ts. */
 export function setCaffeineEnabled(on: boolean) {
     if (on === caffeine.peek()) return
-    if (on) {
-        inhibitor = subprocess(
-            ["systemd-inhibit", "--what=idle", "--who=ags-shell", "--why=Caffeine", "cat"],
-            () => {},
-            () => {},
-        )
-        inhibitor.connect("exit", () => {
-            inhibitor = null
-            setCaffeine(false)
-        })
-        setCaffeine(true)
-    } else {
-        inhibitor?.kill()
-        inhibitor = null
-        setCaffeine(false)
-    }
+    release(inhibitFd)
+    inhibitFd = on ? inhibit("idle", "Caffeine", "block") : -1
+    setCaffeine(on)
 }
 
 // ----------------------------------------------------------------------------- presets

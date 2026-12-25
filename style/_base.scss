@@ -285,6 +285,7 @@ popover > contents {
 // ------------------------------------------------------------------ cards & lists
 .card {
     background-color: c(surface-container-low);
+    color: c(on-surface);
     border-radius: $r-lg;
     padding: 12px;
 }

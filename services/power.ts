@@ -1,16 +1,14 @@
 // Sleep, the power menu and what the power button, the sleep key and the lid do.
 import Gio from "gi://Gio"
-import GLib from "gi://GLib"
 import { createState } from "gnim"
 import { dispatch, evalLua, hstate, hypr, json, luaStr } from "../lib/hypr"
+import { LOGIND, inhibit, release } from "../lib/logind"
 import { openPopup } from "../lib/popup"
 import { ButtonAction, SleepKind, settings } from "../lib/settings"
 import { runTool } from "../lib/tools"
 import { SAFE_MODE } from "../lib/util"
 import { lock, locked } from "../widget/lock/Lock"
 import { powerAction } from "./system"
-
-const LOGIND = ["org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager"] as const
 
 export const setScreen = (on: boolean) => dispatch(`hl.dsp.dpms({ action = "${on ? "on" : "off"}" })`)
 
@@ -69,27 +67,10 @@ function askLogind(method: string): Promise<string> {
 let inhibitFd = -1
 
 /** Keeps systemd from reacting to these keys itself, for as long as the shell runs. */
-function inhibit(what: string[]) {
-    if (inhibitFd >= 0) GLib.close(inhibitFd)
-    inhibitFd = -1
-    if (!what.length) return true
-    try {
-        const [, fds] = Gio.DBus.system.call_with_unix_fd_list_sync(
-            ...LOGIND,
-            "Inhibit",
-            new GLib.Variant("(ssss)", [what.join(":"), "ags-shell", "Set on the Power page", "block"]),
-            new GLib.VariantType("(h)"),
-            Gio.DBusCallFlags.NONE,
-            -1,
-            null,
-            null,
-        )
-        if (fds) inhibitFd = fds.steal_fds()[0]
-        return true
-    } catch (e) {
-        console.error("systemd keeps handling the power buttons:", e)
-        return false
-    }
+function takeOver(what: string[]) {
+    release(inhibitFd)
+    inhibitFd = what.length ? inhibit(what.join(":"), "Set on the Power page", "block") : -1
+    return !what.length || inhibitFd >= 0
 }
 
 function syncButtons() {
@@ -110,7 +91,7 @@ function syncButtons() {
             binds.push(`hl.bind(${luaStr(`switch:off:${name}`)}, hl.dsp.dpms({ action = "on" }), { locked = true })`)
         }
     }
-    if (!inhibit(what)) binds.length = 0
+    if (!takeOver(what)) binds.length = 0
     evalLua(
         `for _, b in ipairs(ags_power_binds or {}) do pcall(function() b:unbind() end) end ` +
             `ags_power_binds = { ${binds.join(", ")} }`,

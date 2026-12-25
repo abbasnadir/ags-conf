@@ -69,7 +69,16 @@ export function setConfig(table: string) {
     return evalLua(`hl.config({ ${table} })`)
 }
 
-type MonitorInfo = HMonitor & { refreshRate: number; availableModes: string[] }
+type MonitorInfo = HMonitor & {
+    refreshRate: number
+    availableModes: string[]
+    vrr: boolean
+    currentFormat: string
+    mirrorOf: string
+    colorManagementPreset: string
+    sdrBrightness: number
+    sdrSaturation: number
+}
 
 /** "1920x1080@144.00Hz" -> "1920x1080@144.00" */
 const plainMode = (mode: string) => mode.replace(/Hz$/, "")
@@ -84,7 +93,7 @@ export async function monitorModes() {
 export async function setRefresh(output: string, speed: "high" | "low", mode: string) {
     const list = (await json<MonitorInfo[]>("monitors")) ?? []
     const mon = output ? list.find((m) => m.name === output) : (list.find((m) => /^(eDP|LVDS|DSI)/.test(m.name)) ?? list[0])
-    if (!mon) return
+    if (!mon || (mon.mirrorOf ?? "none") !== "none") return
     if (!mode) {
         const modes = mon.availableModes
             .filter((m) => m.startsWith(`${mon.width}x${mon.height}@`))
@@ -94,9 +103,18 @@ export async function setRefresh(output: string, speed: "high" | "low", mode: st
     }
     const current = `${mon.width}x${mon.height}@`
     if (!mode || (mode.startsWith(current) && Math.abs(rate(mode) - mon.refreshRate) < 1)) return
-    await evalLua(
-        `hl.monitor({ output = ${luaStr(mon.name)}, mode = ${luaStr(mode)}, position = "${mon.x}x${mon.y}", scale = ${mon.scale} })`,
-    )
+    // Whatever isn't mentioned goes back to its default.
+    const keep = [`position = "${mon.x}x${mon.y}"`, `scale = ${mon.scale}`, `transform = ${mon.transform}`]
+    if (mon.vrr) keep.push("vrr = 1")
+    if (/2101010|16161616/.test(mon.currentFormat ?? "")) keep.push("bitdepth = 10")
+    if (mon.colorManagementPreset && mon.colorManagementPreset !== "srgb") {
+        keep.push(
+            `cm = ${luaStr(mon.colorManagementPreset)}`,
+            `sdrbrightness = ${mon.sdrBrightness}`,
+            `sdrsaturation = ${mon.sdrSaturation}`,
+        )
+    }
+    await evalLua(`hl.monitor({ output = ${luaStr(mon.name)}, mode = ${luaStr(mode)}, ${keep.join(", ")} })`)
 }
 
 // ---------------------------------------------------------------------------

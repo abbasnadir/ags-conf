@@ -11,7 +11,10 @@ import { createRoot, createState, With, createBinding, onCleanup } from "gnim"
 import { Icon } from "../../lib/icons"
 import { settings } from "../../lib/settings"
 import { closeAllPopups } from "../../lib/popup"
-import { sh, exists, writeText } from "../../lib/util"
+import { isPicture, pictureStyle } from "../../lib/image"
+import { inhibit, release } from "../../lib/logind"
+import { exists, writeText } from "../../lib/util"
+import { notify } from "../../services/notifications"
 import * as status from "../../services/status"
 import { activePlayer } from "../media/players"
 import { powerAction } from "../../services/system"
@@ -31,17 +34,43 @@ function realName() {
     return name && name !== "Unknown" ? name : GLib.get_user_name()
 }
 
+const FACE = `${GLib.get_home_dir()}/.face`
+
+/** Rules for checking the password. Astal's own aren't installed everywhere, and without any it is always wrong. */
+const pamService = ["astal-auth", "hyprlock", "swaylock", "gtklock", "login"].find((name) =>
+    ["/etc/pam.d", "/usr/lib/pam.d", "/usr/etc/pam.d", "/usr/share/pam.d"].some((dir) => exists(`${dir}/${name}`)),
+)
+
+/** Kept here so it isn't cleaned up while it checks */
+let pam: AstalAuth.Pam | null = null
+
+function checkPassword(password: string, done: (ok: boolean) => void) {
+    if (pamService === "astal-auth") {
+        AstalAuth.Pam.authenticate(password, (_, res) => {
+            try {
+                done(AstalAuth.Pam.authenticate_finish(res) === 0)
+            } catch {
+                done(false)
+            }
+        })
+        return
+    }
+    const check = new AstalAuth.Pam({ service: pamService })
+    pam = check
+    check.connect("auth-prompt-hidden", () => check.supply_secret(password))
+    check.connect("auth-prompt-visible", () => check.supply_secret(password))
+    check.connect("auth-info", () => check.supply_secret(null))
+    check.connect("auth-error", () => check.supply_secret(null))
+    check.connect("success", () => done(true))
+    check.connect("fail", () => done(false))
+    if (!check.start_authenticate()) done(false)
+}
+
 function authenticate(password: string) {
     if (checking.peek()) return
     setChecking(true)
     setMessage("")
-    AstalAuth.Pam.authenticate(password, (_, res) => {
-        let ok = false
-        try {
-            ok = AstalAuth.Pam.authenticate_finish(res) === 0
-        } catch {
-            ok = false
-        }
+    checkPassword(password, (ok) => {
         setChecking(false)
         if (ok) {
             setFailCount(0)
@@ -80,7 +109,7 @@ function Media() {
                         <box class="lock-media" spacing={10}>
                             <box
                                 class="lock-media-art"
-                                css={createBinding(p, "coverArt")((a) => (a ? `background-image: url("file://${a}");` : ""))}
+                                css={createBinding(p, "coverArt")(pictureStyle)}
                             />
                             <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER}>
                                 <label class="lock-media-title" label={createBinding(p, "title")} ellipsize={3} maxWidthChars={26} halign={Gtk.Align.START} />
@@ -113,10 +142,12 @@ function PasswordBox() {
     return (
         <box class="lock-auth" orientation={Gtk.Orientation.VERTICAL} spacing={10} halign={Gtk.Align.CENTER}>
             <box class="lock-avatar" halign={Gtk.Align.CENTER}>
-                {exists(`${GLib.get_home_dir()}/.face`) ? (
-                    <box class="lock-avatar-img" css={`background-image: url("file://${GLib.get_home_dir()}/.face");`} />
+                {isPicture(FACE) ? (
+                    <box class="lock-avatar-img" css={pictureStyle(FACE)} />
                 ) : (
-                    <Icon name="person" size={44} fill />
+                    <box hexpand halign={Gtk.Align.CENTER}>
+                        <Icon name="person" size={44} fill />
+                    </box>
                 )}
             </box>
             <label class="lock-user" label={realName()} />
@@ -159,7 +190,6 @@ function PasswordBox() {
 }
 
 function LockWindow() {
-    const wallpaper = settings.wallpaper.current.peek()
     return (
         <Gtk.Window class="lock-window" decorated={false}>
             <overlay>
@@ -167,7 +197,7 @@ function LockWindow() {
                     class="lock-background"
                     hexpand
                     vexpand
-                    css={exists(wallpaper) ? `background-image: url("file://${wallpaper}");` : ""}
+                    css={pictureStyle(settings.wallpaper.current.peek())}
                 />
                 <box $type="overlay" class="lock-scrim" hexpand vexpand />
                 <box $type="overlay" orientation={Gtk.Orientation.VERTICAL} class="lock-content">
@@ -227,6 +257,10 @@ export function lock() {
         console.error("ext-session-lock is not supported by the compositor")
         return
     }
+    if (!pamService) {
+        notify("The screen can't be locked", "No PAM service was found, so no password would be accepted. See the README.")
+        return
+    }
     closeAllPopups()
 
     const inst = Gtk4SessionLock.Instance.new()
@@ -270,33 +304,11 @@ export function lock() {
 let sleepInhibitFd = -1
 
 function takeSleepInhibitor() {
-    if (sleepInhibitFd >= 0) return
-    try {
-        const [, fds] = Gio.DBus.system.call_with_unix_fd_list_sync(
-            "org.freedesktop.login1",
-            "/org/freedesktop/login1",
-            "org.freedesktop.login1.Manager",
-            "Inhibit",
-            new GLib.Variant("(ssss)", ["sleep", "ags-shell", "Lock the screen before sleeping", "delay"]),
-            new GLib.VariantType("(h)"),
-            Gio.DBusCallFlags.NONE,
-            -1,
-            null,
-            null,
-        )
-        if (fds) sleepInhibitFd = fds.steal_fds()[0]
-    } catch (e) {
-        console.error("could not take sleep inhibitor:", e)
-    }
+    if (sleepInhibitFd < 0) sleepInhibitFd = inhibit("sleep", "Lock the screen before sleeping", "delay")
 }
 
 function releaseSleepInhibitor() {
-    if (sleepInhibitFd < 0) return
-    try {
-        GLib.close(sleepInhibitFd)
-    } catch {
-        /* already closed */
-    }
+    release(sleepInhibitFd)
     sleepInhibitFd = -1
 }
 

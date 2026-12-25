@@ -8,6 +8,7 @@ export GDK_WAYLAND_DISABLE=ext_background_effect_manager_v1
 dir="${XDG_STATE_HOME:-$HOME/.local/state}/ags-shell"
 log="$dir/ags.log"
 mkdir -p "$dir"
+chmod 700 "$dir"
 [ -f "$log" ] && mv -f "$log" "$log.old"
 
 # Another notification daemon that is running, or was started by a notification while the shell was
@@ -17,11 +18,19 @@ pkill -x 'swaync|mako|dunst' 2>/dev/null
 crashes=0
 window=$(date +%s)
 while :; do
+    started=$(date +%s)
     ags run -d "$HOME/.config/ags" >>"$log" 2>&1
     code=$?
     [ "$code" -eq 0 ] && exit 0
 
     now=$(date +%s)
+    # Trying again doesn't help when a library isn't installed. The shell also runs without WebKit.
+    missing=$(sed -n "s/.*Typelib file for namespace '\([^']*\)'.*/\1/p" "$log" | grep -v WebKit | sort -u | paste -sd ' ' -)
+    if [ -n "$missing" ] && [ $((now - started)) -lt 10 ]; then
+        hyprctl notify 3 30000 0 "AGS shell can't start, not installed: $missing" >/dev/null
+        exit 1
+    fi
+
     [ $((now - window)) -gt 60 ] && crashes=0 && window=$now
     crashes=$((crashes + 1))
     echo "=== $(date '+%F %T') shell exited with code $code (crash $crashes) ===" >>"$log"

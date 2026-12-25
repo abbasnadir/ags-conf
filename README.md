@@ -4,8 +4,8 @@ Material You Hyprland shell for AGS v3 / GTK4. Colors come from the wallpaper vi
 
 ## Requirements
 
-`aylurs-gtk-shell` 3, `libastal-*` (hyprland, battery, network, bluetooth, tray, mpris, notifd,
-wireplumber, apps, powerprofiles, auth), `power-profiles-daemon` or `tuned-ppd`, `gtk4-layer-shell`, `gtk4-session-lock`, `webkitgtk-6.0`,
+`aylurs-gtk-shell` 3, `libastal-*` (hyprland, battery, bluetooth, tray, mpris, notifd,
+wireplumber, apps, powerprofiles, auth), `networkmanager` (with `libnm`), `power-profiles-daemon` or `tuned-ppd`, `gtk4-layer-shell`, `gtk4-session-lock`, `webkitgtk-6.0`,
 `cliphist`, `wl-clipboard`, Material Symbols Rounded + Google Sans Flex fonts (falls back to
 Adwaita Sans / Roboto). Hyprland 0.57 or newer with a Lua config.
 
@@ -16,10 +16,10 @@ installed, and Customize > Programs can pick any of them or your own command:
 | --- | --- |
 | Terminal | `kitty`, `foot`, `alacritty`, `ghostty`, `wezterm`, `konsole`, `gnome-terminal`, `xterm` |
 | Wallpaper | `awww`, `swww`, `hyprpaper`, `swaybg` |
-| Colors from the wallpaper | `matugen`, built-in |
+| Colors from the wallpaper | `matugen` (4 or newer is best), built-in |
 | Screenshot | `grim` + `slurp`, `hyprshot`, `grimblast` |
 | After a screenshot | `satty`, `swappy`, save and copy |
-| Color picker | `hyprpicker`, `grim` + ImageMagick |
+| Color picker | `hyprpicker`, `grim` + `slurp` |
 | Night light | `hyprsunset`, `wlsunset`, `gammastep` |
 | Brightness | `brightnessctl`, `light` |
 | Calculator | `qalc` (libqalculate), `bc` |
@@ -130,11 +130,35 @@ sudo udevadm control --reload
 sudo udevadm trigger --action=add -s hwmon
 ```
 
+On systems without a `wheel` group (Debian, Ubuntu), put your own group in the rule before the last two commands:
+`sudo sed -i "s/root:wheel/root:$(id -gn)/" /etc/udev/rules.d/90-ags-hp-controls.rules`
+
 ThinkPad and ASUS drivers are looked for too, but they need their own rule and are untested. Starting the
 shell never changes the fans.
 
 To try changes without touching fans, power profile, refresh rate, brightness or GPU mode, start it
 with `AGS_SHELL_SAFE=1 system/run.sh`.
+
+## Web tab on Ubuntu
+
+Ubuntu 23.10 and newer don't let programs make their own sandbox, which WebKit needs for web pages. If the Web tab
+says so, allow it for `bwrap` with a file `/etc/apparmor.d/bwrap`:
+
+```
+abi <abi/4.0>,
+include <tunables/global>
+profile bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+}
+```
+
+Then run `sudo systemctl reload apparmor`.
+
+## Lock screen password
+
+The password is checked by PAM with the rules in `/etc/pam.d/astal-auth`, which come with Astal's auth library. If
+they are missing, those of `hyprlock`, `swaylock`, `gtklock` or `login` are used. Without any of them the shell
+refuses to lock, because no password would be accepted. On NixOS add `security.pam.services.astal-auth = {};`.
 
 ## If the lock screen crashes
 

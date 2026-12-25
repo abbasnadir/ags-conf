@@ -96,6 +96,7 @@ export function applyOverrides(palette: Record<string, string>, o: ColorOverride
     const c = { ...palette }
 
     if (o.surface) {
+        dark = hexToHsl(o.surface).l < 0.5
         const s = o.surface
         const up = dark ? "#ffffff" : "#000000"
         c.surface = c.surface_dim = c.background = s

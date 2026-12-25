@@ -3,7 +3,7 @@ import GdkPixbuf from "gi://GdkPixbuf"
 import { createComputed, createState } from "gnim"
 import { execAsync } from "ags/process"
 import { BarEdge, Surface, edgeOptions, settings } from "../lib/settings"
-import { scaledImage } from "../lib/image"
+import { cssUrl, isPicture, scaledImage } from "../lib/image"
 import { applyOverrides, ColorOverrides, hexToHsl, hslToHex, parseHex, refine } from "../lib/color"
 import { currentTool } from "../lib/tools"
 import { CACHE_DIR, HOME, debounce, ensureDir, exists, readText, writeText, sh } from "../lib/util"
@@ -23,12 +23,27 @@ export { palette, generating }
 let provider: Gtk.CssProvider | null = null
 let data: MatugenOutput | null = null
 
-try {
-    const cached = readText(PALETTE_JSON)
-    if (cached) data = JSON.parse(cached)
-} catch {
-    data = null
+/** Reads matugen's output. Before version 4 it was sorted differently. Null when something is missing. */
+function parsePalette(text: string | null): MatugenOutput | null {
+    try {
+        const { colors: raw } = JSON.parse(text ?? "")
+        const byMode = !raw.primary
+        const colors: MatugenOutput["colors"] = {}
+        const pick = (name: string, mode: "dark" | "light"): string => {
+            const value = byMode ? raw[mode][name] : raw[name][mode]
+            return parseHex(value?.color ?? value) ?? ""
+        }
+        for (const name of Object.keys(byMode ? raw.dark : raw)) {
+            const [dark, light] = [pick(name, "dark"), pick(name, "light")]
+            if (dark && light) colors[name] = { dark: { color: dark }, light: { color: light }, default: { color: dark } }
+        }
+        const needed = ["primary", "tertiary", "surface", "on_surface", "surface_container", "surface_container_highest", "outline_variant", "shadow"]
+        return needed.every((name) => colors[name]) ? { colors } : null
+    } catch {
+        return null
+    }
 }
+data = parsePalette(readText(PALETTE_JSON))
 
 const hex = (c: string) => c.replace("#", "")
 
@@ -91,9 +106,9 @@ export const pictureLayers = (surface: Surface) =>
         const { image, strength = 0.5 } = settings.theme.pictures()[surface] ?? {}
         const path = image === "wallpaper" ? settings.wallpaper.current() : image
         const color = palette().surface
-        if (!path || !color || !exists(path)) return ""
+        if (!color || !isPicture(path)) return ""
         const tint = `alpha(${color}, ${(1 - strength).toFixed(2)})`
-        return `linear-gradient(${tint}, ${tint}), url("file://${encodeURI(scaledImage(path, 1920, 1200))}")`
+        return `linear-gradient(${tint}, ${tint}), ${cssUrl(scaledImage(path, 1920, 1200))}`
     })
 const pictures = Object.fromEntries(
     (Object.keys(SURFACES) as Surface[]).map((s) => [s, pictureLayers(s)]),
@@ -216,6 +231,18 @@ const writeAppColors = debounce(400, (c: Record<string, string>) => {
     }
 })
 
+/** Parts without colors of their own follow the system otherwise, and are unreadable when that differs. */
+function setGtkMode(dark: boolean) {
+    const gtk = Gtk.Settings.get_default()
+    if (!gtk) return
+    if (gtk.gtkApplicationPreferDarkTheme !== dark) gtk.gtkApplicationPreferDarkTheme = dark
+    // replaces the older setting since GTK 4.20
+    if (Gtk.InterfaceColorScheme && "gtkInterfaceColorScheme" in gtk) {
+        const scheme = dark ? Gtk.InterfaceColorScheme.DARK : Gtk.InterfaceColorScheme.LIGHT
+        if (gtk.gtkInterfaceColorScheme !== scheme) gtk.gtkInterfaceColorScheme = scheme
+    }
+}
+
 function apply() {
     const mode = settings.theme.mode.peek()
     let colors: Record<string, string> = {}
@@ -230,6 +257,8 @@ function apply() {
         }
     }
     colors = applyOverrides(colors, settings.theme.overrides.peek(), mode === "dark")
+    // by its real color, a custom one can be dark in light mode too
+    setGtkMode(colors.surface ? hexToHsl(colors.surface).l < 0.5 : mode === "dark")
     setPalette(colors)
     applyCss(colors)
     if (data) writeAppColors(colors)
@@ -293,6 +322,26 @@ function simplePalette(seed: string): MatugenOutput {
     return { colors }
 }
 
+/** Versions before 4 don't know the option for the source color. */
+let oldMatugen = false
+
+async function runMatugen(source: string[]): Promise<MatugenOutput | null> {
+    const args = ["--dry-run", "-q", "-j", "hex", "-t", settings.theme.scheme.peek()]
+    for (const old of oldMatugen ? [true] : [false, true]) {
+        try {
+            const index = old || source[0] !== "image" ? [] : ["--source-color-index", "0"]
+            const palette = parsePalette(await execAsync(["matugen", ...source, ...index, ...args]))
+            if (palette) {
+                oldMatugen = old
+                return palette
+            }
+        } catch (e) {
+            console.error("matugen failed:", e)
+        }
+    }
+    return null
+}
+
 let run = 0
 
 /** Generate the palette from the wallpaper or the custom base color, and apply it. */
@@ -301,35 +350,18 @@ export async function regenerate() {
     const fromColor = settings.theme.source.peek() === "color"
     if (!fromColor && !exists(wallpaper)) return apply()
     const id = ++run
-    if (currentTool("palette")?.id === "builtin") {
-        data = simplePalette(fromColor ? settings.theme.seed.peek() : averageColor(wallpaper))
-        writeText(PALETTE_JSON, JSON.stringify(data))
-        return apply()
-    }
-    setGenerating(true)
-    try {
-        const out = await execAsync([
-            "matugen",
-            ...(fromColor
-                ? ["color", "hex", settings.theme.seed.peek()]
-                : ["image", wallpaper, "--source-color-index", "0"]),
-            "--dry-run",
-            "-q",
-            "-j",
-            "hex",
-            "-t",
-            settings.theme.scheme.peek(),
-        ])
+    const seed = settings.theme.seed.peek()
+    let result: MatugenOutput | null = null
+    if (currentTool("palette")?.id !== "builtin") {
+        setGenerating(true)
+        result = await runMatugen(fromColor ? ["color", "hex", seed] : ["image", wallpaper])
         if (id !== run) return
-        data = JSON.parse(out)
-        ensureDir(CACHE_DIR)
-        writeText(PALETTE_JSON, out)
-        apply()
-    } catch (e) {
-        console.error("matugen failed:", e)
-    } finally {
-        if (id === run) setGenerating(false)
+        setGenerating(false)
     }
+    data = result ?? simplePalette(fromColor ? seed : averageColor(wallpaper))
+    ensureDir(CACHE_DIR)
+    writeText(PALETTE_JSON, JSON.stringify(data))
+    apply()
 }
 
 const queueRegenerate = debounce(120, regenerate)
