@@ -1,6 +1,7 @@
 // List of chatbots.
 import { Gtk } from "ags/gtk4"
 import { Accessor, createState, For, With } from "gnim"
+import { animated } from "../../../shared/settings/animations"
 import { Icon } from "../../../shared/ui/Icon"
 import { config, domainOf, normalizeUrl, saveConfig, WebProvider } from "./config"
 import { deleteFavicon, favicons, fetchFavicon } from "./favicons"
@@ -43,7 +44,7 @@ export function ChatbotList({ open, address, onPick }: { $type?: string; open: A
             halign={Gtk.Align.START}
             valign={Gtk.Align.FILL}
             transitionType={Gtk.RevealerTransitionType.SLIDE_RIGHT}
-            transitionDuration={180}
+            transitionDuration={animated(180)}
             revealChild={open}
             canTarget={open}
         >

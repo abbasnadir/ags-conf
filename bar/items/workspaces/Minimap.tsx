@@ -71,6 +71,7 @@ export function Minimap({
                         const y = Math.max(0, (c.at[1] - mon.y - rt) * sy)
                         const w = Math.max(4, Math.min(mapW - x, c.size[0] * sx))
                         const h = Math.max(4, Math.min(mapH - y, c.size[1] * sy))
+                        const [left, top, right, bottom] = [x < 2, y < 2, x + w > mapW - 2, y + h > mapH - 2]
                         const focused = c.address === s.activeAddress
                         const look = [x, y, w, h, iconSize, focused, c.floating, c.class, c.title].join()
                         if (child.look === look) continue
@@ -83,6 +84,10 @@ export function Minimap({
                             "minimap-client",
                             focused ? "focused" : "",
                             c.floating ? "floating" : "",
+                            top && left ? "top-left" : "",
+                            top && right ? "top-right" : "",
+                            bottom && left ? "bottom-left" : "",
+                            bottom && right ? "bottom-right" : "",
                         ]
                         child.box.tooltipText = c.title
                         fixed.move(child.box, Math.round(x), Math.round(y))

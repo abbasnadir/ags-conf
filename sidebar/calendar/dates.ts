@@ -39,9 +39,16 @@ const weekStart = createComputed(() => {
     return s === "auto" ? localeStart() : START[s]
 })
 
-/** The six weeks on screen */
+/** Days of the previous month in the first week */
+const daysBefore = createComputed(() => (parseDate(month())!.get_day_of_week() - weekStart() + 7) % 7)
+
+/** Six weeks, the most a month can touch. How many are on screen is in `weeks`. */
 export const days = createComputed(() => {
     const first = parseDate(month())!
-    const before = (first.get_day_of_week() - weekStart() + 7) % 7
-    return Array.from({ length: 42 }, (_, i) => isoDate(first.add_days(i - before)!))
+    return Array.from({ length: 42 }, (_, i) => isoDate(first.add_days(i - daysBefore())!))
+})
+
+export const weeks = createComputed(() => {
+    const last = parseDate(month())!.add_months(1)!.add_days(-1)!
+    return Math.ceil((daysBefore() + last.get_day_of_month()) / 7)
 })

@@ -13,6 +13,7 @@ import {
 } from "../../shared/services/devices/power-profile"
 import { fanCount, hasGpuSensor, sensors } from "../../shared/services/devices/sensors"
 import { applyPreset, Preset, preset } from "../../shared/services/power/presets"
+import { animated } from "../../shared/settings/animations"
 import { settings } from "../../shared/settings/options"
 import { Icon } from "../../shared/ui/Icon"
 import { Segmented } from "../../shared/ui/Segmented"
@@ -69,7 +70,11 @@ export default function PerformanceCard() {
                 </box>
             </button>
 
-            <revealer revealChild={expanded} transitionType={Gtk.RevealerTransitionType.SLIDE_DOWN}>
+            <revealer
+                revealChild={expanded}
+                transitionType={Gtk.RevealerTransitionType.SLIDE_DOWN}
+                transitionDuration={animated(250)}
+            >
                 <box orientation={Gtk.Orientation.VERTICAL} spacing={10}>
                     <box class="stats" homogeneous visible={showSensors.get}>
                         <Stat icon="memory" label="CPU" value={sensors((s) => fmtTemp(s.cpu))} />

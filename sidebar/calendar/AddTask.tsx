@@ -1,7 +1,7 @@
 // Fields for a new task.
 import { Gtk } from "ags/gtk4"
-import { createState } from "gnim"
-import { addTask, isoDate, parseDate, parseTime } from "../../shared/services/desktop/tasks"
+import { createState, onCleanup } from "gnim"
+import { addTask, isoDate, isPast, parseDate, parseTime } from "../../shared/services/desktop/tasks"
 import { Repeat } from "../../shared/settings/types"
 import { Icon } from "../../shared/ui/Icon"
 import { localNow, selected } from "./dates"
@@ -16,6 +16,8 @@ export function AddTask() {
     /** Day for the new task when none is clicked in the calendar */
     const [pick, setPick] = createState<"" | "today" | "tomorrow">("")
 
+    onCleanup(selected.subscribe(() => setError("")))
+
     const add = () => {
         const text = entry.text.trim()
         if (!text) return entry.grab_focus()
@@ -27,6 +29,10 @@ export function AddTask() {
         const now = localNow()
         const date =
             selected.peek() || (pick.peek() === "today" ? isoDate(now) : pick.peek() === "tomorrow" ? isoDate(now.add_days(1)!) : "")
+        if (date && !repeat.peek() && isPast(date, time)) {
+            setError(isPast(date) ? "That day is already over" : "That time is already over")
+            return timeEntry.grab_focus()
+        }
         // A repeat needs a day to start from.
         addTask(text, date || (repeat.peek() ? isoDate(now) : ""), time, repeat.peek())
         entry.text = ""
@@ -40,7 +46,10 @@ export function AddTask() {
         <button
             class={pick((p) => `chip ${p === id ? "active" : ""}`)}
             visible={selected((s) => s === "")}
-            onClicked={() => setPick(pick.peek() === id ? "" : id)}
+            onClicked={() => {
+                setPick(pick.peek() === id ? "" : id)
+                setError("")
+            }}
         >
             <label label={label} />
         </button>
@@ -68,6 +77,7 @@ export function AddTask() {
                     placeholderText="18:30"
                     tooltipText="Time of the reminder"
                     $={(self) => (timeEntry = self)}
+                    onNotifyText={() => setError("")}
                     onActivate={add}
                 />
                 <button

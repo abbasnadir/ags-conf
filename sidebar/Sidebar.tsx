@@ -1,6 +1,7 @@
 // The sidebar window: its sections and its pages. To add a section: docs/adding-features.md
 import { Gtk } from "ags/gtk4"
 import { settings } from "../shared/settings/options"
+import { animated } from "../shared/settings/animations"
 import { Popup } from "../shared/ui/Popup"
 import { Arranged } from "./Arranged"
 import { Connections } from "./Connections"
@@ -44,16 +45,16 @@ export default function Sidebar() {
             onOpen={(arg) => {
                 setPage("main")
                 resetCalendar()
+                setPerformanceExpanded(arg === "laptop")
                 if (arg === "calendar" || arg === "notifications") setTab(arg)
                 else if (arg === "wifi" || arg === "bluetooth" || arg === "audio") setPage(arg)
-                else if (arg === "laptop") setPerformanceExpanded(true)
             }}
         >
             <box class="sidebar" orientation={Gtk.Orientation.VERTICAL} widthRequest={settings.sidebar.width.get} vexpand>
                 <stack
                     vexpand
                     transitionType={Gtk.StackTransitionType.SLIDE_LEFT_RIGHT}
-                    transitionDuration={200}
+                    transitionDuration={animated(200)}
                     visibleChildName={page}
                 >
                     <box $type="named" name="main" vexpand>

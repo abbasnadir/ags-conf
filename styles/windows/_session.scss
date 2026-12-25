@@ -21,7 +21,7 @@ window.popup-window.session-window .popup-surface {
         border-radius: $r-xl;
         background-color: ca(surface-container-high, 0.9);
         color: c(on-surface);
-        transition: border-radius 220ms $ease, background-color $dur $ease;
+        transition: border-radius $dur-long $ease, background-color $dur $ease;
         &:hover,
         &:focus {
             border-radius: $r-full;

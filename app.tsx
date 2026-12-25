@@ -9,6 +9,7 @@ import { handleCommand } from "./commands"
 import { initShortcuts } from "./shared/services/desktop/shortcuts"
 import { initTasks } from "./shared/services/desktop/tasks"
 import { initCss } from "./shared/services/look/custom-css"
+import { initHyprlandAnimations } from "./shared/services/look/hyprland-animations"
 import { initTheme } from "./shared/services/look/theme"
 import { restoreWallpaper } from "./shared/services/look/wallpaper"
 import { initPower } from "./shared/services/power/buttons"
@@ -33,6 +34,7 @@ function startServices() {
     initAi()
     initTheme(style)
     initCss()
+    initHyprlandAnimations()
     restorePreset()
     initShortcuts()
     initTasks()

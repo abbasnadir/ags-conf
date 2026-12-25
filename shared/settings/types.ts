@@ -57,6 +57,10 @@ export type WorkspaceLook = {
 }
 export type SpecialWorkspace = WorkspaceLook & { name: string; icon: string; label: string }
 
+/** "config" leaves it to hyprland.lua */
+export type WorkspaceAnimation = "config" | "slide" | "slidevert" | "glide" | "fade" | "none"
+export type WindowAnimation = "config" | "pop" | "slide" | "unfold" | "none"
+
 export type BarEdge = "top" | "bottom"
 export type BarStyle = "full" | "floating" | "islands"
 export type EdgeValues = {

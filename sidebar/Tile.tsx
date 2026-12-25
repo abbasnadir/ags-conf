@@ -37,6 +37,7 @@ export function Tile({
                     </box>
                 </box>
             </button>
+            {onExpand && <box class="tile-divider" />}
             {onExpand && (
                 <button class="tile-expand" onClicked={onExpand} tooltipText="More">
                     <Icon name="chevron_right" size={20} />

@@ -4,8 +4,7 @@ import { createComputed } from "gnim"
 import { isOnDay, parseDate } from "../../shared/services/desktop/tasks"
 import { settings } from "../../shared/settings/options"
 import { Icon } from "../../shared/ui/Icon"
-import { onScroll } from "../../shared/ui/gestures"
-import { days, month, resetCalendar, selected, setMonth, setSelected, today, turn } from "./dates"
+import { days, month, resetCalendar, selected, setMonth, setSelected, today, turn, weeks } from "./dates"
 
 function Day({ index }: { index: number }) {
     const day = createComputed(() => days()[index])
@@ -45,12 +44,7 @@ function Day({ index }: { index: number }) {
 
 export function Month() {
     return (
-        <box
-            class="calendar"
-            orientation={Gtk.Orientation.VERTICAL}
-            spacing={2}
-            $={(self) => onScroll(self, (dy) => turn(dy > 0 ? 1 : -1))}
-        >
+        <box class="calendar" orientation={Gtk.Orientation.VERTICAL} spacing={2}>
             <box class="calendar-header">
                 <button class="calendar-title" tooltipText="Back to today" hexpand halign={Gtk.Align.START} onClicked={resetCalendar}>
                     <label label={month((m) => parseDate(m)!.format("%B %Y")!)} />
@@ -68,7 +62,7 @@ export function Month() {
                 ))}
             </box>
             {Array.from({ length: 6 }, (_, week) => (
-                <box homogeneous>
+                <box homogeneous visible={weeks((n) => week < n)}>
                     {Array.from({ length: 7 }, (_, i) => (
                         <Day index={week * 7 + i} />
                     ))}

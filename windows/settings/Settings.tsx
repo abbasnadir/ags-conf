@@ -2,6 +2,7 @@
 import { Gdk, Gtk } from "ags/gtk4"
 import { createState, createComputed } from "gnim"
 import { closePopup, focusedGdkMonitor, openPopup } from "../../shared/services/popups"
+import { animated } from "../../shared/settings/animations"
 import { Icon } from "../../shared/ui/Icon"
 import { Lazy, Popup } from "../../shared/ui/Popup"
 import DevicePage, { refreshMonitors } from "./pages/DevicePage"
@@ -92,7 +93,7 @@ export default function Settings() {
                     hexpand
                     vexpand
                     transitionType={Gtk.StackTransitionType.CROSSFADE}
-                    transitionDuration={150}
+                    transitionDuration={animated(150)}
                     visibleChildName={page}
                 >
                     {PAGES.map(({ id, Page }) => (

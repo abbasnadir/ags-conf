@@ -5,7 +5,7 @@
     padding: 0 4px;
     &.two-rows .workspace {
         padding: 1px;
-        border-radius: $r-xs;
+        border-radius: 6px;
         .minimap {
             border-radius: 5px;
         }
@@ -44,7 +44,7 @@
 
 .workspace {
     @include reset-button;
-    border-radius: $r-sm;
+    border-radius: var(--r-workspace);
     padding: 2px;
     transition: background-color $dur $ease;
     &:hover {
@@ -116,7 +116,6 @@
     }
 
     &.special {
-        padding: 2px 8px;
         color: c(on-surface-variant);
         &.occupied {
             color: c(tertiary);
@@ -129,6 +128,10 @@
                 background-color: ca(tertiary-container, 0.55);
             }
         }
+    }
+
+    .workspace-icon {
+        margin: 0 6px;
     }
 
     .workspace-dot {
@@ -155,6 +158,14 @@
     &.focused {
         background-color: ca(primary, 0.4);
         border-color: c(primary);
+    }
+    // windows in a corner follow the corner of the preview
+    @each $y in top, bottom {
+        @each $x in left, right {
+            &.#{$y}-#{$x} {
+                border-#{$y}-#{$x}-radius: var(--r-minimap-window);
+            }
+        }
     }
     &.floating {
         box-shadow: 0 1px 3px ca(shadow, 0.6);

@@ -92,13 +92,13 @@ Open the Customize window with Super+, , a right-click on an empty part of the b
 button in the sidebar. Changes apply at once and are saved in `~/.config/ags-shell/settings.json`.
 
 - **Theme**: ready-made themes with matching wallpapers, your own saved themes, dark or light, single
-  colors, roundness, opacity, font.
+  colors, roundness, opacity, font, animations of the shell and of windows.
 - **Bar**: which items go on the top and bottom bar. Click an item for its own options: icon,
   color, background, clock format, which status icons show, middle and right click commands. Shape,
   height and opacity can be shared or different for each bar. Battery colors are here too.
 - **Panels**: what the sidebar shows and in which order, the look of the music player, first day of the week,
   and a separate look for the AI chat.
-- **Workspaces**: name, icon, color, look and shortcuts of each workspace. Add, remove and reorder
+- **Workspaces**: name, icon, color, look and shortcuts of each workspace, size of the previews. Add, remove and reorder
   magic workspaces.
 - **Shortcuts**: click one and press the new keys. It warns when they are already used. Your own commands and
   the shortcuts of Hyprland are there too.

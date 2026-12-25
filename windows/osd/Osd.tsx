@@ -6,6 +6,7 @@ import { createState, createComputed } from "gnim"
 import { micMuted, micVolume, speakerIcon, speakerMuted, speakerVolume } from "../../shared/services/devices/audio"
 import { brightness } from "../../shared/services/devices/brightness"
 import { focusedGdkMonitor, popupOpen } from "../../shared/services/popups"
+import { animated } from "../../shared/settings/animations"
 import { Icon } from "../../shared/ui/Icon"
 import { clickThrough } from "../../shared/ui/Popup"
 
@@ -33,7 +34,7 @@ function showOsd(k: Kind) {
     if (hideId !== null) GLib.source_remove(hideId)
     hideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => {
         setRevealed(false)
-        hideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
+        hideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, animated(200).peek() + 50, () => {
             if (win) win.visible = false
             hideId = null
             return GLib.SOURCE_REMOVE
@@ -97,7 +98,7 @@ export default function Osd() {
             <revealer
                 revealChild={revealed}
                 transitionType={Gtk.RevealerTransitionType.SLIDE_DOWN}
-                transitionDuration={200}
+                transitionDuration={animated(200)}
             >
                 <box class="osd" spacing={12}>
                     <Icon name={icon} size={22} class="osd-icon" />

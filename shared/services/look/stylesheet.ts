@@ -1,5 +1,6 @@
 // The compiled stylesheet from styles/ and the variables that get filled into it.
 import { createState } from "gnim"
+import { animated } from "../../settings/animations"
 import { edgeOptions } from "../../settings/bar"
 import { settings } from "../../settings/options"
 import { BarEdge } from "../../settings/types"
@@ -31,6 +32,8 @@ export function styleVars() {
     const t = settings.theme
     const round = t.roundness.peek()
     const vars: Record<string, string> = {
+        "dur": `${animated(180).peek()}ms`,
+        "dur-long": `${animated(240).peek()}ms`,
         // Below the default, pills turn into rounded rectangles.
         "r-full": round >= 1 ? "999px" : `${Math.round(20 * round)}px`,
         "panel-alpha": String(t.panelOpacity.peek()),
@@ -45,6 +48,11 @@ export function styleVars() {
     for (const r of ["r-xl", "r-lg", "r-md", "r-sm", "r-xs"]) {
         vars[r] = `${Math.round(parseFloat(defaults[r]) * round)}px`
     }
+    // Corners inside of other corners look right when they share their centre.
+    const xs = parseFloat(vars["r-xs"])
+    vars["r-workspace"] = `${xs && xs + 2}px`
+    vars["r-minimap-window"] = `${Math.max(0, xs - 1)}px`
+    vars["r-overview-window"] = `${Math.max(0, parseFloat(vars["r-md"]) - 4)}px`
     const font = t.font.peek().replace(/["\\;{}]/g, "").trim()
     if (font) vars.font = `"${font}", ${defaults.font}`
     return vars

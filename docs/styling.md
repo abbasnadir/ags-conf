@@ -28,6 +28,7 @@ To find the file of something you see, open Customize > Custom CSS > Inspector, 
   | `ca(on-surface, 0.08)` | The same, see-through |
   | `cm(surface, primary, 0.1)` | Two colors mixed |
   | `$r-lg`, `$r-full` | Round corners that follow the Roundness option |
+  | `$dur`, `$dur-long` | How long a `transition` takes, follows the speed in Customize |
   | `@include state-layer` | Hover and pressed state of a button |
 
   All colors are in [css.md](css.md#colors).

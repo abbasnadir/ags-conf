@@ -4,6 +4,7 @@ import GLib from "gi://GLib"
 import { createState, createComputed, onCleanup } from "gnim"
 import { hstate } from "../../shared/lib/hyprland"
 import { closePopup, popupOpen } from "../../shared/services/popups"
+import { animated } from "../../shared/settings/animations"
 import { Icon } from "../../shared/ui/Icon"
 import { Popup } from "../../shared/ui/Popup"
 import { createGrid } from "./grid"
@@ -91,7 +92,7 @@ export default function Overview() {
 
     const onClose = () => {
         // clear after the closing animation so the content doesn't jump while hiding
-        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 260, () => {
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, animated(220).peek() + 40, () => {
             if (!open.peek()) entry?.set_text("")
             return GLib.SOURCE_REMOVE
         })
@@ -190,7 +191,7 @@ export default function Overview() {
                 <stack
                     class="overview-stack"
                     transitionType={Gtk.StackTransitionType.CROSSFADE}
-                    transitionDuration={160}
+                    transitionDuration={animated(160)}
                     hhomogeneous={false}
                     vhomogeneous={false}
                     interpolateSize

@@ -3,6 +3,8 @@
 
 .sidebar {
     min-width: 400px;
+    // GTK draws a line next to everything called sidebar
+    border: none;
 }
 
 .sidebar-header {

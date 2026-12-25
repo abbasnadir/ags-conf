@@ -32,7 +32,9 @@ $r-xs: var(--r-xs);
 
 $ease: cubic-bezier(0.2, 0, 0, 1);
 $ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
-$dur: 180ms;
+// Follow the speed of animations in Customize.
+$dur: var(--dur);
+$dur-long: var(--dur-long);
 
 // Translucency of large surfaces. Lower = more see-through.
 $surface-alpha: var(--panel-alpha);

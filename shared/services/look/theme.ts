@@ -147,6 +147,7 @@ export function initTheme(css: string) {
         settings.bar.perEdge,
         settings.bar.items,
         settings.theme.pictures,
+        settings.animations.speed,
         settings.wallpaper.current,
         ...Object.values(settings.ai.look),
     ]) {

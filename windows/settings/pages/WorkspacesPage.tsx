@@ -16,7 +16,7 @@ import { Icon } from "../../../shared/ui/Icon"
 import { ColorRow } from "../rows/ColorRow"
 import { IconRow } from "../rows/IconRow"
 import ShortcutRow from "../rows/ShortcutRow"
-import { ChoiceRow, SliderRow, SwitchRow, TextRow } from "../rows/controls"
+import { ChoiceRow, percent, SliderRow, SwitchRow, TextRow } from "../rows/controls"
 import { Block, Page, Section } from "../rows/layout"
 
 const { bar } = settings
@@ -172,6 +172,26 @@ export default function WorkspacesPage() {
                     </box>
                     <AddMagic />
                 </Section>
+                <Section title="In the overview">
+                    <SliderRow
+                        title="Size"
+                        hint="Smaller when they don't all fit on the screen"
+                        option={settings.overview.size}
+                        min={160}
+                        max={500}
+                        step={10}
+                        format={(v) => `${v} px`}
+                    />
+                    <SliderRow
+                        title="Size of magic workspaces"
+                        hint="Compared to the others"
+                        option={settings.overview.magicSize}
+                        min={0.5}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                    />
+                </Section>
                 <Section title="In the bar">
                     <ChoiceRow
                         title="Show as"
@@ -181,6 +201,24 @@ export default function WorkspacesPage() {
                             { id: "numbers", label: "Number" },
                             { id: "dots", label: "Dot" },
                         ]}
+                    />
+                    <SliderRow
+                        title="Size of previews"
+                        option={bar.previewSize}
+                        min={0.5}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                        visible={bar.workspaceStyle.get((s) => s === "preview")}
+                    />
+                    <SliderRow
+                        title="Size of magic previews"
+                        option={bar.magicPreviewSize}
+                        min={0.5}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                        visible={bar.workspaceStyle.get((s) => s === "preview")}
                     />
                     <SwitchRow title="Show empty workspaces" hint="Otherwise only the ones with windows, and the one you're on" option={bar.showEmpty} />
                     <SliderRow

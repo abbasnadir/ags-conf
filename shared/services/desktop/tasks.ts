@@ -52,6 +52,10 @@ const newId = () => GLib.uuid_string_random().slice(0, 8)
 const update = (id: string, change: (t: Task) => Task) =>
     settings.todo.set(settings.todo.peek().map((t) => (t.id === id ? change(t) : t)))
 
+/** Whether a day, or a time on it, is already over. */
+export const isPast = (date: string, time = "") =>
+    time ? parseDate(date, time)!.compare(now()) <= 0 : date < isoDate(now())
+
 export function addTask(text: string, date = "", time = "", repeat: Repeat = "") {
     if (time && !date) {
         const today = parseDate(isoDate(now()), time)!
@@ -59,8 +63,11 @@ export function addTask(text: string, date = "", time = "", repeat: Repeat = "")
     }
     const task: Task = { id: newId(), text, done: false, ...(date && { date, time, repeat }) }
     const due = dueAt(task)
-    // Added after the fact: no reminder for that.
-    if (due && due.compare(now()) <= 0) task.reminded = dueKey(task)
+    if (date && (due ? due.compare(now()) <= 0 : isPast(date))) {
+        // A repeating one starts with its next time. For the others it's too late to remind.
+        if (repeat) task.date = nextDate(task)
+        else task.reminded = dueKey(task)
+    }
     settings.todo.set([...settings.todo.peek(), task])
 }
 
@@ -80,8 +87,7 @@ export function isOnDay(t: Task, day: string) {
 
 export const isOverdue = (t: Task) => {
     if (t.done || !t.date) return false
-    const today = isoDate(now())
-    return t.date < today || (t.date === today && !!t.time && parseDate(t.date, t.time)!.compare(now()) < 0)
+    return isPast(t.date, t.time)
 }
 
 /** "Today, 18:30", "Tomorrow", "Fri 2 Jan" ... */

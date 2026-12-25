@@ -16,9 +16,13 @@
     .tile-expand {
         @include reset-button;
         @include state-layer;
-        border-radius: 0 $r-lg $r-lg 0;
-        padding: 0 8px;
-        border-left: 1px solid ca(outline-variant, 0.5);
+        border-radius: $r-lg;
+        padding: 0 10px;
+    }
+    .tile-divider {
+        min-width: 1px;
+        margin: 16px 0;
+        background-color: ca(outline-variant, 0.5);
     }
     .tile-title {
         font-weight: 600;
@@ -50,8 +54,8 @@
                 background-color: ca(on-primary, 0.1);
             }
         }
-        .tile-expand {
-            border-left-color: ca(on-primary, 0.25);
+        .tile-divider {
+            background-color: ca(on-primary, 0.25);
         }
     }
 }

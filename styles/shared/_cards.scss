@@ -10,7 +10,10 @@
 
 .card-header {
     @include reset-button;
+    @include state-layer;
     border-radius: $r-md;
+    margin: -6px;
+    padding: 6px;
 }
 
 .card-title {

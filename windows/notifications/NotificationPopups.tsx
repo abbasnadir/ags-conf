@@ -6,6 +6,7 @@ import GLib from "gi://GLib"
 import { createState, For } from "gnim"
 import { popups } from "../../shared/services/desktop/notifications"
 import { focusedGdkMonitor, popupOpen } from "../../shared/services/popups"
+import { animated } from "../../shared/settings/animations"
 import { settings } from "../../shared/settings/options"
 import NotificationCard from "../../shared/ui/NotificationCard"
 
@@ -16,7 +17,7 @@ function Animated({ n }: { n: AstalNotifd.Notification }) {
         <revealer
             revealChild={shown}
             transitionType={Gtk.RevealerTransitionType.SLIDE_DOWN}
-            transitionDuration={220}
+            transitionDuration={animated(220)}
         >
             <NotificationCard n={n} popup timeout={settings.notifications.timeout.peek()} />
         </revealer>

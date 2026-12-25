@@ -10,7 +10,7 @@ interface Entry {
     setRevealed: Setter<boolean>
     open: Accessor<boolean>
     setOpen: Setter<boolean>
-    duration: number
+    duration: Accessor<number>
     exclusive: boolean
     hideId: number | null
     /** what it was opened with */
@@ -102,7 +102,7 @@ export function closePopup(name: string) {
     p.setRevealed(false)
     p.onClose?.()
     if (p.hideId !== null) GLib.source_remove(p.hideId)
-    p.hideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, p.duration + 20, () => {
+    p.hideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, p.duration.peek() + 20, () => {
         p.hideId = null
         p.win.visible = false
         return GLib.SOURCE_REMOVE

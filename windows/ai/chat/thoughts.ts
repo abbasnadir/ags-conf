@@ -1,6 +1,7 @@
 // The foldable thoughts above an answer.
 import { Gtk } from "ags/gtk4"
 import { ChatMessage } from "../../../shared/services/desktop/ai/history"
+import { animated } from "../../../shared/settings/animations"
 import { settings } from "../../../shared/settings/options"
 import { markdownBlocks } from "./blocks"
 import { makeIcon } from "./buttons"
@@ -31,7 +32,7 @@ export function thoughtsView(msg: ChatMessage) {
         maxContentHeight: 220,
         child: content,
     })
-    const revealer = new Gtk.Revealer({ child: scroll, transitionDuration: 180 })
+    const revealer = new Gtk.Revealer({ child: scroll, transitionDuration: animated(180).peek() })
     root.append(header)
     root.append(revealer)
 

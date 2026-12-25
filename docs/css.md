@@ -89,6 +89,7 @@ The bars and what's in them. Every item has a name that starts with #item-, wher
 | `.workspace-pill` | Number of an empty workspace |
 | `.workspace-pill.number` | Number when shown as numbers |
 | `.workspace-dot` | Dot when shown as dots |
+| `.workspace-icon` | Icon of a magic workspace |
 | `.workspace-separator` | Line before the magic workspaces |
 | `.workspace-more` | Button for the ones that don't fit |
 | `.workspace-menu` | Its menu |
@@ -123,6 +124,7 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | `.tile-title` | Name in a tile |
 | `.tile-subtitle` | Small text in a tile |
 | `.tile-expand` | Arrow of a tile |
+| `.tile-divider` | Line before the arrow |
 | `.round-toggle` | Small round switch |
 | `.round-toggle.active` | Round switch that is on |
 | `.sliders` | Card with the volume and brightness sliders |
@@ -353,6 +355,7 @@ They follow the theme. Every color has a partner for the text on it, which start
 | `var(--r-sm)` | Corners of small buttons |
 | `var(--r-xs)` | Smallest corners |
 | `var(--font)` | Font of the shell |
+| `var(--dur)` | How long small animations take |
 
 ## Properties
 

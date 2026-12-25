@@ -4,7 +4,6 @@ import { Accessor, createComputed, With } from "gnim"
 import { dsp, hstate } from "../../../shared/lib/hyprland"
 import { ellipsize } from "../../../shared/lib/util"
 import { workspaceLook, workspaceTitle } from "../../../shared/services/desktop/workspaces"
-import { Edge, groupHeight } from "../../../shared/settings/bar"
 import { settings } from "../../../shared/settings/options"
 import { WorkspaceLook } from "../../../shared/settings/types"
 import { Icon } from "../../../shared/ui/Icon"
@@ -78,7 +77,7 @@ export function WorkspaceButton({ id, monitor, height }: { id: number; monitor: 
     )
 }
 
-export function SpecialButton({ name, monitor, edge }: { name: string; monitor: string; edge: Edge }) {
+export function SpecialButton({ name, monitor, height }: { name: string; monitor: string; height: Accessor<number> }) {
     const full = `special:${name}`
     const look = workspaceLook(full)
     const style = styleOf(look)
@@ -94,16 +93,12 @@ export function SpecialButton({ name, monitor, edge }: { name: string; monitor: 
             tooltipText={createComputed(() => `${workspaceTitle(full, look())} · ${plural(count())}`)}
             onClicked={() => dsp.toggleSpecial(name)}
         >
-            <box spacing={6}>
-                <box css={look((l) => (l.color ? `color: ${l.color};` : ""))}>
+            <box>
+                <box class="workspace-icon" css={look((l) => (l.color ? `color: ${l.color};` : ""))}>
                     <Icon name={look((l) => l.icon || "auto_awesome")} size={16} />
                 </box>
                 <box visible={createComputed(() => style() === "preview" && (count() > 0 || active()))}>
-                    <Minimap
-                        monitor={monitor}
-                        match={(c) => c.workspace.name === full}
-                        height={groupHeight(edge)((h) => h - 18)}
-                    />
+                    <Minimap monitor={monitor} height={height} match={(c) => c.workspace.name === full} />
                 </box>
             </box>
         </button>

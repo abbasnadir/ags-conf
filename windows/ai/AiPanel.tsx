@@ -9,6 +9,7 @@ import { evalLua, hypr } from "../../shared/lib/hyprland"
 import { clamp } from "../../shared/lib/util"
 import { focusedGdkMonitor } from "../../shared/services/popups"
 import { registerWindow } from "../../shared/services/windows"
+import { animated } from "../../shared/settings/animations"
 import { settings } from "../../shared/settings/options"
 import { Icon } from "../../shared/ui/Icon"
 import NativeChat from "./chat/NativeChat"
@@ -441,7 +442,7 @@ function AiPanel() {
                             vexpand
                             hexpand
                             transitionType={Gtk.StackTransitionType.CROSSFADE}
-                            transitionDuration={150}
+                            transitionDuration={animated(150)}
                             visibleChildName={settings.ai.tab.get}
                             $={(self) => (self.visibleChildName = settings.ai.tab.get.peek())}
                         >

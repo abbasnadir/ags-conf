@@ -15,6 +15,8 @@ import {
     Surface,
     Task,
     ThemeValues,
+    WindowAnimation,
+    WorkspaceAnimation,
     WorkspaceLook,
     WorkspaceStyle,
 } from "./types"
@@ -46,6 +48,15 @@ export const settings = {
         /** image: a path, or "wallpaper". strength: how much of it shows through the color */
         pictures: opt<Partial<Record<Surface, { image?: string; strength?: number }>>>("theme.pictures", {}),
     },
+    animations: {
+        /** of the shell itself */
+        speed: opt<"off" | "fast" | "normal" | "slow">("animations.speed", "normal"),
+        popups: opt<"slide" | "fade" | "swing">("animations.popups", "slide"),
+        /** Hyprland's, see shared/services/look/hyprland-animations.ts */
+        workspaces: opt<WorkspaceAnimation>("animations.workspaces", "config"),
+        magic: opt<WorkspaceAnimation>("animations.magic", "config"),
+        windows: opt<WindowAnimation>("animations.windows", "config"),
+    },
     /** see shared/services/look/custom-css.ts */
     css: {
         enabled: opt("css.enabled", true),
@@ -73,6 +84,9 @@ export const settings = {
         /** more workspaces than this go into a menu or a second row */
         maxWorkspaces: opt("bar.maxWorkspaces", 6),
         overflow: opt<"menu" | "rows" | "all">("bar.overflow", "menu"),
+        /** previews of workspaces, 1 = as high as the bar allows */
+        previewSize: opt("bar.previewSize", 1),
+        magicPreviewSize: opt("bar.magicPreviewSize", 1),
         titleLength: opt("bar.titleLength", 30),
         /** options that differ from the shared ones, per bar */
         perEdge: opt<Partial<Record<BarEdge, Partial<EdgeValues>>>>("bar.perEdge", {}),
@@ -84,6 +98,12 @@ export const settings = {
             { name: "magic", icon: "auto_awesome", label: "Magic", key: "SUPER + S", moveKey: "SUPER + SHIFT + S" },
             { name: "chats", icon: "forum", label: "Chats", key: "SUPER + A", moveKey: "SUPER + SHIFT + A" },
         ]),
+    },
+    overview: {
+        /** width of a workspace, as far as the screen has room */
+        size: opt("overview.size", 300),
+        /** magic workspaces, compared to the others */
+        magicSize: opt("overview.magicSize", 1),
     },
     /** by workspace number */
     workspaces: opt<Record<string, WorkspaceLook>>("workspaces", {}),

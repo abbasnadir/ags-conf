@@ -1,6 +1,7 @@
 // Frames for settings pages: page, titled card, row.
 import { Gtk } from "ags/gtk4"
 import { Accessor, createState } from "gnim"
+import { animated } from "../../../shared/settings/animations"
 import { Icon } from "../../../shared/ui/Icon"
 
 export type Visible = Accessor<boolean> | boolean
@@ -153,7 +154,7 @@ export function Disclosure({
                     <Icon name={open((o) => (o ? "expand_less" : "expand_more"))} size={20} class="dim" />
                 </box>
             </button>
-            <revealer revealChild={open} transitionType={Gtk.RevealerTransitionType.SLIDE_DOWN} transitionDuration={160}>
+            <revealer revealChild={open} transitionType={Gtk.RevealerTransitionType.SLIDE_DOWN} transitionDuration={animated(160)}>
                 <box class="disclosure-body" orientation={Gtk.Orientation.VERTICAL} spacing={10}>
                     {children as JSX.Element}
                 </box>

@@ -1,5 +1,6 @@
 // Chat tab: talks to the AI services with an API key, or to Ollama.
 import { Gtk } from "ags/gtk4"
+import { animated } from "../../../shared/settings/animations"
 import { Composer } from "./Composer"
 import { EmptyState } from "./EmptyState"
 import { SettingsPage } from "./SettingsPage"
@@ -45,7 +46,7 @@ export default function NativeChat() {
             vexpand
             hexpand
             transitionType={Gtk.StackTransitionType.SLIDE_LEFT_RIGHT}
-            transitionDuration={180}
+            transitionDuration={animated(180)}
             visibleChildName={chatView}
         >
             <box $type="named" name="chat" vexpand>

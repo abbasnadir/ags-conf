@@ -60,6 +60,11 @@ any state: `settings.bar.height.get` in a widget, `.peek()` to read it once, `.s
 
 Don't rename the text in quotes: everybody who changed that option would lose their value.
 
+## Animations
+
+Write `transitionDuration={animated(180)}` instead of a number (`$dur` in `styles/`), so it follows the speed in Customize.
+Animations of Hyprland are in `shared/services/look/hyprland-animations.ts`.
+
 ## Things to know
 
 - Some very large components are still one piece, because their parts share a lot of state:

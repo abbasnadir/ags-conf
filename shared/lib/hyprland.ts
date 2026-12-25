@@ -46,6 +46,11 @@ export function evalLua(code: string) {
     return message(`eval ${code}`)
 }
 
+/** Reads hyprland.lua again, which drops everything that was changed at runtime. */
+export function reloadConfig() {
+    return message("reload")
+}
+
 export const dsp = {
     focusWorkspace: (ws: number | string) => dispatch(`hl.dsp.focus({ workspace = ${lua(ws)} })`),
     toggleSpecial: (name: string) =>

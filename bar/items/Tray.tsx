@@ -3,6 +3,7 @@ import { Gtk } from "ags/gtk4"
 import AstalTray from "gi://AstalTray"
 import { createBinding, onCleanup, createState, createComputed, For } from "gnim"
 import { itemOption } from "../../shared/settings/bar"
+import { animated } from "../../shared/settings/animations"
 import { settings } from "../../shared/settings/options"
 import { Icon } from "../../shared/ui/Icon"
 
@@ -79,7 +80,7 @@ export default function Tray() {
             </button>
             <revealer
                 transitionType={Gtk.RevealerTransitionType.SLIDE_LEFT}
-                transitionDuration={180}
+                transitionDuration={animated(180)}
                 revealChild={createComputed(() => !collapse() || expanded())}
             >
                 <box spacing={2}>

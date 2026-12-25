@@ -10,6 +10,7 @@ import { Segmented } from "../../../../shared/ui/Segmented"
 import { ImageRow } from "../../rows/ImageRow"
 import { percent, SliderRow, TextRow } from "../../rows/controls"
 import { Page, Row, Section } from "../../rows/layout"
+import { Animations } from "./Animations"
 import { ColorEditor } from "./ColorEditor"
 import { theme, Themes } from "./Themes"
 
@@ -74,6 +75,7 @@ export default function ThemePage() {
                 <SliderRow title="Text size" option={theme.fontScale} min={0.8} max={1.3} step={0.05} format={percent} />
                 <TextRow title="Font" hint="Name of an installed font" option={theme.font} placeholder="Google Sans Flex" width={24} />
             </Section>
+            <Animations />
             <Section title="Background pictures" hint="Use the wallpaper or any picture behind parts of the shell">
                 {SURFACES.map(([id, label]) => (
                     <ImageRow

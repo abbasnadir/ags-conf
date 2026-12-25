@@ -3,8 +3,10 @@ import app from "ags/gtk4/app"
 import { Gtk, Astal, Gdk } from "ags/gtk4"
 import Cairo from "cairo"
 import GLib from "gi://GLib"
-import { Accessor, createState, onCleanup, With } from "gnim"
+import { Accessor, createComputed, createState, onCleanup, With } from "gnim"
 import { closePopup, registry, stateFor } from "../services/popups"
+import { animated } from "../settings/animations"
+import { settings } from "../settings/options"
 
 type PopupLayout =
     | "top-left"
@@ -46,10 +48,18 @@ const LAYOUT: Record<PopupLayout, { h: Gtk.Align; v: Gtk.Align; t: Gtk.RevealerT
     "fill": { h: Gtk.Align.FILL, v: Gtk.Align.FILL, t: Gtk.RevealerTransitionType.CROSSFADE },
 }
 
+const { RevealerTransitionType: Transition } = Gtk
+const SWING: Partial<Record<Gtk.RevealerTransitionType, Gtk.RevealerTransitionType>> = {
+    [Transition.SLIDE_DOWN]: Transition.SWING_DOWN,
+    [Transition.SLIDE_UP]: Transition.SWING_UP,
+    [Transition.SLIDE_LEFT]: Transition.SWING_LEFT,
+    [Transition.SLIDE_RIGHT]: Transition.SWING_RIGHT,
+}
+
 type PopupProps = {
     name: string
     layout?: PopupLayout | Accessor<PopupLayout>
-    transition?: Gtk.RevealerTransitionType
+    /** Milliseconds at normal speed */
     duration?: number
     keymode?: Astal.Keymode
     /** Dim the screen behind the popup. */
@@ -69,7 +79,6 @@ type PopupProps = {
 export function Popup({
     name,
     layout = "top-right",
-    transition,
     duration = 220,
     keymode = Astal.Keymode.EXCLUSIVE,
     dim = false,
@@ -84,6 +93,12 @@ export function Popup({
     const [revealed, setRevealed] = createState(false)
     const [open, setOpen] = stateFor(name)
     const place = layout instanceof Accessor ? layout : createState<PopupLayout>(layout)[0]
+    const length = animated(duration)
+    const transition = createComputed(() => {
+        const slide = LAYOUT[place()].t
+        const style = settings.animations.popups()
+        return style === "fade" ? Transition.CROSSFADE : style === "swing" ? (SWING[slide] ?? Transition.SWING_DOWN) : slide
+    })
     const { TOP, BOTTOM, LEFT, RIGHT } = Astal.WindowAnchor
 
     const setup = (win: Astal.Window) => {
@@ -92,7 +107,7 @@ export function Popup({
             setRevealed,
             open,
             setOpen,
-            duration,
+            duration: length,
             exclusive,
             hideId: null,
             onOpen,
@@ -155,8 +170,8 @@ export function Popup({
                     $type="overlay"
                     halign={place((l) => LAYOUT[l].h)}
                     valign={place((l) => LAYOUT[l].v)}
-                    transitionType={transition ?? place((l) => LAYOUT[l].t)}
-                    transitionDuration={duration}
+                    transitionType={transition}
+                    transitionDuration={length}
                     revealChild={revealed}
                 >
                     <box class={place((l) => `popup-surface popup-${l}`)}>

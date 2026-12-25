@@ -128,7 +128,7 @@
 }
 
 .overview-window {
-    border-radius: 10px;
+    border-radius: var(--r-overview-window);
     background-color: c(surface-container-highest);
     border: 1px solid ca(outline-variant, 0.8);
     color: c(on-surface);
@@ -153,12 +153,9 @@
 }
 
 .overview-window-title {
+    padding: 0 6px;
     font-size: 11px;
     color: c(on-surface-variant);
-}
-
-.overview-specials .overview-workspace-canvas {
-    border-style: dashed;
 }
 
 // ---------------------------------------------------------------- results

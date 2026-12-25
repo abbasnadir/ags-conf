@@ -138,15 +138,15 @@ export function createPreview(
         const label = new Gtk.Label({
             cssClasses: ["overview-window-title"],
             ellipsize: 3, // END
-            justify: Gtk.Justification.CENTER,
-            halign: Gtk.Align.CENTER,
+            // Takes the width it gets. Asking for more would widen the whole preview.
+            maxWidthChars: 1,
+            hexpand: true,
         })
         const inner = new Gtk.Box({
             orientation: Gtk.Orientation.VERTICAL,
             spacing: 4,
             hexpand: true,
             vexpand: true,
-            halign: Gtk.Align.CENTER,
             valign: Gtk.Align.CENTER,
         })
         inner.append(img)
@@ -206,7 +206,6 @@ export function createPreview(
             win.img.pixelSize = iconSize
             win.img.visible = w >= iconSize + 4 && h >= iconSize + 4
             win.label.label = c.title || c.class
-            win.label.maxWidthChars = Math.max(1, Math.floor((w - 12) / 7))
             win.label.visible = w >= 80 && h >= iconSize + 34
             win.box.tooltipText = c.title
             win.box.cssClasses = [

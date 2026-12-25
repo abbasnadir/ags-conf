@@ -10,7 +10,7 @@ import { OverflowMenu } from "./OverflowMenu"
 import { SpecialButton, WorkspaceButton } from "./buttons"
 
 export default function Workspaces({ monitor, edge }: { monitor: string; edge: Edge }) {
-    const { showEmpty, minWorkspaces, maxWorkspaces, overflow, workspaceStyle } = settings.bar
+    const { showEmpty, minWorkspaces, maxWorkspaces, overflow, workspaceStyle, previewSize, magicPreviewSize } = settings.bar
 
     /** Split into the bar's row(s) and the overflow menu. */
     const layout = createComputed(() => {
@@ -37,7 +37,10 @@ export default function Workspaces({ monitor, edge }: { monitor: string; edge: E
     })
     const twoRows = layout((l) => l.second.length > 0)
     const group = groupHeight(edge)
-    const height = createComputed(() => (twoRows() ? Math.floor((group() - 2) / 2) - 2 : group() - 10))
+    const height = createComputed(() =>
+        Math.round((twoRows() ? Math.floor((group() - 2) / 2) - 2 : group() - 10) * previewSize()),
+    )
+    const magicHeight = createComputed(() => Math.round((group() - 10) * magicPreviewSize()))
     const button = (id: number) => <WorkspaceButton id={id} monitor={monitor} height={height} />
 
     return (
@@ -59,7 +62,7 @@ export default function Workspaces({ monitor, edge }: { monitor: string; edge: E
             <box class="workspace-separator" visible={settings.bar.specialWorkspaces.get((s) => s.length > 0)} />
             <box spacing={4}>
                 <For each={settings.bar.specialWorkspaces.get((s) => s.map((w) => w.name))}>
-                    {(name: string) => <SpecialButton name={name} monitor={monitor} edge={edge} />}
+                    {(name: string) => <SpecialButton name={name} monitor={monitor} height={magicHeight} />}
                 </For>
             </box>
         </box>

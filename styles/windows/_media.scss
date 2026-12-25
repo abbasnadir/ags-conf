@@ -52,7 +52,7 @@
         border-radius: $r-lg;
         background-color: c(primary);
         color: c(on-primary);
-        transition: border-radius 250ms $ease;
+        transition: border-radius $dur-long $ease;
         &:hover {
             border-radius: $r-full;
         }
