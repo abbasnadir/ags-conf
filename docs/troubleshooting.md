@@ -71,5 +71,5 @@ Switch back with Ctrl+Alt+F1 and unlock normally.
 ## Going back to the old shell
 
 ```sh
-ags quit; git -C ~/.config/ags checkout main; ags run
+ags quit; git -C ~/.config/ags checkout old-v1; ags run
 ```

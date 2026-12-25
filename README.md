@@ -1,4 +1,4 @@
-# AGS shell (v2)
+# AGS shell
 
 Material You Hyprland shell for AGS v3 / GTK4. Colors come from the wallpaper via matugen.
 
