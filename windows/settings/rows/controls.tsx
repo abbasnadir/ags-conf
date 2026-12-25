@@ -1,0 +1,182 @@
+// Rows with a control that changes one option.
+import { Gtk } from "ags/gtk4"
+import { Accessor } from "gnim"
+import { clamp } from "../../../shared/lib/util"
+import { Option } from "../../../shared/settings/store"
+import { Segmented } from "../../../shared/ui/Segmented"
+import { Block, Row, Visible } from "./layout"
+
+export function SwitchRow({
+    title,
+    hint,
+    option,
+    visible = true,
+}: {
+    title: string
+    hint?: string
+    option: Option<boolean>
+    visible?: Visible
+}) {
+    return (
+        <Row title={title} hint={hint} visible={visible}>
+            <switch
+                valign={Gtk.Align.CENTER}
+                active={option.get}
+                onNotifyActive={(self) => self.active !== option.peek() && option.set(self.active)}
+            />
+        </Row>
+    )
+}
+
+export function SliderRow({
+    title,
+    hint,
+    option,
+    min,
+    max,
+    step,
+    format = String,
+    visible = true,
+}: {
+    title: string
+    hint?: string
+    option: Option<number>
+    min: number
+    max: number
+    step: number
+    format?: (v: number) => string
+    visible?: Visible
+}) {
+    return (
+        <Row title={title} hint={hint} visible={visible}>
+            <slider
+                widthRequest={240}
+                min={min}
+                max={max}
+                value={option.get}
+                onChangeValue={(_s, _scroll, v) => {
+                    const value = clamp(Number((Math.round(v / step) * step).toFixed(3)), min, max)
+                    if (value !== option.peek()) option.set(value)
+                    return true
+                }}
+            />
+            <label class="slider-value" widthChars={5} xalign={1} label={option.get(format)} />
+        </Row>
+    )
+}
+
+/** A few options: next to the title when they fit, below it otherwise. */
+export function ChoiceRow<T extends string>({
+    title,
+    hint,
+    option,
+    options,
+    visible = true,
+}: {
+    title: string
+    hint?: string
+    option: Option<T>
+    options: { id: T; label: string; icon?: string }[]
+    visible?: Visible
+}) {
+    const buttons = <Segmented options={options} value={option.get} onSelect={option.set} />
+    if (options.reduce((n, o) => n + o.label.length + 4, 0) > 46) {
+        return (
+            <Block title={title} hint={hint} visible={visible}>
+                {buttons}
+            </Block>
+        )
+    }
+    return (
+        <Row title={title} hint={hint} visible={visible}>
+            <box class="compact-choice" valign={Gtk.Align.CENTER}>
+                {buttons}
+            </box>
+        </Row>
+    )
+}
+
+export const percent = (v: number) => `${Math.round(v * 100)}%`
+
+/** Text field that saves on Enter and when it loses focus. `parse` returns null for unusable input. */
+export function TextField({
+    option,
+    placeholder,
+    width = 26,
+    hexpand = false,
+    parse = (text) => text.trim(),
+}: {
+    option: Option<string>
+    placeholder?: string | Accessor<string>
+    width?: number
+    hexpand?: boolean
+    parse?: (text: string) => string | null
+}) {
+    return (
+        <entry
+            widthChars={width}
+            hexpand={hexpand}
+            valign={Gtk.Align.CENTER}
+            placeholderText={placeholder ?? ""}
+            text={option.get}
+            $={(self) => {
+                const commit = () => {
+                    if (self.text === option.peek()) return
+                    const value = parse(self.text)
+                    if (value !== null) option.set(value)
+                    self.text = option.peek()
+                }
+                self.connect("activate", commit)
+                const focus = new Gtk.EventControllerFocus()
+                focus.connect("leave", commit)
+                self.add_controller(focus)
+            }}
+        />
+    )
+}
+
+export function TextRow({
+    title,
+    hint,
+    visible = true,
+    ...field
+}: { title: string; hint?: string; visible?: Visible } & Parameters<typeof TextField>[0]) {
+    return (
+        <Row title={title} hint={hint} visible={visible}>
+            <TextField {...field} />
+        </Row>
+    )
+}
+
+export function Chips({ option, options }: { option: Option<string>; options: { id: string; label: string }[] }) {
+    return (
+        <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} maxChildrenPerLine={8} columnSpacing={6} rowSpacing={6}>
+            {options.map((o) => (
+                <button class={option.get((v) => `chip ${v === o.id ? "active" : ""}`)} onClicked={() => option.set(o.id)}>
+                    <label label={o.label} />
+                </button>
+            ))}
+        </Gtk.FlowBox>
+    )
+}
+
+/** Like ChoiceRow, for longer lists. */
+export function ChipsRow({
+    title,
+    hint,
+    option,
+    options,
+    visible = true,
+}: {
+    title: string
+    hint?: string
+    option: Option<string>
+    options: { id: string; label: string }[]
+    visible?: Visible
+}) {
+    return (
+        <Block title={title} hint={hint} visible={visible}>
+            <Chips option={option} options={options} />
+        </Block>
+    )
+}

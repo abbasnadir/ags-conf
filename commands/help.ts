@@ -1,0 +1,9 @@
+export const HELP = `ags request <command>
+  toggle|open|close <popup> [arg]   popups: sidebar overview media session wallpaper settings
+  overview [query] | launcher | sidebar [notifications|calendar|wifi|bluetooth|audio|laptop]
+  media | session | wallpaper [random|<path>] | ai | lock
+  settings [theme|bar|panels|workspaces|shortcuts|power|programs|css|pc]
+  power menu|lock|sleep|hibernate|logout|reboot|poweroff   screen on|off   caffeine [on|off]
+  volume up|down|mute   mic mute   brightness up|down
+  theme dark|light|toggle|undo   css on|off   preset gaming|saver|none   fan auto|max
+  screenshot [region|screen]`

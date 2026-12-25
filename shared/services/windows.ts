@@ -1,5 +1,5 @@
 // Lets the bar, the sidebar and the services open the lock screen and the AI chat without importing
-// them. Both windows register themselves here when they load. Popups don't need this, they are opened
+// them. Both windows register themselves here at startup. Popups don't need this, they are opened
 // by name with openPopup().
 import { createState } from "gnim"
 
@@ -12,7 +12,7 @@ export const registerWindow = (own: Partial<Actions>) => void Object.assign(acti
 function run(name: keyof Actions) {
     const action = actions[name]
     if (action) action()
-    else console.error(`"${name}" was called before its window was loaded, see core/startup.tsx`)
+    else console.error(`"${name}" was called before its window was loaded, see app.tsx`)
 }
 
 export const lock = () => run("lock")

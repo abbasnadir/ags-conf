@@ -1,0 +1,66 @@
+// Row to pick a picture.
+import { Gtk } from "ags/gtk4"
+import { pictureStyle, thumbnail } from "../../../shared/lib/image"
+import { refreshWallpapers, wallpapers } from "../../../shared/services/look/wallpaper"
+import { closePopup, openPopup } from "../../../shared/services/popups"
+import { Option } from "../../../shared/settings/store"
+import { Flow } from "../../../shared/ui/Flow"
+import { percent, SliderRow } from "./controls"
+import { Disclosure } from "./layout"
+
+/** Opens a file dialog. The settings window has to make room, because it covers everything. */
+async function choosePicture(): Promise<string | null> {
+    closePopup("settings")
+    const images = new Gtk.FileFilter({ name: "Pictures" })
+    images.add_pixbuf_formats()
+    const dialog = new Gtk.FileDialog({ title: "Choose a picture", defaultFilter: images })
+    return new Promise((resolve) => {
+        dialog.open(null, null, (_, res) => {
+            let path: string | null = null
+            try {
+                path = dialog.open_finish(res)?.get_path() ?? null
+            } catch {
+                /* cancelled */
+            }
+            openPopup("settings")
+            resolve(path)
+        })
+    })
+}
+
+/** A picture for a background: none, the wallpaper, one from the wallpaper list or any file. */
+export function ImageRow({ title, image, strength }: { title: string; image: Option<string>; strength: Option<number> }) {
+    const chip = (id: string, label: string) => (
+        <button class={image.get((v) => `chip ${v === id ? "active" : ""}`)} onClicked={() => image.set(id)}>
+            <label label={label} />
+        </button>
+    )
+    const name = (v: string) => (!v ? "None" : v === "wallpaper" ? "Wallpaper" : (v.split("/").pop() ?? v))
+    return (
+        <Disclosure
+            title={title}
+            end={(<label class="row-value" label={image.get(name)} ellipsize={3} maxWidthChars={28} />) as JSX.Element}
+            onOpen={refreshWallpapers}
+        >
+            <box spacing={6}>
+                {chip("", "None")}
+                {chip("wallpaper", "Current wallpaper")}
+                <button class="chip" onClicked={() => choosePicture().then((path) => path && image.set(path))}>
+                    <label label="Choose a file…" />
+                </button>
+            </box>
+            <Flow items={wallpapers} minPerLine={8} perLine={8}>
+                {(path) => (
+                    <button
+                        class={image.get((v) => `picture-choice ${v === path ? "active" : ""}`)}
+                        css={pictureStyle(thumbnail(path))}
+                        heightRequest={44}
+                        tooltipText={name(path)}
+                        onClicked={() => image.set(path)}
+                    />
+                )}
+            </Flow>
+            <SliderRow title="Strength" option={strength} min={0.05} max={1} step={0.05} format={percent} visible={image.get((v) => v !== "")} />
+        </Disclosure>
+    )
+}
