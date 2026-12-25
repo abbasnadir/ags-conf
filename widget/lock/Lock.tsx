@@ -188,7 +188,7 @@ function LockWindow() {
                             <Icon name={status.btIcon} size={18} />
                         </box>
                         <box $type="end" spacing={8}>
-                            <button class="lock-power" tooltipText="Sleep" onClicked={() => powerAction("suspend")}>
+                            <button class="lock-power" tooltipText="Sleep" onClicked={() => powerAction("sleep")}>
                                 <Icon name="bedtime" size={20} />
                             </button>
                             <button class="lock-power" tooltipText="Restart" onClicked={() => powerAction("reboot")}>

@@ -8,7 +8,9 @@ import { initCss } from "./services/css"
 import { initTheme, setMode, toggleMode } from "./services/theme"
 import { undoLook } from "./services/looks"
 import { restoreWallpaper, randomWallpaper, setWallpaper } from "./services/wallpaper"
-import { applyPreset, restorePreset, Preset, screenshot, setBrightness, brightness } from "./services/system"
+import { applyPreset, restorePreset, Preset, screenshot, setBrightness, brightness, caffeine, setCaffeineEnabled } from "./services/system"
+import { initIdle } from "./services/idle"
+import { initPower, pressed, runPower, setScreen } from "./services/power"
 import { setFan, FanMode } from "./services/laptop"
 import { initTasks } from "./services/tasks"
 import { initShortcuts } from "./services/shortcuts"
@@ -57,7 +59,8 @@ const HELP = `ags request <command>
   toggle|open|close <popup> [arg]   popups: sidebar overview media session wallpaper settings
   overview [query] | launcher | sidebar [notifications|calendar|wifi|bluetooth|audio|laptop]
   media | session | wallpaper [random|<path>] | ai | lock
-  settings [theme|bar|panels|workspaces|shortcuts|programs|css|pc]
+  settings [theme|bar|panels|workspaces|shortcuts|power|programs|css|pc]
+  power menu|lock|sleep|hibernate|logout|reboot|poweroff   screen on|off   caffeine [on|off]
   volume up|down|mute   mic mute   brightness up|down
   theme dark|light|toggle|undo   css on|off   preset gaming|saver|none   fan auto|max
   screenshot [region|screen]`
@@ -97,6 +100,17 @@ function handle(argv: string[]): string {
             return "ok"
         case "lock":
             lock()
+            return "ok"
+        case "power":
+            return runPower(a) ? "ok" : `unknown action "${a}"`
+        case "button":
+            pressed(a)
+            return "ok"
+        case "screen":
+            setScreen(a !== "off")
+            return "ok"
+        case "caffeine":
+            setCaffeineEnabled(a ? a === "on" : !caffeine.peek())
             return "ok"
         case "close-all":
             closeAllPopups()
@@ -146,6 +160,8 @@ app.start({
         restorePreset()
         initShortcuts()
         initTasks()
+        initPower()
+        initIdle()
         restoreWallpaper()
 
         perMonitor(

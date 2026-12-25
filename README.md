@@ -23,6 +23,8 @@ installed, and Customize > Programs can pick any of them or your own command:
 | Night light | `hyprsunset`, `wlsunset`, `gammastep` |
 | Brightness | `brightnessctl`, `light` |
 | Calculator | `qalc` (libqalculate), `bc` |
+| Locking and screen off when idle (optional) | `hypridle`, `swayidle` |
+| Waves in the music player (optional) | `pw-record` (PipeWire), `parec` |
 | GPU switching (optional) | `envycontrol`, `supergfxctl` |
 
 `gtksourceview5` is optional and adds line numbers and colors to the CSS editor.
@@ -34,6 +36,14 @@ installed, and Customize > Programs can pick any of them or your own command:
 ```sh
 mkdir -p ~/.config/hypr/ags
 ln -s ~/.config/ags/system/shell.lua ~/.config/hypr/ags/shell.lua
+ln -s ~/.config/ags/system/before.lua ~/.config/hypr/ags/before.lua
+```
+
+Make this the first line of `~/.config/hypr/hyprland.lua`. It is optional and lets Customize show and change
+the shortcuts in that file:
+
+```lua
+pcall(require, "ags.before")
 ```
 
 Then add this to the end of `~/.config/hypr/hyprland.lua`:
@@ -45,7 +55,8 @@ hl.on("hyprland.start", function() hl.exec_cmd(os.getenv("HOME") .. "/.config/ag
 ```
 
 The shell writes the shortcuts to `~/.config/hypr/ags/binds.lua`. These are the defaults, and
-Customize > Shortcuts changes them:
+Customize > Shortcuts changes them. Changed shortcuts of `hyprland.lua` go to `ags/changes.lua` next to it, so
+that file itself is never edited:
 
 | Keys | Action |
 | --- | --- |
@@ -77,9 +88,14 @@ button in the sidebar. Changes apply at once and are saved in `~/.config/ags-she
 - **Bar**: which items go on the top and bottom bar. Click an item for its own options: icon,
   color, background, clock format, which status icons show, middle and right click commands. Shape,
   height and opacity can be shared or different for each bar. Battery colors are here too.
+- **Panels**: what the sidebar shows and in which order, the look of the music player, first day of the week,
+  and a separate look for the AI chat.
 - **Workspaces**: name, icon, color, look and shortcuts of each workspace. Add, remove and reorder
   magic workspaces.
-- **Shortcuts**: click one and press the new keys. It warns when they are already used.
+- **Shortcuts**: click one and press the new keys. It warns when they are already used. Your own commands and
+  the shortcuts of Hyprland are there too.
+- **Power**: locking, screen off and sleep when nobody uses the PC, what sleep means, what the power button and
+  the lid do, and the buttons of the power menu.
 - **Programs**: which program does each job, and the web search of the launcher.
 - **Custom CSS**: your own styles for any part of the shell, with a searchable list of every class. The
   same list is in [docs/css.md](docs/css.md).

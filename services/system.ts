@@ -158,8 +158,8 @@ export function restorePreset() {
 
 // ----------------------------------------------------------------------------- misc
 /** Sleep, restart or shut down with the tool picked in Customize. */
-export function powerAction(action: "suspend" | "reboot" | "poweroff", flags = "") {
-    const cmd = command("power", { action })
+export function powerAction(action: "sleep" | "hibernate" | "reboot" | "poweroff", flags = "") {
+    const cmd = command("power", { action: action === "sleep" ? settings.power.sleep.peek() : action })
     if (cmd && !SAFE_MODE) sh(["bash", "-c", `${cmd} ${flags}`])
 }
 

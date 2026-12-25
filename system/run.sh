@@ -4,6 +4,7 @@
 
 # GTK turns off blur behind its windows unless it is told to leave that to Hyprland.
 export GDK_WAYLAND_DISABLE=ext_background_effect_manager_v1
+
 dir="${XDG_STATE_HOME:-$HOME/.local/state}/ags-shell"
 log="$dir/ags.log"
 mkdir -p "$dir"

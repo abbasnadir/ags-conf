@@ -25,6 +25,9 @@ end
 hl.config({
 	misc = {
 		allow_session_lock_restore = true,
+		-- A way back when the screen was turned off
+		key_press_enables_dpms = true,
+		mouse_move_enables_dpms = true,
 	},
 })
 

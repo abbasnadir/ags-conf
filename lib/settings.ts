@@ -138,6 +138,10 @@ export type ThemeValues = {
     fontScale: number
 }
 
+export type SleepKind = "suspend" | "suspend-then-hibernate" | "hybrid-sleep" | "hibernate"
+/** "system" leaves it to systemd */
+export type ButtonAction = "system" | "menu" | "sleep" | "lock" | "screen-off" | "poweroff" | "none"
+
 export type Repeat = "" | "daily" | "weekly" | "monthly"
 export type Task = {
     id?: string
@@ -256,6 +260,29 @@ export const settings = {
     workspaces: opt<Record<string, WorkspaceLook>>("workspaces", {}),
     /** by action id, see services/shortcuts.ts */
     shortcuts: opt<Record<string, string>>("shortcuts", {}),
+    /** own commands with a shortcut */
+    commands: opt<{ id: string; command: string; keys: string }[]>("shortcuts.commands", []),
+    /** changed shortcuts of hyprland.lua, "" = off. See system/before.lua */
+    hyprShortcuts: opt<Record<string, string | undefined>>("shortcuts.hyprland", {}),
+    power: {
+        /** what "sleep" does */
+        sleep: opt<SleepKind>("power.sleep", "suspend"),
+        powerButton: opt<ButtonAction>("power.powerButton", "system"),
+        sleepButton: opt<ButtonAction>("power.sleepButton", "system"),
+        lid: opt<ButtonAction>("power.lid", "system"),
+        /** shown in the power menu, in order */
+        menu: opt<string[]>("power.menu", ["lock", "sleep", "logout", "reboot", "poweroff", "firmware"]),
+    },
+    /** minutes without input, 0 = never */
+    idle: {
+        enabled: opt("idle.enabled", false),
+        lock: opt("idle.lock", 10),
+        screenOff: opt("idle.screenOff", 12),
+        sleep: opt("idle.sleep", 0),
+        sleepOnBattery: opt("idle.sleepOnBattery", 20),
+        /** also counts while music or a video plays */
+        whilePlaying: opt("idle.whilePlaying", false),
+    },
     /** by tool id, see lib/tools.ts */
     tools: {
         selected: opt<Record<string, string>>("tools.selected", {}),

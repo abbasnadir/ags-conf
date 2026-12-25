@@ -129,11 +129,16 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | `.stats` | Temperatures and fans |
 | `.stat-label` | Name of a value, such as CPU |
 | `.stat-value` | The value |
+| `.sidebar-media` | Music in the sidebar |
 | `.tabs-card` | Card with notifications and calendar |
 | `.tab` | One tab |
 | `.tab.active` | The open tab |
 | `.calendar` | Calendar |
-| `.calendar > grid > label.today` | Today |
+| `.calendar-title` | Month above it |
+| `.calendar-weekday` | Names of the days |
+| `.calendar-day` | One day |
+| `.calendar-day.today` | Today |
+| `.calendar-dot` | Dot on days with tasks |
 | `.todo-item` | One task |
 | `.todo-item.done` | Finished task |
 | `.page-title` | Title of the Wi-Fi, Bluetooth and sound pages |
@@ -184,7 +189,10 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | Selector | What it is |
 | --- | --- |
 | `.media-popup` | Music popup |
+| `.media-round` | Round player |
+| `.media-waves` | Waves around its cover, drawn in the accent color |
 | `.media-art` | Album cover |
+| `.media-art.round` | Round album cover |
 | `.media-title` | Song |
 | `.media-artist` | Artist |
 | `.media-play` | Play button |
@@ -218,7 +226,7 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 
 | Selector | What it is |
 | --- | --- |
-| `.ai-panel` | All of it |
+| `.ai-panel` | All of it. Its own look settings are on the Panels page |
 | `.ai-panel.docked` | When it's docked to the side |
 | `.ai-header` | Top row |
 | `.ai-msg-user` | Your message |

@@ -6,7 +6,8 @@ import BarPage, { closeItem } from "./BarPage"
 import CssPage, { closeStyle } from "./CssPage"
 import DevicePage, { refreshMonitors } from "./DevicePage"
 import PanelsPage from "./PanelsPage"
-import ShortcutsPage from "./ShortcutsPage"
+import PowerPage from "./PowerPage"
+import ShortcutsPage, { closeHyprland } from "./ShortcutsPage"
 import ThemePage from "./ThemePage"
 import ToolsPage from "./ToolsPage"
 import WorkspacesPage, { closeWorkspace } from "./WorkspacesPage"
@@ -17,6 +18,7 @@ const PAGES = [
     { id: "panels", label: "Panels", icon: "dock_to_right", Page: PanelsPage },
     { id: "workspaces", label: "Workspaces", icon: "view_carousel", Page: WorkspacesPage },
     { id: "shortcuts", label: "Shortcuts", icon: "keyboard", Page: ShortcutsPage },
+    { id: "power", label: "Power", icon: "bedtime", Page: PowerPage },
     { id: "programs", label: "Programs", icon: "extension", Page: ToolsPage },
     { id: "css", label: "Custom CSS", icon: "code", Page: CssPage },
     { id: "pc", label: "This PC", icon: "computer", Page: DevicePage },
@@ -32,7 +34,7 @@ const [opened, setOpened] = createState(false)
 const [size, setSize] = createState({ width: 940, height: 720 })
 
 /** Closes the detail screens; false when none was open. */
-const goBack = () => [closeItem(), closeWorkspace(), closeStyle()].some(Boolean)
+const goBack = () => [closeItem(), closeWorkspace(), closeStyle(), closeHyprland()].some(Boolean)
 
 export default function Settings() {
     return (

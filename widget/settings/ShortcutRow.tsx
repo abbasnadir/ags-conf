@@ -4,7 +4,7 @@ import { Option } from "../../lib/settings"
 import { Icon } from "../../lib/icons"
 import { popupOpen } from "../../lib/popup"
 import { parseKeys, pauseShortcuts, prettyKeys, releaseShortcut, resumeShortcuts, shortcutUser } from "../../services/shortcuts"
-import { Texts } from "./common"
+import { hyprKeyUser } from "../../services/hyprkeys"
 
 const MODIFIERS = /^(Shift|Control|Alt|Meta|Super|Hyper|ISO_Level3|Caps|Num)_?/
 const TIMEOUT = 8000
@@ -33,13 +33,23 @@ function modifiers(state: Gdk.ModifierType) {
 /** Only one row records at a time. */
 let stopCurrent: (() => void) | null = null
 
-export default function ShortcutRow({ title, option, fallback }: { title: string; option: Option<string>; fallback?: string }) {
+type Props = {
+    title: string
+    hint?: string
+    option: Option<string>
+    fallback?: string
+    /** takes the keys away from whatever has them */
+    release?: (keys: string) => void
+    onDelete?: () => void
+}
+
+export default function ShortcutRow({ title, hint, option, fallback, release = releaseShortcut, onDelete }: Props) {
     const [recording, setRecording] = createState(false)
     const [notice, setNotice] = createState("")
     const [conflict, setConflict] = createState<string | null>(null)
 
     const accept = (keys: string) => {
-        releaseShortcut(keys)
+        release(keys)
         option.set(keys)
         setConflict(null)
         setNotice("")
@@ -69,7 +79,7 @@ export default function ShortcutRow({ title, option, fallback }: { title: string
             const combo = parseKeys([...mods, name].join(" + "))
             if (!combo) setNotice("Add Super, Ctrl or Alt")
             else if (combo !== option.peek()) {
-                shortcutUser(combo).then((user) => {
+                Promise.resolve(hyprKeyUser(combo) ?? shortcutUser(combo)).then((user) => {
                     if (!user) return accept(combo)
                     setConflict(combo)
                     setNotice(`${prettyKeys(combo)} is used by ${user}`)
@@ -92,7 +102,8 @@ export default function ShortcutRow({ title, option, fallback }: { title: string
     return (
         <box class="settings-row" spacing={8}>
             <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
-                <Texts title={title} />
+                <label class="settings-title" label={title} tooltipText={title} halign={Gtk.Align.START} ellipsize={3} maxWidthChars={40} />
+                {hint && <label class="hint" label={hint} halign={Gtk.Align.START} ellipsize={3} maxWidthChars={48} />}
                 <label class="error-text" label={notice} visible={notice((n) => n !== "")} halign={Gtk.Align.START} />
             </box>
             <button class="pill-button" visible={conflict((c) => c !== null)} onClicked={() => accept(conflict.peek()!)}>
@@ -119,6 +130,11 @@ export default function ShortcutRow({ title, option, fallback }: { title: string
             >
                 <Icon name={option.get((k) => (k || !fallback ? "close" : "undo"))} size={16} />
             </button>
+            {onDelete && (
+                <button class="icon-button small" tooltipText="Delete" onClicked={onDelete}>
+                    <Icon name="delete" size={16} />
+                </button>
+            )}
         </box>
     )
 }

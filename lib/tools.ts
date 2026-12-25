@@ -175,6 +175,13 @@ export const TOOLS = {
         vars: ["action"],
         choices: [choice("systemctl", "systemctl {action}"), choice("loginctl", "loginctl {action}")],
     },
+    idle: {
+        label: "Idle detection",
+        hint: "For the times on the Power page",
+        fixed: true,
+        vars: [],
+        choices: [choice("hypridle", "hypridle"), choice("swayidle", "swayidle")],
+    },
     logout: {
         label: "Log out",
         vars: [],
