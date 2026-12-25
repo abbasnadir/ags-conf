@@ -3,11 +3,11 @@
 import app from "ags/gtk4/app"
 import { Gtk, Gdk, Astal } from "ags/gtk4"
 import { createComputed, For, onCleanup } from "gnim"
+import { chargeFillCss } from "../shared/services/look/charge"
 import { togglePopup } from "../shared/services/popups"
 import { BARS, Edge, hasBar, slotModules } from "../shared/settings/bar"
 import { BarModule } from "../shared/settings/bar-layouts"
 import { settings } from "../shared/settings/options"
-import { chargeFillCss } from "./charge"
 import { createItem } from "./items"
 
 /** Right-click on an empty part of the bar opens the editor. */

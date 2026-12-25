@@ -3,6 +3,7 @@ import { createState } from "gnim"
 import { Edge, slotModules } from "../../../../shared/settings/bar"
 import { BAR_SLOTS, BarLayout, BarModule, BarSlot } from "../../../../shared/settings/bar-layouts"
 import { settings } from "../../../../shared/settings/options"
+import { moved } from "../../rows/drag"
 
 export const { modules } = settings.bar
 export const [selected, setSelected] = createState<BarModule | null>(null)
@@ -18,23 +19,16 @@ export function slotOf(layout: BarLayout, id: BarModule): BarSlot | undefined {
     return BAR_SLOTS.find((s) => slotModules(layout, s).includes(id))
 }
 
-/** Move a module to a slot (undefined = hidden), at `index` or the end. */
-export function place(id: BarModule, slot?: BarSlot, index?: number) {
+/** Move a module to a slot (undefined = hidden), in front of another one or to the end. */
+export function place(id: BarModule, slot?: BarSlot, before: string | null = null) {
     const next: BarLayout = {}
-    for (const s of BAR_SLOTS) next[s] = slotModules(modules.peek(), s).filter((m) => m !== id)
-    if (slot) next[slot]!.splice(index ?? next[slot]!.length, 0, id)
+    for (const s of BAR_SLOTS) {
+        const list = slotModules(modules.peek(), s)
+        next[s] = s === slot ? moved(list, id, before) : list.filter((m) => m !== id)
+    }
     modules.set(next)
 }
 
-export function shift(id: BarModule, delta: number) {
-    const slot = slotOf(modules.peek(), id)
-    if (!slot) return
-    const list = slotModules(modules.peek(), slot)
-    const to = list.indexOf(id) + delta
-    if (to >= 0 && to < list.length) place(id, slot, to)
-}
-
 export const SLOT_LABELS = ["Left", "Center", "Right"]
-export const EDGES: Edge[] = ["top", "bottom"]
 export const slotAt = (edge: Edge, i: number) => `${edge}-${SLOT_LABELS[i].toLowerCase()}` as BarSlot
 export const edgeName = (edge: Edge) => (edge === "top" ? "Top bar" : "Bottom bar")

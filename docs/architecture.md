@@ -60,6 +60,9 @@ any state: `settings.bar.height.get` in a widget, `.peek()` to read it once, `.s
 
 Don't rename the text in quotes: everybody who changed that option would lose their value.
 
+Options that several places show or change get one function that all of them use, such as `isPinned()` and
+`pinnedOption()` in `shared/services/desktop/workspaces.ts`, or `bothEdges` in `shared/settings/bar.ts`.
+
 ## Animations
 
 Write `transitionDuration={animated(180)}` instead of a number (`$dur` in `styles/`), so it follows the speed in Customize.

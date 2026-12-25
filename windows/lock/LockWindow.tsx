@@ -9,6 +9,7 @@ import { batteryIcon, batteryPercent, batteryPresent } from "../../shared/servic
 import { btIcon } from "../../shared/services/devices/bluetooth"
 import { networkIcon } from "../../shared/services/devices/network"
 import { powerAction } from "../../shared/services/power/actions"
+import { shortTime } from "../../shared/settings/clock"
 import { settings } from "../../shared/settings/options"
 import { Icon } from "../../shared/ui/Icon"
 import { authenticate } from "./password"
@@ -27,7 +28,7 @@ function Clock() {
     onCleanup(() => GLib.source_remove(id))
     return (
         <box orientation={Gtk.Orientation.VERTICAL} halign={Gtk.Align.CENTER}>
-            <label class="lock-time" label={now((t) => t.format("%H:%M")!)} />
+            <label class="lock-time" label={now((t) => t.format(shortTime().replace(" %p", ""))!)} />
             <label class="lock-date" label={now((t) => t.format("%A, %d %B")!)} />
         </box>
     )

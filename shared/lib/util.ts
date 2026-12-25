@@ -157,13 +157,13 @@ export function formatDuration(seconds: number) {
     return `${h > 0 ? h + ":" : ""}${mm}:${String(sec).padStart(2, "0")}`
 }
 
-export function relativeTime(unixSeconds: number) {
+export function relativeTime(unixSeconds: number, timeFormat = "%H:%M") {
     const now = GLib.DateTime.new_now_local()
     const then = GLib.DateTime.new_from_unix_local(unixSeconds)
     const diff = Number(now.difference(then)) / 1_000_000
     if (diff < 60) return "now"
     if (diff < 3600) return `${Math.floor(diff / 60)}m`
-    if (diff < 86400) return then.format("%H:%M")!
+    if (diff < 86400) return then.format(timeFormat)!
     return then.format("%d %b")!
 }
 

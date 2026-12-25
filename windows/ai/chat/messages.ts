@@ -71,13 +71,22 @@ function assistantView(msg: ChatMessage): MessageView {
     const renderContent = markdownBlocks(content)
     let timer: number | null = null
     let errorLabel: Gtk.Label | null = null
+    let streaming = false
+
+    const updateClasses = () =>
+        root.set_css_classes([
+            "ai-msg",
+            "ai-msg-assistant",
+            ...(msg.error ? ["error"] : []),
+            ...(streaming ? ["streaming"] : []),
+        ])
 
     const render = () => {
         if (timer !== null) {
             GLib.source_remove(timer)
             timer = null
         }
-        root.set_css_classes(["ai-msg", "ai-msg-assistant", ...(msg.error ? ["error"] : [])])
+        updateClasses()
         thoughts.render()
 
         if (msg.error) {
@@ -121,8 +130,8 @@ function assistantView(msg: ChatMessage): MessageView {
         const hasThoughts = !!msg.thoughts?.trim() && settings.ai.showThoughts.peek()
         thinking.visible = pending && msg.content === "" && !hasThoughts
         thoughts.setLive(pending && msg.content === "" && hasThoughts)
-        if (pending) root.add_css_class("streaming")
-        else root.remove_css_class("streaming")
+        streaming = pending
+        updateClasses()
     }
 
     render()

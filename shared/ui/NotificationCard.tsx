@@ -8,6 +8,7 @@ import { createState, onCleanup } from "gnim"
 import { findIcon, gicon } from "../lib/app-icons"
 import { localPath, pictureStyle } from "../lib/image"
 import { relativeTime } from "../lib/util"
+import { shortTime } from "../settings/clock"
 import { expirePopup, hidePopup, popupsHeld } from "../services/desktop/notifications"
 import { Icon } from "./Icon"
 
@@ -97,7 +98,7 @@ export default function NotificationCard({ n, popup = false, timeout = 6000 }: P
             <box class="notif-header" spacing={8}>
                 <AppIcon n={n} />
                 <label class="notif-app" label={n.appName || "Notification"} halign={Gtk.Align.START} hexpand ellipsize={3} />
-                <label class="notif-time" label={minute(() => relativeTime(n.time))} />
+                <label class="notif-time" label={minute(() => relativeTime(n.time, shortTime()))} />
                 <button class="notif-close" tooltipText="Dismiss" onClicked={() => n.dismiss()}>
                     <Icon name="close" size={16} />
                 </button>

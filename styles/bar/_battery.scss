@@ -1,7 +1,7 @@
 // Charge line under the battery icon.
 @use "../shared/lib" as *;
 
-// Colors come from bar/charge.ts.
+// Colors come from shared/services/look/charge.ts.
 .battery-line {
     min-height: 3px;
     margin-bottom: 4px;

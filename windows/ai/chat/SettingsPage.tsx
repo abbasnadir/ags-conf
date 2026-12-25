@@ -1,9 +1,10 @@
 // API keys, models and system prompt.
 import { Gtk } from "ags/gtk4"
 import { createState } from "gnim"
-import { debounce } from "../../../shared/lib/util"
+import { clamp, debounce } from "../../../shared/lib/util"
 import { getApiKey, setApiKey } from "../../../shared/services/desktop/ai/keys"
 import { DEFAULT_MODELS, ProviderId, providerInfo, PROVIDERS } from "../../../shared/services/desktop/ai/providers"
+import { openPopup } from "../../../shared/services/popups"
 import { settings } from "../../../shared/settings/options"
 import { Icon } from "../../../shared/ui/Icon"
 import { setModel } from "./model"
@@ -119,6 +120,48 @@ function ProviderCard({ id }: { id: ProviderId }) {
     )
 }
 
+/** The options that matter while reading. The others are in Customize > Panels. */
+function LookCard() {
+    const { opacity, blur } = settings.ai.look
+    return (
+        <box class="ai-settings-card" orientation={Gtk.Orientation.VERTICAL} spacing={10}>
+            <box spacing={8}>
+                <Icon name="blur_on" size={20} />
+                <label class="ai-settings-title" label="Background" halign={Gtk.Align.START} hexpand />
+                <button class="pill-button" onClicked={() => openPopup("settings", "panels")}>
+                    <label label="More" />
+                </button>
+            </box>
+            <box spacing={12}>
+                <box orientation={Gtk.Orientation.VERTICAL} hexpand>
+                    <label class="ai-look-label" label="Blur what's behind the chat" halign={Gtk.Align.START} />
+                    <label class="ai-settings-hint" label="Shows once the chat is see-through" halign={Gtk.Align.START} />
+                </box>
+                <switch
+                    valign={Gtk.Align.CENTER}
+                    active={blur.get}
+                    onNotifyActive={(self) => self.active !== blur.peek() && blur.set(self.active)}
+                />
+            </box>
+            <box spacing={12}>
+                <label class="ai-look-label" label="Opacity" hexpand halign={Gtk.Align.START} />
+                <slider
+                    widthRequest={160}
+                    min={0.4}
+                    max={1}
+                    value={opacity.get}
+                    onChangeValue={(_s, _scroll, v) => {
+                        const value = Math.round(clamp(v, 0.4, 1) * 100) / 100
+                        if (value !== opacity.peek()) opacity.set(value)
+                        return true
+                    }}
+                />
+                <label widthChars={4} xalign={1} label={opacity.get((v) => `${Math.round(v * 100)}%`)} />
+            </box>
+        </box>
+    )
+}
+
 export function SettingsPage() {
     return (
         <scrolledwindow vexpand hscrollbarPolicy={Gtk.PolicyType.NEVER} class="ai-settings-scroll">
@@ -171,6 +214,7 @@ export function SettingsPage() {
                         onNotifyActive={(self) => settings.ai.showThoughts.set(self.active)}
                     />
                 </box>
+                <LookCard />
                 <label class="ai-settings-status" label={keyStatus} visible={keyStatus((s) => s !== "")} wrap xalign={0} />
             </box>
         </scrolledwindow>

@@ -102,7 +102,7 @@ function AiSection() {
     return (
         <Section title="AI chat" hint="It stays on top of other windows, so it has a look of its own">
             <SliderRow title="Opacity" option={look.opacity} min={0.4} max={1} step={0.01} format={percent} />
-            <SwitchRow title="Blur what's behind it" hint="Makes text easier to read when it's see-through" option={look.blur} />
+            <SwitchRow title="Blur what's behind it" hint="Shows once the opacity is below 100%, and makes text easier to read" option={look.blur} />
             <ColorRow title="Background" option={look.background} />
             <ImageRow
                 title="Background picture"

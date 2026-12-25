@@ -1,31 +1,28 @@
 // Customize > Bar.
 import { Gtk } from "ags/gtk4"
 import { With } from "gnim"
-import { MODULE_INFO, MODULES, slotModules } from "../../../../shared/settings/bar"
+import { MODULE_INFO, slotModules } from "../../../../shared/settings/bar"
 import { BAR_LAYOUTS, BAR_SLOTS, BarModule } from "../../../../shared/settings/bar-layouts"
-import { Flow } from "../../../../shared/ui/Flow"
 import { Icon } from "../../../../shared/ui/Icon"
 import { Block, Page, Section } from "../../rows/layout"
-import { BarMap, Chip, Position } from "./BarMap"
+import { BarMap, HiddenItems } from "./BarMap"
 import { BarStyle } from "./BarStyle"
 import { Battery } from "./Battery"
 import ItemOptions from "./ItemOptions"
-import { closeItem, modules, selected, slotOf } from "./items"
+import { closeItem, modules, selected } from "./items"
 
 function Detail({ id }: { id: BarModule }) {
     return (
         <Page title={MODULE_INFO[id].label} icon={MODULE_INFO[id].icon} onBack={closeItem}>
-            <Position id={id} />
             <ItemOptions id={id} />
         </Page>
     )
 }
 
 export default function BarPage() {
-    const hidden = modules.get((l) => MODULES.filter((m) => !slotOf(l, m)))
     return (
         <box>
-            <Page title="Bar" hint="Click an item to move or customize it" visible={selected((s) => s === null)}>
+            <Page title="Bar" hint="Drag items to where you want them. Click one to customize it." visible={selected((s) => s === null)}>
                 <Section title="Items">
                     <Block>
                         <box spacing={8} homogeneous>
@@ -47,11 +44,7 @@ export default function BarPage() {
                     </Block>
                     <BarMap edge="top" />
                     <BarMap edge="bottom" />
-                    <Block title="Hidden" visible={hidden((h) => h.length > 0)}>
-                        <Flow items={hidden} perLine={5}>
-                            {(id) => <Chip id={id as BarModule} />}
-                        </Flow>
-                    </Block>
+                    <HiddenItems />
                 </Section>
                 <BarStyle />
                 <Battery />

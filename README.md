@@ -93,13 +93,14 @@ button in the sidebar. Changes apply at once and are saved in `~/.config/ags-she
 
 - **Theme**: ready-made themes, each in dark and light with matching wallpapers, your own saved themes, single
   colors, roundness, opacity, font, animations of the shell and of windows.
-- **Bar**: which items go on the top and bottom bar. Click an item for its own options: icon,
-  color, background, clock format, which status icons show, middle and right click commands. Shape,
-  height and opacity can be shared or different for each bar. Battery colors are here too.
+- **Bar**: drag the items to where you want them on the top and bottom bar. Click one for its own options: icon,
+  color, background, format and size of the clock, which status icons show, middle and right click commands. Shape,
+  height and opacity can be shared or different for each bar, and a note says where the two differ. Battery colors
+  are here too.
 - **Panels**: what the sidebar shows and in which order, the look of the music player, first day of the week,
   and a separate look for the AI chat.
-- **Workspaces**: name, icon, color, look and shortcuts of each workspace, size of the previews. Add, remove and reorder
-  magic workspaces.
+- **Workspaces**: name, icon, color, look and shortcuts of each workspace, which ones are always in the bar, size of
+  the previews in the bar and the overview. Add, remove and drag magic workspaces.
 - **Shortcuts**: click one and press the new keys. It warns when they are already used. Your own commands and
   the shortcuts of Hyprland are there too.
 - **Power**: locking, screen off and sleep when nobody uses the PC, what sleep means, what the power button and

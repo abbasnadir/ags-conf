@@ -38,15 +38,16 @@ scale {
         background-color: c(primary);
         min-height: 12px;
     }
+    // Round and as wide as high, so it closes the track at both ends.
     slider {
-        min-width: 4px;
-        min-height: 26px;
-        margin: -7px 0;
-        border-radius: $r-full;
+        min-width: 20px;
+        min-height: 20px;
+        margin: -4px 0;
+        padding: 0;
+        border: none;
+        border-radius: 999px;
         background-color: c(primary);
-        box-shadow: none;
-        border: 3px solid transparent;
-        background-clip: padding-box;
+        box-shadow: 0 1px 3px ca(shadow, 0.45);
     }
 }
 

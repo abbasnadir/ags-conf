@@ -79,6 +79,7 @@ export const settings = {
         modules: opt<BarLayout>("bar.modules", BAR_LAYOUTS[0].layout),
         style: opt<BarStyle>("bar.style", "full"),
         workspaceStyle: opt<WorkspaceStyle>("bar.workspaceStyle", "preview"),
+        /** from older versions: pins the first workspaces that have no `pinned` of their own */
         showEmpty: opt("bar.showEmpty", false),
         minWorkspaces: opt("bar.minWorkspaces", 5),
         /** more workspaces than this go into a menu or a second row */
@@ -100,8 +101,9 @@ export const settings = {
         ]),
     },
     overview: {
-        /** width of a workspace, as far as the screen has room */
-        size: opt("overview.size", 300),
+        /** size of a workspace, 1 = as big as the screen has room for */
+        scale: opt("overview.scale", 0.9),
+        perRow: opt("overview.perRow", 5),
         /** magic workspaces, compared to the others */
         magicSize: opt("overview.magicSize", 1),
     },

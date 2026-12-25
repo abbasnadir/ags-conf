@@ -99,6 +99,11 @@
     font-weight: 500;
 }
 
+.settings-note,
+.settings-note .hint {
+    color: c(tertiary);
+}
+
 .color-dot {
     min-width: 18px;
     min-height: 18px;

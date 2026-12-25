@@ -4,7 +4,9 @@ import { batteryPresent } from "../../../../shared/services/devices/battery"
 import { hasFanControl } from "../../../../shared/services/devices/fans"
 import { itemOption } from "../../../../shared/settings/bar"
 import { BarModule } from "../../../../shared/settings/bar-layouts"
+import { clock, formatNow } from "../../../../shared/settings/clock"
 import { settings } from "../../../../shared/settings/options"
+import { Option } from "../../../../shared/settings/store"
 import { ColorRow } from "../../rows/ColorRow"
 import { IconRow } from "../../rows/IconRow"
 import { Chips, ChoiceRow, SliderRow, SwitchRow, TextField, TextRow } from "../../rows/controls"
@@ -47,43 +49,66 @@ const available = (id: string) =>
 
 const px = (v: number) => `${v} px`
 
+/** Ready-made formats, shown as they would look now, and a field for an own one. */
+function FormatRow({ title, option, formats, codes }: { title: string; option: Option<string>; formats: string[]; codes: string }) {
+    return (
+        <Block title={title}>
+            <Chips option={option} options={formats.map((f) => ({ id: f, label: formatNow(f) || "None" }))} />
+            <box spacing={12}>
+                <label class="hint" hexpand halign={Gtk.Align.START} label={`Or your own: ${codes}`} />
+                <TextField option={option} width={18} parse={(text) => (formatNow(text) === null ? null : text.trim())} />
+            </box>
+        </Block>
+    )
+}
+
 /** Rows that only this item has. */
 function OwnOptions({ id }: { id: BarModule }) {
     const { bar } = settings
     switch (id) {
         case "clock":
             return [
-                <ChoiceRow
+                <FormatRow
                     title="Time"
-                    option={itemOption("clock", "time", "%H:%M")}
+                    option={clock.time}
+                    formats={["%H:%M", "%H:%M:%S", "%-I:%M %p", "%-I:%M:%S %p", "%-I:%M"]}
+                    codes="%H or %-I hours, %M minutes, %S seconds, %p AM or PM"
+                />,
+                <FormatRow
+                    title="Date"
+                    option={clock.date}
+                    formats={["", "%a %d %b", "%A", "%A, %d %B", "%d/%m", "%m/%d", "%Y-%m-%d"]}
+                    codes="%a or %A weekday, %d day, %b or %B month, %V week"
+                />,
+                <ChoiceRow
+                    title="Place of the date"
+                    option={clock.layout}
                     options={[
-                        { id: "%H:%M", label: "18:05" },
-                        { id: "%H:%M:%S", label: "18:05:09" },
-                        { id: "%-I:%M %p", label: "6:05 PM" },
+                        { id: "before", label: "Before" },
+                        { id: "beside", label: "After" },
+                        { id: "below", label: "Below" },
+                    ]}
+                    visible={clock.date.get((d) => d !== "")}
+                />,
+                <SliderRow title="Size of the time" option={clock.timeSize} min={10} max={28} step={1} format={px} />,
+                <SliderRow
+                    title="Size of the date"
+                    option={clock.dateSize}
+                    min={8}
+                    max={22}
+                    step={1}
+                    format={px}
+                    visible={clock.date.get((d) => d !== "")}
+                />,
+                <ChoiceRow
+                    title="Thickness of the time"
+                    option={clock.weight}
+                    options={[
+                        { id: "300", label: "Thin" },
+                        { id: "500", label: "Normal" },
+                        { id: "700", label: "Bold" },
                     ]}
                 />,
-                <Block title="Date">
-                    <Chips
-                        option={itemOption("clock", "date", "%a %d %b")}
-                        options={[
-                            { id: "", label: "None" },
-                            { id: "%a %d %b", label: "Thu 24 Dec" },
-                            { id: "%A", label: "Thursday" },
-                            { id: "%d/%m", label: "24/12" },
-                            { id: "%m/%d", label: "12/24" },
-                            { id: "%Y-%m-%d", label: "2026-12-24" },
-                        ]}
-                    />
-                    <box spacing={12}>
-                        <label
-                            class="hint"
-                            hexpand
-                            halign={Gtk.Align.START}
-                            label="Or your own: %a weekday, %d day, %b month, %V week"
-                        />
-                        <TextField option={itemOption("clock", "date", "%a %d %b")} width={18} />
-                    </box>
-                </Block>,
             ]
         case "window":
             return [

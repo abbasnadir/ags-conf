@@ -1,14 +1,28 @@
 // Rounds the corners of the screen.
 import app from "ags/gtk4/app"
 import { Gtk, Gdk, Astal } from "ags/gtk4"
-import { createComputed } from "gnim"
+import Cairo from "cairo"
+import { createComputed, onCleanup } from "gnim"
+import { chargeFill } from "../../shared/services/look/charge"
 import { BARS, hasBar } from "../../shared/settings/bar"
 import { settings } from "../../shared/settings/options"
 import { clickThrough } from "../../shared/ui/Popup"
 
 type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right"
 
-function draw(corner: Corner) {
+type Fill = ReturnType<ReturnType<typeof chargeFill>["peek"]>
+
+/** The battery color of the bar, continued below it. `barWidth` is that of the whole bar. */
+function chargePattern({ color, stops }: NonNullable<Fill>, corner: Corner, r: number, barWidth: number) {
+    const start = corner.endsWith("left") ? 0 : r - barWidth
+    const pattern = new Cairo.LinearGradient(start, 0, start + barWidth, 0)
+    const c = new Gdk.RGBA()
+    c.parse(color)
+    for (const [at, alpha] of stops) pattern.addColorStopRGBA(at, c.red, c.green, c.blue, alpha)
+    return pattern
+}
+
+function draw(corner: Corner, fill: () => Fill, barWidth: () => number) {
     return (area: Gtk.DrawingArea, cr: any, w: number, h: number) => {
         const c = area.get_color()
         cr.setSourceRGBA(c.red, c.green, c.blue, c.alpha)
@@ -37,6 +51,10 @@ function draw(corner: Corner) {
                 break
         }
         cr.closePath()
+        const charge = fill()
+        if (!charge) return cr.fill()
+        cr.fillPreserve()
+        cr.setSource(chargePattern(charge, corner, r, barWidth()))
         cr.fill()
     }
 }
@@ -49,6 +67,7 @@ function CornerWindow({ gdkmonitor, corner }: { gdkmonitor: Gdk.Monitor; corner:
     // Corners hang off a full-width bar; without one they round off the screen itself.
     const edge = corner.startsWith("top") ? "top" : "bottom"
     const onBar = createComputed(() => BARS[edge].style() === "full" && hasBar(edge)())
+    const charge = chargeFill(edge)
 
     return (
         <window
@@ -68,7 +87,10 @@ function CornerWindow({ gdkmonitor, corner }: { gdkmonitor: Gdk.Monitor; corner:
                 class={onBar((b) => `corner ${b ? `corner-bar ${edge}` : "corner-screen"}`)}
                 widthRequest={r}
                 heightRequest={r}
-                $={(self) => self.set_draw_func(draw(corner))}
+                $={(self) => {
+                    self.set_draw_func(draw(corner, () => (onBar.peek() ? charge.peek() : null), () => gdkmonitor.geometry.width))
+                    onCleanup(charge.subscribe(() => self.queue_draw()))
+                }}
             />
         </window>
     )

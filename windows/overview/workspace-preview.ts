@@ -6,7 +6,7 @@ import { dsp, HClient, HMonitor, HState } from "../../shared/lib/hyprland"
 
 type PreviewTarget =
     | { kind: "normal"; id: number; label: string }
-    | { kind: "special"; name: string; label: string; icon: string }
+    | { kind: "special"; name: string; label: string; icon?: string }
 
 export interface Preview {
     widget: Gtk.Widget
@@ -62,8 +62,9 @@ export function createPreview(
     })
 
     const header = new Gtk.Box({ spacing: 6, cssClasses: ["overview-workspace-header"] })
-    if (target.kind === "special") {
-        header.append(new Gtk.Label({ label: target.icon, cssClasses: ["icon", "overview-workspace-icon"] }))
+    const icon = target.kind === "special" ? target.icon : undefined
+    if (icon) {
+        header.append(new Gtk.Label({ label: icon, cssClasses: ["icon", "overview-workspace-icon"] }))
     }
     header.append(
         new Gtk.Label({
@@ -79,8 +80,8 @@ export function createPreview(
     const canvas = new Gtk.Box({ cssClasses: ["overview-workspace-canvas"], overflow: Gtk.Overflow.HIDDEN })
     const fixed = new Gtk.Fixed({ widthRequest: width, heightRequest: height, overflow: Gtk.Overflow.HIDDEN })
     const empty = new Gtk.Label({
-        label: target.kind === "special" ? target.icon : String(target.id),
-        cssClasses: target.kind === "special" ? ["icon", "overview-workspace-empty"] : ["overview-workspace-empty"],
+        label: icon ?? (target.kind === "special" ? "" : String(target.id)),
+        cssClasses: icon ? ["icon", "overview-workspace-empty"] : ["overview-workspace-empty"],
         widthRequest: width,
         heightRequest: height,
         canTarget: false,

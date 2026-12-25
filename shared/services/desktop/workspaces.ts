@@ -50,6 +50,23 @@ export function lookField<K extends keyof WorkspaceLook>(
     return option
 }
 
+/** Whether a numbered workspace is always in the bar. */
+export const isPinned = (id: number) =>
+    settings.workspaces()[id]?.pinned ?? (settings.bar.showEmpty() && id <= settings.bar.minWorkspaces())
+
+/** The same as an option, for every place that shows or changes it. */
+export function pinnedOption(ref: Accessor<string>): Option<boolean> {
+    const get = createComputed(() => isPinned(Number(ref())))
+    const option = (() => get()) as Option<boolean>
+    option.get = get
+    option.peek = () => get.peek()
+    option.set = (pinned) => {
+        const all = settings.workspaces.peek()
+        settings.workspaces.set({ ...all, [ref.peek()]: { ...all[ref.peek()], pinned } })
+    }
+    return option
+}
+
 /** Returns the new workspace's reference. */
 export function addSpecial(label: string): string {
     const base = label.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "magic"
@@ -71,11 +88,8 @@ export async function removeSpecial(ref: string) {
     specials.set(specials.peek().filter((w) => `special:${w.name}` !== ref))
 }
 
-export function moveSpecial(ref: string, delta: number) {
-    const list = [...specials.peek()]
-    const from = list.findIndex((w) => `special:${w.name}` === ref)
-    const to = from + delta
-    if (from < 0 || to < 0 || to >= list.length) return
-    list.splice(to, 0, ...list.splice(from, 1))
-    specials.set(list)
+/** Puts the magic workspaces in this order. */
+export function sortSpecials(refs: string[]) {
+    const place = (w: SpecialWorkspace) => refs.indexOf(`special:${w.name}`)
+    specials.set([...specials.peek()].sort((a, b) => place(a) - place(b)))
 }

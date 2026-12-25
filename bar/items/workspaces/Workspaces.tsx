@@ -2,6 +2,7 @@
 import { Gtk } from "ags/gtk4"
 import { createComputed, For } from "gnim"
 import { dsp, hstate } from "../../../shared/lib/hyprland"
+import { isPinned } from "../../../shared/services/desktop/workspaces"
 import { Edge, groupHeight } from "../../../shared/settings/bar"
 import { settings } from "../../../shared/settings/options"
 import { onScroll } from "../../../shared/ui/gestures"
@@ -9,8 +10,10 @@ import { monitorFor } from "./Minimap"
 import { OverflowMenu } from "./OverflowMenu"
 import { SpecialButton, WorkspaceButton } from "./buttons"
 
+const PINNABLE = Array.from({ length: 10 }, (_, i) => i + 1)
+
 export default function Workspaces({ monitor, edge }: { monitor: string; edge: Edge }) {
-    const { showEmpty, minWorkspaces, maxWorkspaces, overflow, workspaceStyle, previewSize, magicPreviewSize } = settings.bar
+    const { maxWorkspaces, overflow, workspaceStyle, previewSize, magicPreviewSize } = settings.bar
 
     /** Split into the bar's row(s) and the overflow menu. */
     const layout = createComputed(() => {
@@ -18,11 +21,12 @@ export default function Workspaces({ monitor, edge }: { monitor: string; edge: E
         const occupied = new Set(s.clients.map((c) => c.workspace.id).filter((id) => id > 0))
         const set = new Set(occupied)
         for (const m of s.monitors) if (m.activeWorkspace.id > 0) set.add(m.activeWorkspace.id)
-        for (let i = 1; showEmpty() && i <= minWorkspaces(); i++) set.add(i)
-        const pinned = new Set(Object.entries(settings.workspaces()).filter(([, l]) => l.pinned).map(([id]) => Number(id)))
-        pinned.forEach((id) => id > 0 && set.add(id))
+        const pinned = new Set(PINNABLE.filter(isPinned))
+        pinned.forEach((id) => set.add(id))
         const ids = [...set].sort((a, b) => a - b)
-        const max = maxWorkspaces()
+        const active = monitorFor(s.monitors, monitor)?.activeWorkspace.id
+        // Pinned ones are always in the bar, even when there are more of them than usually fit.
+        const max = Math.max(maxWorkspaces(), pinned.size + (active && !pinned.has(active) ? 1 : 0))
 
         if (ids.length <= max || overflow() === "all") return { first: ids, second: [], menu: [] }
         if (overflow() === "rows") {
@@ -30,7 +34,6 @@ export default function Workspaces({ monitor, edge }: { monitor: string; edge: E
             return { first: ids.slice(0, half), second: ids.slice(half), menu: [] }
         }
         // The focused workspace always stays in the bar, then pinned ones and ones with windows.
-        const active = monitorFor(s.monitors, monitor)?.activeWorkspace.id
         const rank = (id: number) => (id === active ? 0 : pinned.has(id) ? 1 : occupied.has(id) ? 2 : 3)
         const shown = new Set([...ids].sort((a, b) => rank(a) - rank(b) || a - b).slice(0, max))
         return { first: ids.filter((id) => shown.has(id)), second: [], menu: ids.filter((id) => !shown.has(id)) }

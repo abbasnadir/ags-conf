@@ -8,11 +8,17 @@ export type Visible = Accessor<boolean> | boolean
 type Child = JSX.Element | JSX.Element[] | false
 type Text = string | Accessor<string>
 
-export function Texts({ title, hint }: { title: Text; hint?: Text }) {
+export function Texts({ title, hint, note }: { title: Text; hint?: Text; note?: Accessor<string> }) {
     return (
         <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
             <label class="settings-title" label={title} halign={Gtk.Align.START} />
             {hint && <label class="hint" label={hint} halign={Gtk.Align.START} xalign={0} wrap />}
+            {note && (
+                <box class="settings-note" spacing={4} visible={note((n) => n !== "")}>
+                    <Icon name="help" size={14} />
+                    <label class="hint" label={note} halign={Gtk.Align.START} xalign={0} wrap />
+                </box>
+            )}
         </box>
     )
 }
@@ -91,17 +97,20 @@ export function Section({
 export function Row({
     title,
     hint,
+    note,
     visible = true,
     children,
 }: {
     title: Text
     hint?: Text
+    /** stands out, and is hidden while empty */
+    note?: Accessor<string>
     visible?: Visible
     children?: Child | Child[]
 }) {
     return (
         <box class="settings-row" spacing={16} visible={visible}>
-            <Texts title={title} hint={hint} />
+            <Texts title={title} hint={hint} note={note} />
             {children as JSX.Element}
         </box>
     )
@@ -111,17 +120,19 @@ export function Row({
 export function Block({
     title,
     hint,
+    note,
     visible = true,
     children,
 }: {
     title?: Text
     hint?: Text
+    note?: Accessor<string>
     visible?: Visible
     children?: Child | Child[]
 }) {
     return (
         <box class="settings-row" orientation={Gtk.Orientation.VERTICAL} spacing={8} visible={visible}>
-            {title && <Texts title={title} hint={hint} />}
+            {title && <Texts title={title} hint={hint} note={note} />}
             {children as JSX.Element}
         </box>
     )
@@ -131,6 +142,7 @@ export function Block({
 export function Disclosure({
     title,
     hint,
+    note,
     end,
     visible = true,
     onOpen,
@@ -138,6 +150,7 @@ export function Disclosure({
 }: {
     title: Text
     hint?: Text
+    note?: Accessor<string>
     /** shown on the right while folded */
     end?: JSX.Element
     onOpen?: () => void
@@ -149,7 +162,7 @@ export function Disclosure({
         <box class="settings-row" orientation={Gtk.Orientation.VERTICAL} visible={visible}>
             <button class="disclosure" onClicked={() => (setOpen(!open.peek()), open.peek() && onOpen?.())}>
                 <box spacing={10}>
-                    <Texts title={title} hint={hint} />
+                    <Texts title={title} hint={hint} note={note} />
                     {end}
                     <Icon name={open((o) => (o ? "expand_less" : "expand_more"))} size={20} class="dim" />
                 </box>

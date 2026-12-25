@@ -31,6 +31,7 @@ export function SwitchRow({
 export function SliderRow({
     title,
     hint,
+    note,
     option,
     min,
     max,
@@ -40,6 +41,7 @@ export function SliderRow({
 }: {
     title: string
     hint?: string
+    note?: Accessor<string>
     option: Option<number>
     min: number
     max: number
@@ -48,7 +50,7 @@ export function SliderRow({
     visible?: Visible
 }) {
     return (
-        <Row title={title} hint={hint} visible={visible}>
+        <Row title={title} hint={hint} note={note} visible={visible}>
             <slider
                 widthRequest={240}
                 min={min}
@@ -69,12 +71,14 @@ export function SliderRow({
 export function ChoiceRow<T extends string>({
     title,
     hint,
+    note,
     option,
     options,
     visible = true,
 }: {
     title: string
-    hint?: string
+    hint?: string | Accessor<string>
+    note?: Accessor<string>
     option: Option<T>
     options: { id: T; label: string; icon?: string }[]
     visible?: Visible
@@ -82,13 +86,13 @@ export function ChoiceRow<T extends string>({
     const buttons = <Segmented options={options} value={option.get} onSelect={option.set} />
     if (options.reduce((n, o) => n + o.label.length + 4, 0) > 46) {
         return (
-            <Block title={title} hint={hint} visible={visible}>
+            <Block title={title} hint={hint} note={note} visible={visible}>
                 {buttons}
             </Block>
         )
     }
     return (
-        <Row title={title} hint={hint} visible={visible}>
+        <Row title={title} hint={hint} note={note} visible={visible}>
             <box class="compact-choice" valign={Gtk.Align.CENTER}>
                 {buttons}
             </box>

@@ -1,43 +1,31 @@
-// Rows to sort parts and turn them on and off.
+// Rows to sort parts by dragging, and to turn them on and off.
 import { Gtk } from "ags/gtk4"
 import { For, createComputed } from "gnim"
 import { Part } from "../../../shared/settings/sidebar-parts"
 import { Option } from "../../../shared/settings/store"
 import { Icon } from "../../../shared/ui/Icon"
+import { draggable, dropList, moved } from "./drag"
 import { Block } from "./layout"
 
-/** Switches and arrows for a setting that lists what is shown, in order. */
+/** Switches for a setting that lists what is shown, in order. Dragging a row moves it. */
 export function OrderRows({ option, parts }: { option: Option<string[]>; parts: Part[] }) {
     const info = (id: string) => parts.find((p) => p.id === id)!
     const known = option.get((ids) => ids.filter((id) => parts.some((p) => p.id === id)))
     const rows = known((ids) => [...ids, ...parts.map((p) => p.id).filter((id) => !ids.includes(id))])
-    const move = (id: string, by: number) => {
-        const ids = [...known.peek()]
-        const from = ids.indexOf(id)
-        ids.splice(from + by, 0, ...ids.splice(from, 1))
-        option.set(ids)
-    }
-    const arrow = (id: string, by: number, icon: string, tooltip: string) => (
-        <button
-            class="icon-button small"
-            tooltipText={tooltip}
-            valign={Gtk.Align.CENTER}
-            visible={known((ids) => ids.includes(id))}
-            sensitive={known((ids) => ids[by < 0 ? 0 : ids.length - 1] !== id)}
-            onClicked={() => move(id, by)}
-        >
-            <Icon name={icon} size={20} />
-        </button>
-    )
+    const kind = parts.map((p) => p.id).join()
     return (
-        <box class="order-rows" orientation={Gtk.Orientation.VERTICAL} spacing={4}>
+        <box
+            class="order-rows"
+            orientation={Gtk.Orientation.VERTICAL}
+            spacing={4}
+            $={(self) => dropList(self, self, kind, (id, before) => option.set(moved(known.peek(), id, before)))}
+        >
             <For each={rows}>
                 {(id: string) => (
-                    <box class="order-row" spacing={10}>
+                    <box class="order-row" spacing={10} $={(self) => draggable(self, kind, id)}>
+                        <Icon name="drag_indicator" size={18} class="dim" />
                         <Icon name={info(id).icon} size={18} class={"dim"} />
                         <label label={info(id).label} hexpand halign={Gtk.Align.START} />
-                        {arrow(id, -1, "arrow_upward", "Move up")}
-                        {arrow(id, 1, "arrow_downward", "Move down")}
                         <switch
                             valign={Gtk.Align.CENTER}
                             active={known((ids) => ids.includes(id))}

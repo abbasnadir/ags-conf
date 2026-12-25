@@ -47,3 +47,24 @@
         color: c(on-primary);
     }
 }
+
+// Where a dragged item would go
+.layout-slot,
+.order-rows,
+.settings-rows {
+    &:drop(active) {
+        box-shadow: none;
+    }
+}
+.layout-slot:drop(active) {
+    background-color: ca(primary, 0.14);
+}
+.drop-before {
+    box-shadow: 0 -3px 0 0 c(primary);
+}
+.drop-after {
+    box-shadow: 0 3px 0 0 c(primary);
+}
+.dragging {
+    opacity: 0.45;
+}

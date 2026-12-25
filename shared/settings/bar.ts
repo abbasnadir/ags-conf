@@ -26,12 +26,22 @@ const mapEdge = (make: (key: keyof EdgeValues) => unknown) =>
 export const edgeOptions = (edge: BarEdge) =>
     mapEdge((k) => field<unknown>(settings.bar.perEdge, edge, k, sharedEdge[k] as Option<unknown>))
 
-/** Shape and sizes of both bars: setting one also replaces what the single bars had. */
+export const BARS = { top: edgeOptions("top"), bottom: edgeOptions("bottom") }
+
+/**
+ * Shape and sizes of both bars: setting one also replaces what the single bars had. Reads as what the bars
+ * really look like, or as the shared value where they differ.
+ */
 export const bothEdges = mapEdge((key) => {
     const shared = sharedEdge[key] as Option<unknown>
-    const option = (() => shared()) as Option<unknown>
-    option.get = shared.get
-    option.peek = shared.peek
+    const get = createComputed(() => {
+        const [top, bottom] = [BARS.top[key](), BARS.bottom[key]()]
+        if (top === bottom || !hasBar("bottom")()) return top
+        return hasBar("top")() ? shared() : bottom
+    })
+    const option = (() => get()) as Option<unknown>
+    option.get = get
+    option.peek = () => get.peek()
     option.set = (value) => {
         shared.set(value)
         const { perEdge } = settings.bar
@@ -42,12 +52,20 @@ export const bothEdges = mapEdge((key) => {
     return option
 })
 
+/** "Top bar 30%, bottom bar 40%" when the bars differ in one of these, otherwise "". */
+export function barsDiffer(...keys: (keyof EdgeValues)[]) {
+    return (format: (value: any) => string) =>
+        createComputed(() => {
+            if (!hasBar("top")() || !hasBar("bottom")()) return ""
+            const key = keys.find((k) => BARS.top[k]() !== BARS.bottom[k]())
+            return key ? `Different: top bar ${format(BARS.top[key]())}, bottom bar ${format(BARS.bottom[key]())}` : ""
+        })
+}
+
 export const itemOption = <T>(id: BarModule, prop: string, fallback: T) =>
     field<T>(settings.bar.items, id, prop, fallback)
 
 export type Edge = BarEdge
-
-export const BARS = { top: edgeOptions("top"), bottom: edgeOptions("bottom") }
 
 /** Name and icon of every bar module, for the layout editor. */
 export const MODULE_INFO: Record<BarModule, { label: string; icon: string }> = {

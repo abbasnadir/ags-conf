@@ -90,6 +90,7 @@ The bars and what's in them. Every item has a name that starts with #item-, wher
 | `.workspace-pill.number` | Number when shown as numbers |
 | `.workspace-dot` | Dot when shown as dots |
 | `.workspace-icon` | Icon of a magic workspace |
+| `.workspace-name` | Name of a magic workspace without an icon |
 | `.workspace-separator` | Line before the magic workspaces |
 | `.workspace-more` | Button for the ones that don't fit |
 | `.workspace-menu` | Its menu |
@@ -259,6 +260,9 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | `.settings-card` | Card |
 | `.settings-row` | One option |
 | `.settings-title` | Name of an option |
+| `.settings-note` | Note that the bars differ |
+| `.layout-slot` | Place on a bar, on the Bar page |
+| `.layout-chip` | Item in it |
 | `.theme-card` | One theme |
 
 ## Used everywhere

@@ -1,19 +1,18 @@
 // Grid with all workspaces.
 import { Gtk } from "ags/gtk4"
 import { HState } from "../../shared/lib/hyprland"
-import { workspaceTitle } from "../../shared/services/desktop/workspaces"
+import { isPinned, workspaceTitle } from "../../shared/services/desktop/workspaces"
 import { settings } from "../../shared/settings/options"
 import { createPreview, monitorArea, Preview } from "./workspace-preview"
 
-const PER_ROW = 5
 /** What the overview needs around the previews: per column, per row, and once for all of them */
 const EXTRA = { column: 32, row: 58, width: 50, height: 170 }
 
-/** Size of a preview: as wide as picked in Customize, as long as all of them fit on the screen. */
-function previewSize(area: { w: number; h: number }, rows: number) {
-    const byWidth = (area.w - EXTRA.width) / PER_ROW - EXTRA.column
+/** Size of a preview: the part picked in Customize of the biggest size that lets all of them fit on the screen. */
+function previewSize(area: { w: number; h: number }, rows: number, perRow: number) {
+    const byWidth = (area.w - EXTRA.width) / perRow - EXTRA.column
     const byHeight = (((area.h - EXTRA.height) / rows - EXTRA.row) * area.w) / area.h
-    const w = Math.round(Math.max(120, Math.min(settings.overview.size.peek(), byWidth, byHeight)))
+    const w = Math.round(Math.max(120, Math.min(byWidth, byHeight) * settings.overview.scale.peek()))
     return { w, h: Math.round((w * area.h) / area.w) }
 }
 
@@ -42,17 +41,19 @@ export function createGrid(close: () => void) {
         const focused = s.monitors.find((m) => m.focused) ?? s.monitors[0]
         const area = monitorArea(focused)
 
+        const perRow = settings.overview.perRow.peek()
         const set = new Set<number>()
         for (const w of s.workspaces) if (w.id > 0) set.add(w.id)
         for (const c of s.clients) if (c.workspace.id > 0) set.add(c.workspace.id)
-        for (let i = 1; i <= settings.bar.minWorkspaces.peek(); i++) set.add(i)
+        // The first row is always full, so that there are empty ones to drag windows to.
+        for (let i = 1; i <= 10; i++) if (i <= perRow || isPinned(i)) set.add(i)
         const ids = [...set].sort((a, b) => a - b)
         const sws = settings.bar.specialWorkspaces.peek()
 
-        const rows = Math.ceil(ids.length / PER_ROW) + Math.ceil(sws.length / PER_ROW)
-        const { w, h } = previewSize(area, rows)
+        const rows = Math.ceil(ids.length / perRow) + Math.ceil(sws.length / perRow)
+        const { w, h } = previewSize(area, rows, perRow)
         const magic = settings.overview.magicSize.peek()
-        const newSize = [w, h, magic].join()
+        const newSize = [w, h, magic, perRow].join()
         if (newSize !== size) {
             size = newSize
             layoutKey = ""
@@ -74,7 +75,7 @@ export function createGrid(close: () => void) {
                 const k = `${id}:${label(id)}`
                 const p = normal.get(k) ?? createPreview({ kind: "normal", id, label: label(id) }, w, h, close)
                 nextNormal.set(k, p)
-                grid.attach(p.widget, i % PER_ROW, Math.floor(i / PER_ROW), 1, 1)
+                grid.attach(p.widget, i % perRow, Math.floor(i / perRow), 1, 1)
             })
             normal = nextNormal
 
@@ -84,7 +85,7 @@ export function createGrid(close: () => void) {
                 const p =
                     specials.get(k) ?? createPreview({ kind: "special", ...ws }, Math.round(w * magic), Math.round(h * magic), close)
                 nextSpecial.set(k, p)
-                specialGrid.attach(p.widget, i % PER_ROW, Math.floor(i / PER_ROW), 1, 1)
+                specialGrid.attach(p.widget, i % perRow, Math.floor(i / perRow), 1, 1)
             })
             specials = nextSpecial
             specialGrid.visible = sws.length > 0

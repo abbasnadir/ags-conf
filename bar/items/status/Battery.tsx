@@ -4,7 +4,7 @@ import { Accessor, createComputed } from "gnim"
 import { batteryColor, batteryIcon, batteryPercent } from "../../../shared/services/devices/battery"
 import { settings } from "../../../shared/settings/options"
 import { Icon } from "../../../shared/ui/Icon"
-import { batteryLineCss } from "../../charge"
+import { batteryLineCss } from "../../../shared/services/look/charge"
 
 /** Icon, percentage and the charge line under them. */
 export function Battery({ visible, percent }: { visible: Accessor<boolean>; percent: Accessor<boolean> }) {

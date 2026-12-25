@@ -3,6 +3,7 @@
 import { createComputed } from "gnim"
 import { parseHex } from "../../lib/color"
 import { cssUrl, isPicture, scaledImage } from "../../lib/image"
+import { clock } from "../../settings/clock"
 import { settings } from "../../settings/options"
 import { Surface } from "../../settings/types"
 import { palette } from "./palette"
@@ -19,6 +20,8 @@ export function itemCss() {
         if (background) rules.push(`${box} { background: ${background}; }`)
         else if (options?.background === "none") rules.push(`${box} { background: none; }`)
     }
+    rules.push(`#item-clock .clock-time { font-size: ${Number(clock.timeSize.peek())}px; font-weight: ${Number(clock.weight.peek())}; }`)
+    rules.push(`#item-clock .clock-date { font-size: ${Number(clock.dateSize.peek())}px; }`)
     return rules.join("\n")
 }
 

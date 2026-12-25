@@ -47,16 +47,17 @@ export type WorkspaceStyle = "preview" | "numbers" | "dots"
 /** Per-workspace settings; anything unset follows the general ones. */
 export type WorkspaceLook = {
     label?: string
+    /** unset = none, also for magic workspaces */
     icon?: string
     look?: WorkspaceStyle | "default"
     color?: string
-    /** always in the bar, even when empty */
+    /** always in the bar, even when empty. Unset follows bar.showEmpty, see isPinned() */
     pinned?: boolean
     /** shortcut to open it / to move the focused window there */
     key?: string
     moveKey?: string
 }
-export type SpecialWorkspace = WorkspaceLook & { name: string; icon: string; label: string }
+export type SpecialWorkspace = WorkspaceLook & { name: string; label: string }
 
 /** "config" leaves it to hyprland.lua */
 export type WorkspaceAnimation = "config" | "slide" | "slidevert" | "glide" | "fade" | "none"

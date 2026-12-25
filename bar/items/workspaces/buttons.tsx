@@ -83,6 +83,7 @@ export function SpecialButton({ name, monitor, height }: { name: string; monitor
     const style = styleOf(look)
     const count = createComputed(() => hstate().clients.filter((c) => c.workspace.name === full).length)
     const active = createComputed(() => monitorFor(hstate().monitors, monitor)?.specialWorkspace?.name === full)
+    const preview = createComputed(() => style() === "preview" && (count() > 0 || active()))
 
     return (
         <button
@@ -94,10 +95,22 @@ export function SpecialButton({ name, monitor, height }: { name: string; monitor
             onClicked={() => dsp.toggleSpecial(name)}
         >
             <box>
-                <box class="workspace-icon" css={look((l) => (l.color ? `color: ${l.color};` : ""))}>
-                    <Icon name={look((l) => l.icon || "auto_awesome")} size={16} />
+                <box
+                    class="workspace-icon"
+                    css={look((l) => (l.color ? `color: ${l.color};` : ""))}
+                    visible={look((l) => !!l.icon)}
+                >
+                    <Icon name={look((l) => l.icon ?? "")} size={16} />
                 </box>
-                <box visible={createComputed(() => style() === "preview" && (count() > 0 || active()))}>
+                <box class="workspace-dot" valign={Gtk.Align.CENTER} visible={createComputed(() => !look().icon && style() === "dots")} />
+                {/* Without icon and preview there would be nothing to click. */}
+                <label
+                    class="workspace-name"
+                    css={look((l) => (l.color ? `color: ${l.color};` : ""))}
+                    label={look((l) => ellipsize(l.label || name, 14))}
+                    visible={createComputed(() => !look().icon && style() !== "dots" && !preview())}
+                />
+                <box visible={preview}>
                     <Minimap monitor={monitor} height={height} match={(c) => c.workspace.name === full} />
                 </box>
             </box>

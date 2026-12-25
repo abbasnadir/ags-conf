@@ -1,6 +1,7 @@
 // Time and date.
 @use "../shared/lib" as *;
 
+// Sizes and weight are options, see itemCss() in shared/services/look/generated-css.ts.
 .clock {
     .clock-time {
         @include display-type(700);
