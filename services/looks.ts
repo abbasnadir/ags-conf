@@ -10,7 +10,7 @@ const EXTRA = [WALLPAPER, STYLES, "css.enabled", "workspaces"]
 const NOT_LOOK = ["theme.saved", "theme.withWallpaper", "theme.applyToApps", "bar.specialWorkspaces"]
 
 const isLook = (key: string) =>
-    EXTRA.includes(key) || (/^(theme|bar|battery|batteryStrip|corners|media|ai\.look)\b/.test(key) && !NOT_LOOK.includes(key))
+    EXTRA.includes(key) || (/^(theme|bar|battery|batteryStrip|corners|sidebar|media|ai\.look)\b/.test(key) && !NOT_LOOK.includes(key))
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 

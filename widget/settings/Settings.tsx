@@ -5,6 +5,7 @@ import { Lazy, Popup, closePopup, focusedGdkMonitor, openPopup } from "../../lib
 import BarPage, { closeItem } from "./BarPage"
 import CssPage, { closeStyle } from "./CssPage"
 import DevicePage, { refreshMonitors } from "./DevicePage"
+import PanelsPage from "./PanelsPage"
 import ShortcutsPage from "./ShortcutsPage"
 import ThemePage from "./ThemePage"
 import ToolsPage from "./ToolsPage"
@@ -13,6 +14,7 @@ import WorkspacesPage, { closeWorkspace } from "./WorkspacesPage"
 const PAGES = [
     { id: "theme", label: "Theme", icon: "palette", Page: ThemePage },
     { id: "bar", label: "Bar", icon: "toolbar", Page: BarPage },
+    { id: "panels", label: "Panels", icon: "dock_to_right", Page: PanelsPage },
     { id: "workspaces", label: "Workspaces", icon: "view_carousel", Page: WorkspacesPage },
     { id: "shortcuts", label: "Shortcuts", icon: "keyboard", Page: ShortcutsPage },
     { id: "programs", label: "Programs", icon: "extension", Page: ToolsPage },
@@ -22,7 +24,7 @@ const PAGES = [
 type PageId = (typeof PAGES)[number]["id"]
 
 /** Older names that scripts may still use */
-const ALIASES: Record<string, PageId> = { layout: "bar", battery: "bar", tools: "programs", device: "pc" }
+const ALIASES: Record<string, PageId> = { sidebar: "panels", music: "panels", ai: "panels", layout: "bar", battery: "bar", tools: "programs", device: "pc" }
 
 const [page, setPage] = createState<PageId>("theme")
 /** Turns true after the first page is known, so only that one is built. */

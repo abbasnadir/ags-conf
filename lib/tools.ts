@@ -138,6 +138,21 @@ export const TOOLS = {
             choice("light", "light -S {percent}"),
         ],
     },
+    waves: {
+        label: "Music waves",
+        hint: "Listens to what is playing, only while the player is open",
+        fixed: true,
+        vars: ["rate"],
+        choices: [
+            choice(
+                "pw-record",
+                "exec pw-record -P '{ stream.capture.sink=true }' --rate {rate} --channels 1 --format s16 --latency 20ms -",
+                "PipeWire",
+                ["pw-record"],
+            ),
+            choice("parec", "exec parec -d @DEFAULT_MONITOR@ --rate={rate} --channels=1 --format=s16le --latency-msec=20", "PulseAudio", ["parec"]),
+        ],
+    },
     calculator: {
         label: "Calculator",
         vars: ["expr"],

@@ -21,6 +21,10 @@ window.popup-window.dim-screen .popup-backdrop {
     margin: 8px 8px 8px 0;
 }
 
+.popup-left {
+    margin: 8px 0 8px 8px;
+}
+
 // ---------------------------------------------------------------- sidebar
 .sidebar {
     min-width: 400px;
@@ -152,53 +156,83 @@ window.popup-window.dim-screen .popup-backdrop {
 }
 
 .calendar {
-    background: none;
-    border: none;
-    color: c(on-surface);
     padding: 4px;
-    > header {
-        border: none;
-        background: none;
-        button {
-            @include reset-button;
-            @include state-layer;
-            border-radius: $r-full;
-            min-width: 28px;
-            min-height: 28px;
-        }
+}
+
+.calendar-title {
+    @include reset-button;
+    @include state-layer;
+    padding: 4px 10px;
+    border-radius: $r-full;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.calendar-weekday {
+    padding: 4px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: c(on-surface-variant);
+}
+
+.calendar-day {
+    @include reset-button;
+    @include state-layer;
+    margin: 1px 6px;
+    min-height: 32px;
+    border-radius: $r-full;
+    &.other-month {
+        opacity: 0.35;
     }
-    > grid > label {
-        border-radius: $r-full;
-        min-width: 32px;
-        min-height: 32px;
-        margin: 1px;
-        &.day-name {
-            color: c(on-surface-variant);
-            font-weight: 600;
-            font-size: 12px;
+    &.selected {
+        background-color: c(secondary-container);
+        color: c(on-secondary-container);
+    }
+    &.today {
+        background-color: c(primary);
+        color: c(on-primary);
+        font-weight: 700;
+        &.selected {
+            box-shadow: inset 0 0 0 2px c(on-primary);
         }
-        &.other-month {
-            opacity: 0.35;
-        }
-        &.today {
-            background-color: c(primary);
-            color: c(on-primary);
-            font-weight: 700;
-        }
-        &:selected:not(.today) {
-            background-color: c(secondary-container);
-            color: c(on-secondary-container);
+        .calendar-dot {
+            background-color: c(on-primary);
         }
     }
 }
 
+.calendar-dot {
+    min-width: 4px;
+    min-height: 4px;
+    margin-bottom: 3px;
+    border-radius: $r-full;
+    background-color: c(tertiary);
+}
+
 .todo-item {
-    padding: 2px 4px;
+    padding: 4px;
     border-radius: $r-sm;
-    &.done label {
+    .task-due {
+        font-size: 12px;
+        color: c(on-surface-variant);
+    }
+    &.overdue .task-due {
+        color: c(error);
+    }
+    &.done .task-text {
         text-decoration-line: line-through;
         opacity: 0.6;
     }
+}
+
+.task-day {
+    padding: 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.search-field {
+    padding-left: 6px;
 }
 
 .sidebar-page {
@@ -232,6 +266,18 @@ window.popup-window.dim-screen .popup-backdrop {
         background-position: center;
         @include elevation(2);
     }
+    .media-art.round {
+        border-radius: 999px;
+    }
+    .media-player {
+        @include reset-button;
+        @include state-layer;
+        padding: 2px 8px;
+        border-radius: $r-full;
+        &:disabled {
+            opacity: 1;
+        }
+    }
     .media-art-placeholder {
         color: c(on-secondary-container);
     }
@@ -262,6 +308,24 @@ window.popup-window.dim-screen .popup-backdrop {
             border-radius: $r-full;
         }
     }
+}
+
+.sidebar-media {
+    .media-art {
+        min-width: 88px;
+        min-height: 88px;
+    }
+    .media-play {
+        min-width: 40px;
+        min-height: 40px;
+    }
+}
+
+.media-app {
+    @include reset-button;
+    @include state-layer;
+    padding: 8px;
+    border-radius: $r-md;
 }
 
 // ---------------------------------------------------------------- session

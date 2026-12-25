@@ -203,6 +203,12 @@
     }
 }
 
+.order-row {
+    padding: 4px 8px 4px 12px;
+    border-radius: $r-sm;
+    background-color: ca(on-surface, 0.05);
+}
+
 .picture-choice {
     @include reset-button;
     border-radius: $r-xs;

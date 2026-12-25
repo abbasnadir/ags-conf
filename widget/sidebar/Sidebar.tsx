@@ -1,16 +1,22 @@
 import { Gtk } from "ags/gtk4"
 import AstalNotifd from "gi://AstalNotifd"
 import GLib from "gi://GLib"
-import { Accessor, For, createState } from "gnim"
+import { Accessor, For, With, createState } from "gnim"
 import { Popup, closePopup, openPopup } from "../../lib/popup"
 import { Icon } from "../../lib/icons"
 import { clamp } from "../../lib/util"
-import { settings } from "../../lib/settings"
-import { Tile, RoundToggle, SectionLabel } from "./common"
+import { Option, settings } from "../../lib/settings"
+import { Tile, RoundToggle } from "./common"
+import CalendarTab, { resetCalendar } from "./Calendar"
+import { BUTTONS } from "./parts"
 import WifiPage from "./WifiPage"
 import BluetoothPage from "./BluetoothPage"
 import AudioPage from "./AudioPage"
 import LaptopCard, { setLaptopExpanded } from "./LaptopCard"
+import { showAi } from "../ai/AiPanel"
+import { lock } from "../lock/Lock"
+import { PlayerCard } from "../media/PlayerCard"
+import { activePlayer } from "../media/players"
 import NotificationCard from "../notifications/NotificationCard"
 import * as status from "../../services/status"
 import { notifications, dnd, setDnd, clearAll } from "../../services/notifications"
@@ -25,10 +31,10 @@ import {
     uptime,
     screenshot,
     colorPicker,
+    preset,
+    applyPreset,
 } from "../../services/system"
 import { toggleMode } from "../../services/theme"
-
-type TodoRow = { text: string; done: boolean; i: number }
 
 type Page = "main" | "wifi" | "bluetooth" | "audio"
 type Tab = "notifications" | "calendar"
@@ -36,28 +42,58 @@ type Tab = "notifications" | "calendar"
 const [page, setPage] = createState<Page>("main")
 const [tab, setTab] = createState<Tab>("notifications")
 
+/** Builds the parts of a list setting, in order. Unknown names are skipped. */
+function Arranged({ option, parts, spacing = 6, vertical = false, ...props }: {
+    option: Option<string[]>
+    parts: Record<string, () => JSX.Element>
+    spacing?: number
+    vertical?: boolean
+    homogeneous?: boolean
+    vexpand?: boolean
+    class?: string
+}) {
+    return (
+        <box
+            spacing={spacing}
+            orientation={vertical ? Gtk.Orientation.VERTICAL : Gtk.Orientation.HORIZONTAL}
+            visible={option.get((ids) => ids.some((id) => id in parts))}
+            {...props}
+        >
+            <For each={option.get((ids) => ids.filter((id) => id in parts))}>{(id: string) => parts[id]()}</For>
+        </box>
+    )
+}
+
+function HeaderButton({ id, onClicked }: { id: string; onClicked: () => void }) {
+    const { label, icon } = BUTTONS.find((b) => b.id === id)!
+    return (
+        <button class="icon-button" tooltipText={label} onClicked={onClicked}>
+            <Icon name={icon} size={20} />
+        </button>
+    )
+}
+
+const BUTTON_ACTIONS: Record<string, () => void> = {
+    screenshot: () => (closePopup("sidebar"), screenshot()),
+    picker: () => (closePopup("sidebar"), colorPicker()),
+    wallpaper: () => openPopup("wallpaper"),
+    ai: () => (closePopup("sidebar"), showAi()),
+    lock: () => (closePopup("sidebar"), lock()),
+    settings: () => openPopup("settings"),
+    power: () => openPopup("session"),
+}
+
 function Header() {
+    const buttons = Object.fromEntries(
+        Object.entries(BUTTON_ACTIONS).map(([id, run]) => [id, () => (<HeaderButton id={id} onClicked={run} />) as JSX.Element]),
+    )
     return (
         <box class="sidebar-header" spacing={6}>
             <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
                 <label class="sidebar-greeting" label={`Hi, ${GLibUser()}`} halign={Gtk.Align.START} />
                 <label class="sidebar-uptime" label={uptime((u) => `Up ${u}`)} halign={Gtk.Align.START} />
             </box>
-            <button class="icon-button" tooltipText="Screenshot (region)" onClicked={() => (closePopup("sidebar"), screenshot())}>
-                <Icon name="screenshot_region" size={20} />
-            </button>
-            <button class="icon-button" tooltipText="Color picker" onClicked={() => (closePopup("sidebar"), colorPicker())}>
-                <Icon name="colorize" size={20} />
-            </button>
-            <button class="icon-button" tooltipText="Wallpaper & theme" onClicked={() => openPopup("wallpaper")}>
-                <Icon name="palette" size={20} />
-            </button>
-            <button class="icon-button" tooltipText="Customize" onClicked={() => openPopup("settings")}>
-                <Icon name="tune" size={20} />
-            </button>
-            <button class="icon-button" tooltipText="Power" onClicked={() => openPopup("session")}>
-                <Icon name="power_settings_new" size={20} />
-            </button>
+            <Arranged option={settings.sidebar.buttons} parts={buttons} />
         </box>
     )
 }
@@ -67,68 +103,88 @@ function GLibUser() {
     return name && name !== "Unknown" ? name.split(" ")[0] : GLib.get_user_name()
 }
 
-function Toggles() {
-    const darkMode = settings.theme.mode.get((m) => m === "dark")
+function Connections() {
     return (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={8}>
-            <box spacing={8} homogeneous>
-                <Tile
-                    icon={status.networkIcon}
-                    title="Wi-Fi"
-                    subtitle={status.networkLabel}
-                    active={status.wifiEnabled}
-                    onToggle={() => {
-                        const w = status.network.wifi
-                        if (w) w.enabled = !w.enabled
-                    }}
-                    onExpand={() => setPage("wifi")}
-                />
-                <Tile
-                    icon={status.btIcon}
-                    title="Bluetooth"
-                    subtitle={status.btLabel}
-                    active={status.btPowered}
-                    onToggle={() => {
-                        const a = status.bluetooth.adapter
-                        if (a) a.powered = !a.powered
-                    }}
-                    onExpand={() => setPage("bluetooth")}
-                />
-            </box>
-            <box spacing={8} homogeneous class="round-toggles">
-                <RoundToggle
-                    icon={dnd((d) => (d ? "do_not_disturb_on" : "do_not_disturb_off"))}
-                    tooltip="Do not disturb"
-                    active={dnd}
-                    onClicked={() => setDnd(!dnd.peek())}
-                />
-                <RoundToggle
-                    icon="nightlight"
-                    tooltip="Night light"
-                    active={nightLight}
-                    onClicked={() => setNightLightEnabled(!nightLight.peek())}
-                />
-                <RoundToggle
-                    icon="coffee"
-                    tooltip="Caffeine (keep awake)"
-                    active={caffeine}
-                    onClicked={() => setCaffeineEnabled(!caffeine.peek())}
-                />
-                <RoundToggle
-                    icon={status.micMuted((m) => (m ? "mic_off" : "mic"))}
-                    tooltip="Microphone"
-                    active={status.micMuted((m) => !m)}
-                    onClicked={() => status.toggleMute(status.microphone.peek())}
-                />
-                <RoundToggle
-                    icon={darkMode((d) => (d ? "dark_mode" : "light_mode"))}
-                    tooltip="Dark mode"
-                    active={darkMode}
-                    onClicked={toggleMode}
-                />
-            </box>
+        <box spacing={8} homogeneous>
+            <Tile
+                icon={status.networkIcon}
+                title="Wi-Fi"
+                subtitle={status.networkLabel}
+                active={status.wifiEnabled}
+                onToggle={() => {
+                    const w = status.network.wifi
+                    if (w) w.enabled = !w.enabled
+                }}
+                onExpand={() => setPage("wifi")}
+            />
+            <Tile
+                icon={status.btIcon}
+                title="Bluetooth"
+                subtitle={status.btLabel}
+                active={status.btPowered}
+                onToggle={() => {
+                    const a = status.bluetooth.adapter
+                    if (a) a.powered = !a.powered
+                }}
+                onExpand={() => setPage("bluetooth")}
+            />
         </box>
     )
+}
+
+const presetToggle = (id: "gaming" | "saver", icon: string, tooltip: string) => () =>
+    (
+        <RoundToggle
+            icon={icon}
+            tooltip={tooltip}
+            active={preset((p) => p === id)}
+            onClicked={() => applyPreset(preset.peek() === id ? "none" : id)}
+        />
+    ) as JSX.Element
+
+const TOGGLE_WIDGETS: Record<string, () => JSX.Element> = {
+    dnd: () => (
+        <RoundToggle
+            icon={dnd((d) => (d ? "do_not_disturb_on" : "do_not_disturb_off"))}
+            tooltip="Do not disturb"
+            active={dnd}
+            onClicked={() => setDnd(!dnd.peek())}
+        />
+    ),
+    nightlight: () => (
+        <RoundToggle
+            icon="nightlight"
+            tooltip="Night light"
+            active={nightLight}
+            onClicked={() => setNightLightEnabled(!nightLight.peek())}
+        />
+    ),
+    caffeine: () => (
+        <RoundToggle
+            icon="coffee"
+            tooltip="Keep awake"
+            active={caffeine}
+            onClicked={() => setCaffeineEnabled(!caffeine.peek())}
+        />
+    ),
+    mic: () => (
+        <RoundToggle
+            icon={status.micMuted((m) => (m ? "mic_off" : "mic"))}
+            tooltip="Microphone"
+            active={status.micMuted((m) => !m)}
+            onClicked={() => status.toggleMute(status.microphone.peek())}
+        />
+    ),
+    dark: () => (
+        <RoundToggle
+            icon={settings.theme.mode.get((m) => (m === "dark" ? "dark_mode" : "light_mode"))}
+            tooltip="Dark mode"
+            active={settings.theme.mode.get((m) => m === "dark")}
+            onClicked={toggleMode}
+        />
+    ),
+    gaming: presetToggle("gaming", "sports_esports", "Gaming mode"),
+    saver: presetToggle("saver", "energy_savings_leaf", "Battery mode"),
 }
 
 function SliderRow({
@@ -168,38 +224,40 @@ function SliderRow({
     )
 }
 
-function Sliders() {
-    return (
-        <box class="card sliders" orientation={Gtk.Orientation.VERTICAL} spacing={2}>
+const SLIDER_WIDGETS: Record<string, () => JSX.Element> = {
+    volume: () => (
+        <SliderRow
+            icon={status.speakerIcon}
+            value={status.speakerVolume}
+            max={1.5}
+            onChange={(v) => {
+                const s = status.speaker.peek()
+                if (s) s.volume = v
+            }}
+            onIcon={() => status.toggleMute(status.speaker.peek())}
+            onExpand={() => setPage("audio")}
+        />
+    ),
+    mic: () => (
+        <SliderRow
+            icon={status.micMuted((m) => (m ? "mic_off" : "mic"))}
+            value={status.micVolume}
+            onChange={(v) => {
+                const m = status.microphone.peek()
+                if (m) m.volume = v
+            }}
+            onIcon={() => status.toggleMute(status.microphone.peek())}
+        />
+    ),
+    ...(hasBacklight && {
+        brightness: () => (
             <SliderRow
-                icon={status.speakerIcon}
-                value={status.speakerVolume}
-                max={1.5}
-                onChange={(v) => {
-                    const s = status.speaker.peek()
-                    if (s) s.volume = v
-                }}
-                onIcon={() => status.toggleMute(status.speaker.peek())}
-                onExpand={() => setPage("audio")}
+                icon={brightness((b) => (b > 0.66 ? "brightness_high" : b > 0.33 ? "brightness_medium" : "brightness_low"))}
+                value={brightness}
+                onChange={setBrightness}
             />
-            <SliderRow
-                icon={status.micMuted((m) => (m ? "mic_off" : "mic"))}
-                value={status.micVolume}
-                onChange={(v) => {
-                    const m = status.microphone.peek()
-                    if (m) m.volume = v
-                }}
-                onIcon={() => status.toggleMute(status.microphone.peek())}
-            />
-            {hasBacklight && (
-                <SliderRow
-                    icon={brightness((b) => (b > 0.66 ? "brightness_high" : b > 0.33 ? "brightness_medium" : "brightness_low"))}
-                    value={brightness}
-                    onChange={setBrightness}
-                />
-            )}
-        </box>
-    )
+        ),
+    }),
 }
 
 function NotificationList() {
@@ -208,12 +266,6 @@ function NotificationList() {
         <box orientation={Gtk.Orientation.VERTICAL} spacing={8} vexpand>
             <box spacing={6}>
                 <label class="section-label" label={notifications((n) => `${n.length} notification${n.length === 1 ? "" : "s"}`)} hexpand halign={Gtk.Align.START} />
-                <button class={dnd((d) => `pill-button ${d ? "primary" : ""}`)} onClicked={() => setDnd(!dnd.peek())}>
-                    <box spacing={4}>
-                        <Icon name="do_not_disturb_on" size={16} />
-                        <label label="Silent" />
-                    </box>
-                </button>
                 <button class="pill-button" onClicked={clearAll} sensitive={notifications((n) => n.length > 0)}>
                     <box spacing={4}>
                         <Icon name="clear_all" size={16} />
@@ -240,62 +292,6 @@ function NotificationList() {
                 </box>
             </scrolledwindow>
         </box>
-    )
-}
-
-function Todo() {
-    const items = settings.todo.get
-    let entry: Gtk.Entry
-    const add = () => {
-        const text = entry.text.trim()
-        if (!text) return
-        settings.todo.set([...settings.todo.peek(), { text, done: false }])
-        entry.text = ""
-    }
-    return (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={6} class="todo">
-            <SectionLabel label="To do" />
-            <box spacing={6}>
-                <entry hexpand placeholderText="Add a task" $={(self) => (entry = self)} onActivate={add} />
-                <button class="icon-button" onClicked={add}>
-                    <Icon name="add" size={20} />
-                </button>
-            </box>
-            <For each={items((list) => list.map((item, i) => ({ ...item, i })))} id={(t: TodoRow) => `${t.i}:${t.text}:${t.done}`}>
-                {(t: TodoRow) => (
-                    <box class={`todo-item ${t.done ? "done" : ""}`} spacing={8}>
-                        <button
-                            class="icon-button small"
-                            onClicked={() => {
-                                const list = [...settings.todo.peek()]
-                                list[t.i] = { ...list[t.i], done: !list[t.i].done }
-                                settings.todo.set(list)
-                            }}
-                        >
-                            <Icon name={t.done ? "check_circle" : "radio_button_unchecked"} size={18} fill={t.done} />
-                        </button>
-                        <label label={t.text} hexpand halign={Gtk.Align.START} wrap xalign={0} />
-                        <button
-                            class="icon-button small"
-                            onClicked={() => settings.todo.set(settings.todo.peek().filter((_, i) => i !== t.i))}
-                        >
-                            <Icon name="close" size={16} />
-                        </button>
-                    </box>
-                )}
-            </For>
-        </box>
-    )
-}
-
-function CalendarTab() {
-    return (
-        <scrolledwindow vexpand hscrollbarPolicy={Gtk.PolicyType.NEVER}>
-            <box orientation={Gtk.Orientation.VERTICAL} spacing={12}>
-                <Gtk.Calendar class="calendar" showDayNames showHeading />
-                <Todo />
-            </box>
-        </scrolledwindow>
     )
 }
 
@@ -333,14 +329,24 @@ function Tabs() {
     )
 }
 
+const SECTION_WIDGETS: Record<string, () => JSX.Element> = {
+    connections: Connections,
+    toggles: () => <Arranged class="round-toggles" option={settings.sidebar.toggles} parts={TOGGLE_WIDGETS} spacing={8} homogeneous />,
+    sliders: () => <Arranged class="card sliders" option={settings.sidebar.sliders} parts={SLIDER_WIDGETS} spacing={2} vertical />,
+    media: () => (
+        <box class="card sidebar-media" visible={activePlayer((p) => p !== null)}>
+            <With value={activePlayer}>{(p) => p && <PlayerCard p={p} popup="sidebar" />}</With>
+        </box>
+    ),
+    performance: LaptopCard,
+    tabs: Tabs,
+}
+
 function MainPage() {
     return (
         <box orientation={Gtk.Orientation.VERTICAL} spacing={10} vexpand>
             <Header />
-            <Toggles />
-            <Sliders />
-            <LaptopCard />
-            <Tabs />
+            <Arranged option={settings.sidebar.sections} parts={SECTION_WIDGETS} spacing={10} vertical vexpand />
         </box>
     )
 }
@@ -350,15 +356,16 @@ export default function Sidebar() {
     return (
         <Popup
             name="sidebar"
-            layout="right"
+            layout={settings.sidebar.side.get}
             onOpen={(arg) => {
                 setPage("main")
+                resetCalendar()
                 if (arg === "calendar" || arg === "notifications") setTab(arg)
                 else if (arg === "wifi" || arg === "bluetooth" || arg === "audio") setPage(arg)
                 else if (arg === "laptop") setLaptopExpanded(true)
             }}
         >
-            <box class="sidebar" orientation={Gtk.Orientation.VERTICAL} widthRequest={420} vexpand>
+            <box class="sidebar" orientation={Gtk.Orientation.VERTICAL} widthRequest={settings.sidebar.width.get} vexpand>
                 <stack
                     vexpand
                     transitionType={Gtk.StackTransitionType.SLIDE_LEFT_RIGHT}

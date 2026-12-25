@@ -4,6 +4,7 @@ import Cairo from "cairo"
 import GLib from "gi://GLib"
 import { createComputed, createRoot, createState } from "gnim"
 import { Icon } from "../../lib/icons"
+import { evalLua, hypr } from "../../lib/hypr"
 import { settings } from "../../lib/settings"
 import { clamp } from "../../lib/util"
 import { focusedGdkMonitor } from "../../lib/popup"
@@ -23,8 +24,21 @@ let win: Astal.Window | null = null
 
 const [visible, setVisible] = createState(false)
 
+/** Blurs what is behind the chat. Hyprland forgets this when its config is reloaded. */
+function applyBlur() {
+    evalLua(
+        `ags_ai_blur = ags_ai_blur or hl.layer_rule({ name = "ags-ai-blur", match = { namespace = "^ags-ai$" }, blur = true, ignore_alpha = 0.35 }) ` +
+            `ags_ai_blur:set_enabled(${settings.ai.look.blur.peek()})`,
+    )
+}
+
 export function showAi() {
-    if (!win) createRoot(() => AiPanel())
+    if (!win) {
+        createRoot(() => AiPanel())
+        applyBlur()
+        settings.ai.look.blur.get.subscribe(applyBlur)
+        hypr.connect("config-reloaded", applyBlur)
+    }
     if (!win || win.visible) return
     const mon = focusedGdkMonitor()
     if (mon) win.gdkmonitor = mon

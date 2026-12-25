@@ -138,6 +138,22 @@ export type ThemeValues = {
     fontScale: number
 }
 
+export type Repeat = "" | "daily" | "weekly" | "monthly"
+export type Task = {
+    id?: string
+    text: string
+    done: boolean
+    /** YYYY-MM-DD */
+    date?: string
+    /** HH:MM */
+    time?: string
+    repeat?: Repeat
+    /** date and time it already reminded of */
+    reminded?: string
+    /** unix seconds */
+    snoozedUntil?: number
+}
+
 /** Value of every option that belongs to a look, by its name in settings.json */
 export type Look = Record<string, unknown>
 /** `values` is what older versions saved */
@@ -292,7 +308,27 @@ export const settings = {
         changePower: opt("presets.changePower", true),
         maxFans: opt("presets.maxFans", true),
     },
-    todo: opt<{ text: string; done: boolean }[]>("todo", []),
+    todo: opt<Task[]>("todo", []),
+    tasks: {
+        /** when to remind of tasks that only have a day, empty = don't */
+        remindAt: opt("tasks.remindAt", "09:00"),
+        sound: opt("tasks.sound", true),
+        weekStart: opt<"auto" | "monday" | "sunday" | "saturday">("tasks.weekStart", "auto"),
+    },
+    /** Lists hold what is shown, in order. See widget/sidebar/parts.ts for the names. */
+    sidebar: {
+        side: opt<"left" | "right">("sidebar.side", "right"),
+        width: opt("sidebar.width", 420),
+        sections: opt<string[]>("sidebar.sections", ["connections", "toggles", "sliders", "performance", "tabs"]),
+        buttons: opt<string[]>("sidebar.buttons", ["screenshot", "picker", "settings", "power"]),
+        toggles: opt<string[]>("sidebar.toggles", ["dnd", "nightlight", "caffeine", "mic", "dark"]),
+        sliders: opt<string[]>("sidebar.sliders", ["volume", "brightness"]),
+    },
+    media: {
+        style: opt<"round" | "card">("media.style", "round"),
+        waves: opt<"waves" | "bars" | "off">("media.waves", "waves"),
+        coverSize: opt("media.coverSize", 180),
+    },
     ai: {
         panel: opt("ai.panel", { x: -1, y: -1, width: 460, height: 640, docked: false }),
         tab: opt<"chat" | "web">("ai.tab", "chat"),
@@ -303,6 +339,16 @@ export const settings = {
             ollama: "llama3.2",
         }),
         showThoughts: opt("ai.showThoughts", true),
+        look: {
+            opacity: opt("ai.look.opacity", 0.97),
+            /** blurs what is behind it */
+            blur: opt("ai.look.blur", true),
+            /** empty = from the theme */
+            background: opt("ai.look.background", ""),
+            radius: opt("ai.look.radius", 24),
+            border: opt("ai.look.border", true),
+            fontScale: opt("ai.look.fontScale", 1),
+        },
         openaiBaseUrl: opt("ai.openaiBaseUrl", "https://api.openai.com/v1"),
         ollamaUrl: opt("ai.ollamaUrl", "http://localhost:11434"),
         systemPrompt: opt(

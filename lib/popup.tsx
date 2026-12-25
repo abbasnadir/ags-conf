@@ -167,7 +167,7 @@ const LAYOUT: Record<PopupLayout, { h: Gtk.Align; v: Gtk.Align; t: Gtk.RevealerT
 
 type PopupProps = {
     name: string
-    layout?: PopupLayout
+    layout?: PopupLayout | Accessor<PopupLayout>
     transition?: Gtk.RevealerTransitionType
     duration?: number
     keymode?: Astal.Keymode
@@ -202,7 +202,7 @@ export function Popup({
 }: PopupProps) {
     const [revealed, setRevealed] = createState(false)
     const [open, setOpen] = stateFor(name)
-    const l = LAYOUT[layout]
+    const place = layout instanceof Accessor ? layout : createState<PopupLayout>(layout)[0]
     const { TOP, BOTTOM, LEFT, RIGHT } = Astal.WindowAnchor
 
     const setup = (win: Astal.Window) => {
@@ -272,13 +272,13 @@ export function Popup({
                 />
                 <revealer
                     $type="overlay"
-                    halign={l.h}
-                    valign={l.v}
-                    transitionType={transition ?? l.t}
+                    halign={place((l) => LAYOUT[l].h)}
+                    valign={place((l) => LAYOUT[l].v)}
+                    transitionType={transition ?? place((l) => LAYOUT[l].t)}
                     transitionDuration={duration}
                     revealChild={revealed}
                 >
-                    <box class={`popup-surface popup-${layout}`}>
+                    <box class={place((l) => `popup-surface popup-${l}`)}>
                         {typeof children === "function" ? <Lazy when={open}>{children}</Lazy> : children}
                     </box>
                 </revealer>

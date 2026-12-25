@@ -10,6 +10,7 @@ import { undoLook } from "./services/looks"
 import { restoreWallpaper, randomWallpaper, setWallpaper } from "./services/wallpaper"
 import { applyPreset, restorePreset, Preset, screenshot, setBrightness, brightness } from "./services/system"
 import { setFan, FanMode } from "./services/laptop"
+import { initTasks } from "./services/tasks"
 import { initShortcuts } from "./services/shortcuts"
 import * as status from "./services/status"
 import { settings } from "./lib/settings"
@@ -56,7 +57,7 @@ const HELP = `ags request <command>
   toggle|open|close <popup> [arg]   popups: sidebar overview media session wallpaper settings
   overview [query] | launcher | sidebar [notifications|calendar|wifi|bluetooth|audio|laptop]
   media | session | wallpaper [random|<path>] | ai | lock
-  settings [theme|bar|workspaces|shortcuts|programs|css|pc]
+  settings [theme|bar|panels|workspaces|shortcuts|programs|css|pc]
   volume up|down|mute   mic mute   brightness up|down
   theme dark|light|toggle|undo   css on|off   preset gaming|saver|none   fan auto|max
   screenshot [region|screen]`
@@ -139,10 +140,12 @@ app.start({
     main() {
         // `ags run` preloads gtk4-layer-shell into this process; don't pass it on to launched apps.
         GLib.unsetenv("LD_PRELOAD")
+        GLib.unsetenv("GDK_WAYLAND_DISABLE")
         initTheme(style)
         initCss()
         restorePreset()
         initShortcuts()
+        initTasks()
         restoreWallpaper()
 
         perMonitor(

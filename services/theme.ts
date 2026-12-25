@@ -74,6 +74,17 @@ const SURFACES: Record<Surface, string> = {
     ai: ".ai-panel",
 }
 
+/** The AI chat has a look of its own, because it stays on top of other windows. */
+function aiCss() {
+    const { opacity, background, radius, border } = settings.ai.look
+    const color = parseHex(background.peek()) ?? palette.peek().surface_container
+    if (!color) return ""
+    return (
+        `.ai-panel { background-color: alpha(${color}, ${opacity.peek()}); border-radius: ${radius.peek()}px;` +
+        `${border.peek() ? "" : " border-color: transparent;"} }`
+    )
+}
+
 /** CSS background layers with the picture of a surface, "" without one. */
 export const pictureLayers = (surface: Surface) =>
     createComputed(() => {
@@ -144,7 +155,14 @@ function applyCss(colors: Record<string, string>) {
     if (scale !== 1) {
         css = css.replace(/font-size:\s*([\d.]+)px/g, (_, px) => `font-size: ${(Number(px) * scale).toFixed(1)}px`)
     }
-    css += `\n${itemCss()}\n${pictureCss()}\n`
+    const aiScale = settings.ai.look.fontScale.peek()
+    if (aiScale !== 1) {
+        css = css.replace(/([^{}]*\.ai-[^{}]*\{)([^{}]*)/g, (_, selector, rules: string) =>
+            selector + rules.replace(/font-size:\s*([\d.]+)px/g, (_m, px) => `font-size: ${(Number(px) * aiScale).toFixed(1)}px`),
+        )
+        css += `\n.ai-panel label:not(.icon), .ai-panel textview { font-size: ${aiScale}em; }\n`
+    }
+    css += `\n${itemCss()}\n${aiCss()}\n${pictureCss()}\n`
     if (css === currentCss) return
     currentCss = css
 
@@ -360,6 +378,7 @@ export function initTheme(css: string) {
         settings.bar.items,
         settings.theme.pictures,
         settings.wallpaper.current,
+        ...Object.values(settings.ai.look),
     ]) {
         o.get.subscribe(refreshStyle)
     }
