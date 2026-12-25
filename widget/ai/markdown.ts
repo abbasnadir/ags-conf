@@ -1,10 +1,10 @@
 import Pango from "gi://Pango"
-import { isWebLink } from "../../lib/util"
+import { isWebLink } from "../../shared/lib/util"
 
 /** Matches $font-mono in style/_lib.scss */
-export const MONO_FAMILY = "JetBrainsMono Nerd Font, JetBrains Mono, monospace"
+const MONO_FAMILY = "JetBrainsMono Nerd Font, JetBrains Mono, monospace"
 
-export type Block =
+type Block =
     | { type: "text"; markup: string }
     | {
           type: "code"
@@ -14,12 +14,12 @@ export type Block =
           open: boolean
       }
 
-export interface RenderOptions {
+interface RenderOptions {
     /** hex color used (at low alpha) behind inline code, usually the label's foreground */
     codeBg?: string
 }
 
-export function escapeMarkup(text: string) {
+function escapeMarkup(text: string) {
     return text
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
@@ -29,7 +29,7 @@ export function escapeMarkup(text: string) {
 }
 
 /** Pango doesn't know GtkLabel's <a> tag, so swap it for <span> before checking. */
-export function isValidMarkup(markup: string) {
+function isValidMarkup(markup: string) {
     const pango = markup.replace(/<a\s[^>]*>/g, "<span>").replace(/<\/a>/g, "</span>")
     try {
         Pango.parse_markup(pango, -1, "")
@@ -45,7 +45,7 @@ type Segment = { type: "text"; text: string } | { type: "code"; lang: string; co
 
 const FENCE_OPEN = /^([ \t]*)(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/
 
-export function splitFences(src: string): Segment[] {
+function splitFences(src: string): Segment[] {
     const lines = src.replace(/\r\n?/g, "\n").split("\n")
     const out: Segment[] = []
     let text: string[] = []
@@ -97,7 +97,7 @@ function emphasis(escaped: string) {
         .replace(/\\([\\`*_{}\[\]()#+\-.!~|>])/g, "$1")
 }
 
-export function inline(text: string, opts: RenderOptions = {}): string {
+function inline(text: string, opts: RenderOptions = {}): string {
     const slots: string[] = []
     const stash = (markup: string) => `\uE000${slots.push(markup) - 1}\uE001`
     const bg = opts.codeBg ? ` background="${opts.codeBg}" bgalpha="16%"` : ""
@@ -216,7 +216,7 @@ function safe(markup: string, raw: string) {
 }
 
 /** Converts a Markdown text section (no fenced code) to Pango markup. */
-export function textToMarkup(text: string, opts: RenderOptions = {}): string {
+function textToMarkup(text: string, opts: RenderOptions = {}): string {
     const lines = text.split("\n")
     const out: string[] = []
     let blank = 0

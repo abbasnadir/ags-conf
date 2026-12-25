@@ -1,14 +1,15 @@
 import { Gtk } from "ags/gtk4"
-import { Accessor, For, With, createComputed, createState } from "gnim"
-import { Option } from "../../lib/settings"
-import { parseHex } from "../../lib/color"
-import { Icon } from "../../lib/icons"
-import { pictureStyle, thumbnail } from "../../lib/image"
-import { closePopup, openPopup } from "../../lib/popup"
-import { clamp } from "../../lib/util"
-import { refreshWallpapers, wallpapers } from "../../services/wallpaper"
-import { Segmented } from "../sidebar/common"
-import type { Part } from "../sidebar/parts"
+import { Accessor, createState, For, createComputed } from "gnim"
+import { parseHex } from "../../shared/lib/color"
+import { pictureStyle, thumbnail } from "../../shared/lib/image"
+import { clamp } from "../../shared/lib/util"
+import { refreshWallpapers, wallpapers } from "../../shared/services/look/wallpaper"
+import { closePopup, openPopup } from "../../shared/services/popups"
+import { Part } from "../../shared/settings/sidebar-parts"
+import { Option } from "../../shared/settings/store"
+import { Flow } from "../../shared/ui/Flow"
+import { Icon } from "../../shared/ui/Icon"
+import { Segmented } from "../../shared/ui/Segmented"
 
 type Visible = Accessor<boolean> | boolean
 type Child = JSX.Element | JSX.Element[] | false
@@ -308,45 +309,6 @@ export function TextRow({
         <Row title={title} hint={hint} visible={visible}>
             <TextField {...field} />
         </Row>
-    )
-}
-
-/**
- * Wrapping list for items that can change. It is rebuilt every time, because a FlowBox wraps its
- * children in extra widgets that <For> can't take out again.
- */
-export function Flow({
-    items,
-    perLine,
-    minPerLine = 1,
-    spacing = 6,
-    children,
-}: {
-    items: Accessor<string[]>
-    perLine: number
-    minPerLine?: number
-    spacing?: number
-    children: (id: string) => JSX.Element
-}) {
-    const key = createComputed(() => JSON.stringify(items()))
-    return (
-        <box>
-            <With value={key}>
-                {(k) => (
-                    <Gtk.FlowBox
-                        hexpand
-                        selectionMode={Gtk.SelectionMode.NONE}
-                        minChildrenPerLine={minPerLine}
-                        maxChildrenPerLine={perLine}
-                        homogeneous={minPerLine === perLine}
-                        columnSpacing={spacing}
-                        rowSpacing={spacing}
-                    >
-                        {(JSON.parse(k) as string[]).map(children)}
-                    </Gtk.FlowBox>
-                )}
-            </With>
-        </box>
     )
 }
 

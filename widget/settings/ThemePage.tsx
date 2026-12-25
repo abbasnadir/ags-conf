@@ -1,24 +1,39 @@
 import { Gtk } from "ags/gtk4"
 import { createComputed, createState } from "gnim"
-import { Look, Surface, THEME_WALLPAPERS, field, settings } from "../../lib/settings"
-import { ColorOverrides, ColorRole, Hsl, hexToHsl, hslToHex, parseHex } from "../../lib/color"
-import { Icon } from "../../lib/icons"
-import { closePopup, openPopup } from "../../lib/popup"
-import { runTool } from "../../lib/tools"
-import { debounce, timeout } from "../../lib/util"
+import { ColorOverrides, ColorRole, hexToHsl, Hsl, hslToHex, parseHex } from "../../shared/lib/color"
+import { pictureStyle, thumbnail } from "../../shared/lib/image"
+import { runTool } from "../../shared/lib/tools"
+import { debounce, timeout } from "../../shared/lib/util"
+import { generating, palette, SCHEMES } from "../../shared/services/look/palette"
 import {
-    generating,
-    palette,
-    regenerate,
-    setMode,
-    setOverrides,
-    setSeed,
-} from "../../services/theme"
-import { applyLook, currentLook, isCurrentLook, savedLook, undoLook, undoName } from "../../services/looks"
-import { pictureStyle, thumbnail } from "../../lib/image"
-import { Segmented } from "../sidebar/common"
-import { SCHEMES } from "../wallpaper/WallpaperPicker"
-import { Block, Disclosure, Flow, ImageRow, Page, Row, SWATCHES, Section, SliderRow, SwitchRow, TextRow, percent } from "./common"
+    applyLook,
+    currentLook,
+    isCurrentLook,
+    savedLook,
+    undoLook,
+    undoName,
+} from "../../shared/services/look/saved-themes"
+import { regenerate, setMode, setOverrides, setSeed } from "../../shared/services/look/theme"
+import { closePopup, openPopup } from "../../shared/services/popups"
+import { settings, THEME_WALLPAPERS } from "../../shared/settings/options"
+import { field } from "../../shared/settings/store"
+import { Look, Surface } from "../../shared/settings/types"
+import { Flow } from "../../shared/ui/Flow"
+import { Icon } from "../../shared/ui/Icon"
+import { Segmented } from "../../shared/ui/Segmented"
+import {
+    Block,
+    Disclosure,
+    ImageRow,
+    Page,
+    percent,
+    Row,
+    Section,
+    SliderRow,
+    SWATCHES,
+    SwitchRow,
+    TextRow,
+} from "./common"
 
 const { theme } = settings
 

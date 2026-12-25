@@ -1,8 +1,9 @@
 import { Gtk } from "ags/gtk4"
 import AstalTray from "gi://AstalTray"
-import { For, createBinding, createComputed, createState, onCleanup } from "gnim"
-import { Icon } from "../../lib/icons"
-import { itemOption, settings } from "../../lib/settings"
+import { createBinding, onCleanup, createState, createComputed, For } from "gnim"
+import { itemOption } from "../../shared/settings/bar"
+import { settings } from "../../shared/settings/options"
+import { Icon } from "../../shared/ui/Icon"
 
 const tray = AstalTray.get_default()
 

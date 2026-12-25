@@ -1,9 +1,9 @@
 import { Gtk, Gdk } from "ags/gtk4"
 import GObject from "gi://GObject"
-import { HClient, HMonitor, HState, dsp } from "../../lib/hypr"
-import { appIcon, gicon } from "../../lib/icons"
+import { appIcon, gicon } from "../../shared/lib/app-icons"
+import { dsp, HClient, HMonitor, HState } from "../../shared/lib/hyprland"
 
-export type PreviewTarget =
+type PreviewTarget =
     | { kind: "normal"; id: number; label: string }
     | { kind: "special"; name: string; label: string; icon: string }
 

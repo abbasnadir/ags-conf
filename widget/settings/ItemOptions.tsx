@@ -1,7 +1,9 @@
 import { Gtk } from "ags/gtk4"
-import { BarModule, itemOption, settings } from "../../lib/settings"
-import { hasFanControl } from "../../services/laptop"
-import { batteryPresent } from "../../services/status"
+import { batteryPresent } from "../../shared/services/devices/battery"
+import { hasFanControl } from "../../shared/services/devices/fans"
+import { itemOption } from "../../shared/settings/bar"
+import { BarModule } from "../../shared/settings/bar-layouts"
+import { settings } from "../../shared/settings/options"
 import {
     Block,
     Chips,

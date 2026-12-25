@@ -1,11 +1,13 @@
 import { Gtk } from "ags/gtk4"
-import { Accessor, For, With, createComputed, createState, onCleanup } from "gnim"
-import { hstate, dsp, HClient, HMonitor } from "../../lib/hypr"
-import { settings, WorkspaceLook } from "../../lib/settings"
-import { workspaceLook, workspaceTitle } from "../../services/workspaces"
-import { appIcon, gicon, Icon } from "../../lib/icons"
-import { ellipsize } from "../../lib/util"
-import { Edge, groupHeight } from "./layout"
+import { Accessor, onCleanup, createComputed, With, createState, For } from "gnim"
+import { appIcon, gicon } from "../../shared/lib/app-icons"
+import { dsp, HClient, HMonitor, hstate } from "../../shared/lib/hyprland"
+import { ellipsize } from "../../shared/lib/util"
+import { workspaceLook, workspaceTitle } from "../../shared/services/desktop/workspaces"
+import { Edge, groupHeight } from "../../shared/settings/bar"
+import { settings } from "../../shared/settings/options"
+import { WorkspaceLook } from "../../shared/settings/types"
+import { Icon } from "../../shared/ui/Icon"
 
 function monitorFor(monitors: HMonitor[], name: string) {
     return monitors.find((m) => m.name === name) ?? monitors[0]
@@ -16,7 +18,7 @@ function monitorFor(monitors: HMonitor[], name: string) {
  * app icon, positioned like on the real screen. Updated imperatively (Gtk.Fixed) so
  * a refresh only moves widgets instead of rebuilding the whole bar.
  */
-export function Minimap({
+function Minimap({
     match,
     monitor,
     height,

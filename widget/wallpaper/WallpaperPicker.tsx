@@ -1,23 +1,18 @@
 import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
 import { createState } from "gnim"
-import { Popup, closePopup } from "../../lib/popup"
-import { Icon } from "../../lib/icons"
-import { settings } from "../../lib/settings"
-import { pictureStyle, thumbnail } from "../../lib/image"
-import { runTool } from "../../lib/tools"
-import { expandHome } from "../../lib/util"
-import { wallpapers, refreshWallpapers, setWallpaper, randomWallpaper } from "../../services/wallpaper"
-import { generating, regenerate, setMode } from "../../services/theme"
-import { Flow } from "../settings/common"
-import { Segmented } from "../sidebar/common"
-
-export const SCHEMES = [
-    { id: "scheme-tonal-spot", label: "Soft" },
-    { id: "scheme-vibrant", label: "Vivid" },
-    { id: "scheme-expressive", label: "Mixed" },
-    { id: "scheme-monochrome", label: "Grey" },
-]
+import { pictureStyle, thumbnail } from "../../shared/lib/image"
+import { runTool } from "../../shared/lib/tools"
+import { expandHome } from "../../shared/lib/util"
+import { generating, SCHEMES } from "../../shared/services/look/palette"
+import { regenerate, setMode } from "../../shared/services/look/theme"
+import { randomWallpaper, refreshWallpapers, setWallpaper, wallpapers } from "../../shared/services/look/wallpaper"
+import { closePopup } from "../../shared/services/popups"
+import { settings } from "../../shared/settings/options"
+import { Flow } from "../../shared/ui/Flow"
+import { Icon } from "../../shared/ui/Icon"
+import { Popup } from "../../shared/ui/Popup"
+import { Segmented } from "../../shared/ui/Segmented"
 
 function Thumb({ path }: { path: string }) {
     // Thumbnails are generated lazily on idle so opening the picker never stalls.

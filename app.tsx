@@ -3,33 +3,36 @@ import { Gdk, Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
 import { createRoot } from "gnim"
 import style from "./styles/main.scss"
-
-import { initCss } from "./services/css"
-import { initTheme, setMode, toggleMode } from "./services/theme"
-import { undoLook } from "./services/looks"
-import { restoreWallpaper, randomWallpaper, setWallpaper } from "./services/wallpaper"
-import { applyPreset, restorePreset, Preset, screenshot, setBrightness, brightness, caffeine, setCaffeineEnabled } from "./services/system"
-import { initIdle } from "./services/idle"
-import { initPower, pressed, runPower, setScreen } from "./services/power"
-import { setFan, FanMode } from "./services/laptop"
-import { initTasks } from "./services/tasks"
-import { initShortcuts } from "./services/shortcuts"
-import * as status from "./services/status"
-import { settings } from "./lib/settings"
-import { openPopup, closePopup, togglePopup, closeAllPopups, isPopup } from "./lib/popup"
-
+import { screenshot } from "./shared/services/desktop/screenshot"
+import { initShortcuts } from "./shared/services/desktop/shortcuts"
+import { initTasks } from "./shared/services/desktop/tasks"
+import { changeVolume, microphone, speaker, toggleMute } from "./shared/services/devices/audio"
+import { brightness, setBrightness } from "./shared/services/devices/brightness"
+import { FanMode, setFan } from "./shared/services/devices/fans"
+import { initCss } from "./shared/services/look/custom-css"
+import { undoLook } from "./shared/services/look/saved-themes"
+import { initTheme, setMode, toggleMode } from "./shared/services/look/theme"
+import { randomWallpaper, restoreWallpaper, setWallpaper } from "./shared/services/look/wallpaper"
+import { closeAllPopups, closePopup, isPopup, openPopup, togglePopup } from "./shared/services/popups"
+import { runPower, setScreen } from "./shared/services/power/actions"
+import { initPower, pressed } from "./shared/services/power/buttons"
+import { caffeine, setCaffeineEnabled } from "./shared/services/power/caffeine"
+import { initIdle } from "./shared/services/power/idle"
+import { applyPreset, Preset, restorePreset } from "./shared/services/power/presets"
+import { lock, toggleAi } from "./shared/services/windows"
+import { settings } from "./shared/settings/options"
 import Bar from "./widget/bar/Bar"
 import Corners from "./widget/corners/Corners"
-import Osd from "./widget/osd/Osd"
-import NotificationPopups from "./widget/notifications/Popups"
-import Sidebar from "./widget/sidebar/Sidebar"
+import { restoreLock } from "./widget/lock/Lock"
 import MediaPopup from "./widget/media/MediaPopup"
-import Session from "./widget/session/Session"
-import WallpaperPicker from "./widget/wallpaper/WallpaperPicker"
+import NotificationPopups from "./widget/notifications/Popups"
+import Osd from "./widget/osd/Osd"
 import Overview from "./widget/overview/Overview"
+import Session from "./widget/session/Session"
 import Settings from "./widget/settings/Settings"
-import { toggleAi } from "./widget/ai/AiPanel"
-import { lock, restoreLock } from "./widget/lock/Lock"
+import Sidebar from "./widget/sidebar/Sidebar"
+import WallpaperPicker from "./widget/wallpaper/WallpaperPicker"
+import "./widget/ai/AiPanel"
 
 /** Create windows for every monitor and keep them in sync with hotplug. */
 function perMonitor(make: (m: Gdk.Monitor) => Gtk.Window | Gtk.Window[]) {
@@ -116,14 +119,14 @@ function handle(argv: string[]): string {
             closeAllPopups()
             return "ok"
         case "volume": {
-            const s = status.speaker.peek()
-            if (a === "up") status.changeVolume(s, 0.05)
-            else if (a === "down") status.changeVolume(s, -0.05)
-            else if (a === "mute") status.toggleMute(s)
+            const s = speaker.peek()
+            if (a === "up") changeVolume(s, 0.05)
+            else if (a === "down") changeVolume(s, -0.05)
+            else if (a === "mute") toggleMute(s)
             return "ok"
         }
         case "mic":
-            status.toggleMute(status.microphone.peek())
+            toggleMute(microphone.peek())
             return "ok"
         case "brightness":
             setBrightness(brightness.peek() + (a === "down" ? -0.05 : 0.05))

@@ -1,12 +1,14 @@
 import { Gtk } from "ags/gtk4"
-import { For, With, createComputed, createState } from "gnim"
-import { BAR_LAYOUTS, BAR_SLOTS, BarLayout, BarModule, BarSlot, bothEdges, settings } from "../../lib/settings"
-import { Icon } from "../../lib/icons"
-import { batteryPresent } from "../../services/status"
-import { BARS, Edge, MODULES, MODULE_INFO, hasBar, slotModules } from "../bar/layout"
-import { Segmented } from "../sidebar/common"
-import { Block, ChoiceRow, Disclosure, Flow, Page, Section, SliderRow, SwitchRow, percent } from "./common"
+import { createState, For, createComputed, With } from "gnim"
+import { batteryPresent } from "../../shared/services/devices/battery"
+import { BARS, bothEdges, Edge, hasBar, MODULE_INFO, MODULES, slotModules } from "../../shared/settings/bar"
+import { BAR_LAYOUTS, BAR_SLOTS, BarLayout, BarModule, BarSlot } from "../../shared/settings/bar-layouts"
+import { settings } from "../../shared/settings/options"
+import { Flow } from "../../shared/ui/Flow"
+import { Icon } from "../../shared/ui/Icon"
+import { Segmented } from "../../shared/ui/Segmented"
 import ItemOptions from "./ItemOptions"
+import { Block, ChoiceRow, Disclosure, Page, percent, Section, SliderRow, SwitchRow } from "./common"
 
 const { modules } = settings.bar
 const [selected, setSelected] = createState<BarModule | null>(null)

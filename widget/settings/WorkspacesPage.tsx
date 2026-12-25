@@ -1,11 +1,19 @@
 import { Gtk } from "ags/gtk4"
-import { For, createComputed, createState } from "gnim"
-import { WorkspaceLook, settings } from "../../lib/settings"
-import { Icon } from "../../lib/icons"
-import { prettyKeys } from "../../services/shortcuts"
-import { addSpecial, lookField, moveSpecial, removeSpecial, workspaceLook, workspaceTitle } from "../../services/workspaces"
-import { Block, ChoiceRow, ColorRow, IconRow, Page, Section, SliderRow, SwitchRow, TextRow } from "./common"
+import { createState, createComputed, For } from "gnim"
+import { prettyKeys } from "../../shared/services/desktop/shortcuts"
+import {
+    addSpecial,
+    lookField,
+    moveSpecial,
+    removeSpecial,
+    workspaceLook,
+    workspaceTitle,
+} from "../../shared/services/desktop/workspaces"
+import { settings } from "../../shared/settings/options"
+import { WorkspaceLook } from "../../shared/settings/types"
+import { Icon } from "../../shared/ui/Icon"
 import ShortcutRow from "./ShortcutRow"
+import { Block, ChoiceRow, ColorRow, IconRow, Page, Section, SliderRow, SwitchRow, TextRow } from "./common"
 
 const { bar } = settings
 /** Workspace on the detail screen */

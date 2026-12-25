@@ -1,12 +1,12 @@
-import { Gtk } from "ags/gtk4"
 import { execAsync } from "ags/process"
+import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import Soup from "gi://Soup?version=3.0"
-import { Accessor, For, With, createState } from "gnim"
-import { Icon } from "../../lib/icons"
-import { openLink } from "../../lib/tools"
-import { privateDir, which } from "../../lib/util"
+import { createState, Accessor, For, With } from "gnim"
+import { openLink } from "../../shared/lib/tools"
+import { privateDir, which } from "../../shared/lib/util"
+import { Icon } from "../../shared/ui/Icon"
 
 type WebKitNS = typeof import("gi://WebKit?version=6.0").default
 type WebView = InstanceType<WebKitNS["WebView"]>
@@ -20,7 +20,7 @@ const FAVICON_DIR = `${CACHE_DIR}/favicons`
 const USER_AGENT =
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15"
 
-export interface WebProvider {
+interface WebProvider {
     name: string
     badge: string
     url: string

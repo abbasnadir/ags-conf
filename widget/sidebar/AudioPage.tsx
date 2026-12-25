@@ -1,9 +1,10 @@
 import { Gtk } from "ags/gtk4"
 import AstalWp from "gi://AstalWp"
-import { For, createBinding } from "gnim"
-import { Icon, findIcon, gicon } from "../../lib/icons"
-import { audio, volumeIcon } from "../../services/status"
-import { clamp } from "../../lib/util"
+import { createBinding, For } from "gnim"
+import { findIcon, gicon } from "../../shared/lib/app-icons"
+import { clamp } from "../../shared/lib/util"
+import { audio, volumeIcon } from "../../shared/services/devices/audio"
+import { Icon } from "../../shared/ui/Icon"
 import { PageHeader, SectionLabel } from "./common"
 
 function EndpointRow({ ep }: { ep: AstalWp.Endpoint }) {

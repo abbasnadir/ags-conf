@@ -1,10 +1,17 @@
 import { Gdk, Gtk } from "ags/gtk4"
 import { createState, onCleanup } from "gnim"
-import { Option } from "../../lib/settings"
-import { Icon } from "../../lib/icons"
-import { popupOpen } from "../../lib/popup"
-import { parseKeys, pauseShortcuts, prettyKeys, releaseShortcut, resumeShortcuts, shortcutUser } from "../../services/shortcuts"
-import { hyprKeyUser } from "../../services/hyprkeys"
+import { hyprKeyUser } from "../../shared/services/desktop/hyprland-keys"
+import {
+    parseKeys,
+    pauseShortcuts,
+    prettyKeys,
+    releaseShortcut,
+    resumeShortcuts,
+    shortcutUser,
+} from "../../shared/services/desktop/shortcuts"
+import { popupOpen } from "../../shared/services/popups"
+import { Option } from "../../shared/settings/store"
+import { Icon } from "../../shared/ui/Icon"
 
 const MODIFIERS = /^(Shift|Control|Alt|Meta|Super|Hyper|ISO_Level3|Caps|Num)_?/
 const TIMEOUT = 8000

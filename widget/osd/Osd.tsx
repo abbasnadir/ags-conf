@@ -1,12 +1,12 @@
 import app from "ags/gtk4/app"
 import { Astal, Gtk } from "ags/gtk4"
-import { createState, createComputed } from "gnim"
 import GLib from "gi://GLib"
-import { Icon } from "../../lib/icons"
-import { clickThrough } from "../../lib/popup"
-import { popupOpen, focusedGdkMonitor } from "../../lib/popup"
-import { brightness } from "../../services/system"
-import * as status from "../../services/status"
+import { createState, createComputed } from "gnim"
+import { micMuted, micVolume, speakerIcon, speakerMuted, speakerVolume } from "../../shared/services/devices/audio"
+import { brightness } from "../../shared/services/devices/brightness"
+import { focusedGdkMonitor, popupOpen } from "../../shared/services/popups"
+import { Icon } from "../../shared/ui/Icon"
+import { clickThrough } from "../../shared/ui/Popup"
 
 type Kind = "volume" | "mic" | "brightness"
 
@@ -19,7 +19,7 @@ let ready = false
 // Ignore the burst of notifications while services initialise.
 GLib.timeout_add(GLib.PRIORITY_DEFAULT, 2500, () => ((ready = true), GLib.SOURCE_REMOVE))
 
-export function showOsd(k: Kind) {
+function showOsd(k: Kind) {
     if (!ready || !win || popupOpen("sidebar").peek()) return
     setKind(k)
     if (!win.visible) {
@@ -41,18 +41,18 @@ export function showOsd(k: Kind) {
     })
 }
 
-status.speakerVolume.subscribe(() => showOsd("volume"))
-status.speakerMuted.subscribe(() => showOsd("volume"))
-status.micMuted.subscribe(() => showOsd("mic"))
+speakerVolume.subscribe(() => showOsd("volume"))
+speakerMuted.subscribe(() => showOsd("volume"))
+micMuted.subscribe(() => showOsd("mic"))
 brightness.subscribe(() => showOsd("brightness"))
 
 export default function Osd() {
     const value = createComputed(() => {
         switch (kind()) {
             case "volume":
-                return status.speakerMuted() ? 0 : status.speakerVolume()
+                return speakerMuted() ? 0 : speakerVolume()
             case "mic":
-                return status.micMuted() ? 0 : status.micVolume()
+                return micMuted() ? 0 : micVolume()
             default:
                 return brightness()
         }
@@ -61,9 +61,9 @@ export default function Osd() {
     const icon = createComputed(() => {
         switch (kind()) {
             case "volume":
-                return status.speakerIcon()
+                return speakerIcon()
             case "mic":
-                return status.micMuted() ? "mic_off" : "mic"
+                return micMuted() ? "mic_off" : "mic"
             default: {
                 const b = brightness()
                 return b > 0.66 ? "brightness_high" : b > 0.33 ? "brightness_medium" : "brightness_low"
@@ -72,8 +72,8 @@ export default function Osd() {
     })
 
     const label = createComputed(() => {
-        if (kind() === "volume" && status.speakerMuted()) return "Muted"
-        if (kind() === "mic" && status.micMuted()) return "Mic off"
+        if (kind() === "volume" && speakerMuted()) return "Muted"
+        if (kind() === "mic" && micMuted()) return "Mic off"
         return `${Math.round(value() * 100)}`
     })
 

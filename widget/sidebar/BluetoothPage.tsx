@@ -1,9 +1,9 @@
 import { Gtk } from "ags/gtk4"
 import AstalBluetooth from "gi://AstalBluetooth"
 import Gio from "gi://Gio"
-import { For, With, createBinding, createComputed, createState } from "gnim"
-import { Icon } from "../../lib/icons"
-import { bluetooth } from "../../services/status"
+import { createBinding, createState, createComputed, With, For } from "gnim"
+import { bluetooth } from "../../shared/services/devices/bluetooth"
+import { Icon } from "../../shared/ui/Icon"
 import { PageHeader } from "./common"
 
 function deviceIcon(icon: string) {

@@ -1,12 +1,12 @@
 import app from "ags/gtk4/app"
-import { Astal, Gtk } from "ags/gtk4"
+import { Gtk, Astal } from "ags/gtk4"
 import AstalNotifd from "gi://AstalNotifd"
 import GLib from "gi://GLib"
-import { For, createState } from "gnim"
-import NotificationCard from "./NotificationCard"
-import { popups } from "../../services/notifications"
-import { settings } from "../../lib/settings"
-import { focusedGdkMonitor, popupOpen } from "../../lib/popup"
+import { createState, For } from "gnim"
+import { popups } from "../../shared/services/desktop/notifications"
+import { focusedGdkMonitor, popupOpen } from "../../shared/services/popups"
+import { settings } from "../../shared/settings/options"
+import NotificationCard from "../../shared/ui/NotificationCard"
 
 function Animated({ n }: { n: AstalNotifd.Notification }) {
     const [shown, setShown] = createState(false)

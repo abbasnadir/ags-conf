@@ -1,24 +1,16 @@
 import { Gtk, Gdk } from "ags/gtk4"
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
-import { createComputed, createState } from "gnim"
-import { Icon } from "../../lib/icons"
-import { settings } from "../../lib/settings"
-import { openLink } from "../../lib/tools"
-import { debounce } from "../../lib/util"
-import {
-    ChatMessage,
-    DEFAULT_MODELS,
-    PROVIDERS,
-    ProviderId,
-    copyToClipboard,
-    getApiKey,
-    loadConversation,
-    providerInfo,
-    saveConversation,
-    setApiKey,
-    streamChat,
-} from "../../services/ai"
+import { createState, createComputed } from "gnim"
+import { copyToClipboard } from "../../shared/lib/clipboard"
+import { openLink } from "../../shared/lib/tools"
+import { debounce, firstName } from "../../shared/lib/util"
+import { ChatMessage, loadConversation, saveConversation } from "../../shared/services/desktop/ai/history"
+import { getApiKey, setApiKey } from "../../shared/services/desktop/ai/keys"
+import { DEFAULT_MODELS, ProviderId, providerInfo, PROVIDERS } from "../../shared/services/desktop/ai/providers"
+import { streamChat } from "../../shared/services/desktop/ai/stream"
+import { settings } from "../../shared/settings/options"
+import { Icon } from "../../shared/ui/Icon"
 import { renderMarkdown, rgbaToHex } from "./markdown"
 
 export const [chatView, setChatView] = createState<"chat" | "settings">("chat")
@@ -30,6 +22,11 @@ const [empty, setEmpty] = createState(messages.length === 0)
 const RENDER_INTERVAL = 50
 
 let inputView: Gtk.TextView | null = null
+
+/** The text field tells where it is, so other parts can put the cursor in it. */
+function setChatInput(view: Gtk.TextView) {
+    inputView = view
+}
 
 export function focusChatInput() {
     inputView?.grab_focus()
@@ -48,11 +45,6 @@ function baseUrlFor(provider: ProviderId) {
     if (provider === "openai") return settings.ai.openaiBaseUrl.peek()
     if (provider === "ollama") return settings.ai.ollamaUrl.peek()
     return ""
-}
-
-function userName() {
-    const name = GLib.get_real_name()
-    return name && name !== "Unknown" ? name.split(" ")[0] : GLib.get_user_name()
 }
 
 function openUri(uri: string) {
@@ -395,6 +387,24 @@ function persist() {
     saveConversation(messages)
 }
 
+/** Shows the conversation in `box`, when the chat opens for the first time. */
+function showMessages(box: Gtk.Box) {
+    list = box
+    views = []
+    for (const m of messages) appendView(m)
+    setEmpty(messages.length === 0)
+}
+
+/** Keeps the newest message in view, unless the user scrolled up. */
+function followNewest(adj: Gtk.Adjustment) {
+    adj.connect("changed", () => {
+        if (stick) adj.value = adj.upper - adj.page_size
+    })
+    adj.connect("value-changed", () => {
+        stick = adj.value >= adj.upper - adj.page_size - 32
+    })
+}
+
 function appendView(msg: ChatMessage) {
     const view = messageView(msg)
     views.push(view)
@@ -405,12 +415,12 @@ function appendView(msg: ChatMessage) {
 
 settings.ai.showThoughts.get.subscribe(() => views.forEach((v) => v.render()))
 
-export function stopGeneration() {
+function stopGeneration() {
     stopRequested = true
     cancellable?.cancel()
 }
 
-export function newChat() {
+function newChat() {
     stopGeneration()
     messages.length = 0
     for (const v of views) list?.remove(v.root)
@@ -587,7 +597,7 @@ function EmptyState() {
             visible={empty}
         >
             <Icon name="smart_toy" size={48} class="ai-empty-icon" />
-            <label class="ai-greeting" label={`Hi, ${userName()}`} />
+            <label class="ai-greeting" label={`Hi, ${firstName()}`} />
             <label
                 class="ai-greeting-sub"
                 label={settings.ai.provider.get((p) => `Ask ${providerInfo(p).name} anything`)}
@@ -635,7 +645,7 @@ function Composer() {
                             acceptsTab={false}
                             hexpand
                             $={(self) => {
-                                inputView = self
+                                setChatInput(self)
                                 buffer = self.buffer
                                 buffer.connect("changed", () => setHasText(buffer.text.length > 0))
                                 const keys = new Gtk.EventControllerKey()
@@ -689,15 +699,7 @@ function ChatPage() {
                     class="ai-messages-scroll"
                     vexpand
                     hscrollbarPolicy={Gtk.PolicyType.NEVER}
-                    $={(self) => {
-                        const adj = self.vadjustment
-                        adj.connect("changed", () => {
-                            if (stick) adj.value = adj.upper - adj.page_size
-                        })
-                        adj.connect("value-changed", () => {
-                            stick = adj.value >= adj.upper - adj.page_size - 32
-                        })
-                    }}
+                    $={(self) => followNewest(self.vadjustment)}
                 >
                     {/* The default policy squeezes open thoughts to their minimum height. */}
                     <Gtk.Viewport vscrollPolicy={Gtk.ScrollablePolicy.NATURAL}>
@@ -706,12 +708,7 @@ function ChatPage() {
                             orientation={Gtk.Orientation.VERTICAL}
                             spacing={14}
                             valign={Gtk.Align.START}
-                            $={(self) => {
-                                list = self
-                                views = []
-                                for (const m of messages) appendView(m)
-                                setEmpty(messages.length === 0)
-                            }}
+                            $={showMessages}
                         />
                     </Gtk.Viewport>
                 </scrolledwindow>

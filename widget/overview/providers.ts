@@ -1,11 +1,11 @@
 import GLib from "gi://GLib"
 import AstalApps from "gi://AstalApps"
-import { hstate, dsp } from "../../lib/hypr"
-import { appIcon, desktopIcon } from "../../lib/icons"
-import { appBinary, getApps, launchApp } from "../../lib/apps"
-import { settings } from "../../lib/settings"
-import { runTool } from "../../lib/tools"
-import { launch, sh, which } from "../../lib/util"
+import { appIcon, desktopIcon } from "../../shared/lib/app-icons"
+import { appBinary, getApps, launchApp } from "../../shared/lib/apps"
+import { dsp, hstate } from "../../shared/lib/hyprland"
+import { runTool } from "../../shared/lib/tools"
+import { launch, sh, which } from "../../shared/lib/util"
+import { settings } from "../../shared/settings/options"
 
 export interface Result {
     /** themed icon name (apps, windows) */
@@ -19,7 +19,7 @@ export interface Result {
     activate: () => void
 }
 
-export interface Search {
+interface Search {
     sync: Result[]
     /** slower results (qalc, cliphist), placed before or after the sync ones */
     pending?: () => Promise<Result[]>
@@ -91,7 +91,7 @@ const ARITH = /^[\s\d.,+\-*/^%()!]+$/
 const UNITS = /^\s*[-+]?\d[\d.,]*\s*[a-zµ°$€£%]+.*\s(to|in|->)\s+\S+/i
 const FUNCS = /^\s*(sqrt|cbrt|sin|cos|tan|asin|acos|atan|log|ln|exp|abs|factorial)\s*\(/i
 
-export function looksLikeMath(text: string) {
+function looksLikeMath(text: string) {
     const t = text.trim()
     if (!t || !/\d/.test(t)) return FUNCS.test(t)
     if (ARITH.test(t)) return /\d\s*[+\-*/^%!]|[)(]/.test(t)

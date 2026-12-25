@@ -1,11 +1,22 @@
 import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
-import { For, createComputed, createState } from "gnim"
-import { Icon } from "../../lib/icons"
-import { whileOpen } from "../../lib/popup"
-import { Repeat, Task, settings } from "../../lib/settings"
-import { sh } from "../../lib/util"
-import { addTask, describeDue, isOnDay, isOverdue, isoDate, parseDate, parseTime, removeTask, toggleTask } from "../../services/tasks"
+import { createState, createComputed, For } from "gnim"
+import { sh } from "../../shared/lib/util"
+import {
+    addTask,
+    describeDue,
+    isoDate,
+    isOnDay,
+    isOverdue,
+    parseDate,
+    parseTime,
+    removeTask,
+    toggleTask,
+} from "../../shared/services/desktop/tasks"
+import { whileOpen } from "../../shared/services/popups"
+import { settings } from "../../shared/settings/options"
+import { Repeat, Task } from "../../shared/settings/types"
+import { Icon } from "../../shared/ui/Icon"
 
 const localNow = () => GLib.DateTime.new_now_local()
 const [today, setToday] = createState(isoDate(localNow()))

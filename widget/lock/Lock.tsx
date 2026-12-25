@@ -3,29 +3,31 @@
 // `loginctl lock-session`.
 import { Gtk, Gdk } from "ags/gtk4"
 import Gtk4SessionLock from "gi://Gtk4SessionLock"
+import GLib from "gi://GLib"
 import AstalAuth from "gi://AstalAuth"
 import AstalMpris from "gi://AstalMpris"
-import GLib from "gi://GLib"
 import Gio from "gi://Gio"
-import { createRoot, createState, With, createBinding, onCleanup } from "gnim"
-import { Icon } from "../../lib/icons"
-import { settings } from "../../lib/settings"
-import { closeAllPopups } from "../../lib/popup"
-import { isPicture, pictureStyle } from "../../lib/image"
-import { inhibit, release } from "../../lib/logind"
-import { exists, writeText } from "../../lib/util"
-import { notify } from "../../services/notifications"
-import * as status from "../../services/status"
-import { activePlayer } from "../media/players"
-import { powerAction } from "../../services/system"
+import { createState, onCleanup, With, createBinding, createRoot } from "gnim"
+import { isPicture, pictureStyle } from "../../shared/lib/image"
+import { inhibit, release } from "../../shared/lib/logind"
+import { exists, writeText } from "../../shared/lib/util"
+import { activePlayer } from "../../shared/services/desktop/media"
+import { notify } from "../../shared/services/desktop/notifications"
+import { batteryIcon, batteryPercent, batteryPresent } from "../../shared/services/devices/battery"
+import { btIcon } from "../../shared/services/devices/bluetooth"
+import { networkIcon } from "../../shared/services/devices/network"
+import { closeAllPopups } from "../../shared/services/popups"
+import { powerAction } from "../../shared/services/power/actions"
+import { locked, registerWindow, setLocked } from "../../shared/services/windows"
+import { settings } from "../../shared/settings/options"
+import { Icon } from "../../shared/ui/Icon"
 
-const [locked, setLocked] = createState(false)
 const [checking, setChecking] = createState(false)
 const [message, setMessage] = createState("")
 const [failCount, setFailCount] = createState(0)
-export { locked }
 
-let instance: Gtk4SessionLock.Instance | null = null
+/** The lock that is up right now */
+const session: { current: Gtk4SessionLock.Instance | null } = { current: null }
 const disposers: (() => void)[] = []
 const entries: Gtk.PasswordEntry[] = []
 
@@ -74,7 +76,7 @@ function authenticate(password: string) {
         setChecking(false)
         if (ok) {
             setFailCount(0)
-            instance?.unlock()
+            session.current?.unlock()
         } else {
             setFailCount(failCount.peek() + 1)
             setMessage(failCount.peek() >= 3 ? "Wrong password — Caps Lock?" : "Wrong password")
@@ -210,12 +212,12 @@ function LockWindow() {
                     </box>
                     <centerbox class="lock-bottom" valign={Gtk.Align.END} vexpand>
                         <box $type="start" spacing={14} class="lock-status">
-                            <box spacing={4} visible={status.batteryPresent}>
-                                <Icon name={status.batteryIcon} size={18} />
-                                <label label={status.batteryPercent((p) => `${Math.round(p * 100)}%`)} />
+                            <box spacing={4} visible={batteryPresent}>
+                                <Icon name={batteryIcon} size={18} />
+                                <label label={batteryPercent((p) => `${Math.round(p * 100)}%`)} />
                             </box>
-                            <Icon name={status.networkIcon} size={18} />
-                            <Icon name={status.btIcon} size={18} />
+                            <Icon name={networkIcon} size={18} />
+                            <Icon name={btIcon} size={18} />
                         </box>
                         <box $type="end" spacing={8}>
                             <button class="lock-power" tooltipText="Sleep" onClicked={() => powerAction("sleep")}>
@@ -239,7 +241,7 @@ function LockWindow() {
 const LOCK_FLAG = `${GLib.get_user_runtime_dir()}/ags-shell.locked`
 
 export function restoreLock() {
-    if (exists(LOCK_FLAG)) lock()
+    if (exists(LOCK_FLAG)) lockScreen()
 }
 
 function cleanup() {
@@ -248,11 +250,11 @@ function cleanup() {
     entries.length = 0
     setMessage("")
     setLocked(false)
-    instance = null
+    session.current = null
 }
 
-export function lock() {
-    if (instance) return
+function lockScreen() {
+    if (session.current) return
     if (!Gtk4SessionLock.is_supported()) {
         console.error("ext-session-lock is not supported by the compositor")
         return
@@ -264,7 +266,7 @@ export function lock() {
     closeAllPopups()
 
     const inst = Gtk4SessionLock.Instance.new()
-    instance = inst
+    session.current = inst
 
     inst.connect("monitor", (_, monitor: Gdk.Monitor) => {
         const win = createRoot((dispose) => {
@@ -328,11 +330,11 @@ function watchLogind() {
         (_, res) => {
             try {
                 const [path] = bus.call_finish(res).deepUnpack() as [string]
-                bus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Session", "Lock", path, null, Gio.DBusSignalFlags.NONE, () => lock())
-                bus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Session", "Unlock", path, null, Gio.DBusSignalFlags.NONE, () => instance?.unlock())
+                bus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Session", "Lock", path, null, Gio.DBusSignalFlags.NONE, () => lockScreen())
+                bus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Session", "Unlock", path, null, Gio.DBusSignalFlags.NONE, () => session.current?.unlock())
             } catch (e) {
                 console.error("logind session lookup failed, listening on all sessions:", e)
-                bus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Session", "Lock", null, null, Gio.DBusSignalFlags.NONE, () => lock())
+                bus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Session", "Lock", null, null, Gio.DBusSignalFlags.NONE, () => lockScreen())
             }
         },
     )
@@ -346,8 +348,8 @@ function watchLogind() {
         (_c, _s, _p, _i, _sig, params) => {
             const [sleeping] = params.deepUnpack() as [boolean]
             if (!sleeping) return takeSleepInhibitor()
-            if (instance && locked.peek()) return releaseSleepInhibitor()
-            lock()
+            if (session.current && locked.peek()) return releaseSleepInhibitor()
+            lockScreen()
             // give the compositor a moment to show the lock surface, then let sleep proceed
             const started = GLib.get_monotonic_time()
             GLib.timeout_add(GLib.PRIORITY_DEFAULT, 50, () => {
@@ -361,4 +363,5 @@ function watchLogind() {
     )
 }
 
+registerWindow({ lock: lockScreen })
 watchLogind()

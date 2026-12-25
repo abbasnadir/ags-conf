@@ -1,0 +1,157 @@
+// Puts palette, stylesheet and settings together and applies them.
+import { Gtk, Gdk } from "ags/gtk4"
+import { applyOverrides, ColorOverrides, hexToHsl, refine } from "../../lib/color"
+import { currentTool } from "../../lib/tools"
+import { CACHE_DIR, debounce, ensureDir, exists, readText, sh, writeText } from "../../lib/util"
+import { settings } from "../../settings/options"
+import { setGtkMode, writeAppColors } from "./app-colors"
+import { aiCss, itemCss, pictureCss } from "./generated-css"
+import {
+    averageColor,
+    MatugenOutput,
+    parsePalette,
+    runMatugen,
+    setGenerating,
+    setPalette,
+    simplePalette,
+} from "./palette"
+import { baseCss, defaults, loadStylesheet, setCssVars, styleVars } from "./stylesheet"
+
+const PALETTE_JSON = `${CACHE_DIR}/palette.json`
+
+let provider: Gtk.CssProvider | null = null
+
+let data = parsePalette(readText(PALETTE_JSON))
+
+let currentCss = ""
+
+function applyCss(colors: Record<string, string>) {
+    const vars: Record<string, string> = { ...defaults, ...styleVars() }
+    for (const [k, v] of Object.entries(colors)) vars[k.replace(/_/g, "-")] = v
+    const scale = settings.theme.fontScale.peek()
+    let css = baseCss.replace(/var\(--([\w-]+)\)/g, (m, k: string) => vars[k] ?? m)
+    if (scale !== 1) {
+        css = css.replace(/font-size:\s*([\d.]+)px/g, (_, px) => `font-size: ${(Number(px) * scale).toFixed(1)}px`)
+    }
+    const aiScale = settings.ai.look.fontScale.peek()
+    if (aiScale !== 1) {
+        css = css.replace(/([^{}]*\.ai-[^{}]*\{)([^{}]*)/g, (_, selector, rules: string) =>
+            selector + rules.replace(/font-size:\s*([\d.]+)px/g, (_m, px) => `font-size: ${(Number(px) * aiScale).toFixed(1)}px`),
+        )
+        css += `\n.ai-panel label:not(.icon), .ai-panel textview { font-size: ${aiScale}em; }\n`
+    }
+    css += `\n${itemCss()}\n${aiCss()}\n${pictureCss()}\n`
+    if (css === currentCss) return
+    currentCss = css
+
+    const display = Gdk.Display.get_default()!
+    const next = new Gtk.CssProvider()
+    next.connect("parsing-error", (_, section, e) => {
+        const loc = section.get_start_location()
+        console.error(`style ${loc.lines + 1}:${loc.line_chars}:`, e.message)
+    })
+    next.load_from_string(css)
+    Gtk.StyleContext.add_provider_for_display(display, next, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+    if (provider) Gtk.StyleContext.remove_provider_for_display(display, provider)
+    provider = next
+    setCssVars(vars)
+}
+
+function apply() {
+    const mode = settings.theme.mode.peek()
+    let colors: Record<string, string> = {}
+    if (data) {
+        for (const [name, value] of Object.entries(data.colors)) {
+            colors[name] = value[mode]?.color ?? value.default.color
+        }
+        colors = refine(colors, mode === "dark")
+    } else {
+        for (const [name, value] of Object.entries(defaults)) {
+            if (value.startsWith("#")) colors[name.replace(/-/g, "_")] = value
+        }
+    }
+    colors = applyOverrides(colors, settings.theme.overrides.peek(), mode === "dark")
+    // by its real color, a custom one can be dark in light mode too
+    setGtkMode(colors.surface ? hexToHsl(colors.surface).l < 0.5 : mode === "dark")
+    setPalette(colors)
+    applyCss(colors)
+    if (data) writeAppColors(colors)
+}
+
+/** Re-apply the style after a setting changed, without generating a new palette. */
+const refreshStyle = debounce(30, apply)
+
+let run = 0
+
+/** Generate the palette from the wallpaper or the custom base color, and apply it. */
+export async function regenerate() {
+    const wallpaper = settings.wallpaper.current.peek()
+    const fromColor = settings.theme.source.peek() === "color"
+    if (!fromColor && !exists(wallpaper)) return apply()
+    const id = ++run
+    const seed = settings.theme.seed.peek()
+    let result: MatugenOutput | null = null
+    if (currentTool("palette")?.id !== "builtin") {
+        setGenerating(true)
+        result = await runMatugen(fromColor ? ["color", "hex", seed] : ["image", wallpaper])
+        if (id !== run) return
+        setGenerating(false)
+    }
+    data = result ?? simplePalette(fromColor ? seed : averageColor(wallpaper))
+    ensureDir(CACHE_DIR)
+    writeText(PALETTE_JSON, JSON.stringify(data))
+    apply()
+}
+
+const queueRegenerate = debounce(120, regenerate)
+
+export function setSeed(color: string) {
+    settings.theme.source.set("color")
+    settings.theme.seed.set(color)
+    queueRegenerate()
+}
+
+export function setOverrides(overrides: ColorOverrides) {
+    settings.theme.overrides.set(overrides)
+    refreshStyle()
+}
+
+export function setMode(mode: "dark" | "light") {
+    settings.theme.mode.set(mode)
+    sh([
+        "gsettings",
+        "set",
+        "org.gnome.desktop.interface",
+        "color-scheme",
+        mode === "dark" ? "prefer-dark" : "prefer-light",
+    ])
+    apply()
+}
+
+export function toggleMode() {
+    setMode(settings.theme.mode.peek() === "dark" ? "light" : "dark")
+}
+
+/** Takes the compiled stylesheet (with var(--name) color placeholders) and applies it. */
+export function initTheme(css: string) {
+    loadStylesheet(css)
+    for (const o of [
+        settings.theme.roundness,
+        settings.theme.barOpacity,
+        settings.theme.panelOpacity,
+        settings.theme.font,
+        settings.theme.fontScale,
+        settings.bar.height,
+        settings.bar.padding,
+        settings.bar.sidePadding,
+        settings.bar.perEdge,
+        settings.bar.items,
+        settings.theme.pictures,
+        settings.wallpaper.current,
+        ...Object.values(settings.ai.look),
+    ]) {
+        o.get.subscribe(refreshStyle)
+    }
+    apply()
+    if (!data) regenerate()
+}

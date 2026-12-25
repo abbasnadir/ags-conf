@@ -1,0 +1,64 @@
+// The compiled stylesheet from styles/ and the variables that get filled into it.
+import { createState } from "gnim"
+import { edgeOptions } from "../../settings/bar"
+import { settings } from "../../settings/options"
+import { BarEdge } from "../../settings/types"
+
+// GTK's CSS variables don't resolve reliably across layer-shell windows (and never inside
+// gradients), so the stylesheet is compiled with var(--name) placeholders and the palette
+// is substituted as plain hex colors whenever it changes.
+export let baseCss = ""
+export let defaults: Record<string, string> = {}
+
+/** Remembers the compiled stylesheet and the default values in it. */
+export function loadStylesheet(css: string) {
+    baseCss = css
+    defaults = parseDefaults(css)
+}
+
+function parseDefaults(css: string) {
+    const out: Record<string, string> = {}
+    const root = css.match(/:root\s*\{([^}]*)\}/)?.[1] ?? ""
+    for (const [, k, v] of root.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)) out[k] = v.trim()
+    return out
+}
+
+const EDGES: BarEdge[] = ["top", "bottom"]
+const bars = { top: edgeOptions("top"), bottom: edgeOptions("bottom") }
+
+/** Non-color design tokens from the settings. */
+export function styleVars() {
+    const t = settings.theme
+    const round = t.roundness.peek()
+    const vars: Record<string, string> = {
+        // Below the default, pills turn into rounded rectangles.
+        "r-full": round >= 1 ? "999px" : `${Math.round(20 * round)}px`,
+        "panel-alpha": String(t.panelOpacity.peek()),
+    }
+    for (const edge of EDGES) {
+        vars[`bar-alpha-${edge}`] = String(bars[edge].opacity.peek())
+        const group = bars[edge].height.peek() - 2 * bars[edge].padding.peek()
+        vars[`bar-group-${edge}`] = `${group}px`
+        vars[`bar-button-${edge}`] = `${Math.min(34, group)}px`
+        vars[`bar-side-${edge}`] = `${bars[edge].sidePadding.peek()}px`
+    }
+    for (const r of ["r-xl", "r-lg", "r-md", "r-sm", "r-xs"]) {
+        vars[r] = `${Math.round(parseFloat(defaults[r]) * round)}px`
+    }
+    const font = t.font.peek().replace(/["\\;{}]/g, "").trim()
+    if (font) vars.font = `"${font}", ${defaults.font}`
+    return vars
+}
+
+export const [cssVars, setCssVars] = createState<Record<string, string>>({})
+
+/** Fills in var(--name), also with variables that `css` defines itself. */
+export function fillVars(css: string, onUnknown: (name: string) => void) {
+    const own: Record<string, string> = {}
+    for (const [, k, v] of css.matchAll(/--([\w-]+)\s*:\s*([^;}]+)/g)) own[k] = v.trim()
+    const all = { ...cssVars.peek(), ...own }
+    return css.replace(/var\(--([\w-]+)\)/g, (m, k: string) => {
+        if (!(k in all)) onUnknown(k)
+        return all[k] ?? m
+    })
+}

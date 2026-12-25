@@ -1,25 +1,33 @@
 import app from "ags/gtk4/app"
-import { Astal, Gtk, Gdk } from "ags/gtk4"
-import { createBinding, createComputed, createState, For, With, onCleanup } from "gnim"
+import { Gtk, Gdk, Astal } from "ags/gtk4"
+import AstalHyprland from "gi://AstalHyprland"
 import GLib from "gi://GLib"
 import AstalMpris from "gi://AstalMpris"
-import AstalHyprland from "gi://AstalHyprland"
-import Workspaces from "./Workspaces"
+import { createBinding, With, createComputed, createState, onCleanup, For } from "gnim"
+import { appIcon, gicon } from "../../shared/lib/app-icons"
+import { hypr } from "../../shared/lib/hyprland"
+import { pictureStyle } from "../../shared/lib/image"
+import { ellipsize, launch, shellQuote } from "../../shared/lib/util"
+import { activePlayer } from "../../shared/services/desktop/media"
+import { dnd, notifications } from "../../shared/services/desktop/notifications"
+import { changeVolume, micMuted, speaker, speakerIcon, speakerMuted } from "../../shared/services/devices/audio"
+import { batteryColor, batteryIcon, batteryPercent, batteryPresent } from "../../shared/services/devices/battery"
+import { btConnected, btIcon } from "../../shared/services/devices/bluetooth"
+import { fanMode } from "../../shared/services/devices/fans"
+import { networkIcon } from "../../shared/services/devices/network"
+import { powerProfile } from "../../shared/services/devices/power-profile"
+import { popupOpen, togglePopup } from "../../shared/services/popups"
+import { caffeine } from "../../shared/services/power/caffeine"
+import { nightLight } from "../../shared/services/power/night-light"
+import { preset } from "../../shared/services/power/presets"
+import { toggleAi } from "../../shared/services/windows"
+import { BARS, Edge, hasBar, itemOption, slotModules } from "../../shared/settings/bar"
+import { BarModule } from "../../shared/settings/bar-layouts"
+import { settings } from "../../shared/settings/options"
+import { Icon } from "../../shared/ui/Icon"
 import Tray from "./Tray"
-import { Icon, appIcon, gicon } from "../../lib/icons"
-import { pictureStyle } from "../../lib/image"
-import { hypr } from "../../lib/hypr"
-import { BarModule, itemOption, settings } from "../../lib/settings"
-import { togglePopup, popupOpen } from "../../lib/popup"
-import { ellipsize, launch, shellQuote } from "../../lib/util"
-import { batteryColor, batteryLineCss, chargeFillCss } from "../../services/battery"
-import * as status from "../../services/status"
-import { notifications, dnd } from "../../services/notifications"
-import { caffeine, nightLight, preset } from "../../services/system"
-import { fanMode, powerProfile } from "../../services/laptop"
-import { activePlayer } from "../media/players"
-import { toggleAi } from "../ai/AiPanel"
-import { BARS, Edge, hasBar, slotModules } from "./layout"
+import Workspaces from "./Workspaces"
+import { batteryLineCss, chargeFillCss } from "./charge"
 
 function onScroll(widget: Gtk.Widget, fn: (dy: number) => void) {
     const scroll = new Gtk.EventControllerScroll({
@@ -176,7 +184,7 @@ function Indicators() {
         <button
             class={popupOpen("sidebar")((o) => `bar-group indicators ${o ? "active" : ""}`)}
             onClicked={() => togglePopup("sidebar")}
-            $={(self) => onScroll(self, (dy) => status.changeVolume(status.speaker.peek(), dy < 0 ? 0.05 : -0.05))}
+            $={(self) => onScroll(self, (dy) => changeVolume(speaker.peek(), dy < 0 ? 0.05 : -0.05))}
         >
             <box spacing={10}>
                 <box visible={shown("mode", () => preset() === "gaming")}>
@@ -200,27 +208,27 @@ function Indicators() {
                 <box visible={shown("dnd", dnd)}>
                     <Icon name="do_not_disturb_on" size={17} class="indicator" />
                 </box>
-                <box visible={shown("mic", status.micMuted)}>
+                <box visible={shown("mic", micMuted)}>
                     <Icon name="mic_off" size={17} class="indicator warn" />
                 </box>
-                <box visible={shown("sound", () => !compact() || status.speakerMuted())}>
-                    <Icon name={status.speakerIcon} size={18} class="indicator" />
+                <box visible={shown("sound", () => !compact() || speakerMuted())}>
+                    <Icon name={speakerIcon} size={18} class="indicator" />
                 </box>
                 <box visible={shown("network")}>
-                    <Icon name={status.networkIcon} size={18} class="indicator" />
+                    <Icon name={networkIcon} size={18} class="indicator" />
                 </box>
-                <box visible={shown("bluetooth", () => !compact() || status.btConnected())}>
-                    <Icon name={status.btIcon} size={18} class="indicator" />
+                <box visible={shown("bluetooth", () => !compact() || btConnected())}>
+                    <Icon name={btIcon} size={18} class="indicator" />
                 </box>
-                <overlay visible={shown("battery", status.batteryPresent)}>
+                <overlay visible={shown("battery", batteryPresent)}>
                     <box spacing={3} class="battery-indicator">
                         <box css={tint}>
-                            <Icon name={status.batteryIcon} size={18} />
+                            <Icon name={batteryIcon} size={18} />
                         </box>
                         <label
                             visible={shown("percent")}
                             css={tint}
-                            label={status.batteryPercent((p) => `${Math.round(p * 100)}%`)}
+                            label={batteryPercent((p) => `${Math.round(p * 100)}%`)}
                         />
                     </box>
                     <box

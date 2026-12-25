@@ -1,0 +1,67 @@
+// A look is everything that decides how the shell looks. Themes are looks, and applying one can be undone.
+import { createState } from "gnim"
+import { settings } from "../../settings/options"
+import { options } from "../../settings/store"
+import { Look, SavedTheme } from "../../settings/types"
+import { regenerate, setMode } from "./theme"
+import { setWallpaper } from "./wallpaper"
+
+const WALLPAPER = "wallpaper.current"
+const STYLES = "css.styles"
+const EXTRA = [WALLPAPER, STYLES, "css.enabled", "workspaces"]
+const NOT_LOOK = ["theme.saved", "theme.withWallpaper", "theme.applyToApps", "bar.specialWorkspaces"]
+
+const isLook = (key: string) =>
+    EXTRA.includes(key) || (/^(theme|bar|battery|batteryStrip|corners|sidebar|media|ai\.look)\b/.test(key) && !NOT_LOOK.includes(key))
+
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value))
+
+export function currentLook(): Look {
+    return Object.fromEntries([...options].filter(([k]) => isLook(k)).map(([k, o]) => [k, copy(o.peek())]))
+}
+
+/** Also reads themes that were saved by older versions. */
+export const savedLook = (t: SavedTheme): Look =>
+    t.look ?? Object.fromEntries(Object.entries(t.values ?? {}).map(([k, v]) => [`theme.${k}`, v]))
+
+/** Whether the shell looks like this now. The wallpaper may differ. */
+export const isCurrentLook = (look: Look) =>
+    Object.entries(look).every(
+        ([k, v]) => k === WALLPAPER || k === STYLES || !options.has(k) || JSON.stringify(options.get(k)!()) === JSON.stringify(v),
+    )
+
+function apply(look: Look) {
+    for (const [key, value] of Object.entries(look)) {
+        if (!isLook(key) || key === WALLPAPER) continue
+        if (key === STYLES) {
+            // Styles that were added since then stay in the list, switched off.
+            const saved = value as { file: string; on: boolean }[]
+            const now = settings.css.styles.peek()
+            settings.css.styles.set([
+                ...saved.filter((s) => now.some((n) => n.file === s.file)),
+                ...now.filter((n) => !saved.some((s) => s.file === n.file)).map((n) => ({ ...n, on: false })),
+            ])
+        } else if (JSON.stringify(options.get(key)?.peek()) !== JSON.stringify(value)) options.get(key)?.set(copy(value))
+    }
+    setMode(settings.theme.mode.peek())
+    const wallpaper = look[WALLPAPER] as string | undefined
+    if (wallpaper && wallpaper !== settings.wallpaper.current.peek()) setWallpaper(wallpaper)
+    regenerate()
+}
+
+const [undoStack, setUndoStack] = createState<{ name: string; before: Look }[]>([])
+/** Name of the theme that undo takes back, or "" */
+export const undoName = undoStack((s) => s.at(-1)?.name ?? "")
+
+export function applyLook(name: string, look: Look) {
+    setUndoStack([...undoStack.peek(), { name, before: currentLook() }].slice(-10))
+    apply(look)
+}
+
+export function undoLook() {
+    const last = undoStack.peek().at(-1)
+    if (!last) return false
+    setUndoStack(undoStack.peek().slice(0, -1))
+    apply(last.before)
+    return true
+}

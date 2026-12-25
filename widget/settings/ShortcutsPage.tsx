@@ -1,12 +1,22 @@
 import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
-import { For, With, createComputed, createState } from "gnim"
-import { Icon } from "../../lib/icons"
-import { Option, settings } from "../../lib/settings"
-import { HyprKey, KEY_GROUPS, changeHyprKey, describeKey, hyprKeys, keyGroup, loadHyprKeys, releaseHyprKey } from "../../services/hyprkeys"
-import { ACTIONS, prettyKeys, releaseShortcut, shellUser } from "../../services/shortcuts"
-import { Block, Disclosure, Page, Section } from "./common"
+import { createComputed, For, createState, With } from "gnim"
+import {
+    changeHyprKey,
+    describeKey,
+    HyprKey,
+    hyprKeys,
+    KEY_GROUPS,
+    keyGroup,
+    loadHyprKeys,
+    releaseHyprKey,
+} from "../../shared/services/desktop/hyprland-keys"
+import { ACTIONS, prettyKeys, releaseShortcut, shellUser } from "../../shared/services/desktop/shortcuts"
+import { settings } from "../../shared/settings/options"
+import { Option } from "../../shared/settings/store"
+import { Icon } from "../../shared/ui/Icon"
 import ShortcutRow from "./ShortcutRow"
+import { Block, Disclosure, Page, Section } from "./common"
 
 function option<T>(read: () => T, set: (value: T) => void): Option<T> {
     const get = createComputed(read)

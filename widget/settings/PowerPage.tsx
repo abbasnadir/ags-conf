@@ -1,10 +1,14 @@
-import { Accessor, createComputed } from "gnim"
-import { ButtonAction, Option, SleepKind, settings } from "../../lib/settings"
-import { currentTool } from "../../lib/tools"
-import { otherRunning } from "../../services/idle"
-import { POWER_ACTIONS, lidSwitch, sleepKinds } from "../../services/power"
-import { batteryPresent } from "../../services/status"
-import { Block, Chips, Disclosure, Flow, OrderRows, Page, Section, SliderRow, SwitchRow } from "./common"
+import { createComputed, Accessor } from "gnim"
+import { currentTool } from "../../shared/lib/tools"
+import { batteryPresent } from "../../shared/services/devices/battery"
+import { POWER_ACTIONS } from "../../shared/services/power/actions"
+import { lidSwitch, sleepKinds } from "../../shared/services/power/buttons"
+import { otherRunning } from "../../shared/services/power/idle"
+import { settings } from "../../shared/settings/options"
+import { Option } from "../../shared/settings/store"
+import { ButtonAction, SleepKind } from "../../shared/settings/types"
+import { Flow } from "../../shared/ui/Flow"
+import { Block, Chips, Disclosure, OrderRows, Page, Section, SliderRow, SwitchRow } from "./common"
 
 const minutes = (v: number) => (v ? `${v} min` : "Never")
 

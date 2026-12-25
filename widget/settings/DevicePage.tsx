@@ -1,19 +1,15 @@
 import { Gtk } from "ags/gtk4"
-import { Accessor, createComputed, createState } from "gnim"
-import { settings } from "../../lib/settings"
-import { monitorModes } from "../../lib/hypr"
-import {
-    canSwitchGpu,
-    detectedFanPath,
-    fanFile,
-    detectedModel,
-    fanCount,
-    hasFanControl,
-    hasGpuSensor,
-    profileChoices,
-} from "../../services/laptop"
-import { backlights } from "../../services/system"
-import { ChipsRow, Disclosure, Flow, Page, Section, SwitchRow, TextRow, Texts } from "./common"
+import { createState, Accessor, createComputed } from "gnim"
+import { monitorModes } from "../../shared/lib/hyprland"
+import { backlights } from "../../shared/services/devices/brightness"
+import { detectedFanPath, fanFile, hasFanControl } from "../../shared/services/devices/fans"
+import { canSwitchGpu } from "../../shared/services/devices/gpu"
+import { detectedModel } from "../../shared/services/devices/hardware"
+import { profileChoices } from "../../shared/services/devices/power-profile"
+import { fanCount, hasGpuSensor } from "../../shared/services/devices/sensors"
+import { settings } from "../../shared/settings/options"
+import { Flow } from "../../shared/ui/Flow"
+import { ChipsRow, Disclosure, Page, Section, SwitchRow, TextRow, Texts } from "./common"
 
 const [monitors, setMonitors] = createState<{ name: string; modes: string[] }[]>([])
 

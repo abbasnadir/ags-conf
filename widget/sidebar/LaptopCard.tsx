@@ -1,31 +1,23 @@
 import { Gtk } from "ags/gtk4"
-import { Accessor, createComputed, createState, With } from "gnim"
-import { Icon } from "../../lib/icons"
-import { settings } from "../../lib/settings"
-import { Segmented } from "./common"
-import { batteryPresent } from "../../services/status"
-import { preset, applyPreset, Preset } from "../../services/system"
+import { createState, Accessor, createComputed, With } from "gnim"
+import { batteryPresent } from "../../shared/services/devices/battery"
+import { fanMode, hasFanControl, setFan } from "../../shared/services/devices/fans"
+import { canSwitchGpu, GpuMode, gpuMode, gpuPending, switchGpuMode } from "../../shared/services/devices/gpu"
+import { modelName } from "../../shared/services/devices/hardware"
 import {
-    fanMode,
-    setFan,
-    hasFanControl,
-    fanCount,
-    hasGpuSensor,
-    canSwitchGpu,
-    modelName,
-    sensors,
     powerProfile,
     PowerProfile,
     profileChoices,
     setPowerProfile,
-    gpuMode,
-    gpuPending,
-    switchGpuMode,
-    GpuMode,
-} from "../../services/laptop"
+} from "../../shared/services/devices/power-profile"
+import { fanCount, hasGpuSensor, sensors } from "../../shared/services/devices/sensors"
+import { applyPreset, Preset, preset } from "../../shared/services/power/presets"
+import { settings } from "../../shared/settings/options"
+import { Icon } from "../../shared/ui/Icon"
+import { Segmented } from "../../shared/ui/Segmented"
 
-const [expanded, setExpanded] = createState(false)
-export { setExpanded as setLaptopExpanded }
+const [expanded, setLaptopExpanded] = createState(false)
+export { setLaptopExpanded }
 
 function Stat({ icon, label, value }: { icon: string; label: string; value: Accessor<string> }) {
     return (
@@ -65,7 +57,7 @@ export default function LaptopCard() {
 
     return (
         <box class="card laptop-card" orientation={Gtk.Orientation.VERTICAL} spacing={10} visible={showCard.get}>
-            <button class="card-header" onClicked={() => setExpanded(!expanded.peek())}>
+            <button class="card-header" onClicked={() => setLaptopExpanded(!expanded.peek())}>
                 <box spacing={10}>
                     <Icon name="laptop_chromebook" size={20} class="accent" />
                     <box orientation={Gtk.Orientation.VERTICAL} hexpand>

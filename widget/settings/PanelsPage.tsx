@@ -1,9 +1,22 @@
-import { field, settings } from "../../lib/settings"
-import { batteryPresent } from "../../services/status"
-import { hasBacklight } from "../../services/system"
-import { parseTime } from "../../services/tasks"
-import { BUTTONS, SECTIONS, SLIDERS, TOGGLES } from "../sidebar/parts"
-import { ChoiceRow, ColorRow, Disclosure, ImageRow, OrderRows, Page, Section, SliderRow, SwitchRow, TextRow, percent } from "./common"
+import { parseTime } from "../../shared/services/desktop/tasks"
+import { batteryPresent } from "../../shared/services/devices/battery"
+import { hasBacklight } from "../../shared/services/devices/brightness"
+import { settings } from "../../shared/settings/options"
+import { BUTTONS, SECTIONS, SLIDERS, TOGGLES } from "../../shared/settings/sidebar-parts"
+import { field } from "../../shared/settings/store"
+import {
+    ChoiceRow,
+    ColorRow,
+    Disclosure,
+    ImageRow,
+    OrderRows,
+    Page,
+    percent,
+    Section,
+    SliderRow,
+    SwitchRow,
+    TextRow,
+} from "./common"
 
 const px = (v: number) => `${v} px`
 

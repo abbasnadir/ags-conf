@@ -1,9 +1,10 @@
 import { Gtk } from "ags/gtk4"
 import { For } from "gnim"
-import { Popup, closePopup } from "../../lib/popup"
-import { Icon } from "../../lib/icons"
-import { settings } from "../../lib/settings"
-import { POWER_ACTIONS } from "../../services/power"
+import { closePopup } from "../../shared/services/popups"
+import { POWER_ACTIONS } from "../../shared/services/power/actions"
+import { settings } from "../../shared/settings/options"
+import { Icon } from "../../shared/ui/Icon"
+import { Popup } from "../../shared/ui/Popup"
 
 export default function Session() {
     const actions = settings.power.menu.get((ids) => ids.flatMap((id) => POWER_ACTIONS.find((a) => a.id === id) ?? []))

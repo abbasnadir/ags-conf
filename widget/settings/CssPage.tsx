@@ -1,14 +1,11 @@
 import { Gtk } from "ags/gtk4"
-import { For, With, createComputed, createState, onCleanup } from "gnim"
+import { createState, onCleanup, createComputed, For, With } from "gnim"
 import docs from "inline:../../docs/css.md"
-import { settings } from "../../lib/settings"
-import { Icon } from "../../lib/icons"
-import { closePopup } from "../../lib/popup"
-import { runTool } from "../../lib/tools"
-import { timeout } from "../../lib/util"
+import { runTool } from "../../shared/lib/tools"
+import { timeout } from "../../shared/lib/util"
 import {
-    CSS_DIR,
     addStyle,
+    CSS_DIR,
     moveStyle,
     outsideEdit,
     problems,
@@ -18,7 +15,10 @@ import {
     slowParts,
     styleName,
     styleText,
-} from "../../services/css"
+} from "../../shared/services/look/custom-css"
+import { closePopup } from "../../shared/services/popups"
+import { settings } from "../../shared/settings/options"
+import { Icon } from "../../shared/ui/Icon"
 import { Block, Page, Row, Section, SwitchRow } from "./common"
 
 const { css } = settings

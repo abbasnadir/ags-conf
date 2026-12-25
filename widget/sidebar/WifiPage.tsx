@@ -1,9 +1,8 @@
 import { Gtk } from "ags/gtk4"
-import { Accessor, For, With, createComputed, createState } from "gnim"
-import { Icon } from "../../lib/icons"
-import { closePopup } from "../../lib/popup"
+import { Accessor, createState, createComputed, With, For } from "gnim"
+import { runTool } from "../../shared/lib/tools"
 import {
-    type AccessPoint,
+    AccessPoint,
     disconnectWifi,
     keyOf,
     networkKey,
@@ -11,11 +10,18 @@ import {
     scan,
     scanning,
     setWifiEnabled,
-} from "../../services/network"
-import { strengthIcon } from "../../services/status"
-import { asksPassword, connectHidden, connectTo, needsPassword, savedNetworks } from "../../services/wifi"
+    strengthIcon,
+} from "../../shared/services/devices/network"
+import {
+    asksPassword,
+    connectHidden,
+    connectTo,
+    needsPassword,
+    savedNetworks,
+} from "../../shared/services/devices/wifi"
+import { closePopup } from "../../shared/services/popups"
+import { Icon } from "../../shared/ui/Icon"
 import { PageHeader } from "./common"
-import { runTool } from "../../lib/tools"
 
 /** Joins a network that doesn't show its name. */
 function HiddenNetwork({ ssid }: { ssid: Accessor<string> }) {

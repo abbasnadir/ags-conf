@@ -1,41 +1,42 @@
 import { Gtk } from "ags/gtk4"
 import AstalNotifd from "gi://AstalNotifd"
-import GLib from "gi://GLib"
-import { Accessor, For, With, createState } from "gnim"
-import { Popup, closePopup, openPopup } from "../../lib/popup"
-import { Icon } from "../../lib/icons"
-import { clamp } from "../../lib/util"
-import { Option, settings } from "../../lib/settings"
-import { Tile, RoundToggle } from "./common"
-import CalendarTab, { resetCalendar } from "./Calendar"
-import { BUTTONS } from "./parts"
-import WifiPage from "./WifiPage"
-import BluetoothPage from "./BluetoothPage"
-import AudioPage from "./AudioPage"
-import LaptopCard, { setLaptopExpanded } from "./LaptopCard"
-import { showAi } from "../ai/AiPanel"
-import { lock } from "../lock/Lock"
-import { PlayerCard } from "../media/PlayerCard"
-import { activePlayer } from "../media/players"
-import NotificationCard from "../notifications/NotificationCard"
-import { networkState, setWifiEnabled } from "../../services/network"
-import * as status from "../../services/status"
-import { notifications, dnd, setDnd, clearAll } from "../../services/notifications"
+import { createState, For, Accessor, With } from "gnim"
+import { clamp, firstName } from "../../shared/lib/util"
+import { activePlayer } from "../../shared/services/desktop/media"
+import { clearAll, dnd, notifications, setDnd } from "../../shared/services/desktop/notifications"
+import { colorPicker, screenshot } from "../../shared/services/desktop/screenshot"
+import { uptime } from "../../shared/services/desktop/uptime"
 import {
-    brightness,
-    setBrightness,
-    hasBacklight,
-    nightLight,
-    setNightLightEnabled,
-    caffeine,
-    setCaffeineEnabled,
-    uptime,
-    screenshot,
-    colorPicker,
-    preset,
-    applyPreset,
-} from "../../services/system"
-import { toggleMode } from "../../services/theme"
+    micMuted,
+    microphone,
+    micVolume,
+    speaker,
+    speakerIcon,
+    speakerVolume,
+    toggleMute,
+} from "../../shared/services/devices/audio"
+import { bluetooth, btIcon, btLabel, btPowered } from "../../shared/services/devices/bluetooth"
+import { brightness, hasBacklight, setBrightness } from "../../shared/services/devices/brightness"
+import { networkIcon, networkLabel, networkState, setWifiEnabled } from "../../shared/services/devices/network"
+import { toggleMode } from "../../shared/services/look/theme"
+import { closePopup, openPopup } from "../../shared/services/popups"
+import { caffeine, setCaffeineEnabled } from "../../shared/services/power/caffeine"
+import { nightLight, setNightLightEnabled } from "../../shared/services/power/night-light"
+import { applyPreset, preset } from "../../shared/services/power/presets"
+import { lock, showAi } from "../../shared/services/windows"
+import { settings } from "../../shared/settings/options"
+import { BUTTONS } from "../../shared/settings/sidebar-parts"
+import { Option } from "../../shared/settings/store"
+import { Icon } from "../../shared/ui/Icon"
+import NotificationCard from "../../shared/ui/NotificationCard"
+import { Popup } from "../../shared/ui/Popup"
+import { PlayerCard } from "../../shared/ui/player/PlayerCard"
+import AudioPage from "./AudioPage"
+import BluetoothPage from "./BluetoothPage"
+import CalendarTab, { resetCalendar } from "./Calendar"
+import LaptopCard, { setLaptopExpanded } from "./LaptopCard"
+import WifiPage from "./WifiPage"
+import { RoundToggle, Tile } from "./common"
 
 type Page = "main" | "wifi" | "bluetooth" | "audio"
 type Tab = "notifications" | "calendar"
@@ -91,7 +92,7 @@ function Header() {
     return (
         <box class="sidebar-header" spacing={6}>
             <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
-                <label class="sidebar-greeting" label={`Hi, ${GLibUser()}`} halign={Gtk.Align.START} />
+                <label class="sidebar-greeting" label={`Hi, ${firstName()}`} halign={Gtk.Align.START} />
                 <label class="sidebar-uptime" label={uptime((u) => `Up ${u}`)} halign={Gtk.Align.START} />
             </box>
             <Arranged option={settings.sidebar.buttons} parts={buttons} />
@@ -99,29 +100,24 @@ function Header() {
     )
 }
 
-function GLibUser() {
-    const name = GLib.get_real_name()
-    return name && name !== "Unknown" ? name.split(" ")[0] : GLib.get_user_name()
-}
-
 function Connections() {
     return (
         <box spacing={8} homogeneous>
             <Tile
-                icon={status.networkIcon}
+                icon={networkIcon}
                 title="Wi-Fi"
-                subtitle={status.networkLabel}
+                subtitle={networkLabel}
                 active={networkState((n) => n.wifi && n.enabled)}
                 onToggle={() => setWifiEnabled(!networkState.peek().enabled)}
                 onExpand={() => setPage("wifi")}
             />
             <Tile
-                icon={status.btIcon}
+                icon={btIcon}
                 title="Bluetooth"
-                subtitle={status.btLabel}
-                active={status.btPowered}
+                subtitle={btLabel}
+                active={btPowered}
                 onToggle={() => {
-                    const a = status.bluetooth.adapter
+                    const a = bluetooth.adapter
                     if (a) a.powered = !a.powered
                 }}
                 onExpand={() => setPage("bluetooth")}
@@ -167,10 +163,10 @@ const TOGGLE_WIDGETS: Record<string, () => JSX.Element> = {
     ),
     mic: () => (
         <RoundToggle
-            icon={status.micMuted((m) => (m ? "mic_off" : "mic"))}
+            icon={micMuted((m) => (m ? "mic_off" : "mic"))}
             tooltip="Microphone"
-            active={status.micMuted((m) => !m)}
-            onClicked={() => status.toggleMute(status.microphone.peek())}
+            active={micMuted((m) => !m)}
+            onClicked={() => toggleMute(microphone.peek())}
         />
     ),
     dark: () => (
@@ -225,26 +221,26 @@ function SliderRow({
 const SLIDER_WIDGETS: Record<string, () => JSX.Element> = {
     volume: () => (
         <SliderRow
-            icon={status.speakerIcon}
-            value={status.speakerVolume}
+            icon={speakerIcon}
+            value={speakerVolume}
             max={1.5}
             onChange={(v) => {
-                const s = status.speaker.peek()
+                const s = speaker.peek()
                 if (s) s.volume = v
             }}
-            onIcon={() => status.toggleMute(status.speaker.peek())}
+            onIcon={() => toggleMute(speaker.peek())}
             onExpand={() => setPage("audio")}
         />
     ),
     mic: () => (
         <SliderRow
-            icon={status.micMuted((m) => (m ? "mic_off" : "mic"))}
-            value={status.micVolume}
+            icon={micMuted((m) => (m ? "mic_off" : "mic"))}
+            value={micVolume}
             onChange={(v) => {
-                const m = status.microphone.peek()
+                const m = microphone.peek()
                 if (m) m.volume = v
             }}
-            onIcon={() => status.toggleMute(status.microphone.peek())}
+            onIcon={() => toggleMute(microphone.peek())}
         />
     ),
     ...(hasBacklight && {

@@ -2,12 +2,13 @@ import app from "ags/gtk4/app"
 import { Astal, Gtk, Gdk } from "ags/gtk4"
 import Cairo from "cairo"
 import GLib from "gi://GLib"
-import { createComputed, createRoot, createState } from "gnim"
-import { Icon } from "../../lib/icons"
-import { evalLua, hypr } from "../../lib/hypr"
-import { settings } from "../../lib/settings"
-import { clamp } from "../../lib/util"
-import { focusedGdkMonitor } from "../../lib/popup"
+import { createState, createRoot, createComputed } from "gnim"
+import { evalLua, hypr } from "../../shared/lib/hyprland"
+import { clamp } from "../../shared/lib/util"
+import { focusedGdkMonitor } from "../../shared/services/popups"
+import { registerWindow } from "../../shared/services/windows"
+import { settings } from "../../shared/settings/options"
+import { Icon } from "../../shared/ui/Icon"
 import NativeChat, { chatView, focusChatInput, setChatView } from "./NativeChat"
 import WebChat from "./WebChat"
 
@@ -32,7 +33,7 @@ function applyBlur() {
     )
 }
 
-export function showAi() {
+function showAi() {
     if (!win) {
         createRoot(() => AiPanel())
         applyBlur()
@@ -45,14 +46,16 @@ export function showAi() {
     win.visible = true
 }
 
-export function hideAi() {
+function hideAi() {
     if (win) win.visible = false
 }
 
-export function toggleAi() {
+function toggleAi() {
     if (win?.visible) hideAi()
     else showAi()
 }
+
+registerWindow({ showAi, toggleAi })
 
 function setCursor(widget: Gtk.Widget, name: string | null) {
     try {

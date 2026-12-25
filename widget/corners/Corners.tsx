@@ -1,9 +1,9 @@
 import app from "ags/gtk4/app"
-import { Astal, Gtk, Gdk } from "ags/gtk4"
-import { clickThrough } from "../../lib/popup"
+import { Gtk, Gdk, Astal } from "ags/gtk4"
 import { createComputed } from "gnim"
-import { settings } from "../../lib/settings"
-import { BARS, hasBar } from "../bar/layout"
+import { BARS, hasBar } from "../../shared/settings/bar"
+import { settings } from "../../shared/settings/options"
+import { clickThrough } from "../../shared/ui/Popup"
 
 type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right"
 
