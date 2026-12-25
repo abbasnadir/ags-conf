@@ -1,10 +1,10 @@
 // Draws the battery level: the line under the battery icon and the fill of the whole bar with its corners.
 import { createComputed } from "gnim"
 import { batteryColor, batteryPercent } from "../devices/battery"
-import { pictureLayers } from "./generated-css"
 import { edgeOptions, hasBar, slotModules } from "../../settings/bar"
 import { settings } from "../../settings/options"
 import { BarEdge } from "../../settings/types"
+import { background, layersCss } from "./surface-css"
 
 const percent = (v: number) => `${(Math.min(1, Math.max(0, v)) * 100).toFixed(2)}%`
 
@@ -15,7 +15,6 @@ export const batteryLineCss = createComputed(() => {
     return c ? `background-image: linear-gradient(to right, ${c} ${p}, alpha(${c}, 0.28) ${p});` : ""
 })
 
-const pictures = { top: pictureLayers("top"), bottom: pictureLayers("bottom") }
 const styles = { top: edgeOptions("top").style, bottom: edgeOptions("bottom").style }
 
 /** The bar with the battery icon shows the charge, or the only bar there is. */
@@ -54,10 +53,6 @@ export const chargeFillCss = (edge: BarEdge) => {
         const f = fill()
         if (!f) return ""
         const stops = f.stops.map(([at, alpha]) => `alpha(${f.color}, ${alpha}) ${percent(at)}`).join(", ")
-        const picture = pictures[edge]()
-        return (
-            `background-image: linear-gradient(to right, ${stops})` +
-            (picture ? `, ${picture}; background-size: 100% 100%, 100% 100%, cover; background-repeat: no-repeat;` : ";")
-        )
+        return layersCss([{ image: `linear-gradient(to right, ${stops})` }, ...background(edge, "surface").layers])
     })
 }

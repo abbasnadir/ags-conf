@@ -39,9 +39,33 @@ export type Look = Record<string, unknown>
 /** `values` is what older versions saved */
 export type SavedTheme = { name: string; look?: Look; values?: Partial<ThemeValues> }
 
-/** Parts of the shell that can have a picture as background */
-export type Surface = BarEdge | "sidebar" | "overview" | "media" | "ai" | "settings" | SidebarSurface
-export type SidebarSurface = "wifi" | "bluetooth" | "toggles" | "sliders" | "player" | "performance" | "tabs"
+/** Parts of the shell with a background, see surfaces.ts. "all" is what windows use without their own. */
+export type Surface =
+    | "all" | "sidebar" | "overview" | "media" | "ai" | "settings" | "wallpaper" | "shortcuts" | "notifications" | "osd"
+    | BarEdge | "items"
+    | "wifi" | "bluetooth" | "toggles" | "sliders" | "player" | "performance" | "tabs"
+export type SurfaceLook = {
+    /** "" = from the theme, also for the other colors */
+    color?: string
+    /** makes it a gradient */
+    color2?: string
+    direction?: "down" | "right" | "diagonal"
+    opacity?: number
+    /** a path, or "wallpaper" */
+    image?: string
+    /** how much of the picture shows through the color */
+    strength?: number
+    /** 0 to 5 */
+    blur?: number
+    fit?: "cover" | "contain" | "tile"
+    text?: string
+    radius?: number
+    border?: number
+    borderColor?: string
+    padding?: number
+    shadow?: boolean
+}
+export type WallpaperFit = "fill" | "fit" | "center"
 
 export type WorkspaceStyle = "preview" | "numbers" | "dots"
 /** Per-workspace settings; anything unset follows the general ones. */

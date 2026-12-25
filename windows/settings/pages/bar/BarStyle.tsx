@@ -5,8 +5,9 @@ import { BARS, barsDiffer, bothEdges, Edge, hasBar } from "../../../../shared/se
 import { settings } from "../../../../shared/settings/options"
 import { BarStyle as Shape, EdgeValues } from "../../../../shared/settings/types"
 import { Segmented } from "../../../../shared/ui/Segmented"
-import { ChoiceRow, percent, SliderRow, SwitchRow } from "../../rows/controls"
-import { Disclosure, Section } from "../../rows/layout"
+import { goTo } from "../../nav"
+import { ChoiceRow, SliderRow } from "../../rows/controls"
+import { Disclosure, LinkRow, Section } from "../../rows/layout"
 
 type Scope = "both" | Edge
 const [scope, setScope] = createState<Scope>("both")
@@ -30,19 +31,8 @@ function StyleRows({ of, visible }: { of: Scope; visible: ReturnType<typeof hasB
         <box orientation={Gtk.Orientation.VERTICAL} visible={visible}>
             <ChoiceRow title="Shape" note={note("style", shapeName)} option={options.style} options={SHAPES} />
             <SliderRow title="Height" note={note("height")} option={options.height} min={34} max={72} step={1} format={px} />
-            <SliderRow
-                title="Opacity"
-                note={note("opacity", percent)}
-                option={options.opacity}
-                min={0}
-                max={1}
-                step={0.05}
-                format={percent}
-                visible={options.style.get((s) => s !== "islands")}
-            />
             <Disclosure
                 title="Spacing"
-                hint="Padding, gaps between items, distance to the screen edges"
                 note={of === "both" ? barsDiffer("padding", "sidePadding", "spacing", "gap")(px) : undefined}
             >
                 <SliderRow title="Above and below the items" note={note("padding")} option={options.padding} min={0} max={14} step={1} format={px} />
@@ -90,7 +80,7 @@ export function BarStyle() {
             <StyleRows of="both" visible={shown((s) => s === "both")} />
             <StyleRows of="top" visible={shown((s) => s === "top")} />
             <StyleRows of="bottom" visible={shown((s) => s === "bottom")} />
-            <SwitchRow title="Rounded screen corners" option={settings.corners.enabled} />
+            <LinkRow title="Color, opacity and picture" onClicked={() => goTo("backgrounds")} />
         </Section>
     )
 }

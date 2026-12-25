@@ -1,6 +1,6 @@
 // Frames for settings pages: page, titled card, row.
 import { Gtk } from "ags/gtk4"
-import { Accessor, createState } from "gnim"
+import { Accessor, createState, onCleanup } from "gnim"
 import { animated } from "../../../shared/settings/animations"
 import { Icon } from "../../../shared/ui/Icon"
 
@@ -66,29 +66,75 @@ export function Page({
     )
 }
 
-/** Titled card. Its children are rows, separated by lines. */
+/** Everything that is folded in, and how to open it */
+const folds = new Map<Gtk.Widget, () => void>()
+
+/** Folds out whatever hides a widget. */
+export function unfold(widget: Gtk.Widget) {
+    for (let w: Gtk.Widget | null = widget; w; w = w.get_parent()) folds.get(w)?.()
+}
+
+function Fold({ open, onOpen, children }: { open: Accessor<boolean>; onOpen: () => void; children: JSX.Element }) {
+    return (
+        <revealer
+            revealChild={open}
+            transitionType={Gtk.RevealerTransitionType.SLIDE_DOWN}
+            transitionDuration={animated(160)}
+            $={(self) => {
+                folds.set(self, () => open.peek() || onOpen())
+                onCleanup(() => folds.delete(self))
+            }}
+        >
+            {children}
+        </revealer>
+    )
+}
+
+/** Titled card. Its children are rows, separated by lines. `folded` ones only show their title at first. */
 export function Section({
     title,
     hint,
+    folded = false,
     visible = true,
     children,
 }: {
     title?: string
     hint?: string
+    folded?: boolean
     visible?: Visible
     children?: Child | Child[]
 }) {
-    return (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={8} visible={visible}>
-            {title && (
-                <box orientation={Gtk.Orientation.VERTICAL} class="settings-section-head">
-                    <label class="settings-section-title" label={title} halign={Gtk.Align.START} />
-                    {hint && <label class="hint" label={hint} halign={Gtk.Align.START} xalign={0} wrap />}
-                </box>
-            )}
-            <box class="settings-card" orientation={Gtk.Orientation.VERTICAL}>
-                {children as JSX.Element}
+    const [open, setOpen] = createState(!folded)
+    const head = (
+        <box orientation={Gtk.Orientation.VERTICAL} class="settings-section-head" hexpand>
+            <label class="settings-section-title" label={title ?? ""} halign={Gtk.Align.START} />
+            {hint && <label class="hint" label={hint} halign={Gtk.Align.START} xalign={0} wrap />}
+        </box>
+    ) as JSX.Element
+    const card = (
+        <box class="settings-card" orientation={Gtk.Orientation.VERTICAL}>
+            {children as JSX.Element}
+        </box>
+    ) as JSX.Element
+    if (!folded) {
+        return (
+            <box class="settings-section" orientation={Gtk.Orientation.VERTICAL} spacing={8} visible={visible}>
+                {title && head}
+                {card}
             </box>
+        )
+    }
+    return (
+        <box class="settings-section" orientation={Gtk.Orientation.VERTICAL} visible={visible}>
+            <button class={open((o) => `disclosure section-fold ${o ? "open" : ""}`)} onClicked={() => setOpen(!open.peek())}>
+                <box spacing={10}>
+                    {head}
+                    <Icon name={open((o) => (o ? "expand_less" : "expand_more"))} size={20} class="dim" />
+                </box>
+            </button>
+            <Fold open={open} onOpen={() => setOpen(true)}>
+                {card}
+            </Fold>
         </box>
     )
 }
@@ -138,6 +184,20 @@ export function Block({
     )
 }
 
+/** Row that leads to another place. */
+export function LinkRow({ title, hint, onClicked }: { title: Text; hint?: Text; onClicked: () => void }) {
+    return (
+        <box class="settings-row">
+            <button class="disclosure" hexpand onClicked={onClicked}>
+                <box spacing={10}>
+                    <Texts title={title} hint={hint} />
+                    <Icon name="chevron_right" size={20} class="dim" />
+                </box>
+            </button>
+        </box>
+    )
+}
+
 /** Row that shows its current value and folds out to change it. */
 export function Disclosure({
     title,
@@ -158,20 +218,21 @@ export function Disclosure({
     children?: Child | Child[]
 }) {
     const [open, setOpen] = createState(false)
+    const change = (value: boolean) => (setOpen(value), value && onOpen?.())
     return (
         <box class="settings-row" orientation={Gtk.Orientation.VERTICAL} visible={visible}>
-            <button class="disclosure" onClicked={() => (setOpen(!open.peek()), open.peek() && onOpen?.())}>
+            <button class="disclosure" onClicked={() => change(!open.peek())}>
                 <box spacing={10}>
                     <Texts title={title} hint={hint} note={note} />
                     {end}
                     <Icon name={open((o) => (o ? "expand_less" : "expand_more"))} size={20} class="dim" />
                 </box>
             </button>
-            <revealer revealChild={open} transitionType={Gtk.RevealerTransitionType.SLIDE_DOWN} transitionDuration={animated(160)}>
+            <Fold open={open} onOpen={() => change(true)}>
                 <box class="disclosure-body" orientation={Gtk.Orientation.VERTICAL} spacing={10}>
                     {children as JSX.Element}
                 </box>
-            </revealer>
+            </Fold>
         </box>
     )
 }

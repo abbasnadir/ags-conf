@@ -11,9 +11,10 @@ import {
     styleText,
 } from "../../../../shared/services/look/custom-css"
 import { settings } from "../../../../shared/settings/options"
+import { goBack } from "../../nav"
 import { Block, Page, Section } from "../../rows/layout"
 import { Reference } from "./Reference"
-import { closeStyle, css, selected } from "./state"
+import { css, selected } from "./state"
 
 /** With line numbers and colors when gtksourceview5 is installed. */
 async function createEditor(): Promise<Gtk.TextView> {
@@ -82,7 +83,7 @@ export function Editor({ file }: { file: string }) {
     })
 
     return (
-        <Page title={styleName(file)} onBack={closeStyle}>
+        <Page title={styleName(file)} onBack={goBack}>
             <Reference onPick={pick} />
             <Section title="Style" hint="Saved and shown while you type">
                 <Block>

@@ -3,9 +3,10 @@ import { Gtk } from "ags/gtk4"
 import { pictureStyle, thumbnail } from "../../../shared/lib/image"
 import { refreshWallpapers, wallpapers } from "../../../shared/services/look/wallpaper"
 import { closePopup, openPopup } from "../../../shared/services/popups"
-import { Option } from "../../../shared/settings/store"
+import { SurfaceOptions } from "../../../shared/settings/surfaces"
 import { Flow } from "../../../shared/ui/Flow"
-import { percent, SliderRow } from "./controls"
+import { currentPlace } from "../nav"
+import { ChoiceRow, percent, SliderRow } from "./controls"
 import { Disclosure } from "./layout"
 
 /** Opens a file dialog. The settings window has to make room, because it covers everything. */
@@ -22,14 +23,16 @@ async function choosePicture(): Promise<string | null> {
             } catch {
                 /* cancelled */
             }
-            openPopup("settings")
+            openPopup("settings", currentPlace())
             resolve(path)
         })
     })
 }
 
 /** A picture for a background: none, the wallpaper, one from the wallpaper list or any file. */
-export function ImageRow({ title, image, strength }: { title: string; image: Option<string>; strength: Option<number> }) {
+export function ImageRow({ title, options }: { title: string; options: SurfaceOptions }) {
+    const { image, strength, blur, fit } = options
+    const hasImage = image.get((v) => v !== "")
     const chip = (id: string, label: string) => (
         <button class={image.get((v) => `chip ${v === id ? "active" : ""}`)} onClicked={() => image.set(id)}>
             <label label={label} />
@@ -60,7 +63,18 @@ export function ImageRow({ title, image, strength }: { title: string; image: Opt
                     />
                 )}
             </Flow>
-            <SliderRow title="Strength" option={strength} min={0.05} max={1} step={0.05} format={percent} visible={image.get((v) => v !== "")} />
+            <SliderRow title="Strength" option={strength} min={0.05} max={1} step={0.05} format={percent} visible={hasImage} />
+            <SliderRow title="Blur" option={blur} min={0} max={5} step={1} format={(v) => (v ? String(v) : "Off")} visible={hasImage} />
+            <ChoiceRow
+                title="Size"
+                option={fit}
+                options={[
+                    { id: "cover", label: "Fill" },
+                    { id: "contain", label: "Show all of it" },
+                    { id: "tile", label: "Repeat" },
+                ]}
+                visible={hasImage}
+            />
         </Disclosure>
     )
 }

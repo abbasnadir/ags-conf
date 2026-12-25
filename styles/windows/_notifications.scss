@@ -12,7 +12,7 @@
     color: c(on-surface);
 
     &.popup {
-        @include surface(surface-container, 0.96);
+        @include surface(surface-container);
         @include elevation(3);
         border: 1px solid ca(outline-variant, 0.4);
         margin: 2px 4px 6px;

@@ -165,7 +165,7 @@ export function Chips({ option, options }: { option: Option<string>; options: { 
 }
 
 /** Like ChoiceRow, for longer lists. */
-export function ChipsRow({
+export function ChipsRow<T extends string>({
     title,
     hint,
     option,
@@ -174,13 +174,13 @@ export function ChipsRow({
 }: {
     title: string
     hint?: string
-    option: Option<string>
-    options: { id: string; label: string }[]
+    option: Option<T>
+    options: { id: T; label: string }[]
     visible?: Visible
 }) {
     return (
         <Block title={title} hint={hint} visible={visible}>
-            <Chips option={option} options={options} />
+            <Chips option={option as Option<string>} options={options} />
         </Block>
     )
 }

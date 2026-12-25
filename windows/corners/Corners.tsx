@@ -84,7 +84,7 @@ function CornerWindow({ gdkmonitor, corner }: { gdkmonitor: Gdk.Monitor; corner:
             $={clickThrough}
         >
             <drawingarea
-                class={onBar((b) => `corner ${b ? `corner-bar ${edge}` : "corner-screen"}`)}
+                class={onBar((b) => `corner ${b ? `corner-bar ${edge} ${corner.split("-")[1]}` : "corner-screen"}`)}
                 widthRequest={r}
                 heightRequest={r}
                 $={(self) => {

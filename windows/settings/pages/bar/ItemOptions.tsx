@@ -7,10 +7,11 @@ import { BarModule } from "../../../../shared/settings/bar-layouts"
 import { clock, formatNow } from "../../../../shared/settings/clock"
 import { settings } from "../../../../shared/settings/options"
 import { Option } from "../../../../shared/settings/store"
+import { goTo } from "../../nav"
 import { ColorRow } from "../../rows/ColorRow"
 import { IconRow } from "../../rows/IconRow"
 import { Chips, ChoiceRow, SliderRow, SwitchRow, TextField, TextRow } from "../../rows/controls"
-import { Block, Disclosure, Section } from "../../rows/layout"
+import { Block, Disclosure, LinkRow, Section } from "../../rows/layout"
 import { PartsRow } from "../../rows/lists"
 
 const ICONS: Partial<Record<BarModule, { fallback: string; icons: string[] }>> = {
@@ -143,9 +144,7 @@ function OwnOptions({ id }: { id: BarModule }) {
             return [<SwitchRow title="Number of notifications" option={itemOption("notifications", "count", true)} />]
         case "workspaces":
             return [
-                <Block>
-                    <label class="hint" halign={Gtk.Align.START} label="Names, icons and previews are on the Workspaces page." />
-                </Block>,
+                <LinkRow title="Names, icons and previews" onClicked={() => goTo("workspaces")} />,
             ]
         default: {
             const { fallback, icons } = ICONS[id]!

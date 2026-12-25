@@ -26,7 +26,7 @@ const choice = (id: string, run: string, label = id, bins = [id]): Choice => ({ 
 const wallpaperDaemon = (bin: string) =>
     `pgrep -x ${bin}-daemon >/dev/null || setsid -f ${bin}-daemon >/dev/null 2>&1; ` +
     `for i in $(seq 30); do ${bin} query >/dev/null 2>&1 && break; sleep 0.1; done; ` +
-    `${bin} img {file} --transition-type {transition} --transition-duration 1.2 --transition-fps 60 --transition-pos top-right`
+    `${bin} img {file} --transition-type {transition} --transition-duration 1.2 --transition-fps 60 --transition-pos top-right --resize {resize}`
 
 const TOOLS = {
     terminal: {
@@ -68,7 +68,7 @@ const TOOLS = {
     },
     wallpaper: {
         label: "Wallpaper",
-        vars: ["file", "transition"],
+        vars: ["file", "transition", "mode"],
         choices: [
             choice("awww", wallpaperDaemon("awww"), "awww", ["awww", "awww-daemon"]),
             choice("swww", wallpaperDaemon("swww"), "swww", ["swww", "swww-daemon"]),
@@ -76,9 +76,9 @@ const TOOLS = {
                 "hyprpaper",
                 "pgrep -x hyprpaper >/dev/null || { setsid -f hyprpaper >/dev/null 2>&1; sleep 1; }; " +
                     // Version 0.8 replaced "reload" with "wallpaper".
-                    "hyprctl hyprpaper reload ,{file} | grep -qx ok || hyprctl hyprpaper wallpaper ,{file},cover",
+                    "hyprctl hyprpaper reload ,{file} | grep -qx ok || hyprctl hyprpaper wallpaper ,{file},{cover}",
             ),
-            choice("swaybg", "pkill -x swaybg; setsid -f swaybg -m fill -i {file} >/dev/null 2>&1"),
+            choice("swaybg", "pkill -x swaybg; setsid -f swaybg -m {mode} -i {file} >/dev/null 2>&1"),
         ],
     },
     palette: {
@@ -222,7 +222,7 @@ const quote = (value: string) => (/^[\w./:@%+-]+$/.test(value) ? value : shellQu
 export function command(id: ToolId, vars: Record<string, string | number> = {}): string | null {
     const tool = currentTool(id)
     if (!tool) {
-        console.warn(`no program installed for "${toolInfo(id).label}", pick one in Customize > Tools`)
+        console.warn(`no program installed for "${toolInfo(id).label}", pick one in Customize > System`)
         return null
     }
     return tool.run.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? quote(String(vars[name])) : match))

@@ -6,7 +6,7 @@ import { currentTool } from "../../lib/tools"
 import { CACHE_DIR, debounce, ensureDir, exists, readText, sh, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { setGtkMode, writeAppColors } from "./app-colors"
-import { aiCss, itemCss, pictureCss } from "./generated-css"
+import { itemCss } from "./item-css"
 import {
     averageColor,
     MatugenOutput,
@@ -18,6 +18,7 @@ import {
 } from "./palette"
 import { colorsFor } from "./ready-themes"
 import { baseCss, defaults, loadStylesheet, setCssVars, styleVars } from "./stylesheet"
+import { surfaceCss } from "./surface-css"
 
 const PALETTE_JSON = `${CACHE_DIR}/palette.json`
 
@@ -42,7 +43,7 @@ function applyCss(colors: Record<string, string>) {
         )
         css += `\n.ai-panel label:not(.icon), .ai-panel textview { font-size: ${aiScale}em; }\n`
     }
-    css += `\n${itemCss()}\n${aiCss()}\n${pictureCss()}\n`
+    css += `\n${surfaceCss()}\n${itemCss()}\n`
     if (css === currentCss) return
     currentCss = css
 
@@ -156,7 +157,7 @@ export function initTheme(css: string) {
         settings.bar.sidePadding,
         settings.bar.perEdge,
         settings.bar.items,
-        settings.theme.pictures,
+        settings.theme.surfaces,
         settings.animations.speed,
         settings.wallpaper.current,
         ...Object.values(settings.ai.look),

@@ -1,18 +1,21 @@
 // Where the bar items are, and moving them.
-import { createState } from "gnim"
 import { Edge, slotModules } from "../../../../shared/settings/bar"
 import { BAR_SLOTS, BarLayout, BarModule, BarSlot } from "../../../../shared/settings/bar-layouts"
 import { settings } from "../../../../shared/settings/options"
+import { detailOf } from "../../nav"
 import { moved } from "../../rows/drag"
 
 export const { modules } = settings.bar
-export const [selected, setSelected] = createState<BarModule | null>(null)
+export const selected = detailOf<BarModule>("bar")
 
-/** Leaves the detail screen; false when there was none. */
-export function closeItem() {
-    const open = selected.peek() !== null
-    setSelected(null)
-    return open
+/** What the search finds on the detail screens */
+export const ITEM_WORDS: Partial<Record<BarModule, string>> = {
+    clock: "time date format seconds 12 24 hours size bold",
+    window: "title app icon length",
+    media: "song title length",
+    tray: "icons fold size",
+    status: "icons battery percentage network bluetooth sound microphone",
+    notifications: "bell number",
 }
 
 export function slotOf(layout: BarLayout, id: BarModule): BarSlot | undefined {

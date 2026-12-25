@@ -2,7 +2,7 @@
 @use "../shared/lib" as *;
 
 .osd {
-    @include surface(surface-container, 0.95);
+    @include surface(surface-container);
     @include elevation(3);
     border-radius: $r-full;
     padding: 10px 18px;

@@ -7,7 +7,7 @@ import { Section } from "../../rows/layout"
 export function Battery() {
     const { battery, batteryStrip } = settings
     return (
-        <Section title="Battery" hint="The color changes below 50% and below 20%" visible={batteryPresent}>
+        <Section folded title="Battery" hint="The color changes below 50% and below 20%" visible={batteryPresent}>
             <ChoiceRow
                 title="Colors"
                 option={battery.colors}

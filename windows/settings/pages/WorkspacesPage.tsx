@@ -1,6 +1,6 @@
 // Customize > Workspaces.
 import { Gtk } from "ags/gtk4"
-import { createState, createComputed, For } from "gnim"
+import { createComputed, For } from "gnim"
 import { hstate } from "../../../shared/lib/hyprland"
 import { prettyKeys } from "../../../shared/lib/keys"
 import { actionShortcut, keysOf, workspaceShortcut } from "../../../shared/services/desktop/shortcuts"
@@ -19,6 +19,7 @@ import { settings } from "../../../shared/settings/options"
 import { WorkspaceLook, WorkspaceStyle } from "../../../shared/settings/types"
 import { Flow } from "../../../shared/ui/Flow"
 import { Icon } from "../../../shared/ui/Icon"
+import { detailOf, goBack, goTo } from "../nav"
 import { ColorRow } from "../rows/ColorRow"
 import { IconRow } from "../rows/IconRow"
 import ShortcutRow from "../rows/ShortcutRow"
@@ -28,16 +29,10 @@ import { Block, Page, Row, Section } from "../rows/layout"
 
 const { bar } = settings
 /** Workspace on the detail screen */
-const [selected, setSelected] = createState<string | null>(null)
+const selected = detailOf("workspaces")
 const ref = selected((r) => r ?? "1")
+const open = (id: string) => goTo(`workspaces/${id}`)
 const isSpecial = ref((r) => r.startsWith("special:"))
-
-/** Leaves the detail screen; false when there was none. */
-export function closeWorkspace() {
-    const open = selected.peek() !== null
-    setSelected(null)
-    return open
-}
 
 /** "pinned" is what older versions saved. */
 const hasOwnLook = (look: WorkspaceLook) => Object.entries(look).some(([key, value]) => key !== "pinned" && value)
@@ -66,7 +61,7 @@ const ICONS = [
 function Chip({ id }: { id: string }) {
     const look = workspaceLook(id)
     return (
-        <button class="layout-chip" onClicked={() => setSelected(id)}>
+        <button class="layout-chip" onClicked={() => open(id)}>
             <box spacing={6} halign={Gtk.Align.CENTER}>
                 <box visible={look((l) => !!l.icon)}>
                     <Icon name={look((l) => l.icon ?? "")} size={16} />
@@ -82,7 +77,7 @@ function MagicRow({ id }: { id: string }) {
     const keys = createComputed(() => prettyKeys(keysOf(workspaceShortcut(id, "go"))) || "No shortcut")
     return (
         <box class="settings-row" $={(self) => draggable(self, "magic", id)}>
-            <button class="disclosure" hexpand onClicked={() => setSelected(id)}>
+            <button class="disclosure" hexpand onClicked={() => open(id)}>
                 <box spacing={12}>
                     <Icon name="drag_indicator" size={18} class="dim" />
                     <box visible={look((l) => !!l.icon)}>
@@ -102,7 +97,7 @@ function AddMagic() {
     const add = () => {
         const name = entry.text.trim()
         if (!name) return entry.grab_focus()
-        setSelected(addSpecial(name))
+        open(addSpecial(name))
         entry.text = ""
     }
     return (
@@ -120,7 +115,7 @@ function Detail() {
         lookField(ref, prop, fallback)
     const title = createComputed(() => workspaceTitle(ref(), workspaceLook(ref())()))
     return (
-        <Page title={title} onBack={closeWorkspace} visible={selected((s) => s !== null)}>
+        <Page title={title} onBack={goBack} visible={selected((s) => s !== null)}>
             <Section title="Look">
                 <TextRow title="Name" option={own("label", "")} placeholder={title} />
                 <IconRow title="Icon" option={own("icon", "")} icons={ICONS} allowNone />
@@ -147,7 +142,7 @@ function Detail() {
                         valign={Gtk.Align.CENTER}
                         onClicked={() => {
                             const old = ref.peek()
-                            closeWorkspace()
+                            goBack()
                             removeSpecial(old)
                         }}
                     >
@@ -173,7 +168,7 @@ export default function WorkspacesPage() {
                                 class="icon-button"
                                 valign={Gtk.Align.START}
                                 tooltipText="Set up another one"
-                                onClicked={() => setSelected(String(nextWorkspace(ids.peek().map(Number))))}
+                                onClicked={() => open(String(nextWorkspace(ids.peek().map(Number))))}
                             >
                                 <Icon name="add" size={20} />
                             </button>

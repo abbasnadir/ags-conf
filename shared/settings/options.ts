@@ -13,8 +13,10 @@ import {
     SleepKind,
     SpecialWorkspace,
     Surface,
+    SurfaceLook,
     Task,
     ThemeValues,
+    WallpaperFit,
     WindowAnimation,
     WorkspaceAnimation,
     WorkspaceLook,
@@ -45,8 +47,8 @@ export const settings = {
         withWallpaper: opt("theme.withWallpaper", true),
         /** also writes kitty/hyprland color files */
         applyToApps: opt("theme.applyToApps", true),
-        /** image: a path, or "wallpaper". strength: how much of it shows through the color */
-        pictures: opt<Partial<Record<Surface, { image?: string; strength?: number }>>>("theme.pictures", {}),
+        /** backgrounds, see surfaces.ts */
+        surfaces: opt<Partial<Record<Surface, SurfaceLook>>>("theme.pictures", {}),
     },
     animations: {
         /** of the shell itself */
@@ -66,6 +68,9 @@ export const settings = {
         current: opt("wallpaper.current", `${THEME_WALLPAPERS}/midnight.jpg`),
         directory: opt("wallpaper.directory", `${PICTURES}/Wallpaper`),
         transition: opt("wallpaper.transition", "grow"),
+        fit: opt<WallpaperFit>("wallpaper.fit", "fill"),
+        /** minutes until another one is picked */
+        every: opt<"never" | "15" | "60" | "180" | "1440">("wallpaper.every", "never"),
     },
     bar: {
         height: opt("bar.height", 46),
@@ -222,7 +227,6 @@ export const settings = {
             /** empty = from the theme */
             background: opt("ai.look.background", ""),
             radius: opt("ai.look.radius", 24),
-            border: opt("ai.look.border", true),
             fontScale: opt("ai.look.fontScale", 1),
         },
         openaiBaseUrl: opt("ai.openaiBaseUrl", "https://api.openai.com/v1"),

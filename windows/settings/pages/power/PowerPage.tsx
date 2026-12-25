@@ -1,17 +1,18 @@
 // Customize > Power.
 import { createComputed, Accessor } from "gnim"
-import { currentTool } from "../../../shared/lib/tools"
-import { batteryPresent } from "../../../shared/services/devices/battery"
-import { POWER_ACTIONS } from "../../../shared/services/power/actions"
-import { lidSwitch, sleepKinds } from "../../../shared/services/power/buttons"
-import { otherRunning } from "../../../shared/services/power/idle"
-import { settings } from "../../../shared/settings/options"
-import { Option } from "../../../shared/settings/store"
-import { ButtonAction, SleepKind } from "../../../shared/settings/types"
-import { Flow } from "../../../shared/ui/Flow"
-import { Chips, SliderRow, SwitchRow } from "../rows/controls"
-import { Block, Disclosure, Page, Section } from "../rows/layout"
-import { OrderRows } from "../rows/lists"
+import { currentTool } from "../../../../shared/lib/tools"
+import { batteryPresent } from "../../../../shared/services/devices/battery"
+import { POWER_ACTIONS } from "../../../../shared/services/power/actions"
+import { lidSwitch, sleepKinds } from "../../../../shared/services/power/buttons"
+import { otherRunning } from "../../../../shared/services/power/idle"
+import { settings } from "../../../../shared/settings/options"
+import { Option } from "../../../../shared/settings/store"
+import { ButtonAction, SleepKind } from "../../../../shared/settings/types"
+import { Flow } from "../../../../shared/ui/Flow"
+import { Chips, SliderRow, SwitchRow } from "../../rows/controls"
+import { Block, Disclosure, Page, Section } from "../../rows/layout"
+import { OrderRows } from "../../rows/lists"
+import { Modes } from "./Modes"
 
 const minutes = (v: number) => (v ? `${v} min` : "Never")
 
@@ -88,7 +89,7 @@ export default function PowerPage() {
     const { power } = settings
     const canHibernate = sleepKinds((k) => k.includes("hibernate"))
     return (
-        <Page title="Power" hint="Shortcuts for sleep, lock and so on are on the Shortcuts page">
+        <Page title="Power">
             <Idle />
             <Section title="Sleep and buttons">
                 <Block
@@ -116,10 +117,11 @@ export default function PowerPage() {
                 />
                 <ButtonRow title="Sleep key" option={power.sleepButton} />
             </Section>
-            <Section title="Power menu">
-                <Disclosure title="Arrange it" hint="What it offers, from left to right">
+            <Modes />
+            <Section folded title="Power menu">
+                <Block>
                     <OrderRows option={power.menu} parts={POWER_ACTIONS.filter((a) => a.id !== "hibernate" || canHibernate.peek())} />
-                </Disclosure>
+                </Block>
             </Section>
         </Page>
     )

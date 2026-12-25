@@ -1,15 +1,17 @@
 // Customize > Panels.
-import { parseTime } from "../../../shared/services/desktop/tasks"
-import { batteryPresent } from "../../../shared/services/devices/battery"
-import { hasBacklight } from "../../../shared/services/devices/brightness"
-import { settings } from "../../../shared/settings/options"
-import { BUTTONS, SECTIONS, SLIDERS, TOGGLES } from "../../../shared/settings/sidebar-parts"
-import { field } from "../../../shared/settings/store"
-import { ColorRow } from "../rows/ColorRow"
-import { ImageRow } from "../rows/ImageRow"
-import { ChoiceRow, percent, SliderRow, SwitchRow, TextRow } from "../rows/controls"
-import { Disclosure, Page, Section } from "../rows/layout"
-import { OrderRows } from "../rows/lists"
+import { createComputed } from "gnim"
+import { parseTime } from "../../../../shared/services/desktop/tasks"
+import { batteryPresent } from "../../../../shared/services/devices/battery"
+import { hasBacklight } from "../../../../shared/services/devices/brightness"
+import { hasFanControl } from "../../../../shared/services/devices/fans"
+import { canSwitchGpu } from "../../../../shared/services/devices/gpu"
+import { detectedModel } from "../../../../shared/services/devices/hardware"
+import { settings } from "../../../../shared/settings/options"
+import { BUTTONS, SECTIONS, SLIDERS, TOGGLES } from "../../../../shared/settings/sidebar-parts"
+import { goTo } from "../../nav"
+import { ChoiceRow, percent, SliderRow, SwitchRow, TextRow } from "../../rows/controls"
+import { Disclosure, LinkRow, Page, Section } from "../../rows/layout"
+import { OrderRows } from "../../rows/lists"
 
 const px = (v: number) => `${v} px`
 
@@ -17,7 +19,7 @@ function SidebarSection() {
     const { sidebar } = settings
     return (
         <Section title="Sidebar">
-            <Disclosure title="Arrange it" hint="What it shows, from top to bottom">
+            <Disclosure title="Parts" hint="From top to bottom">
                 <OrderRows option={sidebar.sections} parts={SECTIONS} />
             </Disclosure>
             <Disclosure title="Quick buttons" hint="The round ones">
@@ -45,7 +47,7 @@ function SidebarSection() {
 function CalendarSection() {
     const { tasks } = settings
     return (
-        <Section title="Calendar and reminders">
+        <Section folded title="Calendar and reminders">
             <TextRow
                 title="Remind of tasks without a time at"
                 hint="Empty for no reminder"
@@ -72,7 +74,7 @@ function MusicSection() {
     const { media } = settings
     const round = media.style.get((s) => s === "round")
     return (
-        <Section title="Music player" hint="Works with every app that supports media keys">
+        <Section folded title="Music player">
             <ChoiceRow
                 title="Style"
                 option={media.style}
@@ -97,29 +99,42 @@ function MusicSection() {
     )
 }
 
+function PerformanceSection() {
+    const { hardware } = settings
+    return (
+        <Section folded title="Performance card" hint="Part of the sidebar">
+            <SwitchRow title="Show it" option={hardware.showCard} />
+            <SwitchRow title="Temperatures and fan speed" option={hardware.showSensors} visible={hardware.showCard.get} />
+            <SwitchRow
+                title="Fan buttons"
+                option={hardware.showFans}
+                visible={createComputed(() => hardware.showCard() && hasFanControl())}
+            />
+            <SwitchRow
+                title="GPU mode"
+                option={hardware.showGpu}
+                visible={createComputed(() => hardware.showCard() && canSwitchGpu())}
+            />
+            <TextRow title="Name" option={hardware.name} placeholder={detectedModel} visible={hardware.showCard.get} />
+        </Section>
+    )
+}
+
 function AiSection() {
     const { look } = settings.ai
     return (
-        <Section title="AI chat" hint="It stays on top of other windows, so it has a look of its own">
-            <SliderRow title="Opacity" option={look.opacity} min={0.4} max={1} step={0.01} format={percent} />
-            <SwitchRow title="Blur what's behind it" hint="Shows once the opacity is below 100%, and makes text easier to read" option={look.blur} />
-            <ColorRow title="Background" option={look.background} />
-            <ImageRow
-                title="Background picture"
-                image={field(settings.theme.pictures, "ai", "image", "")}
-                strength={field(settings.theme.pictures, "ai", "strength", 0.5)}
-            />
+        <Section folded title="AI chat" hint="Keys and models are in the chat itself">
             <SliderRow title="Text size" option={look.fontScale} min={0.8} max={1.5} step={0.05} format={percent} />
-            <SliderRow title="Rounded corners" option={look.radius} min={0} max={40} step={1} format={px} />
-            <SwitchRow title="Border" option={look.border} />
+            <LinkRow title="Color, opacity and picture" onClicked={() => goTo("backgrounds/ai")} />
         </Section>
     )
 }
 
 export default function PanelsPage() {
     return (
-        <Page title="Panels" hint="Sidebar, calendar, music player and AI chat">
+        <Page title="Panels">
             <SidebarSection />
+            <PerformanceSection />
             <CalendarSection />
             <MusicSection />
             <AiSection />

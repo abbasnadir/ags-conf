@@ -1,5 +1,4 @@
 // Animations of the shell and of Hyprland.
-import { Gtk } from "ags/gtk4"
 import { settings } from "../../../../shared/settings/options"
 import { WorkspaceAnimation } from "../../../../shared/settings/types"
 import { ChoiceRow } from "../../rows/controls"
@@ -18,43 +17,40 @@ const WORKSPACES: { id: WorkspaceAnimation; label: string }[] = [
 
 export function Animations() {
     return (
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={18}>
-            <Section title="Animations of the shell">
-                <ChoiceRow
-                    title="Speed"
-                    option={animations.speed}
-                    options={[
-                        { id: "off", label: "Off" },
-                        { id: "fast", label: "Fast" },
-                        { id: "normal", label: "Normal" },
-                        { id: "slow", label: "Slow" },
-                    ]}
-                />
-                <ChoiceRow
-                    title="Sidebar and popups"
-                    option={animations.popups}
-                    options={[
-                        { id: "slide", label: "Slide" },
-                        { id: "fade", label: "Fade" },
-                        { id: "swing", label: "Swing" },
-                    ]}
-                />
-            </Section>
-            <Section title="Animations of windows" hint="My config leaves it to hyprland.lua">
-                <ChoiceRow
-                    title="Opening and closing"
-                    option={animations.windows}
-                    options={[
-                        { id: "config", label: "My config" },
-                        { id: "pop", label: "Pop" },
-                        { id: "slide", label: "Slide" },
-                        { id: "unfold", label: "Unfold" },
-                        { id: "none", label: "None" },
-                    ]}
-                />
-                <ChoiceRow title="Switching workspaces" option={animations.workspaces} options={WORKSPACES} />
-                <ChoiceRow title="Magic workspaces" option={animations.magic} options={WORKSPACES} />
-            </Section>
-        </box>
+        <Section folded title="Animations">
+            <ChoiceRow
+                title="Speed of the shell"
+                option={animations.speed}
+                options={[
+                    { id: "off", label: "Off" },
+                    { id: "fast", label: "Fast" },
+                    { id: "normal", label: "Normal" },
+                    { id: "slow", label: "Slow" },
+                ]}
+            />
+            <ChoiceRow
+                title="Sidebar and popups"
+                option={animations.popups}
+                options={[
+                    { id: "slide", label: "Slide" },
+                    { id: "fade", label: "Fade" },
+                    { id: "swing", label: "Swing" },
+                ]}
+            />
+            <ChoiceRow
+                title="Opening and closing windows"
+                hint="My config leaves it to hyprland.lua"
+                option={animations.windows}
+                options={[
+                    { id: "config", label: "My config" },
+                    { id: "pop", label: "Pop" },
+                    { id: "slide", label: "Slide" },
+                    { id: "unfold", label: "Unfold" },
+                    { id: "none", label: "None" },
+                ]}
+            />
+            <ChoiceRow title="Switching workspaces" option={animations.workspaces} options={WORKSPACES} />
+            <ChoiceRow title="Magic workspaces" option={animations.magic} options={WORKSPACES} />
+        </Section>
     )
 }

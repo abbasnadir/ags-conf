@@ -4,9 +4,10 @@ import { For } from "gnim"
 import { Edge, MODULE_INFO, MODULES, slotModules } from "../../../../shared/settings/bar"
 import { BarModule } from "../../../../shared/settings/bar-layouts"
 import { Icon } from "../../../../shared/ui/Icon"
+import { goTo } from "../../nav"
 import { draggable, dropList } from "../../rows/drag"
 import { Block } from "../../rows/layout"
-import { edgeName, modules, place, setSelected, SLOT_LABELS, slotAt, slotOf } from "./items"
+import { edgeName, modules, place, SLOT_LABELS, slotAt, slotOf } from "./items"
 
 const KIND = "bar"
 
@@ -15,7 +16,7 @@ function Chip({ id }: { id: BarModule }) {
         <button
             class="layout-chip"
             tooltipText="Drag to move, click to customize"
-            onClicked={() => setSelected(id)}
+            onClicked={() => goTo(`bar/${id}`)}
             $={(self) => draggable(self, KIND, id)}
         >
             <box spacing={6}>

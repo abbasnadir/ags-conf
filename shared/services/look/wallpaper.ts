@@ -6,6 +6,7 @@ import { createState } from "gnim"
 import { runTool } from "../../lib/tools"
 import { debounce, ensureDir, exists, expandHome, STATE_DIR } from "../../lib/util"
 import { settings, THEME_WALLPAPERS } from "../../settings/options"
+import { WallpaperFit } from "../../settings/types"
 import { notify } from "../desktop/notifications"
 import { regenerate } from "./theme"
 
@@ -14,13 +15,23 @@ const IMAGE_EXT = /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i
 const [wallpapers, setWallpapers] = createState<string[]>([])
 export { wallpapers }
 
+/** What each program calls it */
+const FITS: Record<WallpaperFit, { resize: string; mode: string; cover: string }> = {
+    fill: { resize: "crop", mode: "fill", cover: "cover" },
+    fit: { resize: "fit", mode: "fit", cover: "contain" },
+    center: { resize: "no", mode: "center", cover: "contain" },
+}
+
+const show = (file: string, transition: string) =>
+    runTool("wallpaper", { file, transition, ...(FITS[settings.wallpaper.fit.peek()] ?? FITS.fill) })
+
 export async function setWallpaper(path: string, transition = true) {
     if (!exists(path)) {
         notify("Wallpaper not found", `${path} was moved or deleted.`)
         refreshWallpapers()
         return
     }
-    await runTool("wallpaper", { file: path, transition: transition ? settings.wallpaper.transition.peek() : "none" })
+    await show(path, transition ? settings.wallpaper.transition.peek() : "none")
     settings.wallpaper.current.set(path)
     keepCopy()
     if (settings.theme.source.peek() === "wallpaper") await regenerate()
@@ -93,7 +104,7 @@ export function refreshWallpapers() {
 export async function restoreWallpaper() {
     replaceMissing()
     const current = settings.wallpaper.current.peek()
-    if (exists(current)) await runTool("wallpaper", { file: current, transition: "none" })
+    if (exists(current)) await show(current, "none")
 }
 
 let monitor: Gio.FileMonitor | null = null
@@ -128,11 +139,33 @@ function watchFolder() {
     })
 }
 
+/** When it was last changed. The name of its copy starts with that, so it's also known after a restart. */
+const lastChange = () => Number(GLib.path_get_basename(imagesIn(COPIES).at(-1) ?? "0").split("-")[0]) / 60e6
+
+/** Picks another one every few minutes. */
+function changeByItself() {
+    let timer = 0
+    const restart = () => {
+        if (timer) GLib.source_remove(timer)
+        timer = 0
+        const every = Number(settings.wallpaper.every.peek())
+        if (!every) return
+        timer = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 60, () => {
+            if (GLib.get_real_time() / 60e6 - lastChange() >= every) randomWallpaper()
+            return GLib.SOURCE_CONTINUE
+        })
+    }
+    settings.wallpaper.every.get.subscribe(restart)
+    restart()
+}
+
 export function initWallpaper() {
     refreshWallpapers()
     restoreWallpaper()
     if (imagesIn(COPIES).length === 0) keepCopy()
     watchFolder()
+    changeByItself()
+    settings.wallpaper.fit.get.subscribe(() => void restoreWallpaper())
     settings.wallpaper.directory.get.subscribe(() => {
         refreshWallpapers()
         watchFolder()

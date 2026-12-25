@@ -53,23 +53,42 @@ function changed(path: string): string {
     }
 }
 
-/** Path of a smaller copy of a picture, made on first use. Falls back to the picture itself. */
-export function scaledImage(path: string, width: number, height: number): string {
+/** Path of an edited copy, made on first use. Falls back to the picture itself, also when `edit` returns null. */
+function editedCopy(path: string, name: string, edit: () => GdkPixbuf.Pixbuf | null): string {
     ensureDir(THUMBS)
     // With the time of the last change, so that an edited picture gets a new copy.
-    const key = `${path}@${width}x${height}@${changed(path)}`
+    const key = `${path}@${name}@${changed(path)}`
     const copy = `${THUMBS}/${GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, key, -1)}.png`
     if (exists(copy)) return copy
     if (!isPicture(path)) return path
     try {
-        const [, w, h] = GdkPixbuf.Pixbuf.get_file_info(path)
-        if (w && h && w <= width && h <= height) return path
-        GdkPixbuf.Pixbuf.new_from_file_at_scale(path, width, height, true)!.savev(copy, "png", [], [])
+        const picture = edit()
+        if (!picture) return path
+        picture.savev(copy, "png", [], [])
         return copy
     } catch (e) {
-        console.error(`scaledImage(${path}):`, e)
+        console.error(`${name} copy of ${path}:`, e)
         return path
     }
 }
+
+/** Path of a smaller copy of a picture. */
+export const scaledImage = (path: string, width: number, height: number) =>
+    editedCopy(path, `${width}x${height}`, () => {
+        const [, w, h] = GdkPixbuf.Pixbuf.get_file_info(path)
+        if (w && h && w <= width && h <= height) return null
+        return GdkPixbuf.Pixbuf.new_from_file_at_scale(path, width, height, true)
+    })
+
+const { BILINEAR } = GdkPixbuf.InterpType
+
+/** Path of a blurred copy, from 1 = a little to 5 = only colors. Shrinking and growing it is a cheap blur. */
+export const blurredImage = (path: string, amount: number) =>
+    editedCopy(path, `blur${amount}`, () => {
+        const small = Math.round(320 / 2 ** amount)
+        let picture = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, small, small, true)!
+        while (picture.get_width() < 640) picture = picture.scale_simple(picture.get_width() * 2, picture.get_height() * 2, BILINEAR)!
+        return picture
+    })
 
 export const thumbnail = (path: string) => scaledImage(path, 320, 200)

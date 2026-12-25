@@ -3,7 +3,7 @@ import { Gtk } from "ags/gtk4"
 import { parseHex } from "../../../shared/lib/color"
 import { Option } from "../../../shared/settings/store"
 import { TextField } from "./controls"
-import { Disclosure } from "./layout"
+import { Disclosure, Visible } from "./layout"
 
 export const SWATCHES = [
     "#ef5350", "#ff7043", "#ffb300", "#c0ca33", "#66bb6a", "#26a69a",
@@ -16,11 +16,13 @@ export function ColorRow({
     hint,
     option,
     allowNone = false,
+    visible = true,
 }: {
     title: string
     hint?: string
     option: Option<string>
     allowNone?: boolean
+    visible?: Visible
 }) {
     const special = (id: string, label: string) => (
         <button class={option.get((v) => `chip ${v === id ? "active" : ""}`)} onClicked={() => option.set(id)}>
@@ -31,6 +33,7 @@ export function ColorRow({
         <Disclosure
             title={title}
             hint={hint}
+            visible={visible}
             end={
                 (
                     <box spacing={8}>

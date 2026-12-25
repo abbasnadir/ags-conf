@@ -14,11 +14,12 @@ import {
 } from "../../../../shared/services/look/custom-css"
 import { closePopup } from "../../../../shared/services/popups"
 import { Icon } from "../../../../shared/ui/Icon"
+import { goTo } from "../../nav"
 import { SwitchRow } from "../../rows/controls"
 import { Block, Page, Row, Section } from "../../rows/layout"
 import { Editor } from "./Editor"
 import { EXAMPLES } from "./docs"
-import { css, selected, setSelected } from "./state"
+import { css, selected } from "./state"
 
 function StyleRow({ file }: { file: string }) {
     const on = css.styles.get((list) => list.find((s) => s.file === file)?.on ?? false)
@@ -30,7 +31,7 @@ function StyleRow({ file }: { file: string }) {
                 active={on}
                 onNotifyActive={(self) => self.active !== on.peek() && setStyleOn(file, self.active)}
             />
-            <button class="disclosure" hexpand onClicked={() => setSelected(file)}>
+            <button class="disclosure" hexpand onClicked={() => goTo(`css/${file}`)}>
                 <box spacing={10}>
                     <label class="settings-title" label={styleName(file)} hexpand xalign={0} ellipsize={3} marginStart={8} />
                     <label
@@ -60,7 +61,7 @@ function AddStyle() {
     const add = () => {
         const name = entry.text.trim()
         if (!name) return entry.grab_focus()
-        setSelected(addStyle(name))
+        goTo(`css/${addStyle(name)}`)
         entry.text = ""
     }
     return (

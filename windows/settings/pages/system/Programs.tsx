@@ -1,17 +1,17 @@
-// Customize > Programs.
+// Which program does each job.
 import { Gtk } from "ags/gtk4"
 import { createComputed } from "gnim"
-import { currentTool, installedChoices, TOOL_IDS, ToolId, toolInfo } from "../../../shared/lib/tools"
-import { sh } from "../../../shared/lib/util"
-import { backlights } from "../../../shared/services/devices/brightness"
-import { canSwitchGpu } from "../../../shared/services/devices/gpu"
-import { regenerate } from "../../../shared/services/look/theme"
-import { restoreWallpaper } from "../../../shared/services/look/wallpaper"
-import { nightLight, setNightLightEnabled } from "../../../shared/services/power/night-light"
-import { settings } from "../../../shared/settings/options"
-import { Option } from "../../../shared/settings/store"
-import { Chips, TextField } from "../rows/controls"
-import { Disclosure, Page, Section } from "../rows/layout"
+import { currentTool, installedChoices, TOOL_IDS, ToolId, toolInfo } from "../../../../shared/lib/tools"
+import { sh } from "../../../../shared/lib/util"
+import { backlights } from "../../../../shared/services/devices/brightness"
+import { canSwitchGpu } from "../../../../shared/services/devices/gpu"
+import { regenerate } from "../../../../shared/services/look/theme"
+import { restoreWallpaper } from "../../../../shared/services/look/wallpaper"
+import { nightLight, setNightLightEnabled } from "../../../../shared/services/power/night-light"
+import { settings } from "../../../../shared/settings/options"
+import { Option } from "../../../../shared/settings/store"
+import { Chips, TextField } from "../../rows/controls"
+import { Disclosure, Section } from "../../rows/layout"
 
 const { selected, custom } = settings.tools
 const { searchUrl } = settings.launcher
@@ -98,10 +98,10 @@ const EVERYDAY: ToolId[] = ["terminal", "files", "links", "screenshot", "editor"
 /** Without a second GPU or a backlight there's nothing to choose. */
 const useful = (id: ToolId) => (id === "gpu" ? canSwitchGpu : id === "brightness" ? backlights.length > 0 : true)
 
-export default function ProgramsPage() {
+export function Programs() {
     return (
-        <Page title="Programs" hint="Which program does each job. Automatic picks one that is installed.">
-            <Section title="Everyday">
+        <box orientation={Gtk.Orientation.VERTICAL} spacing={18}>
+            <Section title="Programs" hint="Automatic picks one that is installed">
                 {EVERYDAY.map((id) => (
                     <ToolRow id={id} />
                 ))}
@@ -128,13 +128,13 @@ export default function ProgramsPage() {
                     </box>
                 </Disclosure>
             </Section>
-            <Section title="Behind the scenes">
+            <Section folded title="Programs behind the scenes">
                 {TOOL_IDS.filter((id) => !EVERYDAY.includes(id)).map((id) => (
                     <box visible={useful(id)} orientation={Gtk.Orientation.VERTICAL}>
                         <ToolRow id={id} />
                     </box>
                 ))}
             </Section>
-        </Page>
+        </box>
     )
 }

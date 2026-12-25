@@ -146,3 +146,43 @@
     font-size: 12px;
     color: c(on-surface-variant);
 }
+
+.settings-search {
+    margin: 0 0 10px;
+}
+
+.section-fold {
+    padding: 4px 6px 4px 0;
+    &:not(.open) {
+        border-radius: $r-md;
+    }
+    &.open {
+        margin-bottom: 6px;
+    }
+}
+
+// What the search points at
+.found {
+    border-radius: $r-xs;
+    background-color: ca(primary, 0.18);
+    box-shadow: 0 0 0 8px ca(primary, 0.18);
+}
+
+.part-chip {
+    padding: 9px 12px;
+}
+
+.changed-dot {
+    min-width: 8px;
+    min-height: 8px;
+    border-radius: 999px;
+    background-color: c(primary);
+}
+
+.wallpaper-preview {
+    min-width: 96px;
+    min-height: 54px;
+    border-radius: $r-sm;
+    background-size: cover;
+    background-position: center;
+}

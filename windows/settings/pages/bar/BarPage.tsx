@@ -4,16 +4,17 @@ import { With } from "gnim"
 import { MODULE_INFO, slotModules } from "../../../../shared/settings/bar"
 import { BAR_LAYOUTS, BAR_SLOTS, BarModule } from "../../../../shared/settings/bar-layouts"
 import { Icon } from "../../../../shared/ui/Icon"
+import { goBack } from "../../nav"
 import { Block, Page, Section } from "../../rows/layout"
 import { BarMap, HiddenItems } from "./BarMap"
 import { BarStyle } from "./BarStyle"
 import { Battery } from "./Battery"
 import ItemOptions from "./ItemOptions"
-import { closeItem, modules, selected } from "./items"
+import { modules, selected } from "./items"
 
 function Detail({ id }: { id: BarModule }) {
     return (
-        <Page title={MODULE_INFO[id].label} icon={MODULE_INFO[id].icon} onBack={closeItem}>
+        <Page title={MODULE_INFO[id].label} icon={MODULE_INFO[id].icon} onBack={goBack}>
             <ItemOptions id={id} />
         </Page>
     )
@@ -50,7 +51,7 @@ export default function BarPage() {
                 <Battery />
             </Page>
             <box visible={selected((s) => s !== null)} hexpand>
-                <With value={selected}>{(id) => id && <Detail id={id} />}</With>
+                <With value={selected}>{(id) => id && MODULE_INFO[id] && <Detail id={id} />}</With>
             </box>
         </box>
     )
