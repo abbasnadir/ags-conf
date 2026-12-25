@@ -1,7 +1,7 @@
 // Every external program the shell relies on, so it can be swapped in Customize > Tools.
 // Commands are bash snippets. {name} placeholders are filled in (and quoted) by command().
 import { settings } from "./settings"
-import { sh, shellQuote, which } from "./util"
+import { isWebLink, sh, shellQuote, which } from "./util"
 
 export interface Choice {
     id: string
@@ -72,7 +72,12 @@ export const TOOLS = {
         choices: [
             choice("awww", wallpaperDaemon("awww"), "awww", ["awww", "awww-daemon"]),
             choice("swww", wallpaperDaemon("swww"), "swww", ["swww", "swww-daemon"]),
-            choice("hyprpaper", "pgrep -x hyprpaper >/dev/null || { setsid -f hyprpaper >/dev/null 2>&1; sleep 1; }; hyprctl hyprpaper reload ,{file}"),
+            choice(
+                "hyprpaper",
+                "pgrep -x hyprpaper >/dev/null || { setsid -f hyprpaper >/dev/null 2>&1; sleep 1; }; " +
+                    // Version 0.8 replaced "reload" with "wallpaper".
+                    "hyprctl hyprpaper reload ,{file} | grep -qx ok || hyprctl hyprpaper wallpaper ,{file},cover",
+            ),
             choice("swaybg", "pkill -x swaybg; setsid -f swaybg -m fill -i {file} >/dev/null 2>&1"),
         ],
     },
@@ -114,9 +119,9 @@ export const TOOLS = {
             choice("hyprpicker", "hyprpicker -f hex"),
             choice(
                 "grim",
-                `grim -g "$(slurp -p)" -t ppm - | magick - -format '#%[hex:p{0,0}]' info:`,
-                "grim + ImageMagick",
-                ["grim", "slurp", "magick"],
+                `grim -g "$(slurp -p)" -t ppm - | tail -c 3 | od -An -tu1 | awk '{ printf "#%02x%02x%02x", $1, $2, $3 }'`,
+                "grim + slurp",
+                ["grim", "slurp"],
             ),
         ],
     },
@@ -227,4 +232,10 @@ export function command(id: ToolId, vars: Record<string, string | number> = {}):
 export async function runTool(id: ToolId, vars?: Record<string, string | number>): Promise<string> {
     const cmd = command(id, vars)
     return cmd ? sh(["bash", "-c", cmd]) : ""
+}
+
+/** Opens a link from a chat or a web page. */
+export function openLink(url: string) {
+    if (isWebLink(url)) runTool("links", { url })
+    else console.warn(`not opened, only web links are: ${url.slice(0, 200)}`)
 }

@@ -7,6 +7,7 @@ import AstalHyprland from "gi://AstalHyprland"
 import Workspaces from "./Workspaces"
 import Tray from "./Tray"
 import { Icon, appIcon, gicon } from "../../lib/icons"
+import { pictureStyle } from "../../lib/image"
 import { hypr } from "../../lib/hypr"
 import { BarModule, itemOption, settings } from "../../lib/settings"
 import { togglePopup, popupOpen } from "../../lib/popup"
@@ -129,9 +130,7 @@ function MediaMini() {
                                 <overlay>
                                     <box
                                         class="media-mini-art"
-                                        css={createBinding(p, "coverArt")((art) =>
-                                            art ? `background-image: url("file://${art}");` : "",
-                                        )}
+                                        css={createBinding(p, "coverArt")(pictureStyle)}
                                     />
                                     <Icon
                                         $type="overlay"

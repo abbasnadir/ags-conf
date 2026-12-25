@@ -5,7 +5,8 @@ import Pango from "gi://Pango"
 import { createPoll } from "ags/time"
 import { createState, onCleanup } from "gnim"
 import { Icon, findIcon, gicon } from "../../lib/icons"
-import { exists, relativeTime } from "../../lib/util"
+import { localPath, pictureStyle } from "../../lib/image"
+import { relativeTime } from "../../lib/util"
 import { hidePopup } from "../../services/notifications"
 
 const minute = createPoll(0, 30_000, () => Date.now())
@@ -19,10 +20,6 @@ function urgencyClass(n: AstalNotifd.Notification) {
         default:
             return "normal"
     }
-}
-
-function isPath(s: string | null | undefined) {
-    return !!s && (s.startsWith("/") || s.startsWith("file://")) && exists(s.replace("file://", ""))
 }
 
 function AppIcon({ n }: { n: AstalNotifd.Notification }) {
@@ -69,7 +66,7 @@ export default function NotificationCard({ n, popup = false, timeout = 6000 }: P
         onCleanup(() => GLib.source_remove(id))
     }
 
-    const image = n.image
+    const image = pictureStyle(localPath(n.image))
     const actions = n.actions.filter((a) => a.id !== "default")
 
     return (
@@ -101,13 +98,7 @@ export default function NotificationCard({ n, popup = false, timeout = 6000 }: P
                 </button>
             </box>
             <box class="notif-content" spacing={12}>
-                {isPath(image) && (
-                    <box
-                        class="notif-image"
-                        valign={Gtk.Align.START}
-                        css={`background-image: url("file://${image.replace("file://", "")}");`}
-                    />
-                )}
+                {image && <box class="notif-image" valign={Gtk.Align.START} css={image} />}
                 <box orientation={Gtk.Orientation.VERTICAL} hexpand>
                     <label
                         class="notif-summary"

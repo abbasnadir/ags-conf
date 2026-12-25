@@ -2,7 +2,7 @@ import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import Soup from "gi://Soup?version=3.0"
 import Secret from "gi://Secret"
-import { STATE_DIR, debounce, ensureDir, readText, writeText } from "../lib/util"
+import { STATE_DIR, debounce, privateDir, readText, writeText } from "../lib/util"
 
 export type ProviderId = "gemini" | "openai" | "ollama"
 
@@ -140,7 +140,7 @@ export function loadConversation(): ChatMessage[] {
 
 let pendingSave: ChatMessage[] = []
 const flushSave = debounce(800, () => {
-    ensureDir(STATE_DIR)
+    privateDir(STATE_DIR)
     writeText(CHAT_FILE, JSON.stringify({ version: 1, messages: pendingSave }))
 })
 
@@ -349,6 +349,17 @@ function history(messages: ChatMessage[]) {
     return messages.filter((m) => !m.error && m.content.trim() !== "")
 }
 
+const LOCAL = /^http:\/\/(localhost|127\.[\d.]+|10\.[\d.]+|192\.168\.[\d.]+|172\.(1[6-9]|2\d|3[01])\.[\d.]+|\[::1\]|[\w-]+(\.(local|lan|home\.arpa))?)(:\d+)?(\/|$)/i
+
+/** Refuses to send the key where others could read it on the way. */
+function keyHeader(url: string, key: string): Record<string, string> {
+    if (!key) return {}
+    if (!/^https:\/\//i.test(url) && !LOCAL.test(url)) {
+        throw new Error("This address isn't encrypted, so your API key could be read on the way. Use one that starts with https://")
+    }
+    return { Authorization: `Bearer ${key}` }
+}
+
 function buildRequest(o: StreamOptions): Request {
     const msgs = history(o.messages)
     const system = o.systemPrompt.trim()
@@ -379,7 +390,7 @@ function buildRequest(o: StreamOptions): Request {
             ]
             return {
                 url: `${base}/chat/completions`,
-                headers: o.apiKey ? { Authorization: `Bearer ${o.apiKey}` } : {},
+                headers: keyHeader(base, o.apiKey),
                 body: { model: o.model, messages, stream: true },
                 kind: "sse",
                 parse: parseOpenAI,
@@ -393,7 +404,7 @@ function buildRequest(o: StreamOptions): Request {
             ]
             return {
                 url: `${base}/api/chat`,
-                headers: o.apiKey ? { Authorization: `Bearer ${o.apiKey}` } : {},
+                headers: keyHeader(base, o.apiKey),
                 body: { model: o.model, messages, stream: true, ...(o.thoughts ? { think: true } : {}) },
                 kind: "ndjson",
                 parse: parseOllama,

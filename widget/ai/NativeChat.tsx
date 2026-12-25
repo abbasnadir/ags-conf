@@ -4,7 +4,7 @@ import Gio from "gi://Gio"
 import { createComputed, createState } from "gnim"
 import { Icon } from "../../lib/icons"
 import { settings } from "../../lib/settings"
-import { runTool } from "../../lib/tools"
+import { openLink } from "../../lib/tools"
 import { debounce } from "../../lib/util"
 import {
     ChatMessage,
@@ -56,7 +56,7 @@ function userName() {
 }
 
 function openUri(uri: string) {
-    runTool("links", { url: uri })
+    openLink(uri)
     return true
 }
 

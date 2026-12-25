@@ -2,6 +2,7 @@ import { Gtk } from "ags/gtk4"
 import AstalMpris from "gi://AstalMpris"
 import { Accessor, createBinding, createState, onCleanup } from "gnim"
 import { popupOpen, whileOpen } from "../../lib/popup"
+import { pictureStyle } from "../../lib/image"
 import { Icon, findIcon, gicon } from "../../lib/icons"
 import { settings } from "../../lib/settings"
 import { formatDuration } from "../../lib/util"
@@ -90,7 +91,7 @@ function Cover({ p, class: cls, size = -1 }: { p: AstalMpris.Player; class: stri
             valign={Gtk.Align.CENTER}
             widthRequest={size}
             heightRequest={size}
-            css={art((a) => (a ? `background-image: url("file://${encodeURI(a)}");` : ""))}
+            css={art(pictureStyle)}
         >
             <box visible={art((a) => !a)} hexpand vexpand halign={Gtk.Align.CENTER} valign={Gtk.Align.CENTER}>
                 <Icon name="music_note" size={40} class="media-art-placeholder" />

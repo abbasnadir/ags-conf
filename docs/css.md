@@ -22,6 +22,9 @@ A rule is a selector and the things to change:
 This is GTK CSS, not the CSS of browsers. There is no `display`, `position`, `width`, `height`, `float`
 or `z-index`, and no nesting. Use `min-width`, `min-height`, `margin` and `padding` for sizes.
 
+**Pictures.** `url()` only loads pictures from this PC, with their full path. Web addresses, `@import` and `\`
+outside of quotes are left out, so a style from somebody else can't contact anyone or freeze the shell.
+
 **Speed.** A style is read once when it changes and costs nothing after that. The exceptions are endless
 animations (`infinite`), which redraw all the time, and `blur()` on large areas. The editor warns about
 both.

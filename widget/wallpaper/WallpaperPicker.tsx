@@ -4,7 +4,7 @@ import { createState } from "gnim"
 import { Popup, closePopup } from "../../lib/popup"
 import { Icon } from "../../lib/icons"
 import { settings } from "../../lib/settings"
-import { thumbnail } from "../../lib/image"
+import { pictureStyle, thumbnail } from "../../lib/image"
 import { runTool } from "../../lib/tools"
 import { expandHome } from "../../lib/util"
 import { wallpapers, refreshWallpapers, setWallpaper, randomWallpaper } from "../../services/wallpaper"
@@ -36,7 +36,7 @@ function Thumb({ path }: { path: string }) {
                     class="wallpaper-image"
                     widthRequest={208}
                     heightRequest={117}
-                    css={thumb((t) => (t ? `background-image: url("file://${t}");` : ""))}
+                    css={thumb(pictureStyle)}
                 />
                 <box
                     $type="overlay"

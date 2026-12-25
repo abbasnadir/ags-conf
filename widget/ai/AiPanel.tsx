@@ -11,7 +11,7 @@ import { focusedGdkMonitor } from "../../lib/popup"
 import NativeChat, { chatView, focusChatInput, setChatView } from "./NativeChat"
 import WebChat from "./WebChat"
 
-const MIN_W = 380
+const MIN_W = 400
 const MIN_H = 420
 /** Transparent band around the card: room for the shadow and the resize handles. */
 const GAP = 10

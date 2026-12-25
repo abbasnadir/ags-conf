@@ -20,6 +20,12 @@ export function ensureDir(path: string) {
     }
 }
 
+/** A folder that other accounts on this PC can't look into, for chats, logins and settings. */
+export function privateDir(path: string) {
+    GLib.mkdir_with_parents(path, 0o700)
+    GLib.chmod(path, 0o700)
+}
+
 export function exists(path: string) {
     return GLib.file_test(path, GLib.FileTest.EXISTS)
 }
@@ -35,13 +41,21 @@ export function readText(path: string): string | null {
 }
 
 export function writeText(path: string, content: string): boolean {
+    let stream: Gio.FileOutputStream | null = null
     try {
-        const file = Gio.File.new_for_path(path)
-        const stream = file.replace(null, false, Gio.FileCreateFlags.NONE, null)
+        stream = Gio.File.new_for_path(path).replace(null, false, Gio.FileCreateFlags.NONE, null)
         stream.write_all(new TextEncoder().encode(content), null)
         stream.close(null)
         return true
     } catch (e) {
+        // Closing would still put the incomplete file in place of the old one, unless it's cancelled.
+        const cancelled = new Gio.Cancellable()
+        cancelled.cancel()
+        try {
+            stream?.close(cancelled)
+        } catch {
+            /* always reports the cancellation */
+        }
         console.error(`writeText(${path}):`, e)
         return false
     }
@@ -102,6 +116,9 @@ export function launch(cmd: string) {
         console.error(`launch(${cmd}):`, e)
     }
 }
+
+/** Other kinds of addresses can start programs or open files, so links from outside may not use them. */
+export const isWebLink = (url: string) => /^(https?:\/\/|mailto:)/i.test(url)
 
 export function which(bin: string) {
     return GLib.find_program_in_path(bin) !== null

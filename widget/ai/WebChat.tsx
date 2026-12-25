@@ -1,11 +1,12 @@
 import { Gtk } from "ags/gtk4"
+import { execAsync } from "ags/process"
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import Soup from "gi://Soup?version=3.0"
 import { Accessor, For, With, createState } from "gnim"
 import { Icon } from "../../lib/icons"
-import { launch } from "../../lib/util"
-import { runTool } from "../../lib/tools"
+import { openLink } from "../../lib/tools"
+import { privateDir, which } from "../../lib/util"
 
 type WebKitNS = typeof import("gi://WebKit?version=6.0").default
 type WebView = InstanceType<WebKitNS["WebView"]>
@@ -60,11 +61,14 @@ function loadConfig(): WebConfig {
     return config
 }
 
+// Logins are in here.
+privateDir(DATA_DIR)
+privateDir(CACHE_DIR)
+
 const config = loadConfig()
 
 function saveConfig() {
     try {
-        GLib.mkdir_with_parents(DATA_DIR, 0o755)
         const bytes = new TextEncoder().encode(JSON.stringify(config, null, 2))
         Gio.File.new_for_path(CONFIG_PATH).replace_contents_bytes_async(
             new GLib.Bytes(bytes),
@@ -88,7 +92,7 @@ function saveConfig() {
 function normalizeUrl(value: string) {
     const url = value.trim()
     if (!url) return null
-    if (/^[a-z][a-z\d+.-]*:\/\//i.test(url)) return url
+    if (/^[a-z][a-z\d+.-]*:\/\//i.test(url)) return /^https?:/i.test(url) ? url : null
     return `https://${url}`
 }
 
@@ -162,6 +166,67 @@ function deleteFavicon(url: string) {
     })
 }
 
+// ---------------------------------------------------------------- permissions
+
+interface Question {
+    site: string
+    what: string
+    answer(allow: boolean): void
+}
+
+const [questions, setQuestions] = createState<Question[]>([])
+/** Answers by site and permission, until the shell restarts */
+const answers = new Map<string, boolean>()
+
+const siteOf = (url: string) => url.match(/^https?:\/\/[^/?#]+/i)?.[0].toLowerCase() ?? ""
+
+/** What a page wants, or null for things no chat needs. */
+function describeRequest(W: WebKitNS, request: InstanceType<WebKitNS["PermissionRequest"]>): string | null {
+    if (request instanceof W.UserMediaPermissionRequest) {
+        if (W.user_media_permission_is_for_display_device(request)) return "see your screen"
+        const devices = [request.is_for_video_device && "camera", request.is_for_audio_device && "microphone"]
+        return `use your ${devices.filter(Boolean).join(" and ")}`
+    }
+    if (request instanceof W.ClipboardPermissionRequest) return "read what you copied"
+    if (request instanceof W.GeolocationPermissionRequest) return "know where you are"
+    if (request instanceof W.NotificationPermissionRequest) return "send notifications"
+    if (request instanceof W.WebsiteDataAccessPermissionRequest) {
+        return `share its login with ${request.get_requesting_domain()}`
+    }
+    return null
+}
+
+function askPermission(W: WebKitNS, view: WebView, request: InstanceType<WebKitNS["PermissionRequest"]>) {
+    const site = siteOf(view.uri ?? "")
+    // Names of cameras and microphones: only for sites that may use one.
+    if (request instanceof W.DeviceInfoPermissionRequest) {
+        const known = [...answers].some(([key, yes]) => yes && key.startsWith(`${site} use your`))
+        return known ? request.allow() : request.deny()
+    }
+    const what = describeRequest(W, request)
+    if (!site || !what) return request.deny()
+    const key = `${site} ${what}`
+    const before = answers.get(key)
+    if (before !== undefined) return before ? request.allow() : request.deny()
+    const question: Question = {
+        site,
+        what,
+        answer(allow) {
+            answers.set(key, allow)
+            setQuestions(questions.peek().filter((q) => q !== question))
+            if (allow) request.allow()
+            else request.deny()
+        },
+    }
+    setQuestions([...questions.peek(), question])
+}
+
+/** A new page: nobody waits for the old questions any more, and "no" can be asked again. */
+function forgetQuestions() {
+    for (const q of questions.peek()) q.answer(false)
+    for (const [key, yes] of answers) if (!yes) answers.delete(key)
+}
+
 // ---------------------------------------------------------------- web view
 
 let WebKit: WebKitNS | null | undefined
@@ -177,6 +242,18 @@ async function loadWebKit() {
     return WebKit
 }
 
+/** WebKit runs pages in a sandbox and ends the whole shell when the system doesn't allow one. */
+async function canSandbox() {
+    if (!which("bwrap")) return true
+    try {
+        await execAsync(["bwrap", "--unshare-user", "--ro-bind", "/", "/", "true"])
+        return true
+    } catch (e) {
+        console.error("ai web: no sandbox:", e)
+        return false
+    }
+}
+
 function createWebView(W: WebKitNS): WebView {
     // NetworkSession handles DOM storage, service workers and cache in these dirs.
     const session = W.NetworkSession.new(DATA_DIR, CACHE_DIR)
@@ -187,7 +264,8 @@ function createWebView(W: WebKitNS): WebView {
     const settings = new W.Settings()
     settings.enable_webrtc = true
     settings.enable_developer_extras = true
-    settings.javascript_can_access_clipboard = true
+    // Copy buttons and Ctrl+V work without this, and pages have to ask before reading the clipboard.
+    settings.javascript_can_access_clipboard = false
     // A Linux Safari UA: claiming macOS makes sites expect Cmd+V and breaks Ctrl+V.
     settings.user_agent = USER_AGENT
 
@@ -196,14 +274,17 @@ function createWebView(W: WebKitNS): WebView {
     view.vexpand = true
 
     view.connect("permission-request", (_v, request) => {
-        request.allow()
+        askPermission(W, view, request)
         return true
+    })
+    view.connect("load-changed", (_v, event) => {
+        if (event === W.LoadEvent.STARTED) forgetQuestions()
     })
 
     // Links that want a new window go to the default browser.
     view.connect("create", (_v, action) => {
         const uri = action.get_request().get_uri()
-        if (uri) runTool("links", { url: uri })
+        if (uri) openLink(uri)
         return null as any
     })
 
@@ -279,6 +360,11 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
         const W = await loadWebKit()
         if (!W) {
             setStatus("WebKit (webkitgtk-6.0) is not installed")
+            starting = false
+            return
+        }
+        if (!(await canSandbox())) {
+            setStatus("This system blocks the sandbox web pages run in, see the README")
             starting = false
             return
         }
@@ -398,7 +484,7 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
                     tooltipText="Open in browser"
                     onClicked={() => {
                         const uri = view?.uri ?? address.peek()
-                        if (uri) runTool("links", { url: uri })
+                        if (uri) openLink(uri)
                     }}
                 >
                     <Icon name="open_in_new" size={18} />
@@ -420,6 +506,24 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
                 />
             </box>
 
+            <box visible={questions((q) => q.length > 0)}>
+                <box class="ai-web-ask" orientation={Gtk.Orientation.VERTICAL} spacing={8} hexpand>
+                    <label
+                        label={questions(([q]) => (q ? `${q.site.replace(/^https?:\/\//, "")} wants to ${q.what}` : ""))}
+                        wrap
+                        xalign={0}
+                    />
+                    <box spacing={6} halign={Gtk.Align.END}>
+                        <button class="pill-button" onClicked={() => questions.peek()[0]?.answer(false)}>
+                            <label label="Don't allow" />
+                        </button>
+                        <button class="pill-button primary" onClicked={() => questions.peek()[0]?.answer(true)}>
+                            <label label="Allow" />
+                        </button>
+                    </box>
+                </box>
+            </box>
+
             <overlay class="ai-web-content" hexpand vexpand>
                 <scrolledwindow
                     class="ai-web-scroll"
@@ -433,7 +537,7 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
                 >
                     <box class="ai-web-placeholder" orientation={Gtk.Orientation.VERTICAL} spacing={8} valign={Gtk.Align.CENTER}>
                         <Icon name="public" size={40} class="dim" />
-                        <label class="dim" label={status} />
+                        <label class="dim" label={status} wrap justify={Gtk.Justification.CENTER} />
                     </box>
                 </scrolledwindow>
 

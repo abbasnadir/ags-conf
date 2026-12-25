@@ -1,4 +1,5 @@
 import Pango from "gi://Pango"
+import { isWebLink } from "../../lib/util"
 
 /** Matches $font-mono in style/_lib.scss */
 export const MONO_FAMILY = "JetBrainsMono Nerd Font, JetBrains Mono, monospace"
@@ -100,7 +101,9 @@ export function inline(text: string, opts: RenderOptions = {}): string {
     const slots: string[] = []
     const stash = (markup: string) => `\uE000${slots.push(markup) - 1}\uE001`
     const bg = opts.codeBg ? ` background="${opts.codeBg}" bgalpha="16%"` : ""
-    const link = (url: string, label: string) => stash(`<a href="${escapeMarkup(url)}">${label}</a>`)
+    // The title shows where a link really goes.
+    const link = (url: string, label: string) =>
+        stash(isWebLink(url) ? `<a href="${escapeMarkup(url)}" title="${escapeMarkup(url)}">${label}</a>` : label)
 
     let s = text
         .replace(/(`+)(?!`)(.+?)(?<!`)\1(?!`)/g, (_, _t, code: string) =>

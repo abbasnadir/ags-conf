@@ -6,6 +6,7 @@ import GLib from "gi://GLib"
 import { createState } from "gnim"
 import { settings } from "../lib/settings"
 import { CONFIG_DIR, debounce, ensureDir, exists, readText, writeText } from "../lib/util"
+import { safeCss } from "../lib/safecss"
 import { cssVars, fillVars } from "./theme"
 
 export const CSS_DIR = `${CONFIG_DIR}/css`
@@ -37,7 +38,8 @@ export const slowParts = (css: string) => SLOW.filter(([re]) => re.test(css)).ma
 
 function load(file: string, priority: number, errors: Record<string, string[]>) {
     const list: string[] = []
-    const css = fillVars(texts.get(file) ?? "", (name) => list.push(`There is no --${name}`))
+    const filled = fillVars(texts.get(file) ?? "", (name) => list.push(`There is no --${name}`))
+    const css = safeCss(filled, (problem) => list.push(problem))
     const display = Gdk.Display.get_default()!
     let entry = loaded.get(file)
     if (entry?.css === css && entry.priority === priority) {
@@ -77,8 +79,7 @@ function apply() {
 
 const save = debounce(350, () => {
     ensureDir(CSS_DIR)
-    for (const file of unsaved) writeText(`${CSS_DIR}/${file}`, texts.get(file) ?? "")
-    unsaved.clear()
+    for (const file of unsaved) if (writeText(`${CSS_DIR}/${file}`, texts.get(file) ?? "")) unsaved.delete(file)
     apply()
 })
 
@@ -91,10 +92,10 @@ export function setStyleText(file: string, text: string) {
 
 function filesOnDisk() {
     const files: string[] = []
-    const en = Gio.File.new_for_path(CSS_DIR).enumerate_children("standard::name", Gio.FileQueryInfoFlags.NONE, null)
+    const en = Gio.File.new_for_path(CSS_DIR).enumerate_children("standard::name,standard::type", Gio.FileQueryInfoFlags.NONE, null)
     let info: Gio.FileInfo | null
     while ((info = en.next_file(null)) !== null) {
-        if (/^[^.].*\.css$/.test(info.get_name())) files.push(info.get_name())
+        if (info.get_file_type() === Gio.FileType.REGULAR && /^[^.].*\.css$/.test(info.get_name())) files.push(info.get_name())
     }
     return files.sort()
 }

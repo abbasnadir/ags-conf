@@ -3,6 +3,7 @@ import { Accessor } from "gnim"
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import AstalApps from "gi://AstalApps"
+import { localPath } from "./image"
 import { appBinary, getApps, onAppsChanged } from "./apps"
 
 const display = Gdk.Display.get_default()!
@@ -37,7 +38,7 @@ const isFile = (path: string) => GLib.file_test(path, GLib.FileTest.IS_REGULAR)
 export function findIcon(name: string | null | undefined): string | null {
     if (!name) return null
     let n = name
-    if (n.startsWith("file://")) n = decodeURIComponent(n.slice(7))
+    if (n.startsWith("file://")) n = localPath(n) ?? ""
     if (n.startsWith("/")) {
         if (isFile(n)) return n
         n = n.split("/").pop()!

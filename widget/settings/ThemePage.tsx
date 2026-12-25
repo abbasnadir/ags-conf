@@ -5,7 +5,7 @@ import { ColorOverrides, ColorRole, Hsl, hexToHsl, hslToHex, parseHex } from "..
 import { Icon } from "../../lib/icons"
 import { closePopup, openPopup } from "../../lib/popup"
 import { runTool } from "../../lib/tools"
-import { debounce, exists, timeout } from "../../lib/util"
+import { debounce, timeout } from "../../lib/util"
 import {
     generating,
     palette,
@@ -15,7 +15,7 @@ import {
     setSeed,
 } from "../../services/theme"
 import { applyLook, currentLook, isCurrentLook, savedLook, undoLook, undoName } from "../../services/looks"
-import { thumbnail } from "../../lib/image"
+import { pictureStyle, thumbnail } from "../../lib/image"
 import { Segmented } from "../sidebar/common"
 import { SCHEMES } from "../wallpaper/WallpaperPicker"
 import { Block, Disclosure, Flow, ImageRow, Page, Row, SWATCHES, Section, SliderRow, SwitchRow, TextRow, percent } from "./common"
@@ -67,7 +67,7 @@ function ThemeCard({ name, look, onDelete }: Theme & { onDelete?: () => void }) 
         const { [WALLPAPER]: wallpaper, ...rest } = look
         applyLook(name, (onDelete || theme.withWallpaper.peek()) && wallpaper ? look : rest)
     }
-    const image = (path: string) => (path && exists(path) ? `background-image: url("file://${encodeURI(thumbnail(path))}");` : "")
+    const image = (path: string) => (path ? pictureStyle(thumbnail(path)) : "")
     const picture = look[WALLPAPER]
         ? image(look[WALLPAPER] as string)
         : look["theme.source"] === "wallpaper"

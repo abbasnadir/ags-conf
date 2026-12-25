@@ -436,6 +436,14 @@ window.ai-window {
     }
 }
 
+.ai-web-ask {
+    padding: 10px 12px;
+    margin: 4px 0;
+    border-radius: $r-md;
+    background-color: c(secondary-container);
+    color: c(on-secondary-container);
+}
+
 .ai-laser-track {
     min-height: 2px;
 }

@@ -3,7 +3,7 @@ import { Accessor, For, With, createComputed, createState } from "gnim"
 import { Option } from "../../lib/settings"
 import { parseHex } from "../../lib/color"
 import { Icon } from "../../lib/icons"
-import { thumbnail } from "../../lib/image"
+import { pictureStyle, thumbnail } from "../../lib/image"
 import { closePopup, openPopup } from "../../lib/popup"
 import { clamp } from "../../lib/util"
 import { refreshWallpapers, wallpapers } from "../../services/wallpaper"
@@ -533,7 +533,7 @@ export function ImageRow({ title, image, strength }: { title: string; image: Opt
                 {(path) => (
                     <button
                         class={image.get((v) => `picture-choice ${v === path ? "active" : ""}`)}
-                        css={`background-image: url("file://${encodeURI(thumbnail(path))}");`}
+                        css={pictureStyle(thumbnail(path))}
                         heightRequest={44}
                         tooltipText={name(path)}
                         onClicked={() => image.set(path)}
