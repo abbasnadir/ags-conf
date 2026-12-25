@@ -18,6 +18,7 @@ import { lock } from "../lock/Lock"
 import { PlayerCard } from "../media/PlayerCard"
 import { activePlayer } from "../media/players"
 import NotificationCard from "../notifications/NotificationCard"
+import { networkState, setWifiEnabled } from "../../services/network"
 import * as status from "../../services/status"
 import { notifications, dnd, setDnd, clearAll } from "../../services/notifications"
 import {
@@ -110,11 +111,8 @@ function Connections() {
                 icon={status.networkIcon}
                 title="Wi-Fi"
                 subtitle={status.networkLabel}
-                active={status.wifiEnabled}
-                onToggle={() => {
-                    const w = status.network.wifi
-                    if (w) w.enabled = !w.enabled
-                }}
+                active={networkState((n) => n.wifi && n.enabled)}
+                onToggle={() => setWifiEnabled(!networkState.peek().enabled)}
                 onExpand={() => setPage("wifi")}
             />
             <Tile

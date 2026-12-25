@@ -1,35 +1,21 @@
 import { Gtk } from "ags/gtk4"
-import AstalNetwork from "gi://AstalNetwork"
-import NM from "gi://NM"
-import { execAsync } from "ags/process"
-import { Accessor, For, With, createBinding, createComputed, createState } from "gnim"
+import { Accessor, For, With, createComputed, createState } from "gnim"
 import { Icon } from "../../lib/icons"
-import { launch } from "../../lib/util"
 import { closePopup } from "../../lib/popup"
-import { network } from "../../services/status"
+import {
+    type AccessPoint,
+    disconnectWifi,
+    keyOf,
+    networkKey,
+    networkState,
+    scan,
+    scanning,
+    setWifiEnabled,
+} from "../../services/network"
+import { strengthIcon } from "../../services/status"
+import { asksPassword, connectHidden, connectTo, needsPassword, savedNetworks } from "../../services/wifi"
 import { PageHeader } from "./common"
 import { runTool } from "../../lib/tools"
-
-function strengthIcon(s: number) {
-    if (s > 75) return "signal_wifi_4_bar"
-    if (s > 50) return "network_wifi_3_bar"
-    if (s > 25) return "network_wifi_2_bar"
-    return "network_wifi_1_bar"
-}
-
-/**
- * SSIDs with a saved connection. Don't use ap.get_connections() here: its introspection
- * data makes gjs free connections libnm still owns, which crashes the shell after a few scans.
- */
-function savedSsids() {
-    const ssids = new Set<string>()
-    for (const c of network.client.get_connections()) {
-        const ssid = c.get_setting_wireless()?.get_ssid()
-        const text = ssid && NM.utils_ssid_to_utf8(ssid.toArray())
-        if (text) ssids.add(text)
-    }
-    return ssids
-}
 
 /** Joins a network that doesn't show its name. */
 function HiddenNetwork({ ssid }: { ssid: Accessor<string> }) {
@@ -37,16 +23,7 @@ function HiddenNetwork({ ssid }: { ssid: Accessor<string> }) {
     let entry: Gtk.PasswordEntry
     const connect = async () => {
         setMessage("Connecting…")
-        try {
-            await execAsync([
-                "nmcli", "--wait", "30", "device", "wifi", "connect", ssid.peek().trim(),
-                ...(entry.text ? ["password", entry.text] : []),
-                "hidden", "yes",
-            ])
-            setMessage("Connected")
-        } catch (e) {
-            setMessage(String(e).replace(/^.*?:\s*/, "") || "Could not connect")
-        }
+        setMessage((await connectHidden(ssid.peek().trim(), entry.text)) || "Connected")
     }
     return (
         <box class="list-item" orientation={Gtk.Orientation.VERTICAL} spacing={6}>
@@ -70,48 +47,40 @@ function HiddenNetwork({ ssid }: { ssid: Accessor<string> }) {
     )
 }
 
-function AccessPoint({ ap, wifi }: { ap: AstalNetwork.AccessPoint; wifi: AstalNetwork.Wifi }) {
+function Network({ ap }: { ap: AccessPoint }) {
     const [expanded, setExpanded] = createState(false)
     const [error, setError] = createState("")
     const [busy, setBusy] = createState(false)
-    const active = createBinding(wifi, "activeAccessPoint")((a) => a?.ssid === ap.ssid)
-    const ssid = ap.ssid ?? ""
+    const active = networkState((n) => n.connected && !!n.active && keyOf(n.active) === keyOf(ap))
+    const strength = networkState((n) => n.accessPoints.find((a) => keyOf(a) === keyOf(ap))?.strength ?? ap.strength)
     let entry: Gtk.PasswordEntry | null = null
 
-    // Saved networks don't need the password again.
-    const known = () => savedSsids().has(ssid)
+    const known = () => savedNetworks().has(keyOf(ap))
+    /** Has the name of a saved network, but not its password */
+    const suspicious = () => !ap.secured && !known() && savedNetworks().has(networkKey(ap.ssid, true))
 
-    const connect = async (password: string | null) => {
+    const connect = async (password = "") => {
         setBusy(true)
         setError("")
-        try {
-            // nmcli waits for the result (so a wrong password is reported) and handles open networks.
-            await execAsync([
-                "nmcli", "--wait", "30", "device", "wifi", "connect", ssid,
-                ...(password ? ["password", password] : []),
-            ])
-            setExpanded(false)
-        } catch (e) {
-            setError(String(e).replace(/^.*?:\s*/, "") || "Could not connect")
-            setExpanded(true)
-        } finally {
-            setBusy(false)
-        }
+        const failed = await connectTo(ap, password)
+        setError(failed)
+        setExpanded(failed !== "")
+        setBusy(false)
     }
 
     const onClick = () => {
         if (active.peek()) return
-        if (known() || !ap.requiresPassword) connect(null)
-        else setExpanded(!expanded.peek())
+        if (asksPassword(ap)) setExpanded(!expanded.peek())
+        else connect()
     }
 
     return (
         <box class={active((a) => `list-item ap ${a ? "active" : ""}`)} orientation={Gtk.Orientation.VERTICAL}>
             <button class="list-row" onClicked={onClick}>
                 <box spacing={12}>
-                    <Icon name={createBinding(ap, "strength")(strengthIcon)} size={20} />
+                    <Icon name={strength(strengthIcon)} size={20} />
                     <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
-                        <label class="list-title" label={ap.ssid ?? "Hidden"} halign={Gtk.Align.START} ellipsize={3} />
+                        <label class="list-title" label={ap.ssid} halign={Gtk.Align.START} ellipsize={3} />
                         <label
                             class="list-subtitle"
                             halign={Gtk.Align.START}
@@ -120,19 +89,21 @@ function AccessPoint({ ap, wifi }: { ap: AstalNetwork.AccessPoint; wifi: AstalNe
                                     ? "Connecting…"
                                     : active()
                                       ? "Connected"
-                                      : ap.requiresPassword
+                                      : ap.secured
                                         ? known()
                                             ? "Saved"
                                             : "Secured"
-                                        : "Open",
+                                        : suspicious()
+                                          ? "Open, not the network you saved"
+                                          : "Open",
                             )}
                         />
                     </box>
-                    {ap.requiresPassword && <Icon name="lock" size={16} class="dim" />}
+                    {ap.secured && <Icon name="lock" size={16} class="dim" />}
                     <box visible={active}>
                         <button
                             class="pill-button"
-                            onClicked={() => wifi.deactivate_connection().catch(console.error)}
+                            onClicked={disconnectWifi}
                         >
                             <label label="Disconnect" />
                         </button>
@@ -141,7 +112,7 @@ function AccessPoint({ ap, wifi }: { ap: AstalNetwork.AccessPoint; wifi: AstalNe
             </button>
             <revealer revealChild={expanded} transitionType={Gtk.RevealerTransitionType.SLIDE_DOWN}>
                 <box class="ap-password" orientation={Gtk.Orientation.VERTICAL} spacing={6}>
-                    <box spacing={6}>
+                    <box spacing={6} visible={needsPassword(ap)}>
                         <Gtk.PasswordEntry
                             hexpand
                             showPeekIcon
@@ -163,86 +134,83 @@ function AccessPoint({ ap, wifi }: { ap: AstalNetwork.AccessPoint; wifi: AstalNe
 }
 
 export default function WifiPage({ onBack }: { onBack: () => void }) {
-    const wifiBinding = createBinding(network, "wifi")
     const [query, setQuery] = createState("")
-    const matches = (ssid: string | null) => !!ssid?.toLowerCase().includes(query().trim().toLowerCase())
+    const matches = (ssid: string) => ssid.toLowerCase().includes(query().trim().toLowerCase())
 
     return (
         <box class="sidebar-page" orientation={Gtk.Orientation.VERTICAL} spacing={8}>
-            <With value={wifiBinding}>
-                {(wifi: AstalNetwork.Wifi | null) =>
-                    wifi ? (
-                        <box orientation={Gtk.Orientation.VERTICAL} spacing={8} vexpand>
-                            <PageHeader title="Wi-Fi" onBack={onBack}>
-                                <button
-                                    class={createBinding(wifi, "scanning")((s) => `icon-button ${s ? "spinning" : ""}`)}
-                                    tooltipText="Scan"
-                                    onClicked={() => wifi.scan()}
-                                >
-                                    <Icon name="refresh" size={20} />
-                                </button>
-                                <switch
-                                    valign={Gtk.Align.CENTER}
-                                    active={createBinding(wifi, "enabled")}
-                                    onNotifyActive={(self) => {
-                                        if (self.active !== wifi.enabled) wifi.enabled = self.active
-                                    }}
-                                />
-                            </PageHeader>
-                            <box class="search-field" spacing={8}>
-                                <Icon name="search" size={18} class="dim" />
-                                <entry
-                                    hexpand
-                                    placeholderText="Search networks"
-                                    $={(self) => {
-                                        // start fresh the next time
-                                        self.connect("unmap", () => (self.text = ""))
-                                    }}
-                                    onNotifyText={(self) => setQuery(self.text)}
-                                />
-                            </box>
-                            <scrolledwindow vexpand hscrollbarPolicy={Gtk.PolicyType.NEVER}>
-                                <box orientation={Gtk.Orientation.VERTICAL} spacing={4}>
-                                    <box orientation={Gtk.Orientation.VERTICAL} spacing={4}>
-                                    <For
-                                        each={createComputed(() => {
-                                            const seen = new Map<string, AstalNetwork.AccessPoint>()
-                                            for (const ap of createBinding(wifi, "accessPoints")()) {
-                                                const ssid = ap.ssid
-                                                if (!ssid || !matches(ssid)) continue
-                                                const prev = seen.get(ssid)
-                                                if (!prev || prev.strength < ap.strength) seen.set(ssid, ap)
-                                            }
-                                            const activeSsid = createBinding(wifi, "activeAccessPoint")()?.ssid
-                                            return [...seen.values()].sort((a, b) =>
-                                                a.ssid === activeSsid ? -1 : b.ssid === activeSsid ? 1 : b.strength - a.strength,
-                                            )
-                                        })}
-                                        id={(ap: AstalNetwork.AccessPoint) => ap.ssid ?? ap.bssid}
+            <box vexpand>
+                <With value={networkState((n) => n.wifi)}>
+                    {(hasWifi: boolean) =>
+                        hasWifi ? (
+                            <box orientation={Gtk.Orientation.VERTICAL} spacing={8} hexpand>
+                                <PageHeader title="Wi-Fi" onBack={onBack}>
+                                    <button
+                                        class={scanning((s) => `icon-button ${s ? "spinning" : ""}`)}
+                                        tooltipText="Scan"
+                                        onClicked={scan}
                                     >
-                                        {(ap: AstalNetwork.AccessPoint) => <AccessPoint ap={ap} wifi={wifi} />}
-                                    </For>
-                                    </box>
-                                    <box
-                                        visible={createComputed(
-                                            () =>
-                                                query().trim() !== "" &&
-                                                !createBinding(wifi, "accessPoints")().some((ap) => matches(ap.ssid)),
-                                        )}
-                                    >
-                                        <HiddenNetwork ssid={query} />
-                                    </box>
+                                        <Icon name="refresh" size={20} />
+                                    </button>
+                                    <switch
+                                        valign={Gtk.Align.CENTER}
+                                        active={networkState((n) => n.enabled)}
+                                        onNotifyActive={(self) => {
+                                            if (self.active !== networkState.peek().enabled) setWifiEnabled(self.active)
+                                        }}
+                                    />
+                                </PageHeader>
+                                <box class="search-field" spacing={8}>
+                                    <Icon name="search" size={18} class="dim" />
+                                    <entry
+                                        hexpand
+                                        placeholderText="Search networks"
+                                        $={(self) => {
+                                            // start fresh the next time
+                                            self.connect("unmap", () => (self.text = ""))
+                                        }}
+                                        onNotifyText={(self) => setQuery(self.text)}
+                                    />
                                 </box>
-                            </scrolledwindow>
-                        </box>
-                    ) : (
-                        <box orientation={Gtk.Orientation.VERTICAL} vexpand>
-                            <PageHeader title="Wi-Fi" onBack={onBack} />
-                            <label class="dim" label="No Wi-Fi adapter" vexpand />
-                        </box>
-                    )
-                }
-            </With>
+                                <scrolledwindow vexpand hscrollbarPolicy={Gtk.PolicyType.NEVER}>
+                                    <box orientation={Gtk.Orientation.VERTICAL} spacing={4}>
+                                        <box orientation={Gtk.Orientation.VERTICAL} spacing={4}>
+                                        <For
+                                            each={createComputed(() => {
+                                                const { accessPoints, active } = networkState()
+                                                const current = active && keyOf(active)
+                                                return accessPoints
+                                                    .filter((ap) => matches(ap.ssid))
+                                                    .sort((a, b) =>
+                                                        keyOf(a) === current ? -1 : keyOf(b) === current ? 1 : b.strength - a.strength,
+                                                    )
+                                            })}
+                                            id={keyOf}
+                                        >
+                                            {(ap: AccessPoint) => <Network ap={ap} />}
+                                        </For>
+                                        </box>
+                                        <box
+                                            visible={createComputed(
+                                                () =>
+                                                    query().trim() !== "" &&
+                                                    !networkState().accessPoints.some((ap) => matches(ap.ssid)),
+                                            )}
+                                        >
+                                            <HiddenNetwork ssid={query} />
+                                        </box>
+                                    </box>
+                                </scrolledwindow>
+                            </box>
+                        ) : (
+                            <box orientation={Gtk.Orientation.VERTICAL} hexpand>
+                                <PageHeader title="Wi-Fi" onBack={onBack} />
+                                <label class="dim" label="No Wi-Fi adapter" vexpand />
+                            </box>
+                        )
+                    }
+                </With>
+            </box>
             <button
                 class="pill-button wide"
                 onClicked={() => {

@@ -1,17 +1,15 @@
 // Shared reactive status (icons + labels) used by the bar, sidebar, OSD and lock screen.
-import AstalNetwork from "gi://AstalNetwork"
 import AstalBluetooth from "gi://AstalBluetooth"
 import AstalBattery from "gi://AstalBattery"
 import AstalWp from "gi://AstalWp"
 import Gio from "gi://Gio"
 import { createBinding, createComputed } from "gnim"
+import { networkState } from "./network"
 
 // gjs doesn't turn these into promises on its own.
-Gio._promisify(AstalNetwork.Wifi.prototype, "deactivate_connection", "deactivate_connection_finish")
 Gio._promisify(AstalBluetooth.Device.prototype, "connect_device", "connect_device_finish")
 Gio._promisify(AstalBluetooth.Device.prototype, "disconnect_device", "disconnect_device_finish")
 
-export const network = AstalNetwork.get_default()
 export const bluetooth = AstalBluetooth.get_default()
 export const battery = AstalBattery.get_default()
 export const wp = AstalWp.get_default()!
@@ -20,39 +18,25 @@ export const audio = wp.audio
 export const speaker = createBinding(audio, "defaultSpeaker")
 export const microphone = createBinding(audio, "defaultMicrophone")
 
-const wifi = createBinding(network, "wifi")
-const primary = createBinding(network, "primary")
-
-export const wifiEnabled = createComputed(() => {
-    const w = wifi()
-    return w ? createBinding(w, "enabled")() : false
-})
-
-export const networkIcon = createComputed(() => {
-    const p = primary()
-    if (p === AstalNetwork.Primary.WIRED) {
-        const wired = network.wired
-        return wired && createBinding(wired, "internet")() === AstalNetwork.Internet.CONNECTED ? "lan" : "lan"
-    }
-    const w = wifi()
-    if (!w || !createBinding(w, "enabled")()) return "wifi_off"
-    const internet = createBinding(w, "internet")()
-    if (internet === AstalNetwork.Internet.CONNECTING) return "wifi_find"
-    if (internet !== AstalNetwork.Internet.CONNECTED) return "signal_wifi_statusbar_not_connected"
-    const s = createBinding(w, "strength")()
+export function strengthIcon(s: number) {
     if (s > 75) return "signal_wifi_4_bar"
     if (s > 50) return "network_wifi_3_bar"
     if (s > 25) return "network_wifi_2_bar"
     return "network_wifi_1_bar"
+}
+
+export const networkIcon = networkState((n) => {
+    if (n.wired) return "lan"
+    if (!n.wifi || !n.enabled) return "wifi_off"
+    if (n.connecting) return "wifi_find"
+    if (!n.connected) return "signal_wifi_statusbar_not_connected"
+    return strengthIcon(n.active?.strength ?? 0)
 })
 
-export const networkLabel = createComputed(() => {
-    const p = primary()
-    if (p === AstalNetwork.Primary.WIRED) return "Ethernet"
-    const w = wifi()
-    if (!w || !createBinding(w, "enabled")()) return "Off"
-    const ssid = createBinding(w, "ssid")()
-    return createBinding(w, "internet")() === AstalNetwork.Internet.CONNECTED && ssid ? ssid : "Not connected"
+export const networkLabel = networkState((n) => {
+    if (n.wired) return "Ethernet"
+    if (!n.wifi || !n.enabled) return "Off"
+    return n.connected && n.active ? n.active.ssid : "Not connected"
 })
 
 export const btPowered = createBinding(bluetooth, "isPowered")
