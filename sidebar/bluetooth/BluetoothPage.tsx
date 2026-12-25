@@ -1,10 +1,11 @@
+// List of Bluetooth devices, pairing and connecting.
 import { Gtk } from "ags/gtk4"
 import AstalBluetooth from "gi://AstalBluetooth"
 import Gio from "gi://Gio"
 import { createBinding, createState, createComputed, With, For } from "gnim"
 import { bluetooth } from "../../shared/services/devices/bluetooth"
 import { Icon } from "../../shared/ui/Icon"
-import { PageHeader } from "./common"
+import { PageHeader } from "../PageHeader"
 
 function deviceIcon(icon: string) {
     if (icon.includes("headset") || icon.includes("headphone")) return "headphones"

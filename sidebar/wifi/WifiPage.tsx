@@ -1,3 +1,4 @@
+// List of networks, joining them and their passwords.
 import { Gtk } from "ags/gtk4"
 import { Accessor, createState, createComputed, With, For } from "gnim"
 import { runTool } from "../../shared/lib/tools"
@@ -21,7 +22,7 @@ import {
 } from "../../shared/services/devices/wifi"
 import { closePopup } from "../../shared/services/popups"
 import { Icon } from "../../shared/ui/Icon"
-import { PageHeader } from "./common"
+import { PageHeader } from "../PageHeader"
 
 /** Joins a network that doesn't show its name. */
 function HiddenNetwork({ ssid }: { ssid: Accessor<string> }) {

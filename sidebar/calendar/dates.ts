@@ -1,0 +1,47 @@
+// Which month is shown, which day is picked, and the days on screen.
+import GLib from "gi://GLib"
+import { createState, createComputed } from "gnim"
+import { sh } from "../../shared/lib/util"
+import { isoDate, parseDate } from "../../shared/services/desktop/tasks"
+import { whileOpen } from "../../shared/services/popups"
+import { settings } from "../../shared/settings/options"
+
+export const localNow = () => GLib.DateTime.new_now_local()
+const [today, setToday] = createState(isoDate(localNow()))
+export { today }
+/** First day of the month on screen */
+export const [month, setMonth] = createState(today.peek().slice(0, 8) + "01")
+/** Day whose tasks are listed, "" for all tasks */
+export const [selected, setSelected] = createState("")
+
+whileOpen("sidebar", 30, () => {
+    const date = isoDate(localNow())
+    if (date !== today.peek()) setToday(date)
+})
+
+export function resetCalendar() {
+    setMonth(isoDate(localNow()).slice(0, 8) + "01")
+    setSelected("")
+}
+
+export const turn = (months: number) => setMonth(isoDate(parseDate(month.peek())!.add_months(months)!))
+
+// 1 = Monday ... 7 = Sunday, like GLib
+const [localeStart, setLocaleStart] = createState(1)
+sh(["locale", "first_weekday", "week-1stday"]).then((out) => {
+    const [first, base] = out.trim().split("\n")
+    // week-1stday is a Sunday (19971130) or a Monday (19971201)
+    if (first && base) setLocaleStart((((base.endsWith("30") ? 6 : 0) + Number(first) - 1) % 7) + 1)
+})
+const START = { monday: 1, saturday: 6, sunday: 7 }
+const weekStart = createComputed(() => {
+    const s = settings.tasks.weekStart()
+    return s === "auto" ? localeStart() : START[s]
+})
+
+/** The six weeks on screen */
+export const days = createComputed(() => {
+    const first = parseDate(month())!
+    const before = (first.get_day_of_week() - weekStart() + 7) % 7
+    return Array.from({ length: 42 }, (_, i) => isoDate(first.add_days(i - before)!))
+})

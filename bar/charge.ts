@@ -1,10 +1,10 @@
-// Draws the battery level: the line under the icon and the fill of the bar.
+// Draws the battery level: the line under the battery icon and the fill of the whole bar.
 import { createComputed } from "gnim"
-import { batteryColor, batteryPercent } from "../../shared/services/devices/battery"
-import { pictureLayers } from "../../shared/services/look/generated-css"
-import { edgeOptions, hasBar, slotModules } from "../../shared/settings/bar"
-import { settings } from "../../shared/settings/options"
-import { BarEdge } from "../../shared/settings/types"
+import { batteryColor, batteryPercent } from "../shared/services/devices/battery"
+import { pictureLayers } from "../shared/services/look/generated-css"
+import { edgeOptions, hasBar, slotModules } from "../shared/settings/bar"
+import { settings } from "../shared/settings/options"
+import { BarEdge } from "../shared/settings/types"
 
 const percent = (v: number) => `${(Math.min(1, Math.max(0, v)) * 100).toFixed(2)}%`
 

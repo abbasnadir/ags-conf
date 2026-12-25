@@ -1,8 +1,9 @@
+// Wide button with a title, a state and an arrow to its page.
 import { Gtk } from "ags/gtk4"
 import { Accessor } from "gnim"
-import { Icon } from "../../shared/ui/Icon"
+import { Icon } from "../shared/ui/Icon"
 
-type MaybeAcc<T> = T | Accessor<T>
+export type MaybeAcc<T> = T | Accessor<T>
 
 export function Tile({
     icon,
@@ -43,43 +44,4 @@ export function Tile({
             )}
         </box>
     )
-}
-
-export function RoundToggle({
-    icon,
-    tooltip,
-    active,
-    onClicked,
-}: {
-    icon: MaybeAcc<string>
-    tooltip: MaybeAcc<string>
-    active: Accessor<boolean>
-    onClicked: () => void
-}) {
-    return (
-        <button
-            class={active((a) => `round-toggle ${a ? "active" : ""}`)}
-            tooltipText={tooltip}
-            onClicked={onClicked}
-            hexpand
-        >
-            <Icon name={icon} size={20} fill={active} />
-        </button>
-    )
-}
-
-export function PageHeader({ title, onBack, children }: { title: string; onBack: () => void; children?: JSX.Element | JSX.Element[] }) {
-    return (
-        <box class="page-header" spacing={8}>
-            <button class="icon-button" onClicked={onBack} tooltipText="Back">
-                <Icon name="arrow_back" size={20} />
-            </button>
-            <label class="page-title" label={title} hexpand halign={Gtk.Align.START} />
-            {children}
-        </box>
-    )
-}
-
-export function SectionLabel({ label }: { label: string }) {
-    return <label class="section-label" label={label} halign={Gtk.Align.START} />
 }

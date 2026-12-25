@@ -1,3 +1,4 @@
+// Sound page: speakers, microphones and the volume of each app.
 import { Gtk } from "ags/gtk4"
 import AstalWp from "gi://AstalWp"
 import { createBinding, For } from "gnim"
@@ -5,7 +6,11 @@ import { findIcon, gicon } from "../../shared/lib/app-icons"
 import { clamp } from "../../shared/lib/util"
 import { audio, volumeIcon } from "../../shared/services/devices/audio"
 import { Icon } from "../../shared/ui/Icon"
-import { PageHeader, SectionLabel } from "./common"
+import { PageHeader } from "../PageHeader"
+
+function SectionLabel({ label }: { label: string }) {
+    return <label class="section-label" label={label} halign={Gtk.Align.START} />
+}
 
 function EndpointRow({ ep }: { ep: AstalWp.Endpoint }) {
     const isDefault = createBinding(ep, "isDefault")

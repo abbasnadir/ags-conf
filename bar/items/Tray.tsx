@@ -1,3 +1,4 @@
+// Icons of apps that run in the background.
 import { Gtk } from "ags/gtk4"
 import AstalTray from "gi://AstalTray"
 import { createBinding, onCleanup, createState, createComputed, For } from "gnim"

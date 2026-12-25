@@ -1,3 +1,4 @@
+// Power profile, fans, GPU and temperatures.
 import { Gtk } from "ags/gtk4"
 import { createState, Accessor, createComputed, With } from "gnim"
 import { batteryPresent } from "../../shared/services/devices/battery"
@@ -16,8 +17,8 @@ import { settings } from "../../shared/settings/options"
 import { Icon } from "../../shared/ui/Icon"
 import { Segmented } from "../../shared/ui/Segmented"
 
-const [expanded, setLaptopExpanded] = createState(false)
-export { setLaptopExpanded }
+const [expanded, setPerformanceExpanded] = createState(false)
+export { setPerformanceExpanded }
 
 function Stat({ icon, label, value }: { icon: string; label: string; value: Accessor<string> }) {
     return (
@@ -31,7 +32,7 @@ function Stat({ icon, label, value }: { icon: string; label: string; value: Acce
     )
 }
 
-export default function LaptopCard() {
+export default function PerformanceCard() {
     const { showCard, showSensors, showFans, showGpu } = settings.hardware
     const [notice, setNotice] = createState("")
     const flash = (msg: string) => {
@@ -57,7 +58,7 @@ export default function LaptopCard() {
 
     return (
         <box class="card laptop-card" orientation={Gtk.Orientation.VERTICAL} spacing={10} visible={showCard.get}>
-            <button class="card-header" onClicked={() => setLaptopExpanded(!expanded.peek())}>
+            <button class="card-header" onClicked={() => setPerformanceExpanded(!expanded.peek())}>
                 <box spacing={10}>
                     <Icon name="laptop_chromebook" size={20} class="accent" />
                     <box orientation={Gtk.Orientation.VERTICAL} hexpand>
