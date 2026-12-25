@@ -1,0 +1,101 @@
+// Buttons, chips and segmented choices.
+@use "lib" as *;
+
+.icon-button {
+    @include reset-button;
+    @include state-layer;
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: $r-full;
+    color: c(on-surface-variant);
+    &.small {
+        min-width: 28px;
+        min-height: 28px;
+    }
+    &.active {
+        color: c(primary);
+        background-color: ca(primary, 0.14);
+    }
+    &:disabled {
+        opacity: 0.4;
+    }
+    &.spinning .icon {
+        animation: spin 1s linear infinite;
+    }
+}
+
+@keyframes spin {
+    to {
+        -gtk-icon-transform: rotate(1turn);
+    }
+}
+
+.pill-button {
+    @include reset-button;
+    @include state-layer;
+    padding: 6px 14px;
+    border-radius: $r-full;
+    background-color: c(surface-container-highest);
+    color: c(on-surface);
+    font-weight: 500;
+    font-size: 13px;
+    &.primary {
+        background-color: c(primary);
+        color: c(on-primary);
+        &:hover {
+            background-color: cm(primary, on-primary, 0.1);
+        }
+    }
+    &.wide {
+        padding: 10px 14px;
+    }
+    &:disabled {
+        opacity: 0.45;
+    }
+}
+
+.chip {
+    @include reset-button;
+    @include state-layer;
+    padding: 6px 12px;
+    border-radius: $r-xs;
+    border: 1px solid c(outline-variant);
+    color: c(on-surface-variant);
+    font-size: 13px;
+    &.active {
+        background-color: c(secondary-container);
+        color: c(on-secondary-container);
+        border-color: transparent;
+    }
+}
+
+.segmented {
+    border-radius: $r-full;
+    border: 1px solid c(outline-variant);
+    padding: 0;
+    .segment {
+        @include reset-button;
+        @include state-layer;
+        padding: 7px 8px;
+        border-radius: 0;
+        color: c(on-surface-variant);
+        font-size: 13px;
+        font-weight: 500;
+        &:first-child {
+            border-radius: $r-full 0 0 $r-full;
+        }
+        &:last-child {
+            border-radius: 0 $r-full $r-full 0;
+        }
+        &:not(:last-child) {
+            border-right: 1px solid c(outline-variant);
+        }
+        &.active {
+            background-color: c(secondary-container);
+            color: c(on-secondary-container);
+        }
+    }
+    &:disabled {
+        opacity: 0.5;
+    }
+}

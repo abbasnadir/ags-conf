@@ -1,0 +1,44 @@
+// Power menu.
+@use "../shared/lib" as *;
+
+window.popup-window.session-window .popup-surface {
+    background: none;
+    box-shadow: none;
+    border: none;
+}
+
+.session {
+    padding: 24px;
+    .session-title {
+        font-size: 28px;
+        font-weight: 300;
+        color: c(on-surface);
+    }
+    .session-button {
+        @include reset-button;
+        min-width: 96px;
+        min-height: 96px;
+        border-radius: $r-xl;
+        background-color: ca(surface-container-high, 0.9);
+        color: c(on-surface);
+        transition: border-radius 220ms $ease, background-color $dur $ease;
+        &:hover,
+        &:focus {
+            border-radius: $r-full;
+            background-color: c(primary-container);
+            color: c(on-primary-container);
+        }
+        &.danger:hover,
+        &.danger:focus {
+            background-color: c(error-container);
+            color: c(on-error-container);
+        }
+    }
+    .session-label {
+        font-weight: 500;
+    }
+    .session-hint {
+        font-size: 12px;
+        color: c(on-surface-variant);
+    }
+}

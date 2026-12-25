@@ -1,0 +1,19 @@
+// Status icons: network, sound, battery and so on.
+@use "../shared/lib" as *;
+
+.indicators {
+    padding: 0 12px;
+    .indicator {
+        color: c(on-surface);
+        &.accent {
+            color: c(primary);
+        }
+        &.warn {
+            color: c(error);
+        }
+    }
+    .battery-indicator label {
+        @include display-type(600);
+        font-size: 12px;
+    }
+}

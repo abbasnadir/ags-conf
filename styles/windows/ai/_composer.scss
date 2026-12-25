@@ -1,0 +1,94 @@
+// Text field, send button and model menu.
+@use "../../shared/lib" as *;
+
+.ai-composer {
+    padding: 6px 2px 0;
+}
+
+.ai-input-box {
+    padding: 6px 6px 6px 16px;
+    border-radius: $r-lg;
+    background-color: c(surface-container-highest);
+    border: 1px solid transparent;
+    transition: border-color $dur $ease;
+
+    &:focus-within {
+        border-color: ca(primary, 0.7);
+    }
+}
+
+.ai-input-scroll {
+    background: none;
+}
+
+.ai-input,
+.ai-input text {
+    background: none;
+    color: c(on-surface);
+    caret-color: c(primary);
+    font-size: 14px;
+}
+
+.ai-input {
+    padding: 8px 0;
+}
+
+.ai-placeholder {
+    color: c(on-surface-variant);
+    opacity: 0.8;
+    font-size: 14px;
+    margin-top: 8px;
+}
+
+.ai-send {
+    @include reset-button;
+    @include state-layer(on-primary);
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: $r-full;
+    background-color: c(primary);
+    color: c(on-primary);
+
+    &:disabled {
+        background-color: ca(on-surface, 0.12);
+        color: ca(on-surface, 0.38);
+    }
+
+    &.stop {
+        background-color: c(error);
+        color: c(on-error);
+    }
+}
+
+.ai-composer-bar {
+    padding: 0 2px;
+}
+
+.ai-provider-button > button {
+    @include reset-button;
+    @include state-layer;
+    padding: 4px 10px;
+    border-radius: $r-full;
+    color: c(on-surface-variant);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.ai-provider-option {
+    @include reset-button;
+    @include state-layer;
+    padding: 8px 10px;
+    border-radius: $r-sm;
+    color: c(on-surface);
+
+    &.active {
+        background-color: c(secondary-container);
+        color: c(on-secondary-container);
+    }
+}
+
+.ai-entry {
+    font-size: 13px;
+}
+
+// ------------------------------------------------------------------ native chat: settings

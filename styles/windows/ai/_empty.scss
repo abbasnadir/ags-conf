@@ -1,0 +1,40 @@
+// Greeting of an empty chat.
+@use "../../shared/lib" as *;
+
+.ai-empty {
+    padding: 16px;
+
+    .ai-empty-icon {
+        color: c(primary);
+        margin-bottom: 4px;
+    }
+}
+
+.ai-greeting {
+    font-size: 26px;
+    font-weight: 600;
+    color: c(primary);
+}
+
+.ai-greeting-sub {
+    font-size: 14px;
+    color: c(on-surface-variant);
+    margin-bottom: 10px;
+}
+
+.ai-chip {
+    @include reset-button;
+    @include state-layer;
+    padding: 9px 14px;
+    border-radius: $r-md;
+    border: 1px solid c(outline-variant);
+    background-color: ca(surface-container-high, 0.6);
+    color: c(on-surface);
+    font-size: 13px;
+
+    .icon {
+        color: c(primary);
+    }
+}
+
+// ------------------------------------------------------------------ native chat: composer

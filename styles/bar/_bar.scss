@@ -1,0 +1,83 @@
+// The bar itself, its groups and round buttons.
+@use "../shared/lib" as *;
+
+.bar {
+    color: c(on-surface);
+    font-size: 13px;
+    font-weight: 500;
+    @each $edge in top, bottom {
+        &.#{$edge} {
+            background-color: ca(surface, var(--bar-alpha-#{$edge}));
+            padding: 0 var(--bar-side-#{$edge});
+            .bar-group {
+                min-height: var(--bar-group-#{$edge});
+            }
+            .bar-button {
+                min-height: var(--bar-button-#{$edge});
+                min-width: var(--bar-button-#{$edge});
+            }
+        }
+    }
+    &.floating {
+        border-radius: $r-lg;
+    }
+    // no background, only the groups
+    &.islands {
+        background: none;
+        .bar-group,
+        .bar-button {
+            background-color: ca(surface-container, 0.92);
+        }
+        button.active {
+            background-color: c(primary-container);
+        }
+    }
+}
+
+.bar-group {
+    @include reset-button;
+    background-color: ca(surface-container, 0.82);
+    border-radius: $r-full;
+    padding: 0 10px;
+    transition: background-color $dur $ease;
+}
+
+button.bar-group {
+    &:hover {
+        background-color: ca(surface-container-high, 0.95);
+    }
+    &.active {
+        background-color: c(primary-container);
+        color: c(on-primary-container);
+        .indicator {
+            color: c(on-primary-container);
+        }
+    }
+}
+
+.bar-button {
+    @include reset-button;
+    @include state-layer;
+    border-radius: $r-full;
+    &.active {
+        background-color: c(primary-container);
+        color: c(on-primary-container);
+    }
+}
+
+.launcher-button {
+    color: c(primary);
+    background-color: ca(surface-container, 0.82);
+}
+
+.bell .badge {
+    background-color: c(error);
+    color: c(on-error);
+    border-radius: $r-full;
+    font-size: 9px;
+    @include display-type(800);
+    min-width: 14px;
+    min-height: 14px;
+    padding: 0 3px;
+    margin: 2px 0 0;
+}

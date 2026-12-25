@@ -1,4 +1,5 @@
-@use "lib" as *;
+// Lock screen.
+@use "../shared/lib" as *;
 
 window.lock-window {
     background-color: black;

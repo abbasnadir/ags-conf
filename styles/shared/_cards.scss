@@ -1,0 +1,94 @@
+// Cards, lists, notices and empty states.
+@use "lib" as *;
+
+.card {
+    background-color: c(surface-container-low);
+    color: c(on-surface);
+    border-radius: $r-lg;
+    padding: 12px;
+}
+
+.card-header {
+    @include reset-button;
+    border-radius: $r-md;
+}
+
+.card-title {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.card-subtitle {
+    font-size: 12px;
+    color: c(on-surface-variant);
+}
+
+.section-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: c(on-surface-variant);
+    margin: 4px 4px 0;
+}
+
+.popup-title {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.list-item {
+    @include reset-button;
+    border-radius: $r-md;
+    padding: 8px 10px;
+    background-color: transparent;
+    transition: background-color $dur $ease;
+    &:hover {
+        background-color: ca(on-surface, 0.05);
+    }
+    &.active {
+        background-color: c(secondary-container);
+        color: c(on-secondary-container);
+        .list-subtitle {
+            color: c(on-secondary-container);
+        }
+    }
+}
+
+.list-row {
+    @include reset-button;
+}
+
+.list-title {
+    font-weight: 500;
+}
+
+.list-subtitle {
+    font-size: 12px;
+    color: c(on-surface-variant);
+}
+
+.notice {
+    border-radius: $r-sm;
+    padding: 8px 12px;
+    background-color: c(tertiary-container);
+    color: c(on-tertiary-container);
+    font-size: 13px;
+}
+
+.hint {
+    font-size: 12px;
+    font-weight: 400;
+    color: c(on-surface-variant);
+}
+
+.error-text {
+    color: c(error);
+    font-size: 12px;
+}
+
+.empty-label {
+    margin: 24px;
+}
+
+.empty-state {
+    margin: 32px 0;
+}

@@ -1,0 +1,18 @@
+// Fans, temperatures and power profile.
+@use "../shared/lib" as *;
+
+.laptop-card {
+    .stats {
+        background-color: c(surface-container);
+        border-radius: $r-md;
+        padding: 8px 4px;
+    }
+    .stat-label {
+        font-size: 11px;
+        color: c(on-surface-variant);
+    }
+    .stat-value {
+        font-size: 15px;
+        font-weight: 600;
+    }
+}

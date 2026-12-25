@@ -1,0 +1,18 @@
+// Sidebar frame and header.
+@use "../shared/lib" as *;
+
+.sidebar {
+    min-width: 400px;
+}
+
+.sidebar-header {
+    padding: 2px 4px 4px;
+    .sidebar-greeting {
+        font-size: 18px;
+        font-weight: 600;
+    }
+    .sidebar-uptime {
+        font-size: 12px;
+        color: c(on-surface-variant);
+    }
+}

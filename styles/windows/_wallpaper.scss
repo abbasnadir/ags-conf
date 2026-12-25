@@ -1,0 +1,39 @@
+// Wallpaper picker.
+@use "../shared/lib" as *;
+
+.wallpaper-picker {
+    padding: 6px;
+}
+
+.wallpaper-thumb {
+    @include reset-button;
+    border-radius: $r-md;
+    border: 3px solid transparent;
+    transition: border-color $dur $ease;
+    &:hover {
+        border-color: c(outline);
+    }
+    &.active {
+        border-color: c(primary);
+    }
+    .wallpaper-image {
+        border-radius: $r-sm;
+        background-color: c(surface-container-highest);
+        background-size: cover;
+        background-position: center;
+    }
+    .wallpaper-check {
+        margin: 6px;
+        min-width: 24px;
+        min-height: 24px;
+        border-radius: $r-full;
+        background-color: c(primary);
+        color: c(on-primary);
+    }
+}
+
+flowboxchild {
+    padding: 0;
+    background: none;
+    outline: none;
+}

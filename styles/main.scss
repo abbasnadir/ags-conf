@@ -1,0 +1,48 @@
+// The whole look of the shell. Later files win over earlier ones, so keep the order.
+// How to change it: docs/styling.md
+
+@use "shared/defaults" as *;
+@use "shared/base" as *;
+@use "shared/buttons" as *;
+@use "shared/inputs" as *;
+@use "shared/cards" as *;
+
+@use "bar/bar" as *;
+@use "bar/workspaces" as *;
+@use "bar/window-title" as *;
+@use "bar/clock" as *;
+@use "bar/media" as *;
+@use "bar/tray" as *;
+@use "bar/status" as *;
+@use "bar/battery" as *;
+
+@use "windows/corners" as *;
+
+@use "shared/popup" as *;
+
+@use "sidebar/sidebar" as *;
+@use "sidebar/quick-toggles" as *;
+@use "sidebar/sliders" as *;
+@use "sidebar/performance" as *;
+@use "sidebar/tabs" as *;
+@use "sidebar/calendar" as *;
+@use "sidebar/pages" as *;
+@use "sidebar/wifi" as *;
+
+@use "windows/media" as *;
+@use "windows/session" as *;
+@use "windows/wallpaper" as *;
+@use "windows/notifications" as *;
+@use "windows/osd" as *;
+@use "windows/lock" as *;
+@use "windows/overview" as *;
+@use "windows/ai/panel" as *;
+@use "windows/ai/messages" as *;
+@use "windows/ai/empty" as *;
+@use "windows/ai/composer" as *;
+@use "windows/ai/settings" as *;
+@use "windows/ai/web" as *;
+@use "windows/settings/settings" as *;
+@use "windows/settings/bar-editor" as *;
+@use "windows/settings/theme-editor" as *;
+@use "windows/settings/css-editor" as *;

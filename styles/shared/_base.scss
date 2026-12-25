@@ -1,0 +1,53 @@
+// Fonts, icons, tooltips and small text helpers used everywhere.
+@use "lib" as *;
+
+* {
+    font-family: $font;
+    font-feature-settings: "tnum";
+}
+
+window.bar-window,
+window.corner-window,
+window.popup-window,
+window.osd-window,
+window.notification-popups-window {
+    background: none;
+}
+
+tooltip {
+    background-color: c(inverse-surface);
+    color: c(inverse-on-surface);
+    border-radius: $r-xs;
+    border: none;
+    box-shadow: none;
+    > box {
+        padding: 2px 4px;
+    }
+    label {
+        color: c(inverse-on-surface);
+    }
+}
+
+.icon {
+    font-family: $font-icon;
+    font-size: 20px;
+    font-variation-settings: "FILL" 0, "wght" 400, "opsz" 24;
+    font-weight: normal;
+    font-feature-settings: "liga";
+    &.fill {
+        font-variation-settings: "FILL" 1, "wght" 400, "opsz" 24;
+    }
+}
+
+.dim {
+    color: c(on-surface-variant);
+    opacity: 0.85;
+}
+
+.accent {
+    color: c(primary);
+}
+
+.warn {
+    color: c(error);
+}

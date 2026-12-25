@@ -1,0 +1,14 @@
+// Time and date.
+@use "../shared/lib" as *;
+
+.clock {
+    .clock-time {
+        @include display-type(700);
+        font-size: 15px;
+    }
+    .clock-date {
+        @include display-type(500);
+        font-size: 12px;
+        color: c(on-surface-variant);
+    }
+}

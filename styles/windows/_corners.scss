@@ -1,0 +1,12 @@
+// Rounded corners of the screen.
+@use "../shared/lib" as *;
+
+@each $edge in top, bottom {
+    .corner-bar.#{$edge} {
+        color: ca(surface, var(--bar-alpha-#{$edge}));
+    }
+}
+
+.corner-screen {
+    color: black;
+}

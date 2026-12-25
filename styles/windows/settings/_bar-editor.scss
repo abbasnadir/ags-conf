@@ -1,0 +1,49 @@
+// Bar page.
+@use "../../shared/lib" as *;
+
+.preset-card {
+    @include reset-button;
+    @include state-layer;
+    padding: 9px 8px;
+    border-radius: $r-md;
+    border: 1px solid c(outline-variant);
+    font-size: 13px;
+    &.active {
+        background-color: c(secondary-container);
+        color: c(on-secondary-container);
+        border-color: transparent;
+    }
+}
+
+.layout-slot {
+    min-height: 62px;
+    padding: 6px 8px 8px;
+    border-radius: $r-md;
+    background-color: ca(surface, 0.45);
+}
+
+.layout-chip {
+    @include reset-button;
+    @include state-layer;
+    padding: 6px 10px;
+    border-radius: $r-sm;
+    background-color: ca(on-surface, 0.09);
+    font-size: 13px;
+    &:hover {
+        background-color: ca(on-surface, 0.16);
+    }
+}
+
+.slot-choice {
+    @include reset-button;
+    @include state-layer;
+    padding: 7px 10px;
+    border-radius: $r-sm;
+    border: 1px solid c(outline-variant);
+    font-size: 13px;
+    &.active {
+        background-color: c(primary);
+        border-color: c(primary);
+        color: c(on-primary);
+    }
+}

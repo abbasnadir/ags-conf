@@ -1,0 +1,22 @@
+// The song in the bar.
+@use "../shared/lib" as *;
+
+.media-mini {
+    padding-left: 4px;
+    .media-mini-art {
+        min-width: 24px;
+        min-height: 24px;
+        border-radius: $r-full;
+        background-color: c(secondary-container);
+        background-size: cover;
+        background-position: center;
+    }
+    .media-mini-state {
+        color: c(on-secondary-container);
+        background-color: ca(secondary-container, 0.55);
+        border-radius: $r-full;
+    }
+    .media-mini-title {
+        font-size: 12px;
+    }
+}

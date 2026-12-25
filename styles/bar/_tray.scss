@@ -1,0 +1,20 @@
+// Icons of background apps.
+@use "../shared/lib" as *;
+
+.tray {
+    padding: 0 8px;
+}
+
+.tray-toggle {
+    @include reset-button;
+    color: c(on-surface-variant);
+}
+
+.tray-item {
+    padding: 4px;
+    border-radius: $r-full;
+    transition: background-color $dur $ease;
+    &:hover {
+        background-color: ca(on-surface, 0.1);
+    }
+}

@@ -1,0 +1,78 @@
+// Music player.
+@use "../shared/lib" as *;
+
+.media-popup {
+    padding: 4px;
+}
+
+.media-card {
+    .media-art {
+        min-width: 120px;
+        min-height: 120px;
+        border-radius: $r-lg;
+        background-color: c(secondary-container);
+        background-size: cover;
+        background-position: center;
+        @include elevation(2);
+    }
+    .media-art.round {
+        border-radius: 999px;
+    }
+    .media-player {
+        @include reset-button;
+        @include state-layer;
+        padding: 2px 8px;
+        border-radius: $r-full;
+        &:disabled {
+            opacity: 1;
+        }
+    }
+    .media-art-placeholder {
+        color: c(on-secondary-container);
+    }
+    .media-player-name {
+        font-size: 11px;
+        color: c(on-surface-variant);
+    }
+    .media-title {
+        font-size: 17px;
+        font-weight: 700;
+    }
+    .media-artist {
+        color: c(on-surface-variant);
+    }
+    .media-time {
+        font-size: 11px;
+        color: c(on-surface-variant);
+    }
+    .media-play {
+        @include reset-button;
+        min-width: 52px;
+        min-height: 52px;
+        border-radius: $r-lg;
+        background-color: c(primary);
+        color: c(on-primary);
+        transition: border-radius 250ms $ease;
+        &:hover {
+            border-radius: $r-full;
+        }
+    }
+}
+
+.sidebar-media {
+    .media-art {
+        min-width: 88px;
+        min-height: 88px;
+    }
+    .media-play {
+        min-width: 40px;
+        min-height: 40px;
+    }
+}
+
+.media-app {
+    @include reset-button;
+    @include state-layer;
+    padding: 8px;
+    border-radius: $r-md;
+}

@@ -1,0 +1,71 @@
+// Wi-Fi and Bluetooth tiles, round on/off buttons.
+@use "../shared/lib" as *;
+
+.tile {
+    border-radius: $r-lg;
+    background-color: c(surface-container-high);
+    min-height: 60px;
+    transition: background-color $dur $ease;
+
+    .tile-main {
+        @include reset-button;
+        @include state-layer;
+        border-radius: $r-lg;
+        padding: 8px 12px;
+    }
+    .tile-expand {
+        @include reset-button;
+        @include state-layer;
+        border-radius: 0 $r-lg $r-lg 0;
+        padding: 0 8px;
+        border-left: 1px solid ca(outline-variant, 0.5);
+    }
+    .tile-title {
+        font-weight: 600;
+        font-size: 14px;
+    }
+    .tile-subtitle {
+        font-size: 12px;
+        color: c(on-surface-variant);
+    }
+    .tile-icon {
+        min-width: 36px;
+        min-height: 36px;
+        border-radius: $r-full;
+        background-color: c(surface-container-highest);
+    }
+
+    &.active {
+        background-color: c(primary);
+        color: c(on-primary);
+        .tile-subtitle {
+            color: ca(on-primary, 0.8);
+        }
+        .tile-icon {
+            background-color: ca(on-primary, 0.16);
+        }
+        .tile-main,
+        .tile-expand {
+            &:hover {
+                background-color: ca(on-primary, 0.1);
+            }
+        }
+        .tile-expand {
+            border-left-color: ca(on-primary, 0.25);
+        }
+    }
+}
+
+.round-toggle {
+    @include reset-button;
+    @include state-layer;
+    min-height: 48px;
+    border-radius: $r-full;
+    background-color: c(surface-container-high);
+    color: c(on-surface-variant);
+    &.active {
+        background-color: c(secondary-container);
+        color: c(on-secondary-container);
+        border-radius: $r-md;
+    }
+}

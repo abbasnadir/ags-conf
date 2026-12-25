@@ -1,0 +1,22 @@
+// Notifications / Calendar switch.
+@use "../shared/lib" as *;
+
+.tabs-card {
+    padding: 8px;
+}
+
+.tab-bar {
+    border-bottom: 1px solid c(outline-variant);
+    .tab {
+        @include reset-button;
+        @include state-layer;
+        padding: 8px;
+        border-radius: $r-sm $r-sm 0 0;
+        color: c(on-surface-variant);
+        border-bottom: 3px solid transparent;
+        &.active {
+            color: c(primary);
+            border-bottom-color: c(primary);
+        }
+    }
+}

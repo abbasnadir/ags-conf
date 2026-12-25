@@ -1,0 +1,58 @@
+// Frame and header of the AI chat.
+@use "../../shared/lib" as *;
+
+// ------------------------------------------------------------------ window + panel
+
+window.ai-window {
+    background: none;
+}
+
+.icon.ai-icon-16 {
+    font-size: 16px;
+}
+
+.icon.ai-icon-18 {
+    font-size: 18px;
+}
+
+.ai-resize-handle {
+    background: none;
+}
+
+.ai-panel {
+    @include surface(surface-container);
+    @include elevation(3);
+    margin: 10px;
+    border-radius: 24px;
+    border: 1px solid ca(outline-variant, 0.45);
+    padding: 6px 8px 10px;
+
+    &.docked {
+        @include elevation(2);
+    }
+}
+
+.ai-header {
+    min-height: 44px;
+    padding: 0 2px 0 8px;
+
+    .ai-title {
+        font-weight: 600;
+        font-size: 15px;
+        margin-right: 8px;
+    }
+
+    .ai-title-icon {
+        color: c(primary);
+    }
+
+    .ai-tabs .segment {
+        padding: 5px 14px;
+    }
+}
+
+.ai-body {
+    margin-top: 4px;
+}
+
+// ------------------------------------------------------------------ native chat: messages

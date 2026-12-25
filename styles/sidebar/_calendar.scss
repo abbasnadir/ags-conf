@@ -1,0 +1,78 @@
+// Month, tasks and reminders.
+@use "../shared/lib" as *;
+
+.calendar {
+    padding: 4px;
+}
+
+.calendar-title {
+    @include reset-button;
+    @include state-layer;
+    padding: 4px 10px;
+    border-radius: $r-full;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.calendar-weekday {
+    padding: 4px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: c(on-surface-variant);
+}
+
+.calendar-day {
+    @include reset-button;
+    @include state-layer;
+    margin: 1px 6px;
+    min-height: 32px;
+    border-radius: $r-full;
+    &.other-month {
+        opacity: 0.35;
+    }
+    &.selected {
+        background-color: c(secondary-container);
+        color: c(on-secondary-container);
+    }
+    &.today {
+        background-color: c(primary);
+        color: c(on-primary);
+        font-weight: 700;
+        &.selected {
+            box-shadow: inset 0 0 0 2px c(on-primary);
+        }
+        .calendar-dot {
+            background-color: c(on-primary);
+        }
+    }
+}
+
+.calendar-dot {
+    min-width: 4px;
+    min-height: 4px;
+    margin-bottom: 3px;
+    border-radius: $r-full;
+    background-color: c(tertiary);
+}
+
+.todo-item {
+    padding: 4px;
+    border-radius: $r-sm;
+    .task-due {
+        font-size: 12px;
+        color: c(on-surface-variant);
+    }
+    &.overdue .task-due {
+        color: c(error);
+    }
+    &.done .task-text {
+        text-decoration-line: line-through;
+        opacity: 0.6;
+    }
+}
+
+.task-day {
+    padding: 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+}

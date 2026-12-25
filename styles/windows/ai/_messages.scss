@@ -1,0 +1,177 @@
+// Messages, thoughts and code blocks.
+@use "../../shared/lib" as *;
+
+.ai-messages-scroll {
+    background: none;
+}
+
+.ai-messages {
+    padding: 8px 6px 12px;
+}
+
+.ai-msg-user {
+    margin-left: 48px;
+    padding: 10px 14px;
+    border-radius: 20px 20px 6px 20px;
+    background-color: c(primary-container);
+    color: c(on-primary-container);
+
+    .ai-user-text {
+        color: c(on-primary-container);
+        selection {
+            background-color: ca(on-primary-container, 0.25);
+        }
+    }
+}
+
+.ai-msg-assistant {
+    padding: 10px 14px 12px;
+    border-radius: 6px 20px 20px 20px;
+    background-color: c(surface-container-high);
+    color: c(on-surface);
+
+    &.streaming .ai-msg-name {
+        color: c(primary);
+    }
+
+    &.error {
+        background-color: ca(error, 0.12);
+        .ai-msg-header .icon,
+        .ai-msg-name {
+            color: c(error);
+        }
+    }
+
+    selection {
+        background-color: ca(primary, 0.3);
+    }
+}
+
+.ai-msg-header {
+    color: c(on-surface-variant);
+    .icon {
+        color: c(primary);
+    }
+}
+
+.ai-msg-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: c(on-surface-variant);
+}
+
+.ai-msg-action {
+    min-width: 24px;
+    min-height: 24px;
+    opacity: 0.7;
+    &:hover {
+        opacity: 1;
+    }
+}
+
+.ai-md {
+    font-size: 14px;
+    color: c(on-surface);
+
+    link {
+        color: c(primary);
+    }
+}
+
+.ai-error-text {
+    color: c(error);
+    font-size: 13px;
+}
+
+.ai-thoughts {
+    border-radius: $r-md;
+    background-color: c(surface-container-low);
+    border: 1px solid ca(outline-variant, 0.5);
+
+    &.live .ai-thoughts-title {
+        animation: ai-pulse 1.8s ease-in-out infinite;
+    }
+}
+
+.ai-thoughts-header {
+    @include reset-button;
+    @include state-layer;
+    border-radius: $r-md;
+    padding: 6px 10px;
+    color: c(on-surface-variant);
+}
+
+.ai-thoughts-title {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.ai-thoughts-content {
+    margin: 2px 12px 10px;
+    padding-left: 10px;
+    border-left: 2px solid ca(primary, 0.4);
+    .ai-md {
+        font-size: 13px;
+        color: c(on-surface-variant);
+    }
+}
+
+.ai-thinking {
+    color: c(on-surface-variant);
+    font-style: italic;
+    font-size: 13px;
+    animation: ai-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes ai-pulse {
+    0% {
+        opacity: 0.35;
+    }
+    50% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0.35;
+    }
+}
+
+// code blocks
+.ai-code {
+    border-radius: $r-md;
+    background-color: c(surface-container-lowest);
+    border: 1px solid ca(outline-variant, 0.6);
+}
+
+.ai-code-header {
+    padding: 4px 6px 4px 12px;
+    background-color: ca(on-surface, 0.04);
+    border-radius: $r-md $r-md 0 0;
+}
+
+.ai-code-lang {
+    font-family: $font-mono;
+    font-size: 12px;
+    color: c(primary);
+}
+
+.ai-code-copy {
+    @include reset-button;
+    @include state-layer;
+    padding: 3px 10px;
+    border-radius: $r-full;
+    font-size: 12px;
+    color: c(on-surface-variant);
+}
+
+.ai-code-scroll {
+    background: none;
+}
+
+.ai-code-text {
+    font-family: $font-mono;
+    font-size: 13px;
+    padding: 10px 12px 12px;
+    color: c(on-surface);
+}
+
+// ------------------------------------------------------------------ native chat: empty state

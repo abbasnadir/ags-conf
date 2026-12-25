@@ -1,0 +1,107 @@
+// Theme page.
+@use "../../shared/lib" as *;
+
+.theme-card {
+    @include reset-button;
+    border-radius: $r-md;
+    border: 2px solid ca(outline-variant, 0.6);
+    transition: border-color $dur $ease;
+    &:hover {
+        border-color: c(outline);
+    }
+    &.active {
+        border-color: c(primary);
+    }
+}
+
+.order-row {
+    padding: 4px 8px 4px 12px;
+    border-radius: $r-sm;
+    background-color: ca(on-surface, 0.05);
+}
+
+.picture-choice {
+    @include reset-button;
+    border-radius: $r-xs;
+    border: 2px solid transparent;
+    background-size: cover;
+    background-position: center;
+    &:hover,
+    &.active {
+        border-color: c(primary);
+    }
+}
+
+.theme-picture {
+    border-radius: $r-sm $r-sm 0 0;
+    background-size: cover;
+    background-position: center;
+}
+
+.theme-dots {
+    margin: 6px;
+    padding: 3px;
+    border-radius: 999px;
+    background-color: rgba(0, 0, 0, 0.35);
+}
+
+.theme-dot {
+    min-width: 12px;
+    min-height: 12px;
+    border-radius: 999px;
+}
+
+.theme-name {
+    padding: 6px 8px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.theme-delete {
+    @include reset-button;
+    min-width: 22px;
+    min-height: 22px;
+    margin: 5px;
+    border-radius: 999px;
+    background-color: rgba(0, 0, 0, 0.5);
+    color: white;
+}
+
+.color-preview {
+    min-width: 38px;
+    min-height: 38px;
+    border-radius: $r-sm;
+    border: 1px solid ca(on-surface, 0.25);
+}
+
+.color-swatch {
+    @include reset-button;
+    min-height: 26px;
+    border-radius: $r-xs;
+    border: 2px solid transparent;
+    &:hover,
+    &:focus,
+    &.active {
+        border-color: c(on-surface);
+    }
+}
+
+.color-slider {
+    highlight {
+        background: none;
+    }
+    slider {
+        background-color: c(on-surface);
+    }
+    &.plain highlight {
+        background-color: c(primary);
+    }
+    &.hue trough {
+        background-image: linear-gradient(to right, #f33, #fd3, #3d3, #3dd, #35f, #d3d, #f33);
+    }
+    &.lightness trough {
+        background-image: linear-gradient(to right, #000, #fff);
+    }
+}
+
+// ---------------------------------------------------------------- custom css

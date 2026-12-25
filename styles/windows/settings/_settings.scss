@@ -1,0 +1,143 @@
+// Customize window: pages, rows and cards.
+@use "../../shared/lib" as *;
+
+.settings {
+    padding: 6px;
+}
+
+.settings-nav {
+    min-width: 170px;
+    padding-right: 14px;
+    border-right: 1px solid ca(outline-variant, 0.5);
+    .popup-title {
+        margin: 6px 14px 14px;
+    }
+}
+
+.settings-tab {
+    @include reset-button;
+    @include state-layer;
+    padding: 10px 14px;
+    border-radius: $r-full;
+    color: c(on-surface-variant);
+    font-weight: 500;
+    &.active {
+        background-color: c(secondary-container);
+        color: c(on-secondary-container);
+    }
+}
+
+.settings-head {
+    min-height: 44px;
+    padding: 2px 4px;
+}
+
+.settings-heading {
+    // GTK leaves bits of the old title behind when only text changes; an invisible background doesn't.
+    padding: 3px;
+    margin-left: -3px;
+    background-color: ca(on-surface, 0.01);
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.settings-page {
+    padding: 6px 14px 12px 0;
+}
+
+.settings-section-head {
+    margin: 0 6px;
+}
+
+.settings-section-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: c(primary);
+}
+
+.settings-card {
+    background-color: ca(surface-container-highest, 0.55);
+    border-radius: $r-lg;
+    padding: 2px 16px;
+}
+
+.settings-row {
+    min-height: 34px;
+    padding: 10px 0;
+    border-bottom: 1px solid ca(outline-variant, 0.45);
+}
+.settings-card > .settings-row:last-child,
+.settings-card > box:last-child > .settings-row:last-child,
+.disclosure-body .settings-row {
+    border-bottom: none;
+}
+.disclosure-body .settings-row {
+    padding: 4px 0;
+}
+
+.disclosure {
+    @include reset-button;
+    border-radius: $r-xs;
+    min-height: 34px;
+}
+.disclosure-body {
+    padding: 10px 0 4px;
+}
+
+.row-value {
+    font-size: 13px;
+    font-weight: 400;
+    color: c(on-surface-variant);
+}
+
+.compact-choice .segment {
+    padding: 6px 14px;
+}
+
+.settings-title {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.color-dot {
+    min-width: 18px;
+    min-height: 18px;
+    border-radius: 999px;
+    border: 1px solid ca(on-surface, 0.25);
+}
+
+.pill-button.danger {
+    background-color: c(error-container);
+    color: c(on-error-container);
+}
+
+.shortcut-keys {
+    @include reset-button;
+    @include state-layer;
+    min-width: 130px;
+    padding: 6px 12px;
+    border-radius: $r-sm;
+    border: 1px solid c(outline-variant);
+    font-size: 13px;
+    &.active {
+        border-color: c(primary);
+        color: c(primary);
+    }
+}
+
+.icon-choice {
+    @include reset-button;
+    @include state-layer;
+    min-height: 32px;
+    border-radius: $r-sm;
+    color: c(on-surface-variant);
+    &.active {
+        background-color: c(secondary-container);
+        color: c(on-secondary-container);
+    }
+}
+
+.settings .slider-value {
+    font-size: 12px;
+    color: c(on-surface-variant);
+}

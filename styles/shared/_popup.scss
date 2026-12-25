@@ -1,0 +1,27 @@
+// What every popup window has in common.
+@use "lib" as *;
+
+.popup-backdrop {
+    background: none;
+}
+
+window.popup-window.dim-screen .popup-backdrop {
+    background-color: ca(scrim, 0.45);
+}
+
+.popup-surface {
+    @include surface(surface-container);
+    @include elevation(3);
+    border-radius: $r-xl;
+    padding: 14px;
+    margin: 8px;
+    border: 1px solid ca(outline-variant, 0.35);
+}
+
+.popup-right {
+    margin: 8px 8px 8px 0;
+}
+
+.popup-left {
+    margin: 8px 0 8px 8px;
+}

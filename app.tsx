@@ -2,7 +2,7 @@ import app from "ags/gtk4/app"
 import { Gdk, Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
 import { createRoot } from "gnim"
-import style from "./style/main.scss"
+import style from "./styles/main.scss"
 
 import { initCss } from "./services/css"
 import { initTheme, setMode, toggleMode } from "./services/theme"
