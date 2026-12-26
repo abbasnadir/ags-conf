@@ -7,9 +7,12 @@ import { opt } from "./store"
 import {
     BarEdge,
     BarStyle,
+    BatteryColors,
+    BatterySet,
     ButtonAction,
     EdgeValues,
     SavedTheme,
+    ScreenPosition,
     SleepKind,
     SpecialWorkspace,
     Surface,
@@ -144,7 +147,6 @@ export const settings = {
     hardware: {
         name: opt("hardware.name", ""),
         backlight: opt("hardware.backlight", ""),
-        showCard: opt("hardware.showCard", true),
         showSensors: opt("hardware.showSensors", true),
         showFans: opt("hardware.showFans", true),
         showGpu: opt("hardware.showGpu", true),
@@ -155,14 +157,25 @@ export const settings = {
     launcher: {
         searchUrl: opt("launcher.searchUrl", "https://duckduckgo.com/?q={query}"),
     },
+    /** the bar, filled up to the charge level */
     batteryStrip: {
         enabled: opt("batteryStrip.enabled", true),
+        /** 1 = as strong as it was made, 2 = twice */
+        strength: opt("batteryStrip.strength", 1),
     },
     battery: {
-        /** health = green / yellow, theme = accent colors; both turn red below 20% */
-        colors: opt<"health" | "theme">("battery.colors", "health"),
+        /** health = green and yellow, theme = accent colors; both turn red when it is low */
+        colors: opt<BatterySet>("battery.colors", "health"),
+        /** picked colors, each set has its own. See shared/services/devices/battery.ts */
+        own: opt<Partial<Record<BatterySet, BatteryColors>>>("battery.own", {}),
+        /** below this percentage the color changes */
+        medium: opt("battery.medium", 50),
+        low: opt("battery.low", 20),
         /** charge line under the battery icon */
         underline: opt("battery.underline", true),
+        lineHeight: opt("battery.lineHeight", 3),
+        /** the icon has the color of the charge too, null = unless the status icons have a color of their own */
+        colorIcon: opt<boolean | null>("battery.colorIcon", null),
         /** also colored at 100% */
         colorFull: opt("battery.colorFull", true),
     },
@@ -171,7 +184,15 @@ export const settings = {
         radius: opt("corners.radius", 18),
     },
     notifications: {
+        /** milliseconds */
         timeout: opt("notifications.timeout", 6000),
+        position: opt<ScreenPosition>("notifications.position", "top-right"),
+    },
+    /** volume and brightness display */
+    osd: {
+        /** milliseconds */
+        timeout: opt("osd.timeout", 1500),
+        position: opt<"top" | "bottom">("osd.position", "top"),
     },
     nightLight: {
         temperature: opt("nightLight.temperature", 4500),

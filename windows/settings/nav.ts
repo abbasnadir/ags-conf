@@ -1,26 +1,32 @@
-// Which page of the Customize window is open, and which part of it, e.g. the clock on the Bar page.
+// Which page of the Customize window is open, and which screen of it, e.g. the clock on the Bar page.
 import { createComputed, createState } from "gnim"
 
-export type PageId = "theme" | "backgrounds" | "bar" | "panels" | "workspaces" | "shortcuts" | "power" | "system" | "css"
+export type PageId = "theme" | "bar" | "sidebar" | "windows" | "workspaces" | "shortcuts" | "power" | "system" | "css"
 
-const PAGE_IDS: PageId[] = ["theme", "backgrounds", "bar", "panels", "workspaces", "shortcuts", "power", "system", "css"]
+const PAGE_IDS: PageId[] = ["theme", "bar", "sidebar", "windows", "workspaces", "shortcuts", "power", "system", "css"]
 
 /** Other names, also those of older versions that scripts may still use */
 const ALIASES: Record<string, string> = {
     look: "theme",
-    wallpaper: "backgrounds",
-    sidebar: "panels",
-    music: "panels",
-    ai: "backgrounds/ai",
+    wallpaper: "theme",
+    backgrounds: "windows",
+    panels: "sidebar",
+    music: "windows/media",
+    ai: "windows/ai",
+    notifications: "windows/notifications",
+    overview: "windows/overview",
     layout: "bar",
-    battery: "bar",
+    battery: "bar/battery",
     programs: "system",
     tools: "system",
     pc: "system",
     device: "system",
 }
 
-const [place, setPlace] = createState<{ page: PageId; detail: string | null }>({ page: "theme", detail: null })
+type Place = { page: PageId; detail: string | null }
+const [place, setPlace] = createState<Place>({ page: "theme", detail: null })
+/** Screens that led to the one that is open */
+let trail: Place[] = []
 
 export const page = place((p) => p.page)
 
@@ -28,12 +34,20 @@ export const page = place((p) => p.page)
 export const detailOf = <T extends string>(id: PageId) =>
     createComputed(() => (place().page === id ? (place().detail as T | null) : null))
 
-/** Opens a page such as "bar", or a part of it such as "bar/clock". Unknown ones are ignored. */
+/** Opens a page such as "bar", or a screen of it such as "bar/clock". Unknown ones are ignored. */
 export function goTo(path: string) {
     const [, name, detail] = (ALIASES[path] ?? path).match(/^([^/]*)\/?(.*)$/s)!
     const id = PAGE_IDS.find((p) => p === name)
-    if (!id || path === currentPlace()) return
-    setPlace({ page: id, detail: detail || null })
+    if (!id) return
+    trail = []
+    if (path !== currentPlace()) setPlace({ page: id, detail: detail || null })
+}
+
+/** The same from another screen, which `goBack` then returns to. */
+export function goOn(path: string) {
+    const from = [...trail, place.peek()]
+    goTo(path)
+    trail = from
 }
 
 /** What to give to goTo to come back here. */
@@ -45,6 +59,7 @@ export function currentPlace() {
 /** Leaves the detail screen; false when there was none. */
 export function goBack() {
     const { page, detail } = place.peek()
-    if (detail !== null) setPlace({ page, detail: null })
-    return detail !== null
+    if (detail === null) return false
+    setPlace(trail.pop() ?? { page, detail: null })
+    return true
 }

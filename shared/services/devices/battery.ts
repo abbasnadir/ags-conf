@@ -1,7 +1,11 @@
 // Battery level, icon and color. Everything that shows the battery uses these.
 import AstalBattery from "gi://AstalBattery"
-import { createBinding, createComputed } from "gnim"
+import { Accessor, createBinding, createComputed } from "gnim"
+import { parseHex } from "../../lib/color"
+import { itemOption } from "../../settings/bar"
 import { settings } from "../../settings/options"
+import { Option } from "../../settings/store"
+import { BatteryColors, BatterySet } from "../../settings/types"
 import { palette } from "../look/palette"
 
 export const battery = AstalBattery.get_default()
@@ -26,18 +30,54 @@ const HEALTH: Record<"dark" | "light", Record<Level, string>> = {
 }
 const ROLES = { good: "primary", mid: "tertiary" }
 
+const { colors, own, medium, low, colorFull } = settings.battery
+
+/** The color of a level in a set, as long as no other one is picked. */
+export const usualColor = (level: Level, set: Accessor<BatterySet> = colors.get) =>
+    createComputed(() => {
+        // Low is red either way, or it would be easy to miss.
+        if (level !== "low" && set() === "theme") return palette()[ROLES[level]] ?? ""
+        return HEALTH[settings.theme.mode()][level]
+    })
+const USUAL = { good: usualColor("good"), mid: usualColor("mid"), low: usualColor("low") }
+
+/** Color that was picked for the set in use, "" for the usual one. */
+export function pickedColor(key: keyof BatteryColors): Option<string> {
+    const get = createComputed(() => own()[colors()]?.[key] ?? "")
+    const set = (value: string) => {
+        const id = colors.peek()
+        own.set({ ...own.peek(), [id]: { ...own.peek()[id], [key]: value || undefined } })
+    }
+    return Object.assign(() => get(), { get, peek: () => get.peek(), set })
+}
+const picked = (key: keyof BatteryColors) => parseHex(own()[colors()]?.[key] ?? "")
+
 /** Null when nothing should be colored. */
 const level = createComputed<Level | null>(() => {
     const p = batteryPercent()
-    if (!batteryPresent() || (p >= 0.995 && !settings.battery.colorFull())) return null
-    return p >= 0.5 ? "good" : p >= 0.2 ? "mid" : "low"
+    if (!batteryPresent() || (p >= 0.995 && !colorFull())) return null
+    if (p * 100 < low()) return "low"
+    return p * 100 < medium() ? "mid" : "good"
 })
 
 /** Color of the current level, or "" for none. */
 export const batteryColor = createComputed(() => {
     const l = level()
     if (!l) return ""
-    // Low is red either way, or it would be easy to miss.
-    if (l !== "low" && settings.battery.colors() === "theme") return palette()[ROLES[l]] ?? ""
-    return HEALTH[settings.theme.mode()][l]
+    return (batteryCharging() && picked("charging")) || picked(l) || USUAL[l]()
 })
+
+const statusColor = itemOption("status", "color", "")
+const iconColored = createComputed(() => settings.battery.colorIcon() ?? statusColor() === "")
+/** Whether the icon and the percentage have the color of the charge. */
+export const colorIcon: Option<boolean> = Object.assign(() => iconColored(), {
+    get: iconColored,
+    peek: () => iconColored.peek(),
+    set: settings.battery.colorIcon.set,
+})
+
+/** What the charge fades into, the same color without a second one. */
+export const batterySecondColor = createComputed(() => picked("second") ?? batteryColor())
+
+/** For the part that is used up, null when none is picked. */
+export const batteryEmptyColor = createComputed(() => picked("empty"))

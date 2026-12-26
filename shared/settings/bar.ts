@@ -6,7 +6,7 @@ import { settings } from "./options"
 import { field, Option } from "./store"
 import { BarEdge, EdgeValues } from "./types"
 
-/** What both bars use unless they have their own value. */
+/** What a bar uses until it has a value of its own. */
 const sharedEdge: { [K in keyof EdgeValues]: Option<EdgeValues[K]> } = {
     style: settings.bar.style,
     height: settings.bar.height,
@@ -28,39 +28,8 @@ export const edgeOptions = (edge: BarEdge) =>
 
 export const BARS = { top: edgeOptions("top"), bottom: edgeOptions("bottom") }
 
-/**
- * Shape and sizes of both bars: setting one also replaces what the single bars had. Reads as what the bars
- * really look like, or as the shared value where they differ.
- */
-export const bothEdges = mapEdge((key) => {
-    const shared = sharedEdge[key] as Option<unknown>
-    const get = createComputed(() => {
-        const [top, bottom] = [BARS.top[key](), BARS.bottom[key]()]
-        if (top === bottom || !hasBar("bottom")()) return top
-        return hasBar("top")() ? shared() : bottom
-    })
-    const option = (() => get()) as Option<unknown>
-    option.get = get
-    option.peek = () => get.peek()
-    option.set = (value) => {
-        shared.set(value)
-        const { perEdge } = settings.bar
-        const own = perEdge.peek()
-        if (!own.top?.[key] && own.top?.[key] !== 0 && !own.bottom?.[key] && own.bottom?.[key] !== 0) return
-        perEdge.set({ top: { ...own.top, [key]: undefined }, bottom: { ...own.bottom, [key]: undefined } })
-    }
-    return option
-})
-
-/** "Top bar 30%, bottom bar 40%" when the bars differ in one of these, otherwise "". */
-export function barsDiffer(...keys: (keyof EdgeValues)[]) {
-    return (format: (value: any) => string) =>
-        createComputed(() => {
-            if (!hasBar("top")() || !hasBar("bottom")()) return ""
-            const key = keys.find((k) => BARS.top[k]() !== BARS.bottom[k]())
-            return key ? `Different: top bar ${format(BARS.top[key]())}, bottom bar ${format(BARS.bottom[key]())}` : ""
-        })
-}
+/** All shapes and sizes of a bar as they are now. */
+export const edgeValues = (edge: BarEdge) => Object.fromEntries(EDGE_KEYS.map((k) => [k, BARS[edge][k].peek()])) as EdgeValues
 
 export const itemOption = <T>(id: BarModule, prop: string, fallback: T) =>
     field<T>(settings.bar.items, id, prop, fallback)

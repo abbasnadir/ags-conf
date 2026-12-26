@@ -38,58 +38,50 @@ const card = (id: Surface, label: string, icon: string, selector: string, active
     radius: 22,
 })
 
-export const SURFACES: { title: string; parts: SurfaceInfo[] }[] = [
+export const SURFACES: SurfaceInfo[] = [
+    { id: "all", label: "All windows", icon: "select_window", widgets: {}, radius: 28 },
+    window("sidebar", "Sidebar", "dock_to_right"),
+    window("overview", "Overview", "grid_view"),
+    window("media", "Music player", "music_note"),
+    window("ai", "AI chat", "smart_toy", ".ai-panel"),
+    window("settings", "Customize", "tune"),
+    window("wallpaper", "Wallpapers", "wallpaper"),
+    window("shortcuts", "List of shortcuts", "keyboard"),
+    window("notifications", "Notifications", "notifications", ".notification.popup", 22),
+    window("osd", "Volume display", "volume_up", ".osd", 40),
     {
-        title: "Windows",
-        parts: [
-            { id: "all", label: "All windows", icon: "select_window", widgets: {}, radius: 28 },
-            window("sidebar", "Sidebar", "dock_to_right"),
-            window("overview", "Overview", "grid_view"),
-            window("media", "Music player", "music_note"),
-            window("ai", "AI chat", "smart_toy", ".ai-panel"),
-            window("settings", "Customize", "tune"),
-            window("wallpaper", "Wallpapers", "wallpaper"),
-            window("shortcuts", "List of shortcuts", "keyboard"),
-            window("notifications", "Notifications", "notifications", ".notification.popup", 22),
-            window("osd", "Volume display", "volume_up", ".osd", 40),
-        ],
+        id: "session",
+        label: "Power menu",
+        icon: "power_settings_new",
+        widgets: { "#session .session-button:not(:hover):not(:focus)": "surface_container_high" },
+        alpha: 0.9,
+        radius: 28,
     },
+    // Islands have no background of their own.
+    { id: "top", label: "Top bar", icon: "toolbar", widgets: { ".bar.top:not(.islands)": "surface" }, radius: 22 },
+    { id: "bottom", label: "Bottom bar", icon: "bottom_navigation", widgets: { ".bar.bottom:not(.islands)": "surface" }, radius: 22 },
     {
-        title: "Bars",
-        parts: [
-            // Islands have no background of their own.
-            { id: "top", label: "Top bar", icon: "toolbar", widgets: { ".bar.top:not(.islands)": "surface" }, radius: 22 },
-            { id: "bottom", label: "Bottom bar", icon: "bottom_navigation", widgets: { ".bar.bottom:not(.islands)": "surface" }, radius: 22 },
-            {
-                id: "items",
-                label: "Items in the bars",
-                icon: "crop_16_9",
-                widgets: {
-                    ".bar .bar-group:not(.active)": "surface_container",
-                    ".bar .launcher-button:not(.active)": "surface_container",
-                    ".bar.islands .bar-button:not(.active)": "surface_container",
-                },
-                alpha: 0.82,
-                radius: 40,
-            },
-        ],
+        id: "items",
+        label: "Items in the bars",
+        icon: "crop_16_9",
+        widgets: {
+            ".bar .bar-group:not(.active)": "surface_container",
+            ".bar .launcher-button:not(.active)": "surface_container",
+            ".bar.islands .bar-button:not(.active)": "surface_container",
+        },
+        alpha: 0.82,
+        radius: 40,
     },
-    {
-        title: "Inside the sidebar",
-        parts: [
-            card("wifi", "Wi-Fi", "wifi", ".tile.wifi", "primary"),
-            card("bluetooth", "Bluetooth", "bluetooth", ".tile.bluetooth", "primary"),
-            card("toggles", "Quick buttons", "toggle_on", ".round-toggle", "secondary_container"),
-            card("sliders", "Sliders", "tune", ".sidebar .sliders"),
-            card("player", "Music", "album", ".sidebar-media"),
-            card("performance", "Performance", "speed", ".laptop-card"),
-            card("tabs", "Notifications and calendar", "calendar_month", ".tabs-card"),
-        ],
-    },
+    card("wifi", "Wi-Fi", "wifi", ".tile.wifi", "primary"),
+    card("bluetooth", "Bluetooth", "bluetooth", ".tile.bluetooth", "primary"),
+    card("toggles", "Quick buttons", "toggle_on", ".round-toggle", "secondary_container"),
+    card("sliders", "Sliders", "tune", ".sidebar .sliders"),
+    card("player", "Music", "album", ".sidebar-media"),
+    card("performance", "Performance", "speed", ".laptop-card"),
+    card("tabs", "Notifications and calendar", "calendar_month", ".tabs-card"),
 ]
 
-const ALL = SURFACES.flatMap((g) => g.parts)
-const INFO = Object.fromEntries(ALL.map((s) => [s.id, s])) as Record<Surface, SurfaceInfo>
+const INFO = Object.fromEntries(SURFACES.map((s) => [s.id, s])) as Record<Surface, SurfaceInfo>
 export const surfaceInfo = (id: Surface) => INFO[id]
 
 type Key = keyof SurfaceLook
@@ -131,7 +123,7 @@ function usual({ id, window, alpha = 1, radius }: SurfaceInfo): Record<Key, unkn
         shadow: true,
     }
 }
-const KEYS = Object.keys(usual(ALL[0])) as Key[]
+const KEYS = Object.keys(usual(SURFACES[0])) as Key[]
 
 function makeOptions(info: SurfaceInfo): SurfaceOptions {
     const { id } = info
@@ -154,14 +146,14 @@ function forAll(key: Key, option: Option<any>): Option<any> {
         option.set(value)
         ELSEWHERE.ai![key]?.set(value)
         const next = { ...looks.peek() }
-        for (const { id, window } of ALL) if (window && next[id]?.[key] !== undefined) next[id] = { ...next[id], [key]: undefined }
+        for (const { id, window } of SURFACES) if (window && next[id]?.[key] !== undefined) next[id] = { ...next[id], [key]: undefined }
         looks.set(next)
     }
     return Object.assign(() => option(), { get: option.get, peek: option.peek, set })
 }
 
 const OPTIONS = {} as Record<Surface, SurfaceOptions>
-for (const info of ALL) OPTIONS[info.id] = makeOptions(info)
+for (const info of SURFACES) OPTIONS[info.id] = makeOptions(info)
 
 export const surfaceOptions = (id: Surface) => OPTIONS[id]
 

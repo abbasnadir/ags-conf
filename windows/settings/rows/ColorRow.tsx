@@ -1,5 +1,6 @@
 // Row to pick a color.
 import { Gtk } from "ags/gtk4"
+import { Accessor, createComputed } from "gnim"
 import { parseHex } from "../../../shared/lib/color"
 import { Option } from "../../../shared/settings/store"
 import { TextField } from "./controls"
@@ -10,17 +11,24 @@ export const SWATCHES = [
     "#29b6f6", "#5c7cfa", "#9575cd", "#ec407a", "#8d6e63", "#90a4ae",
 ]
 
-/** A color or "" for the theme's own. With `allowNone` it can also be "none". */
+/**
+ * A color, or "" for the usual one: that of the theme, or what `usual` says. With `allowNone` it can also be "none".
+ */
 export function ColorRow({
     title,
     hint,
     option,
+    usual = "Theme",
+    usualColor,
     allowNone = false,
     visible = true,
 }: {
     title: string
     hint?: string
     option: Option<string>
+    usual?: string
+    /** shown next to `usual` */
+    usualColor?: Accessor<string>
     allowNone?: boolean
     visible?: Visible
 }) {
@@ -29,6 +37,7 @@ export function ColorRow({
             <label label={label} />
         </button>
     )
+    const shown = createComputed(() => option() || usualColor?.() || "")
     return (
         <Disclosure
             title={title}
@@ -40,16 +49,16 @@ export function ColorRow({
                         <box
                             class="color-dot"
                             valign={Gtk.Align.CENTER}
-                            visible={option.get((v) => v.startsWith("#"))}
-                            css={option.get((v) => (v.startsWith("#") ? `background-color: ${v};` : ""))}
+                            visible={shown((v) => v.startsWith("#"))}
+                            css={shown((v) => (v.startsWith("#") ? `background-color: ${v};` : ""))}
                         />
-                        <label class="row-value" label={option.get((v) => (v === "" ? "Theme" : v === "none" ? "None" : v))} />
+                        <label class="row-value" label={option.get((v) => (v === "" ? usual : v === "none" ? "None" : v))} />
                     </box>
                 ) as JSX.Element
             }
         >
             <box spacing={6}>
-                {special("", "Theme")}
+                {special("", usual)}
                 {allowNone && special("none", "None")}
                 <box spacing={4} homogeneous hexpand>
                     {SWATCHES.map((s) => (

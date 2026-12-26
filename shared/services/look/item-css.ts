@@ -16,6 +16,8 @@ export function itemCss() {
         if (background) rules.push(`${box} { background: ${background}; }`)
         else if (options?.background === "none") rules.push(`${box} { background: none; }`)
     }
+    // The battery keeps the color of its charge.
+    rules.push("#item-status .battery-indicator.colored label { color: inherit; }")
     rules.push(`#item-clock .clock-time { font-size: ${Number(clock.timeSize.peek())}px; font-weight: ${Number(clock.weight.peek())}; }`)
     rules.push(`#item-clock .clock-date { font-size: ${Number(clock.dateSize.peek())}px; }`)
     return rules.join("\n")

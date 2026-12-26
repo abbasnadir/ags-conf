@@ -66,7 +66,7 @@ The bars and what's in them. Every item has a name that starts with #item-, wher
 | `.indicator` | One status icon |
 | `.indicator.accent` | Status icon that is switched on, such as the gaming mode |
 | `.indicator.warn` | Status icon that warns, such as the muted microphone |
-| `.battery-indicator` | Battery icon and number |
+| `.battery-indicator` | Battery icon and number, `.colored` while they have the color of the charge |
 | `.battery-line` | Charge line under the battery icon |
 | `.badge` | Number on the bell |
 | `.corner-bar` | Rounded corners next to a bar. Its color fills them |
@@ -247,7 +247,7 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 
 | Selector | What it is |
 | --- | --- |
-| `.ai-panel` | All of it. Its own look settings are on the Panels page |
+| `.ai-panel` | All of it. Its own look settings are in Customize > Windows > AI chat |
 | `.ai-panel.docked` | When it's docked to the side |
 | `.ai-header` | Top row |
 | `.ai-msg-user` | Your message |
@@ -274,7 +274,6 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | `.settings-card` | Card |
 | `.settings-row` | One option |
 | `.settings-title` | Name of an option |
-| `.settings-note` | Note that the bars differ |
 | `.layout-slot` | Place on a bar, on the Bar page |
 | `.layout-chip` | Item in it |
 | `.theme-card` | One theme |

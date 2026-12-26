@@ -2,16 +2,15 @@
 import { createComputed, Accessor } from "gnim"
 import { currentTool } from "../../../../shared/lib/tools"
 import { batteryPresent } from "../../../../shared/services/devices/battery"
-import { POWER_ACTIONS } from "../../../../shared/services/power/actions"
 import { lidSwitch, sleepKinds } from "../../../../shared/services/power/buttons"
 import { otherRunning } from "../../../../shared/services/power/idle"
 import { settings } from "../../../../shared/settings/options"
 import { Option } from "../../../../shared/settings/store"
 import { ButtonAction, SleepKind } from "../../../../shared/settings/types"
 import { Flow } from "../../../../shared/ui/Flow"
+import { goTo } from "../../nav"
 import { Chips, SliderRow, SwitchRow } from "../../rows/controls"
-import { Block, Disclosure, Page, Section } from "../../rows/layout"
-import { OrderRows } from "../../rows/lists"
+import { Block, Disclosure, LinkRow, Page, Section } from "../../rows/layout"
 import { Modes } from "./Modes"
 
 const minutes = (v: number) => (v ? `${v} min` : "Never")
@@ -87,7 +86,6 @@ function ButtonRow({ title, hint, option, visible }: { title: string; hint?: str
 
 export default function PowerPage() {
     const { power } = settings
-    const canHibernate = sleepKinds((k) => k.includes("hibernate"))
     return (
         <Page title="Power">
             <Idle />
@@ -118,10 +116,8 @@ export default function PowerPage() {
                 <ButtonRow title="Sleep key" option={power.sleepButton} />
             </Section>
             <Modes />
-            <Section folded title="Power menu">
-                <Block>
-                    <OrderRows option={power.menu} parts={POWER_ACTIONS.filter((a) => a.id !== "hibernate" || canHibernate.peek())} />
-                </Block>
+            <Section>
+                <LinkRow title="Power menu" hint="Its buttons and their look" icon="power_settings_new" onClicked={() => goTo("windows/session")} />
             </Section>
         </Page>
     )

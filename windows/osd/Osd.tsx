@@ -7,6 +7,7 @@ import { micMuted, micVolume, speakerIcon, speakerMuted, speakerVolume } from ".
 import { brightness } from "../../shared/services/devices/brightness"
 import { focusedGdkMonitor, popupOpen } from "../../shared/services/popups"
 import { animated } from "../../shared/settings/animations"
+import { settings } from "../../shared/settings/options"
 import { Icon } from "../../shared/ui/Icon"
 import { clickThrough } from "../../shared/ui/Popup"
 
@@ -32,7 +33,7 @@ function showOsd(k: Kind) {
     }
     setRevealed(true)
     if (hideId !== null) GLib.source_remove(hideId)
-    hideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => {
+    hideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, settings.osd.timeout.peek(), () => {
         setRevealed(false)
         hideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, animated(200).peek() + 50, () => {
             if (win) win.visible = false
@@ -49,6 +50,7 @@ micMuted.subscribe(() => showOsd("mic"))
 brightness.subscribe(() => showOsd("brightness"))
 
 export default function Osd() {
+    const atTop = settings.osd.position.get((p) => p === "top")
     const value = createComputed(() => {
         switch (kind()) {
             case "volume":
@@ -89,7 +91,7 @@ export default function Osd() {
             layer={Astal.Layer.OVERLAY}
             exclusivity={Astal.Exclusivity.NORMAL}
             keymode={Astal.Keymode.NONE}
-            anchor={Astal.WindowAnchor.TOP}
+            anchor={atTop((top) => (top ? Astal.WindowAnchor.TOP : Astal.WindowAnchor.BOTTOM))}
             $={(self) => {
                 win = self
                 clickThrough(self)
@@ -97,7 +99,7 @@ export default function Osd() {
         >
             <revealer
                 revealChild={revealed}
-                transitionType={Gtk.RevealerTransitionType.SLIDE_DOWN}
+                transitionType={atTop((top) => (top ? Gtk.RevealerTransitionType.SLIDE_DOWN : Gtk.RevealerTransitionType.SLIDE_UP))}
                 transitionDuration={animated(200)}
             >
                 <box class="osd" spacing={12}>

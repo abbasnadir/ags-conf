@@ -42,6 +42,7 @@ export type SavedTheme = { name: string; look?: Look; values?: Partial<ThemeValu
 /** Parts of the shell with a background, see surfaces.ts. "all" is what windows use without their own. */
 export type Surface =
     | "all" | "sidebar" | "overview" | "media" | "ai" | "settings" | "wallpaper" | "shortcuts" | "notifications" | "osd"
+    | "session"
     | BarEdge | "items"
     | "wifi" | "bluetooth" | "toggles" | "sliders" | "player" | "performance" | "tabs"
 export type SurfaceLook = {
@@ -65,6 +66,22 @@ export type SurfaceLook = {
     padding?: number
     shadow?: boolean
 }
+
+export type BatterySet = "health" | "theme"
+/** Colors that were picked, the others are the usual ones */
+export type BatteryColors = {
+    good?: string
+    mid?: string
+    low?: string
+    charging?: string
+    /** makes it a gradient */
+    second?: string
+    /** what is used up already */
+    empty?: string
+}
+
+export type ScreenPosition = "top-left" | "top" | "top-right" | "bottom-left" | "bottom" | "bottom-right"
+
 export type WallpaperFit = "fill" | "fit" | "center"
 
 export type WorkspaceStyle = "preview" | "numbers" | "dots"

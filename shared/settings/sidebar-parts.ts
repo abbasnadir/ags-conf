@@ -1,4 +1,4 @@
-// Names and icons of everything the sidebar can show, also used by Customize > Panels.
+// Names and icons of everything the sidebar can show, also used by Customize > Sidebar.
 
 export type Part = { id: string; label: string; icon: string }
 

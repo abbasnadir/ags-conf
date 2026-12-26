@@ -103,24 +103,28 @@ Open the Customize window with Super+, , a right-click on an empty part of the b
 button in the sidebar. Changes apply at once and are saved in `~/.config/ags-shell/settings.json`.
 Type what you are looking for in the search at the top left, it finds every option.
 
-- **Look**: ready-made themes, each in dark and light with matching wallpapers, your own saved themes, single
-  colors, roundness, font, animations of the shell and of windows.
-- **Backgrounds**: the wallpaper, also a new one every hour or day. Then color, gradient, opacity, picture, blur,
-  corners, border, text color and shadow of every window, both bars, their items and the parts of the sidebar. "All
-  windows" changes them together, and each can still have its own.
-- **Bar**: drag the items to where you want them on the top and bottom bar. Click one for its own options: icon,
-  color, background, format and size of the clock, which status icons show, middle and right click commands. Shape
-  and sizes can be shared or different for each bar, and a note says where the two differ. Battery colors are here too.
-- **Panels**: what the sidebar shows and in which order, its performance card, first day of the week, music player and
-  text size of the AI chat.
-- **Workspaces**: name, icon, color, look and shortcuts of each workspace, and the size of the previews. The bar shows
+- **Look**: the whole shell. Ready-made themes, each in dark and light with matching wallpapers, your own saved themes,
+  the wallpaper (also a new one every hour or day), single colors, roundness, font, screen corners, and animations of
+  the shell and of windows.
+- **Bar**: drag the items to where you want them on the top and bottom bar. Each bar has a screen with its shape, sizes
+  and background, and can be copied to the other. Click an item for its own options: icon, color, background, format and
+  size of the clock, which status icons show, how workspaces look, middle and right click commands.
+  - **Battery**: icon, percentage, charge line and filled bar, with their own colors for high, medium, low, charging, a
+    second color for a gradient and the part that is used up. Also when the color changes.
+- **Sidebar**: drag the parts to sort them and click one to change what is in it and how it looks, such as the quick
+  buttons, the performance card, or the first day of the week. Below that are side, width and background of the sidebar.
+- **Windows**: overview with the web search, music player, notifications, AI chat, volume display, power menu and the
+  others, each with all of its options. "All windows" changes their backgrounds together, and each can still have its own.
+
+  Every background has color, gradient, opacity, picture, corners, border and text color.
+- **Workspaces**: name, icon, color, look and shortcuts of each workspace. The bar shows
   the workspaces in use, as many as there is room for, and the overview always has an empty one. Add, remove and drag
   magic workspaces.
 - **Shortcuts**: click one and press the new keys, or delete it. "Add a shortcut" gives keys to an app, a command or
   anything the shell can do. It warns when they are already used. Everything in `hyprland.lua` is there too.
 - **Power**: locking, screen off and sleep when nobody uses the PC, what sleep means, what the power button and
-  the lid do, what Gaming and Battery mode change, and the buttons of the power menu.
-- **System**: which program does each job, the web search of the launcher, and the hardware that was found.
+  the lid do, and what Gaming and Battery mode change.
+- **System**: which program does each job, and the hardware that was found.
 - **Custom CSS**: your own styles for any part of the shell, with a searchable list of every class. The
   same list is in [docs/css.md](docs/css.md).
 

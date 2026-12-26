@@ -61,22 +61,27 @@ any state: `settings.bar.height.get` in a widget, `.peek()` to read it once, `.s
 Don't rename the text in quotes: everybody who changed that option would lose their value.
 
 Options that several places show or change get one function that all of them use, such as `usedWorkspaces()` in
-`shared/services/desktop/workspaces.ts`, or `bothEdges` in `shared/settings/bar.ts`.
+`shared/services/desktop/workspaces.ts`, or `batteryColor` in `shared/services/devices/battery.ts`.
 
 Shortcuts work the same way: `shared/services/desktop/shortcuts.ts` has one list of all of them, and the Customize
 pages and the list of shortcuts read and change them only with `keysOf()` and `setKeys()`. They are saved in
 `settings.json`, and the files that Hyprland loads are written from that.
 
 Backgrounds are described in `shared/settings/surfaces.ts` and turned into styles in
-`shared/services/look/surface-css.ts`.
+`shared/services/look/surface-css.ts`. Their rows are always the same, `<SurfaceRows id="sidebar" />` puts them on a screen.
 
 ## The Customize window
 
-`windows/settings/nav.ts` knows which page is open. `goTo("bar/clock")` opens the clock on the Bar page, and
-`ags request settings bar/clock` does the same.
+Pages are grouped by where things are, not by kind of option: **Look** is for the whole shell, **Bar**, **Sidebar** and
+**Windows** have a screen for each of their parts. A screen has everything about its part: content, colors, background and
+shape. Something that belongs to two parts gets one screen, and a `LinkRow` on the other one.
 
-The search (`search.ts`) reads the labels of the pages, so new rows are found without doing anything. Only what is on
-detail screens, such as the options of a bar item, has a few words listed there.
+`windows/settings/nav.ts` knows which page is open. `goTo("bar/clock")` opens the clock on the Bar page, and
+`ags request settings bar/clock` does the same. `goOn()` is for links on a screen, so that Back returns to it.
+`PAGES` in `Settings.tsx` lists the pages and the names of their screens.
+
+The search (`search.ts`) reads the labels of all pages and screens, so new rows are found without doing anything. Screens
+are built for a moment to read them.
 
 ## Other PCs
 

@@ -7,8 +7,18 @@ import { Icon } from "../../../shared/ui/Icon"
 import { draggable, dropList, moved } from "./drag"
 import { Block } from "./layout"
 
-/** Switches for a setting that lists what is shown, in order. Dragging a row moves it. */
-export function OrderRows({ option, parts }: { option: Option<string[]>; parts: Part[] }) {
+function Name({ part, open = false }: { part: Part; open?: boolean }) {
+    return (
+        <box spacing={10} hexpand>
+            <Icon name={part.icon} size={18} class="dim" />
+            <label label={part.label} hexpand halign={Gtk.Align.START} />
+            {open && <Icon name="chevron_right" size={20} class="dim" />}
+        </box>
+    )
+}
+
+/** Switches for a setting that lists what is shown, in order. Dragging a row moves it, a click can open its screen. */
+export function OrderRows({ option, parts, onOpen }: { option: Option<string[]>; parts: Part[]; onOpen?: (id: string) => void }) {
     const info = (id: string) => parts.find((p) => p.id === id)!
     const known = option.get((ids) => ids.filter((id) => parts.some((p) => p.id === id)))
     const rows = known((ids) => [...ids, ...parts.map((p) => p.id).filter((id) => !ids.includes(id))])
@@ -24,8 +34,13 @@ export function OrderRows({ option, parts }: { option: Option<string[]>; parts: 
                 {(id: string) => (
                     <box class="order-row" spacing={10} $={(self) => draggable(self, kind, id)}>
                         <Icon name="drag_indicator" size={18} class="dim" />
-                        <Icon name={info(id).icon} size={18} class={"dim"} />
-                        <label label={info(id).label} hexpand halign={Gtk.Align.START} />
+                        {onOpen ? (
+                            <button class="disclosure" hexpand onClicked={() => onOpen(id)}>
+                                <Name part={info(id)} open />
+                            </button>
+                        ) : (
+                            <Name part={info(id)} />
+                        )}
                         <switch
                             valign={Gtk.Align.CENTER}
                             active={known((ids) => ids.includes(id))}

@@ -1,34 +1,29 @@
 // Customize > Look.
 import { Gtk } from "ags/gtk4"
 import { generating, SCHEMES } from "../../../../shared/services/look/palette"
-import { applyLook, switchMode, undoLook, undoName } from "../../../../shared/services/look/saved-themes"
+import { applyLook, switchMode } from "../../../../shared/services/look/saved-themes"
 import { regenerate } from "../../../../shared/services/look/theme"
 import { settings } from "../../../../shared/settings/options"
-import { Icon } from "../../../../shared/ui/Icon"
 import { Segmented } from "../../../../shared/ui/Segmented"
-import { percent, SliderRow, SwitchRow, TextRow } from "../../rows/controls"
+import { UndoButton } from "../../rows/UndoButton"
+import { percent, px, SliderRow, SwitchRow, TextRow } from "../../rows/controls"
 import { Page, Row, Section } from "../../rows/layout"
 import { Animations } from "./Animations"
 import { ColorEditor } from "./ColorEditor"
 import { theme, Themes } from "./Themes"
+import { Wallpaper } from "./Wallpaper"
+
+const { corners } = settings
 
 export default function ThemePage() {
     return (
         <Page
             title="Look"
             hint="Colors, shapes and text of the whole shell"
-            end={
-                (
-                    <button class="pill-button" valign={Gtk.Align.CENTER} visible={undoName((n) => n !== "")} onClicked={undoLook}>
-                        <box spacing={6}>
-                            <Icon name="undo" size={16} />
-                            <label label={undoName((n) => `Undo ${n}`)} ellipsize={3} maxWidthChars={24} />
-                        </box>
-                    </button>
-                ) as JSX.Element
-            }
+            end={(<UndoButton />) as JSX.Element}
         >
             <Themes />
+            <Wallpaper />
             <Section title="Colors">
                 <Row title="Mode">
                     <box class="compact-choice" valign={Gtk.Align.CENTER}>
@@ -56,12 +51,14 @@ export default function ThemePage() {
                     </box>
                 </Row>
                 <ColorEditor />
+                <SwitchRow title="Use the colors in other apps" hint="kitty and the window borders of Hyprland" option={theme.applyToApps} />
             </Section>
             <Section title="Shape and text">
                 <SliderRow title="Roundness" option={theme.roundness} min={0} max={1.4} step={0.05} format={percent} />
                 <SliderRow title="Text size" option={theme.fontScale} min={0.8} max={1.3} step={0.05} format={percent} />
                 <TextRow title="Font" hint="Name of an installed font" option={theme.font} placeholder="Google Sans Flex" width={24} />
-                <SwitchRow title="Rounded screen corners" option={settings.corners.enabled} />
+                <SwitchRow title="Rounded screen corners" option={corners.enabled} />
+                <SliderRow title="Size of the screen corners" option={corners.radius} min={6} max={40} step={1} format={px} visible={corners.enabled.get} />
             </Section>
             <Animations />
             <button

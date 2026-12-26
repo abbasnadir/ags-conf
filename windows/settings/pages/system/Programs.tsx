@@ -7,22 +7,13 @@ import { backlights } from "../../../../shared/services/devices/brightness"
 import { canSwitchGpu } from "../../../../shared/services/devices/gpu"
 import { regenerate } from "../../../../shared/services/look/theme"
 import { restoreWallpaper } from "../../../../shared/services/look/wallpaper"
-import { nightLight, setNightLightEnabled } from "../../../../shared/services/power/night-light"
+import { restartNightLight } from "../../../../shared/services/power/night-light"
 import { settings } from "../../../../shared/settings/options"
 import { Option } from "../../../../shared/settings/store"
 import { Chips, TextField } from "../../rows/controls"
 import { Disclosure, Section } from "../../rows/layout"
 
 const { selected, custom } = settings.tools
-const { searchUrl } = settings.launcher
-
-const ENGINES = [
-    { id: "https://duckduckgo.com/?q={query}", label: "DuckDuckGo" },
-    { id: "https://www.google.com/search?q={query}", label: "Google" },
-    { id: "https://search.brave.com/search?q={query}", label: "Brave" },
-    { id: "https://www.bing.com/search?q={query}", label: "Bing" },
-    { id: "https://www.startpage.com/do/search?q={query}", label: "Startpage" },
-]
 
 function entryOption(map: Option<Record<string, string>>, id: ToolId, fallback: string): Option<string> {
     const get = createComputed(() => map()[id] ?? fallback)
@@ -44,10 +35,7 @@ async function restart(id: ToolId) {
         await sh(["bash", "-c", `pkill -x '${others.join("|")}' || true`])
         restoreWallpaper()
     }
-    if (id === "nightlight" && nightLight.peek()) {
-        setNightLightEnabled(false)
-        setNightLightEnabled(true)
-    }
+    if (id === "nightlight") restartNightLight()
 }
 
 function ToolRow({ id }: { id: ToolId }) {
@@ -105,28 +93,6 @@ export function Programs() {
                 {EVERYDAY.map((id) => (
                     <ToolRow id={id} />
                 ))}
-                <Disclosure
-                    title="Web search"
-                    hint="Used by the launcher"
-                    end={
-                        (
-                            <label
-                                class="row-value"
-                                label={searchUrl.get((u) => ENGINES.find((e) => e.id === u)?.label ?? "Own address")}
-                            />
-                        ) as JSX.Element
-                    }
-                >
-                    <Chips option={searchUrl} options={ENGINES} />
-                    <box spacing={12}>
-                        <label class="hint" label="Or your own, {query} is what you typed" hexpand halign={Gtk.Align.START} />
-                        <TextField
-                            option={searchUrl}
-                            width={38}
-                            parse={(text) => (/^https?:\/\/\S*\{query\}/.test(text.trim()) ? text.trim() : null)}
-                        />
-                    </box>
-                </Disclosure>
             </Section>
             <Section folded title="Programs behind the scenes">
                 {TOOL_IDS.filter((id) => !EVERYDAY.includes(id)).map((id) => (

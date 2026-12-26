@@ -40,7 +40,7 @@ To find the file of something you see, open Customize > Custom CSS > Inspector, 
 
 - What depends on an option is made in `shared/services/look/`: backgrounds in `surface-css.ts`, colors of bar items in
   `item-css.ts`.
-- The charge line and the fill of the bar follow the battery and are in `bar/charge.ts`.
+- The charge line and the fill of the bar follow the battery and are in `shared/services/look/charge.ts`.
 - Album covers and wallpapers are set right on their widget, with `css={pictureStyle(path)}`.
 
 ## How it gets on the screen

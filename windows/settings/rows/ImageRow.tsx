@@ -1,5 +1,6 @@
 // Row to pick a picture.
 import { Gtk } from "ags/gtk4"
+import { createComputed, createState } from "gnim"
 import { pictureStyle, thumbnail } from "../../../shared/lib/image"
 import { refreshWallpapers, wallpapers } from "../../../shared/services/look/wallpaper"
 import { closePopup, openPopup } from "../../../shared/services/popups"
@@ -32,6 +33,8 @@ async function choosePicture(): Promise<string | null> {
 /** A picture for a background: none, the wallpaper, one from the wallpaper list or any file. */
 export function ImageRow({ title, options }: { title: string; options: SurfaceOptions }) {
     const { image, strength, blur, fit } = options
+    /** There can be hundreds, so they wait until somebody looks. */
+    const [opened, setOpened] = createState(false)
     const hasImage = image.get((v) => v !== "")
     const chip = (id: string, label: string) => (
         <button class={image.get((v) => `chip ${v === id ? "active" : ""}`)} onClicked={() => image.set(id)}>
@@ -43,7 +46,10 @@ export function ImageRow({ title, options }: { title: string; options: SurfaceOp
         <Disclosure
             title={title}
             end={(<label class="row-value" label={image.get(name)} ellipsize={3} maxWidthChars={28} />) as JSX.Element}
-            onOpen={refreshWallpapers}
+            onOpen={() => {
+                setOpened(true)
+                refreshWallpapers()
+            }}
         >
             <box spacing={6}>
                 {chip("", "None")}
@@ -52,7 +58,7 @@ export function ImageRow({ title, options }: { title: string; options: SurfaceOp
                     <label label="Choose a file…" />
                 </button>
             </box>
-            <Flow items={wallpapers} minPerLine={8} perLine={8}>
+            <Flow items={createComputed(() => (opened() ? wallpapers() : []))} minPerLine={8} perLine={8}>
                 {(path) => (
                     <button
                         class={image.get((v) => `picture-choice ${v === path ? "active" : ""}`)}

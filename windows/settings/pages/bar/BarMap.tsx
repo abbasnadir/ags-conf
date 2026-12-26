@@ -7,7 +7,7 @@ import { Icon } from "../../../../shared/ui/Icon"
 import { goTo } from "../../nav"
 import { draggable, dropList } from "../../rows/drag"
 import { Block } from "../../rows/layout"
-import { edgeName, modules, place, SLOT_LABELS, slotAt, slotOf } from "./items"
+import { modules, place, SLOT_LABELS, slotAt, slotOf } from "./items"
 
 const KIND = "bar"
 
@@ -30,7 +30,7 @@ function Chip({ id }: { id: BarModule }) {
 
 export function BarMap({ edge }: { edge: Edge }) {
     return (
-        <Block title={edgeName(edge)}>
+        <Block>
             <box spacing={8} homogeneous>
                 {SLOT_LABELS.map((label, i) => {
                     let list: Gtk.Box
@@ -58,7 +58,7 @@ export function HiddenItems() {
     const hidden = modules.get((l) => MODULES.filter((m) => !slotOf(l, m)))
     let list: Gtk.Box
     return (
-        <Block title="Hidden">
+        <Block>
             <box
                 class="layout-slot hidden-items"
                 orientation={Gtk.Orientation.VERTICAL}

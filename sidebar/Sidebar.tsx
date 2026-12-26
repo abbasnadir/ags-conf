@@ -20,7 +20,7 @@ import { Sliders } from "./sliders/Sliders"
 import WifiPage from "./wifi/WifiPage"
 import { resetView } from "./wifi/view"
 
-/** Every section. Their order and which ones show is up to Customize > Panels. */
+/** Every section. Their order and which ones show is up to Customize > Sidebar. */
 const SECTION_WIDGETS: Record<string, () => JSX.Element> = {
     connections: Connections,
     toggles: QuickToggles,

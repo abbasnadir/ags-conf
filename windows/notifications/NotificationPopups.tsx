@@ -1,4 +1,4 @@
-// New notifications at the edge of the screen.
+// New notifications at an edge of the screen.
 import app from "ags/gtk4/app"
 import { Gtk, Astal } from "ags/gtk4"
 import AstalNotifd from "gi://AstalNotifd"
@@ -16,7 +16,11 @@ function Animated({ n }: { n: AstalNotifd.Notification }) {
     return (
         <revealer
             revealChild={shown}
-            transitionType={Gtk.RevealerTransitionType.SLIDE_DOWN}
+            transitionType={
+                settings.notifications.position.peek().startsWith("bottom")
+                    ? Gtk.RevealerTransitionType.SLIDE_UP
+                    : Gtk.RevealerTransitionType.SLIDE_DOWN
+            }
             transitionDuration={animated(220)}
         >
             <NotificationCard n={n} popup timeout={settings.notifications.timeout.peek()} />
@@ -25,7 +29,11 @@ function Animated({ n }: { n: AstalNotifd.Notification }) {
 }
 
 export default function NotificationPopups() {
-    const { TOP, RIGHT } = Astal.WindowAnchor
+    const { TOP, BOTTOM, LEFT, RIGHT } = Astal.WindowAnchor
+    const anchor = settings.notifications.position.get(
+        (p) =>
+            (p.startsWith("bottom") ? BOTTOM : TOP) | (p.endsWith("left") ? LEFT : p.endsWith("right") ? RIGHT : Astal.WindowAnchor.NONE),
+    )
     return (
         <window
             name="notification-popups"
@@ -36,7 +44,7 @@ export default function NotificationPopups() {
             layer={Astal.Layer.OVERLAY}
             exclusivity={Astal.Exclusivity.NORMAL}
             keymode={Astal.Keymode.NONE}
-            anchor={TOP | RIGHT}
+            anchor={anchor}
             $={(win) => {
                 const sync = () => {
                     // the sidebar already lists everything; don't stack popups on top of it

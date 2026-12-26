@@ -18,6 +18,9 @@
     padding: 4px 8px 4px 12px;
     border-radius: $r-sm;
     background-color: ca(on-surface, 0.05);
+    .disclosure {
+        font-weight: 500;
+    }
 }
 
 .picture-choice {

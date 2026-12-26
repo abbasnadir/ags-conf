@@ -118,4 +118,4 @@ function cornerRules(edge: BarEdge): string[] {
 }
 
 export const surfaceCss = () =>
-    [...SURFACES.flatMap((g) => g.parts.flatMap((p) => rulesOf(p.id))), ...cornerRules("top"), ...cornerRules("bottom")].join("\n")
+    [...SURFACES.flatMap((s) => rulesOf(s.id)), ...cornerRules("top"), ...cornerRules("bottom")].join("\n")

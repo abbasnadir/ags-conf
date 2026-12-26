@@ -3,7 +3,7 @@ import { Gtk } from "ags/gtk4"
 import { createComputed, For } from "gnim"
 import { hstate } from "../../../shared/lib/hyprland"
 import { prettyKeys } from "../../../shared/lib/keys"
-import { actionShortcut, keysOf, workspaceShortcut } from "../../../shared/services/desktop/shortcuts"
+import { keysOf, workspaceShortcut } from "../../../shared/services/desktop/shortcuts"
 import {
     addSpecial,
     lookField,
@@ -14,7 +14,6 @@ import {
     workspaceLook,
     workspaceTitle,
 } from "../../../shared/services/desktop/workspaces"
-import { openPopup } from "../../../shared/services/popups"
 import { settings } from "../../../shared/settings/options"
 import { WorkspaceLook, WorkspaceStyle } from "../../../shared/settings/types"
 import { Flow } from "../../../shared/ui/Flow"
@@ -23,9 +22,9 @@ import { detailOf, goBack, goTo } from "../nav"
 import { ColorRow } from "../rows/ColorRow"
 import { IconRow } from "../rows/IconRow"
 import ShortcutRow from "../rows/ShortcutRow"
-import { ChoiceRow, percent, SliderRow, TextRow } from "../rows/controls"
+import { ChoiceRow, TextRow } from "../rows/controls"
 import { draggable, dropList, moved } from "../rows/drag"
-import { Block, Page, Row, Section } from "../rows/layout"
+import { Block, LinkRow, Page, Section } from "../rows/layout"
 
 const { bar } = settings
 /** Workspace on the detail screen */
@@ -47,11 +46,6 @@ const STYLES: { id: WorkspaceStyle; label: string }[] = [
     { id: "numbers", label: "Number or icon" },
     { id: "dots", label: "Dot" },
 ]
-const overviewKeys = createComputed(() => {
-    const keys = keysOf(actionShortcut("overview"))
-    return keys ? `Or press ${prettyKeys(keys)}` : ""
-})
-
 const ICONS = [
     "auto_awesome", "forum", "language", "code", "terminal", "folder", "music_note", "movie", "sports_esports", "mail",
     "school", "work", "edit_note", "brush", "photo_camera", "videocam", "shopping_cart", "home", "star", "favorite",
@@ -187,41 +181,9 @@ export default function WorkspacesPage() {
                     </box>
                     <AddMagic />
                 </Section>
-                <Section title="In the bar">
-                    <ChoiceRow title="Show as" option={bar.workspaceStyle} options={STYLES} />
-                    <ChoiceRow
-                        title="Empty workspaces"
-                        option={bar.emptyWorkspaces}
-                        options={[
-                            { id: "hide", label: "Hide" },
-                            { id: "next", label: "Show the next one" },
-                        ]}
-                    />
-                    <ChoiceRow
-                        title="When there is no room left"
-                        option={bar.overflow}
-                        options={[
-                            { id: "menu", label: "Menu" },
-                            { id: "rows", label: "Second row" },
-                        ]}
-                    />
-                    <SliderRow
-                        title="Size of previews"
-                        option={bar.previewSize}
-                        min={0.5}
-                        max={1}
-                        step={0.05}
-                        format={percent}
-                        visible={bar.workspaceStyle.get((s) => s === "preview")}
-                    />
-                </Section>
-                <Section title="In the overview">
-                    <SliderRow title="Size" option={settings.overview.scale} min={0.4} max={1} step={0.05} format={percent} />
-                    <Row title="See how it looks" hint={overviewKeys}>
-                        <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => openPopup("overview")}>
-                            <label label="Open" />
-                        </button>
-                    </Row>
+                <Section title="How they look">
+                    <LinkRow title="In the bar" hint="Previews, numbers or dots, and empty ones" icon="toolbar" onClicked={() => goTo("bar/workspaces")} />
+                    <LinkRow title="In the overview" hint="Size and background" icon="grid_view" onClicked={() => goTo("windows/overview")} />
                 </Section>
             </Page>
             <Detail />

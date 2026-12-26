@@ -4,6 +4,9 @@ Nothing open. Add new points here.
 
 # Done
 
+- [x] **Everything about one thing in one place**: Customize is grouped into Look, Bar, Sidebar and Windows, and each part
+  has one screen with all of its options. The Backgrounds page is gone.
+- [x] **Battery colors**: every level, charging, a second color and the used up part, for both color sets.
 - [x] **Not tied to one PC**: folders, programs, keys and hardware are looked up, see "Other PCs" in
   [docs/architecture.md](docs/architecture.md).
 - [x] **Shortcuts can be deleted** and added for any app or command, with undo.
@@ -26,4 +29,3 @@ Nothing open. Add new points here.
 - [x] **Changing files by hand**: see "Good to know" in the README.
 - [x] **List of shortcuts**: Super+/
 - [x] **New chat**: the old one stays, "Your chats" lists all.
-- [x] **"Both bars"** says where the two differ.

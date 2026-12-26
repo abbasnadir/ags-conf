@@ -34,7 +34,7 @@ function Stat({ icon, label, value }: { icon: string; label: string; value: Acce
 }
 
 export default function PerformanceCard() {
-    const { showCard, showSensors, showFans, showGpu } = settings.hardware
+    const { showSensors, showFans, showGpu } = settings.hardware
     const [notice, setNotice] = createState("")
     const flash = (msg: string) => {
         setNotice(msg)
@@ -58,7 +58,7 @@ export default function PerformanceCard() {
     })
 
     return (
-        <box class="card laptop-card" orientation={Gtk.Orientation.VERTICAL} visible={showCard.get}>
+        <box class="card laptop-card" orientation={Gtk.Orientation.VERTICAL}>
             <button class="card-header" onClicked={() => setPerformanceExpanded(!expanded.peek())}>
                 <box spacing={10}>
                     <Icon name="laptop_chromebook" size={20} class="accent" />

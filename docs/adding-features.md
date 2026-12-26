@@ -46,7 +46,9 @@ Colors, background, and middle and right click commands work by themselves. For 
 | Slider | `SLIDER_WIDGETS` in `sidebar/sliders/Sliders.tsx` | `SLIDERS` |
 | Button at the top | `BUTTON_ACTIONS` in `sidebar/Header.tsx` | `BUTTONS` |
 
-Both need the same id. Then turn it on in Customize > Panels.
+Both need the same id. Then turn it on in Customize > Sidebar.
+
+Its own options go into `OPTIONS`, and its background into `BACKGROUNDS`, in `windows/settings/pages/sidebar/parts.tsx`.
 
 ## A window
 
@@ -55,12 +57,14 @@ Both need the same id. Then turn it on in Customize > Panels.
 2. Create it in `createWindows()` in `app.tsx`.
 3. Open it with `togglePopup("name")`, or `ags request toggle name`.
 4. For its own background in Customize, add it to `Surface` in `shared/settings/types.ts` and to `SURFACES` in
-   `shared/settings/surfaces.ts`.
+   `shared/settings/surfaces.ts`, and to `WINDOWS` in `windows/settings/pages/windows/screens.tsx`. Its own options go into
+   `OPTIONS` there.
 
 ## An option
 
 1. One line in `shared/settings/options.ts`.
-2. A row on a page in `windows/settings/pages/`. The rows are in `windows/settings/rows/`: `SwitchRow`, `SliderRow`,
+2. A row on the screen of the thing it belongs to, in `windows/settings/pages/`: a bar item, a part of the sidebar, a
+   window. Everything about one thing is on one screen, so don't start a page for one kind of option. The rows are in `windows/settings/rows/`: `SwitchRow`, `SliderRow`,
    `ChoiceRow`, `TextRow`, `ColorRow` and so on. The search finds it by itself. Rarely used ones go into a
    `<Section folded>` or a `<Disclosure>`, so that pages stay short.
 

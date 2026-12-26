@@ -1,17 +1,18 @@
-// Options of each bar item.
+// Screen of one bar item.
 import { Gtk } from "ags/gtk4"
-import { batteryPresent } from "../../../../shared/services/devices/battery"
 import { hasFanControl } from "../../../../shared/services/devices/fans"
-import { itemOption } from "../../../../shared/settings/bar"
+import { batteryPresent } from "../../../../shared/services/devices/battery"
+import { itemOption, MODULE_INFO } from "../../../../shared/settings/bar"
 import { BarModule } from "../../../../shared/settings/bar-layouts"
 import { clock, formatNow } from "../../../../shared/settings/clock"
 import { settings } from "../../../../shared/settings/options"
 import { Option } from "../../../../shared/settings/store"
-import { goTo } from "../../nav"
+import { WorkspaceStyle } from "../../../../shared/settings/types"
+import { goBack, goOn } from "../../nav"
 import { ColorRow } from "../../rows/ColorRow"
 import { IconRow } from "../../rows/IconRow"
-import { Chips, ChoiceRow, SliderRow, SwitchRow, TextField, TextRow } from "../../rows/controls"
-import { Block, Disclosure, LinkRow, Section } from "../../rows/layout"
+import { Chips, ChoiceRow, percent, px, SliderRow, SwitchRow, TextField, TextRow } from "../../rows/controls"
+import { Block, Disclosure, LinkRow, Page, Section } from "../../rows/layout"
 import { PartsRow } from "../../rows/lists"
 
 const ICONS: Partial<Record<BarModule, { fallback: string; icons: string[] }>> = {
@@ -40,15 +41,27 @@ const STATUS_PARTS = [
     { id: "sound", label: "Sound" },
     { id: "network", label: "Network" },
     { id: "bluetooth", label: "Bluetooth" },
-    { id: "battery", label: "Battery" },
-    { id: "percent", label: "Battery percentage" },
 ]
 
 /** Leaves out icons that could never show up on this PC. */
-const available = (id: string) =>
-    id === "fan" ? hasFanControl.peek() : id === "battery" || id === "percent" ? batteryPresent.peek() : true
+const available = (id: string) => id !== "fan" || hasFanControl.peek()
 
-const px = (v: number) => `${v} px`
+const WORKSPACE_STYLES: { id: WorkspaceStyle; label: string }[] = [
+    { id: "preview", label: "Preview" },
+    { id: "numbers", label: "Number or icon" },
+    { id: "dots", label: "Dot" },
+]
+
+/** What belongs to an item but has a place of its own */
+const RELATED: Partial<Record<BarModule, { title: string; path: string }>> = {
+    launcher: { title: "Window with the launcher", path: "windows/overview" },
+    workspaces: { title: "Names, icons and shortcuts of the workspaces", path: "workspaces" },
+    media: { title: "Window of the music player", path: "windows/media" },
+    status: { title: "Sidebar", path: "sidebar" },
+    notifications: { title: "Notifications on the screen", path: "windows/notifications" },
+    ai: { title: "Window of the AI chat", path: "windows/ai" },
+    power: { title: "Buttons of the power menu", path: "windows/session" },
+}
 
 /** Ready-made formats, shown as they would look now, and a field for an own one. */
 function FormatRow({ title, option, formats, codes }: { title: string; option: Option<string>; formats: string[]; codes: string }) {
@@ -139,12 +152,43 @@ function OwnOptions({ id }: { id: BarModule }) {
                     hint="Show Bluetooth only when connected and sound only when muted"
                     option={bar.compactStatus}
                 />,
+                <LinkRow
+                    title="Battery"
+                    hint="Colors, percentage and charge line"
+                    visible={batteryPresent}
+                    onClicked={() => goOn("bar/battery")}
+                />,
             ]
         case "notifications":
             return [<SwitchRow title="Number of notifications" option={itemOption("notifications", "count", true)} />]
         case "workspaces":
             return [
-                <LinkRow title="Names, icons and previews" onClicked={() => goTo("workspaces")} />,
+                <ChoiceRow title="Show as" option={bar.workspaceStyle} options={WORKSPACE_STYLES} />,
+                <SliderRow
+                    title="Size of previews"
+                    option={bar.previewSize}
+                    min={0.5}
+                    max={1}
+                    step={0.05}
+                    format={percent}
+                    visible={bar.workspaceStyle.get((s) => s === "preview")}
+                />,
+                <ChoiceRow
+                    title="Empty workspaces"
+                    option={bar.emptyWorkspaces}
+                    options={[
+                        { id: "hide", label: "Hide" },
+                        { id: "next", label: "Show the next one" },
+                    ]}
+                />,
+                <ChoiceRow
+                    title="When there is no room left"
+                    option={bar.overflow}
+                    options={[
+                        { id: "menu", label: "Menu" },
+                        { id: "rows", label: "Second row" },
+                    ]}
+                />,
             ]
         default: {
             const { fallback, icons } = ICONS[id]!
@@ -154,16 +198,23 @@ function OwnOptions({ id }: { id: BarModule }) {
 }
 
 /** Everything that can be changed about one bar item, except its position. */
-export default function ItemOptions({ id }: { id: BarModule }) {
+export function ItemScreen({ id }: { id: BarModule }) {
+    const { label, icon } = MODULE_INFO[id]
+    const related = RELATED[id]
     return (
-        <Section title="Options">
-            {OwnOptions({ id }) as JSX.Element[]}
-            <ColorRow title="Color" option={itemOption(id, "color", "")} />
-            <ColorRow title="Background" option={itemOption(id, "background", "")} allowNone />
-            <Disclosure title="Extra click actions" hint="Run your own command with a middle or right click">
-                <TextRow title="Middle click" placeholder="Usual action" option={itemOption(id, "middle", "")} />
-                <TextRow title="Right click" placeholder="Usual action" option={itemOption(id, "right", "")} />
-            </Disclosure>
-        </Section>
+        <Page title={label} icon={icon} onBack={goBack}>
+            <Section title="Options">{OwnOptions({ id }) as JSX.Element[]}</Section>
+            <Section title="Colors">
+                <ColorRow title="Color" option={itemOption(id, "color", "")} />
+                <ColorRow title="Background" hint="Of all items together: “All items” on the Bar page" option={itemOption(id, "background", "")} allowNone />
+            </Section>
+            <Section title="More">
+                <Disclosure title="Extra click actions" hint="Run your own command with a middle or right click">
+                    <TextRow title="Middle click" placeholder="Usual action" option={itemOption(id, "middle", "")} />
+                    <TextRow title="Right click" placeholder="Usual action" option={itemOption(id, "right", "")} />
+                </Disclosure>
+                {!!related && <LinkRow title={related.title} onClicked={() => goOn(related.path)} />}
+            </Section>
+        </Page>
     )
 }

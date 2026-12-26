@@ -3,26 +3,26 @@ import app from "ags/gtk4/app"
 import { Gtk, Gdk, Astal } from "ags/gtk4"
 import Cairo from "cairo"
 import { createComputed, onCleanup } from "gnim"
-import { chargeFill } from "../../shared/services/look/charge"
+import { chargeFill, ChargeStop } from "../../shared/services/look/charge"
 import { BARS, hasBar } from "../../shared/settings/bar"
 import { settings } from "../../shared/settings/options"
 import { clickThrough } from "../../shared/ui/Popup"
 
 type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right"
 
-type Fill = ReturnType<ReturnType<typeof chargeFill>["peek"]>
-
 /** The battery color of the bar, continued below it. `barWidth` is that of the whole bar. */
-function chargePattern({ color, stops }: NonNullable<Fill>, corner: Corner, r: number, barWidth: number) {
+function chargePattern(stops: ChargeStop[], corner: Corner, r: number, barWidth: number) {
     const start = corner.endsWith("left") ? 0 : r - barWidth
     const pattern = new Cairo.LinearGradient(start, 0, start + barWidth, 0)
-    const c = new Gdk.RGBA()
-    c.parse(color)
-    for (const [at, alpha] of stops) pattern.addColorStopRGBA(at, c.red, c.green, c.blue, alpha)
+    for (const [at, color, alpha] of stops) {
+        const c = new Gdk.RGBA()
+        c.parse(color)
+        pattern.addColorStopRGBA(at, c.red, c.green, c.blue, alpha)
+    }
     return pattern
 }
 
-function draw(corner: Corner, fill: () => Fill, barWidth: () => number) {
+function draw(corner: Corner, fill: () => ChargeStop[] | null, barWidth: () => number) {
     return (area: Gtk.DrawingArea, cr: any, w: number, h: number) => {
         const c = area.get_color()
         cr.setSourceRGBA(c.red, c.green, c.blue, c.alpha)

@@ -120,7 +120,7 @@ function ProviderCard({ id }: { id: ProviderId }) {
     )
 }
 
-/** The options that matter while reading. The others are in Customize > Backgrounds. */
+/** The options that matter while reading. The others are in Customize > Windows. */
 function LookCard() {
     const { opacity, blur } = settings.ai.look
     return (
@@ -128,7 +128,7 @@ function LookCard() {
             <box spacing={8}>
                 <Icon name="blur_on" size={20} />
                 <label class="ai-settings-title" label="Background" halign={Gtk.Align.START} hexpand />
-                <button class="pill-button" onClicked={() => openPopup("settings", "backgrounds/ai")}>
+                <button class="pill-button" onClicked={() => openPopup("settings", "windows/ai")}>
                     <label label="More" />
                 </button>
             </box>

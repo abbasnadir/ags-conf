@@ -1,32 +1,42 @@
 // The Customize window: search and list of pages on the left, page on the right.
 import { Gdk, Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
-import { createComputed, createState, For } from "gnim"
+import { createComputed, createState, For, With } from "gnim"
 import { closePopup, focusedGdkMonitor } from "../../shared/services/popups"
 import { animated } from "../../shared/settings/animations"
 import { Icon } from "../../shared/ui/Icon"
 import { Lazy, Popup } from "../../shared/ui/Popup"
-import { goBack, goTo, page, PageId } from "./nav"
+import { detailOf, goBack, goTo, page, PageId } from "./nav"
 import ShortcutsPage from "./pages/ShortcutsPage"
 import WorkspacesPage from "./pages/WorkspacesPage"
-import BackgroundsPage from "./pages/backgrounds/BackgroundsPage"
-import BarPage from "./pages/bar/BarPage"
+import BarPage, { BarScreen, barScreens } from "./pages/bar/BarPage"
 import CssPage from "./pages/css/CssPage"
-import PanelsPage from "./pages/panels/PanelsPage"
 import { refreshMonitors } from "./pages/power/Modes"
 import PowerPage from "./pages/power/PowerPage"
+import SidebarPage from "./pages/sidebar/SidebarPage"
+import { SidebarScreen, sidebarScreens } from "./pages/sidebar/parts"
 import SystemPage from "./pages/system/SystemPage"
 import ThemePage from "./pages/theme/ThemePage"
+import WindowsPage from "./pages/windows/WindowsPage"
+import { WindowScreen, windowScreens } from "./pages/windows/screens"
 import { Page } from "./rows/layout"
-import { entriesOf, Entry, openEntry, search } from "./search"
+import { entriesOf, Entry, openEntry, screenEntries, search } from "./search"
 
-type PageInfo = { id: PageId; label: string; icon: string; Page: () => JSX.Element }
+type PageInfo = {
+    id: PageId
+    label: string
+    icon: string
+    Page: () => JSX.Element
+    /** Names of its detail screens, opened with goTo("page/name"). Pages without it take care of theirs themselves. */
+    screens?: string[]
+    Screen?: (props: { id: any }) => JSX.Element
+}
 
 const PAGES: PageInfo[] = [
     { id: "theme", label: "Look", icon: "palette", Page: ThemePage },
-    { id: "backgrounds", label: "Backgrounds", icon: "wallpaper", Page: BackgroundsPage },
-    { id: "bar", label: "Bar", icon: "toolbar", Page: BarPage },
-    { id: "panels", label: "Panels", icon: "dock_to_right", Page: PanelsPage },
+    { id: "bar", label: "Bar", icon: "toolbar", Page: BarPage, screens: barScreens, Screen: BarScreen },
+    { id: "sidebar", label: "Sidebar", icon: "dock_to_right", Page: SidebarPage, screens: sidebarScreens, Screen: SidebarScreen },
+    { id: "windows", label: "Windows", icon: "select_window", Page: WindowsPage, screens: windowScreens, Screen: WindowScreen },
     { id: "workspaces", label: "Workspaces", icon: "view_carousel", Page: WorkspacesPage },
     { id: "shortcuts", label: "Shortcuts", icon: "keyboard", Page: ShortcutsPage },
     { id: "power", label: "Power", icon: "bedtime", Page: PowerPage },
@@ -38,13 +48,16 @@ const ALL_PAGES = [...PAGES, CSS_PAGE]
 
 /** Turns true after the first page is known, so only that one is built. */
 const [opened, setOpened] = createState(false)
-const [size, setSize] = createState({ width: 940, height: 720 })
+const [size, setSize] = createState({ width: 1000, height: 720 })
 
 // ---------------------------------------------------------------- search
 
 const [query, setQuery] = createState("")
-const [entries, setEntries] = createState<Partial<Record<PageId, Entry[]>>>({})
+/** What the search finds on each page and screen */
+const [entries, setEntries] = createState<Record<string, Entry[]>>({})
 const roots = {} as Record<PageId, Gtk.Widget>
+/** The same without the screen that is open on it */
+const mains: Partial<Record<PageId, Gtk.Widget>> = {}
 /** Pages that were built for the search */
 const [built, setBuilt] = createState<PageId[]>([])
 
@@ -53,16 +66,26 @@ const results = createComputed(() => {
     return text ? search(Object.values(entries()).flat(), text) : []
 })
 
-/** Reads all pages, one at a time so that typing stays smooth. Those that were never open are built first. */
+/**
+ * Reads all pages and then their screens, one at a time so that typing stays smooth. Pages that were never open are
+ * built first. Screens are only built to be read, and only once.
+ */
 function readPages() {
-    const waiting = [...ALL_PAGES]
-    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-        const next = waiting.shift()
-        if (!next || !query.peek()) return GLib.SOURCE_REMOVE
-        const { id } = next
+    const jobs = ALL_PAGES.map(({ id, label }) => () => {
         if (!built.peek().includes(id)) setBuilt([...built.peek(), id])
-        setEntries({ ...entries.peek(), [id]: entriesOf(id, roots[id]) })
-        return GLib.SOURCE_CONTINUE
+        setEntries({ ...entries.peek(), [id]: entriesOf({ path: id, place: label }, mains[id]?.get_first_child() ?? roots[id]) })
+    })
+    for (const { id, label, screens = [], Screen } of ALL_PAGES) {
+        for (const screen of screens) {
+            const path = `${id}/${screen}`
+            if (entries.peek()[path]) continue
+            jobs.push(() => setEntries({ ...entries.peek(), [path]: screenEntries(path, label, () => Screen!({ id: screen })) }))
+        }
+    }
+    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+        const next = query.peek() ? jobs.shift() : undefined
+        next?.()
+        return next ? GLib.SOURCE_CONTINUE : GLib.SOURCE_REMOVE
     })
 }
 
@@ -95,10 +118,8 @@ function endSearch() {
 function open(entry: Entry | undefined) {
     if (!entry) return
     endSearch()
-    openEntry(entry)
+    openEntry(entry, () => roots[page.peek()])
 }
-
-const pageLabel = ({ path }: Entry) => ALL_PAGES.find((p) => p.id === path.split("/")[0])?.label ?? ""
 
 function Results() {
     return (
@@ -109,7 +130,7 @@ function Results() {
                         <button class="list-item" onClicked={() => open(entry)}>
                             <box spacing={12}>
                                 <label class="settings-title" label={entry.title} hexpand xalign={0} ellipsize={3} />
-                                <label class="hint" label={[pageLabel(entry), entry.section].filter(Boolean).join(" › ")} />
+                                <label class="hint" label={[entry.place, entry.section].filter(Boolean).join(" › ")} />
                             </box>
                         </button>
                     )}
@@ -140,6 +161,23 @@ function Tab({ id, label, icon }: PageInfo) {
     )
 }
 
+/** A page, or the screen of it that is open. */
+function PageWithScreens({ id, Page, screens, Screen }: PageInfo) {
+    if (!screens || !Screen) return <Page />
+    const detail = detailOf(id)
+    const open = createComputed(() => (screens.includes(detail() ?? "") ? detail() : null))
+    return (
+        <box>
+            <box visible={open((s) => s === null)} hexpand $={(self) => (mains[id] = self)}>
+                <Page />
+            </box>
+            <box visible={open((s) => s !== null)} hexpand>
+                <With value={open}>{(s) => s && <Screen id={s} />}</With>
+            </box>
+        </box>
+    )
+}
+
 export default function Settings() {
     return (
         <Popup
@@ -148,10 +186,10 @@ export default function Settings() {
             onOpen={(arg) => {
                 endSearch()
                 if (arg) goTo(arg)
-                else goBack()
+                else goTo(page.peek())
                 refreshMonitors()
                 const { width, height } = focusedGdkMonitor().get_geometry()
-                setSize({ width: Math.min(940, width - 80), height: Math.min(720, height - 180) })
+                setSize({ width: Math.min(1000, width - 80), height: Math.min(720, height - 180) })
                 setOpened(true)
                 searchField.grab_focus()
             }}
@@ -180,9 +218,11 @@ export default function Settings() {
                     transitionDuration={animated(150)}
                     visibleChildName={createComputed(() => (query() ? "search" : page()))}
                 >
-                    {ALL_PAGES.map(({ id, Page }) => (
-                        <box $type="named" name={id} $={(self) => (roots[id] = self)}>
-                            <Lazy when={createComputed(() => opened() && (page() === id || built().includes(id)))}>{() => <Page />}</Lazy>
+                    {ALL_PAGES.map((info) => (
+                        <box $type="named" name={info.id} $={(self) => (roots[info.id] = self)}>
+                            <Lazy when={createComputed(() => opened() && (page() === info.id || built().includes(info.id)))}>
+                                {() => <PageWithScreens {...info} />}
+                            </Lazy>
                         </box>
                     ))}
                     <box $type="named" name="search">

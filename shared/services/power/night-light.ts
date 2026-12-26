@@ -2,7 +2,7 @@
 import { Process, subprocess } from "ags/process"
 import { createState } from "gnim"
 import { command } from "../../lib/tools"
-import { sh } from "../../lib/util"
+import { debounce, sh } from "../../lib/util"
 import { settings } from "../../settings/options"
 
 let sunset: Process | null = null
@@ -11,6 +11,15 @@ export { nightLight }
 
 /** Leftovers from a previous run of the shell. */
 const stopStrayNightLight = () => sh(["bash", "-c", "pkill -x 'hyprsunset|wlsunset|gammastep' || true"])
+
+/** Its warmth or program changed. */
+export function restartNightLight() {
+    if (!nightLight.peek()) return
+    setNightLightEnabled(false)
+    setNightLightEnabled(true)
+}
+
+settings.nightLight.temperature.get.subscribe(debounce(400, restartNightLight))
 
 export function setNightLightEnabled(on: boolean) {
     if (on === nightLight.peek()) return
