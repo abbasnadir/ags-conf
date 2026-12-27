@@ -18,7 +18,7 @@ export type Entry = {
     /** Where it is: a place for goTo, and the row there. Screens are gone again after reading them. */
     path: string
     widget?: Gtk.Widget
-    /** The entry of a whole screen */
+    /** The entry of a whole page or screen */
     whole?: boolean
 }
 
@@ -84,6 +84,9 @@ function wordsOf(widget: Gtk.Widget): string {
         .join(" ")
 }
 
+/** A page itself */
+export const pageEntry = (path: string, title: string): Entry => ({ title, place: "", section: "", words: "", path, whole: true })
+
 /** Sections and rows of a page or a screen. */
 export function entriesOf(where: Pick<Entry, "path" | "place">, root: Gtk.Widget): Entry[] {
     const found: Entry[] = []
@@ -132,7 +135,7 @@ export function search(entries: Entry[], query: string): Entry[] {
             return { entry, total: scores.includes(0) ? 0 : scores.reduce((a, b) => a + b, 0) }
         })
         .filter((r) => r.total > 0)
-        .sort((a, b) => b.total - a.total)
+        .sort((a, b) => b.total - a.total || Number(b.entry.whole ?? false) - Number(a.entry.whole ?? false))
         .slice(0, 24)
         .map((r) => r.entry)
 }

@@ -3,6 +3,7 @@ import { Gtk } from "ags/gtk4"
 import { Accessor, createState, onCleanup } from "gnim"
 import { animated } from "../../../shared/settings/animations"
 import { Icon } from "../../../shared/ui/Icon"
+import { canGoBack, goBack } from "../nav"
 
 export type Visible = Accessor<boolean> | boolean
 type Child = JSX.Element | JSX.Element[] | false
@@ -39,11 +40,15 @@ export function Page({
     return (
         <box orientation={Gtk.Orientation.VERTICAL} spacing={10} visible={visible} hexpand>
             <box class="settings-head" spacing={10}>
-                {onBack && (
-                    <button class="icon-button" tooltipText="Back" onClicked={onBack} valign={Gtk.Align.CENTER}>
-                        <Icon name="arrow_back" size={20} />
-                    </button>
-                )}
+                <button
+                    class="icon-button"
+                    tooltipText="Back"
+                    visible={onBack ? true : canGoBack}
+                    onClicked={onBack ?? goBack}
+                    valign={Gtk.Align.CENTER}
+                >
+                    <Icon name="arrow_back" size={20} />
+                </button>
                 {icon && <Icon name={icon} size={22} class="accent" />}
                 <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER} hexpand>
                     <label class="settings-heading" label={title} halign={Gtk.Align.START} />

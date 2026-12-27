@@ -8,7 +8,7 @@ import { settings } from "../../../../shared/settings/options"
 import { Option } from "../../../../shared/settings/store"
 import { ButtonAction, SleepKind } from "../../../../shared/settings/types"
 import { Flow } from "../../../../shared/ui/Flow"
-import { goTo } from "../../nav"
+import { goOn } from "../../nav"
 import { Chips, SliderRow, SwitchRow } from "../../rows/controls"
 import { Block, Disclosure, LinkRow, Page, Section } from "../../rows/layout"
 import { Modes } from "./Modes"
@@ -117,8 +117,8 @@ export default function PowerPage() {
             </Section>
             <Modes />
             <Section>
-                <LinkRow title="Lock screen" hint="How it looks, and logging in" icon="lock" onClicked={() => goTo("windows/lock")} />
-                <LinkRow title="Power menu" hint="Its buttons and their look" icon="power_settings_new" onClicked={() => goTo("windows/session")} />
+                <LinkRow title="Lock screen" hint="How it looks, and logging in" icon="lock" onClicked={() => goOn("lock")} />
+                <LinkRow title="Power menu" hint="Its buttons and their look" icon="power_settings_new" onClicked={() => goOn("windows/session")} />
             </Section>
         </Page>
     )

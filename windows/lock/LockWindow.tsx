@@ -1,4 +1,4 @@
-// How the lock screen looks. The options are in Customize > Windows > Lock screen, and turned into styles in
+// How the lock screen looks. The options are in Customize > Lock screen, and turned into styles in
 // shared/services/look/lock-css.ts.
 import { Gtk, Gdk } from "ags/gtk4"
 import GLib from "gi://GLib"

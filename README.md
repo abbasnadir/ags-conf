@@ -102,11 +102,14 @@ was locked. `ags quit` stops it for good.
 
 Open the Customize window with Super+, , a right-click on an empty part of the bar, or the sliders
 button in the sidebar. Changes apply at once and are saved in `~/.config/ags-shell/settings.json`.
-Type what you are looking for in the search at the top left, it finds every option.
+It starts with a tile for each page, with a small drawing of where on the screen it is. The search at the top finds every
+single option. Until the shell restarts, it opens again where you left it.
 
-- **Look**: the whole shell. Ready-made themes, each in dark and light with matching wallpapers, your own saved themes,
-  the wallpaper (also a new one every hour or day), single colors, roundness, font, screen corners, and animations of
-  the shell and of windows.
+- **Personalization**: the whole shell. Ready-made themes, each in dark and light with matching wallpapers, your own
+  saved themes, single colors, roundness, font, screen corners, and animations of the shell and of windows.
+  - **Wallpaper**: the picture, how it fills the screen, its folder, and a new one every hour or day.
+- **Lock screen**: picture, blur and darkness, place, clock, date, your own text and picture, the password field, and
+  which parts are shown. "Show it" opens it without locking. It can be the [login screen](#login-screen) too.
 - **Bar**: drag the items to where you want them on the top and bottom bar. Each bar has a screen with its shape, sizes
   and background, and can be copied to the other. Click an item for its own options: icon, color, background, format and
   size of the clock, which status icons show, how workspaces look, middle and right click commands.
@@ -117,9 +120,6 @@ Type what you are looking for in the search at the top left, it finds every opti
   buttons, the performance card, or the first day of the week. Below that are side, width and background of the sidebar.
 - **Windows**: overview with the web search, music player, notifications, AI chat, volume display, power menu and the
   others, each with all of its options. "All windows" changes their backgrounds together, and each can still have its own.
-
-  - **Lock screen**: picture, blur and darkness, place, clock, date, your own text and picture, the password field, and
-    which parts are shown. "Show it" opens it without locking. It can be the [login screen](#login-screen) too.
 
   Every background has color, gradient, opacity, picture, corners, border and text color.
 - **Workspaces**: name, icon, color, look and shortcuts of each workspace. The bar shows
@@ -140,7 +140,7 @@ Colors are picked from a color field, as a hex value or from the screen. "Defaul
 ## Login screen
 
 The lock screen can also be where you log in when the PC starts. It needs [greetd](https://git.sr.ht/~kennylevinsen/greetd),
-which checks the password and starts your desktop. Turn it on in Customize > Windows > Lock screen, or with:
+which checks the password and starts your desktop. Turn it on in Customize > Lock screen, or with:
 
 ```sh
 ~/.config/ags/system/login/setup.sh install   # or remove, or status

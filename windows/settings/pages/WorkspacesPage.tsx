@@ -18,7 +18,7 @@ import { settings } from "../../../shared/settings/options"
 import { WorkspaceLook, WorkspaceStyle } from "../../../shared/settings/types"
 import { Flow } from "../../../shared/ui/Flow"
 import { Icon } from "../../../shared/ui/Icon"
-import { detailOf, goBack, goTo } from "../nav"
+import { detailOf, goBack, goOn, goTo } from "../nav"
 import { ColorRow } from "../rows/ColorRow"
 import { IconRow } from "../rows/IconRow"
 import ShortcutRow from "../rows/ShortcutRow"
@@ -182,8 +182,8 @@ export default function WorkspacesPage() {
                     <AddMagic />
                 </Section>
                 <Section title="How they look">
-                    <LinkRow title="In the bar" hint="Previews, numbers or dots, and empty ones" icon="toolbar" onClicked={() => goTo("bar/workspaces")} />
-                    <LinkRow title="In the overview" hint="Size and background" icon="grid_view" onClicked={() => goTo("windows/overview")} />
+                    <LinkRow title="In the bar" hint="Previews, numbers or dots, and empty ones" icon="toolbar" onClicked={() => goOn("bar/workspaces")} />
+                    <LinkRow title="In the overview" hint="Size and background" icon="grid_view" onClicked={() => goOn("windows/overview")} />
                 </Section>
             </Page>
             <Detail />

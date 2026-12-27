@@ -27,7 +27,7 @@ export function SurfaceButtons({ ids }: { ids: Surface[] }) {
     const [id] = ids
     return (
         <box spacing={6}>
-            <Pill label="Show it" visible={isPopup(id) && id !== "settings"} onClicked={() => openPopup(id)} />
+            <Pill label="Show it" visible={isPopup(id) && id !== "settings" && id !== "wallpaper"} onClicked={() => openPopup(id)} />
             <Pill
                 label="Reset background"
                 visible={createComputed(() => id === "all" || ids.some((s) => isChanged(s)))}

@@ -1,19 +1,18 @@
-// Screen of the lock screen, which can also be the login screen.
+// Customize > Lock screen, which can also be the login screen.
 import { Gtk } from "ags/gtk4"
 import { createState } from "gnim"
-import { runTool } from "../../../../shared/lib/tools"
-import { shellQuote } from "../../../../shared/lib/util"
-import { LOGIN_SETUP, loginState, refreshLoginState } from "../../../../shared/services/look/login-look"
-import { palette } from "../../../../shared/services/look/palette"
-import { previewLock } from "../../../../shared/services/windows"
-import { formatNow } from "../../../../shared/settings/clock"
-import { settings } from "../../../../shared/settings/options"
-import { resetOptions } from "../../../../shared/settings/store"
-import { goBack } from "../../nav"
-import { ColorRow } from "../../rows/ColorRow"
-import { choosePicture, PictureRow } from "../../rows/ImageRow"
-import { ChipsRow, ChoiceRow, percent, px, SliderRow, SwitchRow, TextRow } from "../../rows/controls"
-import { Page, Row, Section } from "../../rows/layout"
+import { runTool } from "../../../shared/lib/tools"
+import { shellQuote } from "../../../shared/lib/util"
+import { LOGIN_SETUP, loginState, refreshLoginState } from "../../../shared/services/look/login-look"
+import { palette } from "../../../shared/services/look/palette"
+import { previewLock } from "../../../shared/services/windows"
+import { formatNow } from "../../../shared/settings/clock"
+import { settings } from "../../../shared/settings/options"
+import { resetOptions } from "../../../shared/settings/store"
+import { ColorRow } from "../rows/ColorRow"
+import { choosePicture, PictureRow } from "../rows/ImageRow"
+import { ChipsRow, ChoiceRow, percent, px, SliderRow, SwitchRow, TextRow } from "../rows/controls"
+import { Page, Row, Section } from "../rows/layout"
 
 const { lock } = settings
 const DATES = ["%A, %d %B", "%a %d %b", "%d.%m.%Y", "%Y-%m-%d", "%A", ""]
@@ -169,12 +168,10 @@ function Login() {
     )
 }
 
-export function LockScreen() {
+export default function LockPage() {
     return (
         <Page
             title="Lock screen"
-            icon="lock"
-            onBack={goBack}
             end={
                 (
                     <box spacing={6}>

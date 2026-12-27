@@ -171,7 +171,7 @@ export default function ShortcutsPage() {
             </Section>
             <Add />
             <Section title="The shell">
-                <Rows groups={["Open", "Screenshots", "Look", "Power"]} />
+                <Rows groups={["Open", "Screenshots", "Personalization", "Power"]} />
             </Section>
             <Section title="Programs">
                 <Rows groups={["Programs"]} />

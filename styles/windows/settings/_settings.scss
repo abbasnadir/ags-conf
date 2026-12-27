@@ -9,9 +9,34 @@
     min-width: 170px;
     padding-right: 14px;
     border-right: 1px solid ca(outline-variant, 0.5);
-    .popup-title {
-        margin: 6px 14px 14px;
+}
+
+.settings-top {
+    padding: 2px 4px 0 12px;
+}
+
+.home-tile {
+    @include reset-button;
+    padding: 12px 10px;
+    border-radius: $r-xl;
+    background-color: ca(surface-container-highest, 0.55);
+    border: 2px solid transparent;
+    transition: background-color $dur $ease, border-color $dur $ease;
+    &:hover,
+    &:focus-visible {
+        background-color: c(surface-container-highest);
+        border-color: c(primary);
     }
+}
+
+.home-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+// Room for two lines, so that all pictures are at the same height.
+.home-hint {
+    min-height: 32px;
 }
 
 .settings-tab {

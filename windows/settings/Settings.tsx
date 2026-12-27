@@ -1,4 +1,5 @@
-// The Customize window: search and list of pages on the left, page on the right.
+// The Customize window. It starts with the home page, which has a tile for every page, and later opens where it was left.
+// Pages have a list of all pages on their left. The search is above both.
 import { Gdk, Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
 import { createComputed, createState, For, With } from "gnim"
@@ -7,6 +8,8 @@ import { animated } from "../../shared/settings/animations"
 import { Icon } from "../../shared/ui/Icon"
 import { Lazy, Popup } from "../../shared/ui/Popup"
 import { detailOf, goBack, goTo, page, PageId } from "./nav"
+import HomePage from "./pages/HomePage"
+import LockPage from "./pages/LockPage"
 import ShortcutsPage from "./pages/ShortcutsPage"
 import WorkspacesPage from "./pages/WorkspacesPage"
 import BarPage, { BarScreen, barScreens } from "./pages/bar/BarPage"
@@ -16,11 +19,11 @@ import PowerPage from "./pages/power/PowerPage"
 import SidebarPage from "./pages/sidebar/SidebarPage"
 import { SidebarScreen, sidebarScreens } from "./pages/sidebar/parts"
 import SystemPage from "./pages/system/SystemPage"
-import ThemePage from "./pages/theme/ThemePage"
+import ThemePage, { ThemeScreen, themeScreens } from "./pages/theme/ThemePage"
 import WindowsPage from "./pages/windows/WindowsPage"
 import { WindowScreen, windowScreens } from "./pages/windows/screens"
 import { Page } from "./rows/layout"
-import { entriesOf, Entry, openEntry, screenEntries, search } from "./search"
+import { entriesOf, Entry, openEntry, pageEntry, screenEntries, search } from "./search"
 
 type PageInfo = {
     id: PageId
@@ -33,7 +36,8 @@ type PageInfo = {
 }
 
 const PAGES: PageInfo[] = [
-    { id: "theme", label: "Look", icon: "palette", Page: ThemePage },
+    { id: "theme", label: "Personalization", icon: "palette", Page: ThemePage, screens: themeScreens, Screen: ThemeScreen },
+    { id: "lock", label: "Lock screen", icon: "lock", Page: LockPage },
     { id: "bar", label: "Bar", icon: "toolbar", Page: BarPage, screens: barScreens, Screen: BarScreen },
     { id: "sidebar", label: "Sidebar", icon: "dock_to_right", Page: SidebarPage, screens: sidebarScreens, Screen: SidebarScreen },
     { id: "windows", label: "Windows", icon: "select_window", Page: WindowsPage, screens: windowScreens, Screen: WindowScreen },
@@ -44,6 +48,7 @@ const PAGES: PageInfo[] = [
 ]
 /** For experts, so it stays apart from the others */
 const CSS_PAGE: PageInfo = { id: "css", label: "Custom CSS", icon: "code", Page: CssPage }
+/** What the search reads */
 const ALL_PAGES = [...PAGES, CSS_PAGE]
 
 /** Turns true after the first page is known, so only that one is built. */
@@ -73,7 +78,8 @@ const results = createComputed(() => {
 function readPages() {
     const jobs = ALL_PAGES.map(({ id, label }) => () => {
         if (!built.peek().includes(id)) setBuilt([...built.peek(), id])
-        setEntries({ ...entries.peek(), [id]: entriesOf({ path: id, place: label }, mains[id]?.get_first_child() ?? roots[id]) })
+        const found = entriesOf({ path: id, place: label }, mains[id]?.get_first_child() ?? roots[id])
+        setEntries({ ...entries.peek(), [id]: [pageEntry(id, label), ...found] })
     })
     for (const { id, label, screens = [], Screen } of ALL_PAGES) {
         for (const screen of screens) {
@@ -95,6 +101,8 @@ function SearchField() {
     return (
         <entry
             class="settings-search"
+            widthRequest={300}
+            valign={Gtk.Align.CENTER}
             placeholderText="Search"
             primaryIconName="system-search-symbolic"
             $={(self) => (searchField = self)}
@@ -123,7 +131,7 @@ function open(entry: Entry | undefined) {
 
 function Results() {
     return (
-        <Page title="Search">
+        <Page title="Search" onBack={endSearch}>
             <box orientation={Gtk.Orientation.VERTICAL} spacing={2}>
                 <For each={results}>
                     {(entry: Entry) => (
@@ -143,7 +151,7 @@ function Results() {
 
 // ---------------------------------------------------------------- window
 
-function Tab({ id, label, icon }: PageInfo) {
+function Tab({ id, label, icon }: Pick<PageInfo, "id" | "label" | "icon">) {
     const active = createComputed(() => !query() && page() === id)
     return (
         <button
@@ -186,7 +194,6 @@ export default function Settings() {
             onOpen={(arg) => {
                 endSearch()
                 if (arg) goTo(arg)
-                else goTo(page.peek())
                 refreshMonitors()
                 const { width, height } = focusedGdkMonitor().get_geometry()
                 setSize({ width: Math.min(1000, width - 80), height: Math.min(720, height - 180) })
@@ -195,40 +202,53 @@ export default function Settings() {
             }}
             onKey={(key) => key === Gdk.KEY_Escape && (endSearch() || goBack())}
         >
-            <box class="settings" spacing={18} widthRequest={size((s) => s.width)} heightRequest={size((s) => s.height)}>
-                <box class="settings-nav" orientation={Gtk.Orientation.VERTICAL} spacing={4}>
-                    <label class="popup-title" label="Customize" halign={Gtk.Align.START} />
+            <box
+                class="settings"
+                orientation={Gtk.Orientation.VERTICAL}
+                spacing={12}
+                widthRequest={size((s) => s.width)}
+                heightRequest={size((s) => s.height)}
+            >
+                <box class="settings-top" spacing={12}>
+                    <label class="popup-title" label="Customize" halign={Gtk.Align.START} hexpand />
                     <SearchField />
-                    {PAGES.map((p) => (
-                        <Tab {...p} />
-                    ))}
-                    <box vexpand />
-                    <Tab {...CSS_PAGE} />
-                    <button class="settings-tab" onClicked={() => closePopup("settings")}>
-                        <box spacing={12}>
-                            <Icon name="close" size={20} />
-                            <label label="Close" />
-                        </box>
+                    <button class="icon-button" tooltipText="Close" valign={Gtk.Align.CENTER} onClicked={() => closePopup("settings")}>
+                        <Icon name="close" size={20} />
                     </button>
                 </box>
-                <stack
-                    hexpand
-                    vexpand
-                    transitionType={Gtk.StackTransitionType.CROSSFADE}
-                    transitionDuration={animated(150)}
-                    visibleChildName={createComputed(() => (query() ? "search" : page()))}
-                >
-                    {ALL_PAGES.map((info) => (
-                        <box $type="named" name={info.id} $={(self) => (roots[info.id] = self)}>
-                            <Lazy when={createComputed(() => opened() && (page() === info.id || built().includes(info.id)))}>
-                                {() => <PageWithScreens {...info} />}
-                            </Lazy>
-                        </box>
-                    ))}
-                    <box $type="named" name="search">
-                        <Results />
+                <box spacing={18}>
+                    <box class="settings-nav" orientation={Gtk.Orientation.VERTICAL} spacing={4} visible={page((p) => p !== "home")}>
+                        <Tab id="home" label="Home" icon="home" />
+                        {PAGES.map((p) => (
+                            <Tab {...p} />
+                        ))}
+                        <box vexpand />
+                        <Tab {...CSS_PAGE} />
                     </box>
-                </stack>
+                    <stack
+                        hexpand
+                        vexpand
+                        // The home page has no list next to it, so it may be wider.
+                        hhomogeneous={false}
+                        transitionType={Gtk.StackTransitionType.CROSSFADE}
+                        transitionDuration={animated(150)}
+                        visibleChildName={createComputed(() => (query() ? "search" : page()))}
+                    >
+                        <box $type="named" name="home">
+                            <Lazy when={opened}>{() => <HomePage height={size((s) => s.height)} />}</Lazy>
+                        </box>
+                        {ALL_PAGES.map((info) => (
+                            <box $type="named" name={info.id} $={(self) => (roots[info.id] = self)}>
+                                <Lazy when={createComputed(() => opened() && (page() === info.id || built().includes(info.id)))}>
+                                    {() => <PageWithScreens {...info} />}
+                                </Lazy>
+                            </box>
+                        ))}
+                        <box $type="named" name="search">
+                            <Results />
+                        </box>
+                    </stack>
+                </box>
             </box>
         </Popup>
     )

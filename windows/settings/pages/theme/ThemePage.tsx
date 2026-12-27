@@ -1,29 +1,36 @@
-// Customize > Look.
+// Customize > Personalization.
 import { Gtk } from "ags/gtk4"
 import { generating, SCHEMES } from "../../../../shared/services/look/palette"
 import { applyLook, switchMode } from "../../../../shared/services/look/saved-themes"
 import { regenerate } from "../../../../shared/services/look/theme"
 import { settings } from "../../../../shared/settings/options"
 import { Segmented } from "../../../../shared/ui/Segmented"
+import { goOn, goTo } from "../../nav"
 import { UndoButton } from "../../rows/UndoButton"
 import { percent, px, SliderRow, SwitchRow, TextRow } from "../../rows/controls"
-import { Page, Row, Section } from "../../rows/layout"
+import { LinkRow, Page, Row, Section } from "../../rows/layout"
 import { Animations } from "./Animations"
 import { ColorEditor } from "./ColorEditor"
 import { theme, Themes } from "./Themes"
-import { Wallpaper } from "./Wallpaper"
+import { wallpaperName, WallpaperScreen } from "./Wallpaper"
 
 const { corners } = settings
+
+export const themeScreens = ["wallpaper"]
+export const ThemeScreen = () => <WallpaperScreen />
 
 export default function ThemePage() {
     return (
         <Page
-            title="Look"
+            title="Personalization"
             hint="Colors, shapes and text of the whole shell"
             end={(<UndoButton />) as JSX.Element}
         >
             <Themes />
-            <Wallpaper />
+            <Section>
+                <LinkRow title="Wallpaper" hint={wallpaperName} icon="wallpaper" onClicked={() => goTo("theme/wallpaper")} />
+                <LinkRow title="Custom CSS" hint="Your own styles, for experts" icon="code" onClicked={() => goOn("css")} />
+            </Section>
             <Section title="Colors">
                 <Row title="Mode">
                     <box class="compact-choice" valign={Gtk.Align.CENTER}>

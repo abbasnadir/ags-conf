@@ -228,7 +228,7 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 
 ## Lock screen
 
-Most of it can be changed in Customize > Windows > Lock screen. The login screen doesn't load custom CSS.
+Most of it can be changed in Customize > Lock screen. The login screen doesn't load custom CSS.
 
 | Selector | What it is |
 | --- | --- |

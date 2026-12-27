@@ -73,13 +73,16 @@ Backgrounds are described in `shared/settings/surfaces.ts` and turned into style
 
 ## The Customize window
 
-Pages are grouped by where things are, not by kind of option: **Look** is for the whole shell, **Bar**, **Sidebar** and
-**Windows** have a screen for each of their parts. A screen has everything about its part: content, colors, background and
+Pages are grouped by where things are, not by kind of option: **Personalization** is for the whole shell, **Bar**, **Sidebar**
+and **Windows** have a screen for each of their parts. A screen has everything about its part: content, colors, background and
 shape. Something that belongs to two parts gets one screen, and a `LinkRow` on the other one.
 
 `windows/settings/nav.ts` knows which page is open. `goTo("bar/clock")` opens the clock on the Bar page, and
 `ags request settings bar/clock` does the same. `goOn()` is for links on a screen, so that Back returns to it.
 `PAGES` in `Settings.tsx` lists the pages and the names of their screens.
+
+The window starts with `pages/HomePage.tsx`, and later opens where it was left. The home page has one tile per page and
+nothing else, to keep it simple; a new page needs one in `TILES`. `Sketch.tsx` draws the small screens from boxes.
 
 The search (`search.ts`) reads the labels of all pages and screens, so new rows are found without doing anything. Screens
 are built for a moment to read them.
