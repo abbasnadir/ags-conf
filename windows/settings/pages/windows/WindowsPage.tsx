@@ -26,6 +26,7 @@ export default function WindowsPage() {
                 <WindowRow id="all" />
             </Section>
             <Section>
+                <LinkRow title="Lock screen" hint="Background, clock, password field, also for logging in" icon="lock" onClicked={() => goTo("windows/lock")} />
                 {(Object.keys(WINDOWS) as Surface[])
                     .filter((id) => id !== "all")
                     .map((id) => (

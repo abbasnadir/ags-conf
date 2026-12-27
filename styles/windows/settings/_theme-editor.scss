@@ -77,16 +77,8 @@
     border: 1px solid ca(on-surface, 0.25);
 }
 
-.color-swatch {
-    @include reset-button;
-    min-height: 26px;
-    border-radius: $r-xs;
-    border: 2px solid transparent;
-    &:hover,
-    &:focus,
-    &.active {
-        border-color: c(on-surface);
-    }
+.color-shades {
+    border-radius: $r-sm;
 }
 
 .color-slider {
@@ -96,14 +88,8 @@
     slider {
         background-color: c(on-surface);
     }
-    &.plain highlight {
-        background-color: c(primary);
-    }
     &.hue trough {
         background-image: linear-gradient(to right, #f33, #fd3, #3d3, #3dd, #35f, #d3d, #f33);
-    }
-    &.lightness trough {
-        background-image: linear-gradient(to right, #000, #fff);
     }
 }
 

@@ -1,0 +1,82 @@
+// Gives the login screen a copy of what it needs to look like the lock screen. It runs before anybody is logged in,
+// as another user who can't read your files. See system/login/setup.sh, which makes the folder.
+import GLib from "gi://GLib"
+import { createState } from "gnim"
+import { hstate, json } from "../../lib/hyprland"
+import { isPicture } from "../../lib/image"
+import { CACHE_DIR, debounce, HOME, isWritable, sh, writeText } from "../../lib/util"
+import { settings } from "../../settings/options"
+import { options } from "../../settings/store"
+import { palette } from "./palette"
+
+export const LOGIN_SETUP = `${SRC}/system/login/setup.sh`
+const FOLDER = "/var/lib/ags-login/look"
+const inUse = () => isWritable(FOLDER)
+
+type LoginState = "missing" | "off" | "on" | "old"
+export const [loginState, setLoginState] = createState<LoginState>("off")
+export async function refreshLoginState() {
+    const state = (await sh([LOGIN_SETUP, "status"])).trim() as LoginState
+    if (["missing", "off", "on", "old"].includes(state)) setLoginState(state)
+    writeLook()
+}
+
+/** Nothing else leaves your folder, because everybody on this PC can read the copy. */
+const COPIED = /^(lock\.|theme\.(mode|source|seed|scheme|overrides|roundness|font|fontScale)$|animations\.speed$)/
+
+/** Copies a file so that others can read it. */
+const copy = (from: string, to: string) => sh(["install", "-Dm644", "--", from, to])
+
+/** Fonts that only you have installed */
+async function copyFonts(names: string[]) {
+    for (const name of names) {
+        const file = (await sh(["fc-match", "-f", "%{file}", name])).trim()
+        if (file.startsWith(HOME)) await copy(file, `${FOLDER}/fonts/${GLib.path_get_basename(file)}`)
+    }
+}
+
+/** Keyboard and screens for system/login/hyprland.lua, one per line. */
+async function hyprlandLines() {
+    const lines: string[] = []
+    for (const key of ["kb_layout", "kb_variant", "kb_model", "kb_options"]) {
+        const value = (await json<{ str?: string }>(`getoption input:${key}`))?.str
+        if (value && value !== "[[EMPTY]]") lines.push(`${key}=${value}`)
+    }
+    for (const m of hstate.peek().monitors) lines.push(`monitor=${m.name} ${m.scale} ${m.transform}`)
+    return lines
+}
+
+/** Which graphics card to use, on PCs with two */
+const ENV = ["AQ_DRM_DEVICES", "__EGL_VENDOR_LIBRARY_FILENAMES", "VK_ICD_FILENAMES", "GSK_RENDERER"]
+
+const writeLook = debounce(1500, async () => {
+    if (!inUse()) return
+    const values = Object.fromEntries([...options].filter(([key]) => COPIED.test(key)).map(([key, o]) => [key, o.peek()]))
+    const chosen = settings.lock.picture.peek()
+    const picture = chosen === "wallpaper" ? settings.wallpaper.current.peek() : chosen
+    if (isPicture(picture)) await copy(picture, `${FOLDER}/picture`)
+    values["lock.picture"] = isPicture(picture) ? `${FOLDER}/picture` : ""
+
+    const face = [settings.lock.face.peek(), `${HOME}/.face`].find(isPicture)
+    const faceCopy = `${FOLDER}/faces/${GLib.get_user_name()}`
+    if (face) await copy(face, faceCopy)
+    else GLib.unlink(faceCopy)
+    delete values["lock.face"]
+
+    // Its own colors are enough, it shouldn't write those of other programs.
+    values["theme.applyToApps"] = false
+    values["bar.items"] = { clock: settings.bar.items.peek().clock ?? {} }
+    await sh(["mkdir", "-p", `${FOLDER}/ags-shell`])
+    writeText(`${FOLDER}/ags-shell/settings.json`, JSON.stringify(values, null, 2))
+    await copy(`${CACHE_DIR}/palette.json`, `${FOLDER}/palette.json`)
+    await copyFonts([settings.lock.clockFont.peek(), settings.theme.font.peek(), "Google Sans Flex", "Material Symbols Rounded"].filter(Boolean))
+    writeText(`${FOLDER}/hyprland`, (await hyprlandLines()).join("\n") + "\n")
+    writeText(`${FOLDER}/env`, ENV.flatMap((name) => (GLib.getenv(name) ? [`${name}=${GLib.getenv(name)}`] : [])).join("\n") + "\n")
+    await sh(["chmod", "-R", "a+rX", FOLDER])
+})
+
+export function initLoginLook() {
+    for (const [key, option] of options) if (COPIED.test(key) || key === "bar.items" || key === "wallpaper.current") option.get.subscribe(writeLook)
+    palette.subscribe(writeLook)
+    writeLook()
+}

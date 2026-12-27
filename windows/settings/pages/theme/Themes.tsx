@@ -119,7 +119,7 @@ export function Themes() {
                     }}
                 </Flow>
             </Block>
-            <Row title="Save the current look" hint="Colors, wallpaper, bars, pictures, battery and custom CSS">
+            <Row title="Save the current look" hint="Colors, wallpaper, bars, pictures, battery, lock screen and custom CSS">
                 <entry widthChars={20} valign={Gtk.Align.CENTER} placeholderText="Name" $={(self) => (entry = self)} onActivate={save} />
                 <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={save}>
                     <label label="Save" />

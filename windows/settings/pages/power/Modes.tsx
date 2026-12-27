@@ -30,7 +30,7 @@ export function Modes() {
             <Flow items={choices((c) => ["", ...c])} perLine={5}>
                 {(id) => (
                     <button class={option.get((v) => `chip ${v === id ? "active" : ""}`)} onClicked={() => option.set(id)}>
-                        <label label={id ? id.replace(/@(\d+).*/, " · $1 Hz") : "Automatic"} />
+                        <label label={id ? id.replace(/@(\d+).*/, " · $1 Hz") : "Default"} />
                     </button>
                 )}
             </Flow>
@@ -44,7 +44,7 @@ export function Modes() {
             <SwitchRow title="Change the refresh rate" option={presets.changeRefresh} visible={canSwitch} />
             <Disclosure
                 title="Refresh rates"
-                hint="Automatic uses the fastest for gaming and the slowest on battery"
+                hint="The default is the fastest for gaming and the slowest on battery"
                 visible={createComputed(() => canSwitch() && presets.changeRefresh())}
             >
                 {picker("Screen", presets.monitor, monitors((m) => m.map((x) => x.name)))}

@@ -174,6 +174,9 @@ export const settings = {
         /** charge line under the battery icon */
         underline: opt("battery.underline", true),
         lineHeight: opt("battery.lineHeight", 3),
+        /** the marked end of the charge */
+        headShape: opt<"line" | "glow">("battery.headShape", "line"),
+        headSize: opt("battery.headSize", 3),
         /** the icon has the color of the charge too, null = unless the status icons have a color of their own */
         colorIcon: opt<boolean | null>("battery.colorIcon", null),
         /** also colored at 100% */
@@ -193,6 +196,53 @@ export const settings = {
         /** milliseconds */
         timeout: opt("osd.timeout", 1500),
         position: opt<"top" | "bottom">("osd.position", "top"),
+    },
+    /** see windows/lock/. The login screen looks the same, if it is used */
+    lock: {
+        /** "wallpaper", a path, or "" for only the color */
+        picture: opt("lock.picture", "wallpaper"),
+        /** pixels */
+        blur: opt("lock.blur", 24),
+        /** of the layer that keeps text readable */
+        darkness: opt("lock.darkness", 0.38),
+        color: opt("lock.color", ""),
+        /** makes it a gradient */
+        color2: opt("lock.color2", ""),
+        /** split = clock at the top, password at the bottom */
+        layout: opt<"center" | "left" | "right" | "split">("lock.layout", "center"),
+        textColor: opt("lock.textColor", ""),
+        clock: opt("lock.clock", true),
+        /** stacked = hours above minutes */
+        clockStyle: opt<"line" | "stacked">("lock.clockStyle", "line"),
+        clockSize: opt("lock.clockSize", 112),
+        clockWeight: opt<"200" | "300" | "500" | "800">("lock.clockWeight", "300"),
+        clockColor: opt("lock.clockColor", ""),
+        /** empty = the font of the shell */
+        clockFont: opt("lock.clockFont", ""),
+        /** strftime format, empty = none */
+        date: opt("lock.date", "%A, %d %B"),
+        dateSize: opt("lock.dateSize", 20),
+        /** own text below it */
+        text: opt("lock.text", ""),
+        avatar: opt("lock.avatar", true),
+        avatarSize: opt("lock.avatarSize", 88),
+        /** empty = ~/.face */
+        face: opt("lock.face", ""),
+        userName: opt("lock.userName", true),
+        fieldStyle: opt<"filled" | "outline" | "underline">("lock.fieldStyle", "filled"),
+        fieldWidth: opt("lock.fieldWidth", 340),
+        fieldRadius: opt("lock.fieldRadius", 26),
+        fieldColor: opt("lock.fieldColor", ""),
+        fieldOpacity: opt("lock.fieldOpacity", 0.82),
+        fieldText: opt("lock.fieldText", ""),
+        /** text in the empty field, empty = "Password" */
+        prompt: opt("lock.prompt", ""),
+        button: opt("lock.button", true),
+        buttonColor: opt("lock.buttonColor", ""),
+        music: opt("lock.music", true),
+        /** battery, network and Bluetooth */
+        status: opt("lock.status", true),
+        power: opt("lock.power", true),
     },
     nightLight: {
         temperature: opt("nightLight.temperature", 4500),

@@ -1,8 +1,9 @@
 // Checks the password with PAM.
 import AstalAuth from "gi://AstalAuth"
-import GLib from "gi://GLib"
+import { createState } from "gnim"
 import { exists } from "../../shared/lib/util"
-import { checking, entries, failCount, session, setChecking, setFailCount, setMessage } from "./state"
+import { checking, Door, session, setChecking, setFailCount, setMessage, wrongPassword } from "./state"
+import { face, realName } from "./user"
 
 /** Rules for checking the password. Astal's own aren't installed everywhere, and without any it is always wrong. */
 export const pamService = ["astal-auth", "hyprlock", "swaylock", "gtklock", "login"].find((name) =>
@@ -34,24 +35,16 @@ function checkPassword(password: string, done: (ok: boolean) => void) {
     if (!check.start_authenticate()) done(false)
 }
 
-export function authenticate(password: string) {
+function enter(password: string) {
     if (checking.peek()) return
     setChecking(true)
     setMessage("")
     checkPassword(password, (ok) => {
+        if (!ok) return wrongPassword()
         setChecking(false)
-        if (ok) {
-            setFailCount(0)
-            session.current?.unlock()
-        } else {
-            setFailCount(failCount.peek() + 1)
-            setMessage(failCount.peek() >= 3 ? "Wrong password — Caps Lock?" : "Wrong password")
-            for (const e of entries) {
-                e.text = ""
-                e.grab_focus()
-                e.add_css_class("shake")
-                GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => (e.remove_css_class("shake"), GLib.SOURCE_REMOVE))
-            }
-        }
+        setFailCount(0)
+        session.current?.unlock()
     })
 }
+
+export const pamDoor: Door = { enter, face, name: createState(realName())[0], prompt: createState("Password")[0] }

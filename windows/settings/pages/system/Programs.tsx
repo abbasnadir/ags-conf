@@ -55,7 +55,7 @@ function ToolRow({ id }: { id: ToolId }) {
             <Chips
                 option={option}
                 options={[
-                    { id: "auto", label: "Automatic" },
+                    { id: "auto", label: "Default" },
                     ...installed.map((c) => ({ id: c.id, label: c.label })),
                     ...(info.fixed ? [] : [{ id: "custom", label: "Own command" }]),
                 ]}
@@ -89,7 +89,7 @@ const useful = (id: ToolId) => (id === "gpu" ? canSwitchGpu : id === "brightness
 export function Programs() {
     return (
         <box orientation={Gtk.Orientation.VERTICAL} spacing={18}>
-            <Section title="Programs" hint="Automatic picks one that is installed">
+            <Section title="Programs" hint="The default is the first one that is installed">
                 {EVERYDAY.map((id) => (
                     <ToolRow id={id} />
                 ))}

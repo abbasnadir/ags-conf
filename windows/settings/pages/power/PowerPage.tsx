@@ -23,13 +23,13 @@ const SLEEP_KINDS: Record<SleepKind, string> = {
 }
 
 const BUTTON_ACTIONS: { id: ButtonAction; label: string }[] = [
-    { id: "system", label: "Leave it to the system" },
+    { id: "system", label: "Default" },
     { id: "menu", label: "Power menu" },
     { id: "sleep", label: "Sleep" },
     { id: "lock", label: "Lock" },
     { id: "screen-off", label: "Screen off" },
     { id: "poweroff", label: "Shut down" },
-    { id: "none", label: "Nothing" },
+    { id: "none", label: "None" },
 ]
 
 function Idle() {
@@ -117,6 +117,7 @@ export default function PowerPage() {
             </Section>
             <Modes />
             <Section>
+                <LinkRow title="Lock screen" hint="How it looks, and logging in" icon="lock" onClicked={() => goTo("windows/lock")} />
                 <LinkRow title="Power menu" hint="Its buttons and their look" icon="power_settings_new" onClicked={() => goTo("windows/session")} />
             </Section>
         </Page>

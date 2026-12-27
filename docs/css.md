@@ -228,20 +228,26 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 
 ## Lock screen
 
+Most of it can be changed in Customize > Windows > Lock screen. The login screen doesn't load custom CSS.
+
 | Selector | What it is |
 | --- | --- |
 | `.lock-background` | Picture |
 | `.lock-scrim` | Dark layer over it |
 | `.lock-time` | Clock |
 | `.lock-date` | Date |
+| `.lock-text` | Your own text below it |
+| `.lock-main` | Clock, name and password together |
 | `.lock-avatar` | Your picture |
 | `.lock-user` | Your name |
-| `.lock-entry-box` | Password field |
+| `.lock-entry-box` | Password field, also `.filled`, `.outline` or `.underline` |
+| `.lock-entry-icon` | Icon in it |
 | `.lock-submit` | Button next to it |
 | `.lock-message` | Text after a wrong password |
 | `.lock-media` | Music |
 | `.lock-status` | Battery and network |
 | `.lock-power` | Power buttons |
+| `.lock-session` | Desktop to start, on the login screen |
 
 ## AI chat
 

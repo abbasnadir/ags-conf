@@ -12,6 +12,7 @@ import { initShortcuts } from "./shared/services/desktop/shortcuts"
 import { initTasks } from "./shared/services/desktop/tasks"
 import { initCss } from "./shared/services/look/custom-css"
 import { initHyprlandAnimations } from "./shared/services/look/hyprland-animations"
+import { initLoginLook } from "./shared/services/look/login-look"
 import { initTheme } from "./shared/services/look/theme"
 import { initWallpaper } from "./shared/services/look/wallpaper"
 import { initPower } from "./shared/services/power/buttons"
@@ -46,6 +47,7 @@ function startServices() {
     initPower()
     initIdle()
     initWallpaper()
+    initLoginLook()
 }
 
 function createWindows() {

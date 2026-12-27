@@ -3,7 +3,7 @@
 // by name with openPopup().
 import { createState } from "gnim"
 
-type Actions = { lock(): void; showAi(): void; toggleAi(): void }
+type Actions = { lock(): void; previewLock(): void; showAi(): void; toggleAi(): void }
 
 const actions: Partial<Actions> = {}
 
@@ -16,6 +16,8 @@ function run(name: keyof Actions) {
 }
 
 export const lock = () => run("lock")
+/** Shows the lock screen without locking */
+export const previewLock = () => run("previewLock")
 export const showAi = () => run("showAi")
 export const toggleAi = () => run("toggleAi")
 

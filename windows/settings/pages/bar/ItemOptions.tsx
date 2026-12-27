@@ -210,8 +210,8 @@ export function ItemScreen({ id }: { id: BarModule }) {
             </Section>
             <Section title="More">
                 <Disclosure title="Extra click actions" hint="Run your own command with a middle or right click">
-                    <TextRow title="Middle click" placeholder="Usual action" option={itemOption(id, "middle", "")} />
-                    <TextRow title="Right click" placeholder="Usual action" option={itemOption(id, "right", "")} />
+                    <TextRow title="Middle click" placeholder="Default" option={itemOption(id, "middle", "")} />
+                    <TextRow title="Right click" placeholder="Default" option={itemOption(id, "right", "")} />
                 </Disclosure>
                 {!!related && <LinkRow title={related.title} onClicked={() => goOn(related.path)} />}
             </Section>

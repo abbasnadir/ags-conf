@@ -5,7 +5,7 @@ Material You Hyprland shell for AGS v3 / GTK4. Colors come from the wallpaper vi
 It has a bar, a sidebar, an overview with app launcher, a lock screen, notifications, a music player, an AI chat, and a
 window to customize all of it.
 
-- [Requirements](#requirements), [Hyprland](#hyprland), [Customizing](#customizing)
+- [Requirements](#requirements), [Hyprland](#hyprland), [Customizing](#customizing), [Login screen](#login-screen)
 - [I want to change ...](#i-want-to-change-)
 - [Hardware and troubleshooting](docs/troubleshooting.md): fans, power profiles, web tab on Ubuntu, lock screen, going
   back to the old shell
@@ -36,6 +36,7 @@ installed, and Customize > System can pick any of them or your own command:
 | Brightness | `brightnessctl`, `light` |
 | Calculator | `qalc` (libqalculate), `bc` |
 | Locking and screen off when idle (optional) | `hypridle`, `swayidle` |
+| Login screen (optional) | `greetd` |
 | Waves in the music player (optional) | `pw-record` (PipeWire), `parec` |
 | GPU switching (optional) | `envycontrol`, `supergfxctl` |
 
@@ -110,11 +111,15 @@ Type what you are looking for in the search at the top left, it finds every opti
   and background, and can be copied to the other. Click an item for its own options: icon, color, background, format and
   size of the clock, which status icons show, how workspaces look, middle and right click commands.
   - **Battery**: icon, percentage, charge line and filled bar, with their own colors for high, medium, low, charging, a
-    second color for a gradient and the part that is used up. Also when the color changes.
+    second color for a gradient and the part that is used up. The head, which is the end of the charge, has its own color,
+    shape and size. Also when the color changes.
 - **Sidebar**: drag the parts to sort them and click one to change what is in it and how it looks, such as the quick
   buttons, the performance card, or the first day of the week. Below that are side, width and background of the sidebar.
 - **Windows**: overview with the web search, music player, notifications, AI chat, volume display, power menu and the
   others, each with all of its options. "All windows" changes their backgrounds together, and each can still have its own.
+
+  - **Lock screen**: picture, blur and darkness, place, clock, date, your own text and picture, the password field, and
+    which parts are shown. "Show it" opens it without locking. It can be the [login screen](#login-screen) too.
 
   Every background has color, gradient, opacity, picture, corners, border and text color.
 - **Workspaces**: name, icon, color, look and shortcuts of each workspace. The bar shows
@@ -129,6 +134,24 @@ Type what you are looking for in the search at the top left, it finds every opti
   same list is in [docs/css.md](docs/css.md).
 
 Model thoughts can be turned off in the AI chat's settings, and blur and opacity of the chat are there too.
+
+Colors are picked from a color field, as a hex value or from the screen. "Default" is what the theme says.
+
+## Login screen
+
+The lock screen can also be where you log in when the PC starts. It needs [greetd](https://git.sr.ht/~kennylevinsen/greetd),
+which checks the password and starts your desktop. Turn it on in Customize > Windows > Lock screen, or with:
+
+```sh
+~/.config/ags/system/login/setup.sh install   # or remove, or status
+```
+
+It asks for your password, because it copies the login screen to `/usr/local/share/ags-login` and changes
+`/etc/greetd/config.toml`. The old file is kept next to it. If the login screen doesn't come up or crashes, the login that
+greetd used before takes over. `remove` puts everything back.
+
+It follows what you change in Customize: the shell copies the look, the picture and the keyboard layout to
+`/var/lib/ags-login/look`, where everybody on the PC can read them. Changes of its code need "Update" on the same page.
 
 ## Good to know
 
@@ -162,6 +185,7 @@ Model thoughts can be turned off in the AI chat's settings, and blur and opacity
 | --- | --- |
 | an item in the bar | `bar/items/` |
 | Wi-Fi, Bluetooth, sound, calendar or the buttons in the sidebar | `sidebar/`, one folder for each |
+| the login screen | `windows/lock/login/`, and `system/login/` for how it is started |
 | the lock screen, overview, notifications, AI chat, power menu ... | `windows/`, one folder for each |
 | colors, sizes and shapes | `styles/`, in the same folders |
 | a page of the Customize window | `windows/settings/pages/` |

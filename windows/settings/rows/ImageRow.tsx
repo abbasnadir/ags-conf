@@ -1,17 +1,18 @@
-// Row to pick a picture.
+// Rows to pick a picture.
 import { Gtk } from "ags/gtk4"
 import { createComputed, createState } from "gnim"
 import { pictureStyle, thumbnail } from "../../../shared/lib/image"
 import { refreshWallpapers, wallpapers } from "../../../shared/services/look/wallpaper"
 import { closePopup, openPopup } from "../../../shared/services/popups"
+import { Option } from "../../../shared/settings/store"
 import { SurfaceOptions } from "../../../shared/settings/surfaces"
 import { Flow } from "../../../shared/ui/Flow"
 import { currentPlace } from "../nav"
 import { ChoiceRow, percent, SliderRow } from "./controls"
-import { Disclosure } from "./layout"
+import { Disclosure, Visible } from "./layout"
 
 /** Opens a file dialog. The settings window has to make room, because it covers everything. */
-async function choosePicture(): Promise<string | null> {
+export async function choosePicture(): Promise<string | null> {
     closePopup("settings")
     const images = new Gtk.FileFilter({ name: "Pictures" })
     images.add_pixbuf_formats()
@@ -30,12 +31,10 @@ async function choosePicture(): Promise<string | null> {
     })
 }
 
-/** A picture for a background: none, the wallpaper, one from the wallpaper list or any file. */
-export function ImageRow({ title, options }: { title: string; options: SurfaceOptions }) {
-    const { image, strength, blur, fit } = options
+/** None, the wallpaper, one from the wallpaper list or any file. `children` are shown below the choice. */
+export function PictureRow({ title, image, children }: { title: string; image: Option<string>; children?: JSX.Element | JSX.Element[] }) {
     /** There can be hundreds, so they wait until somebody looks. */
     const [opened, setOpened] = createState(false)
-    const hasImage = image.get((v) => v !== "")
     const chip = (id: string, label: string) => (
         <button class={image.get((v) => `chip ${v === id ? "active" : ""}`)} onClicked={() => image.set(id)}>
             <label label={label} />
@@ -69,6 +68,17 @@ export function ImageRow({ title, options }: { title: string; options: SurfaceOp
                     />
                 )}
             </Flow>
+            {children as JSX.Element}
+        </Disclosure>
+    )
+}
+
+/** A picture for a background, with how it is drawn. */
+export function ImageRow({ title, options }: { title: string; options: SurfaceOptions }) {
+    const { image, strength, blur, fit } = options
+    const hasImage: Visible = image.get((v) => v !== "")
+    return (
+        <PictureRow title={title} image={image}>
             <SliderRow title="Strength" option={strength} min={0.05} max={1} step={0.05} format={percent} visible={hasImage} />
             <SliderRow title="Blur" option={blur} min={0} max={5} step={1} format={(v) => (v ? String(v) : "Off")} visible={hasImage} />
             <ChoiceRow
@@ -81,6 +91,6 @@ export function ImageRow({ title, options }: { title: string; options: SurfaceOp
                 ]}
                 visible={hasImage}
             />
-        </Disclosure>
+        </PictureRow>
     )
 }

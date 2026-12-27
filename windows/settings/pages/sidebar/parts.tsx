@@ -76,7 +76,7 @@ const OPTIONS: Record<string, () => JSX.Element> = {
                 title="Weeks start on"
                 option={tasks.weekStart}
                 options={[
-                    { id: "auto", label: "Automatic" },
+                    { id: "auto", label: "Default" },
                     { id: "monday", label: "Monday" },
                     { id: "sunday", label: "Sunday" },
                     { id: "saturday", label: "Saturday" },

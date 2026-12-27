@@ -49,6 +49,13 @@ export interface Option<T> {
 /** Every option by its name in settings.json */
 export const options = new Map<string, Option<any>>()
 
+const defaults = new Map<string, unknown>()
+
+/** Sets all options whose name starts with this back to their default. */
+export function resetOptions(prefix: string) {
+    for (const [key, option] of options) if (key.startsWith(prefix)) option.set(defaults.get(key))
+}
+
 export function opt<T>(key: string, fallback: T): Option<T> {
     const initial = key in stored! ? (stored![key] as T) : fallback
     const [get, setState] = createState<T>(initial)
@@ -61,6 +68,7 @@ export function opt<T>(key: string, fallback: T): Option<T> {
         save()
     }
     options.set(key, option)
+    defaults.set(key, fallback)
     return option
 }
 

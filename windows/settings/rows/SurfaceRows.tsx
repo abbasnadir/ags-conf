@@ -1,6 +1,7 @@
 // Background, shape and text of one part of the shell. Part of the screen of that part.
 import { Gtk } from "ags/gtk4"
 import { createComputed } from "gnim"
+import { palette } from "../../../shared/services/look/palette"
 import { openPopup } from "../../../shared/services/popups"
 import { BARS } from "../../../shared/settings/bar"
 import { settings } from "../../../shared/settings/options"
@@ -38,7 +39,9 @@ export function SurfaceButtons({ ids }: { ids: Surface[] }) {
 
 /** `name` is for screens that have more than one. */
 export function SurfaceRows({ id, name }: { id: Surface; name?: string }) {
-    const { window } = surfaceInfo(id)
+    const { window, widgets } = surfaceInfo(id)
+    const fromTheme = (role: string) => palette((p) => p[role] ?? "")
+    const usualColor = fromTheme(Object.values(widgets)[0] ?? "surface_container")
     const options = surfaceOptions(id)
     const isWindow = window || id === "all"
     const barStyle = id === "top" || id === "bottom" ? BARS[id].style : null
@@ -52,7 +55,7 @@ export function SurfaceRows({ id, name }: { id: Surface; name?: string }) {
                     hint="With the Islands shape this bar has no background, only its items do. Theirs is on the Bar page under “All items”."
                     visible={islands}
                 />
-                <ColorRow title="Color" option={options.color} />
+                <ColorRow title="Color" option={options.color} usualColor={usualColor} />
                 <ColorRow title="Second color" hint="Makes it a gradient" usual="None" option={options.color2} />
                 <ChoiceRow
                     title="Direction"
@@ -79,8 +82,8 @@ export function SurfaceRows({ id, name }: { id: Surface; name?: string }) {
                     visible={barStyle ? barStyle.get((s) => s === "floating") : true}
                 />
                 <SliderRow title="Border" option={options.border} min={0} max={6} step={1} format={px} />
-                <ColorRow title="Color of the border" option={options.borderColor} visible={options.border.get((b) => b > 0)} />
-                <ColorRow title="Color of the text" option={options.text} />
+                <ColorRow title="Color of the border" option={options.borderColor} usualColor={fromTheme("outline_variant")} visible={options.border.get((b) => b > 0)} />
+                <ColorRow title="Color of the text" option={options.text} usualColor={fromTheme("on_surface")} />
                 {(isPopup(id) || id === "all") && <SliderRow title="Space inside" option={options.padding} min={4} max={40} step={1} format={px} />}
                 {isWindow && <SwitchRow title="Shadow" option={options.shadow} />}
             </Section>

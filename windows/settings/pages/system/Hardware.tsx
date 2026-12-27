@@ -44,7 +44,7 @@ export function Hardware() {
                     title="Backlight"
                     hint="Used after the shell restarts"
                     option={hardware.backlight}
-                    options={[{ id: "", label: "Automatic" }, ...backlights.map((b) => ({ id: b, label: b }))]}
+                    options={[{ id: "", label: "Default" }, ...backlights.map((b) => ({ id: b, label: b }))]}
                 />
             )}
             <Disclosure title="Fan control by hand" hint="Only for laptops whose fans aren't found">

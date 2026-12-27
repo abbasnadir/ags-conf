@@ -14,10 +14,10 @@ type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right"
 function chargePattern(stops: ChargeStop[], corner: Corner, r: number, barWidth: number) {
     const start = corner.endsWith("left") ? 0 : r - barWidth
     const pattern = new Cairo.LinearGradient(start, 0, start + barWidth, 0)
-    for (const [at, color, alpha] of stops) {
+    for (const [at, color, alpha, px = 0] of stops) {
         const c = new Gdk.RGBA()
         c.parse(color)
-        pattern.addColorStopRGBA(at, c.red, c.green, c.blue, alpha)
+        pattern.addColorStopRGBA(Math.max(0, at + px / barWidth), c.red, c.green, c.blue, alpha)
     }
     return pattern
 }

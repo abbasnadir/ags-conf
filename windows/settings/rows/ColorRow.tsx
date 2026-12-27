@@ -1,24 +1,21 @@
 // Row to pick a color.
 import { Gtk } from "ags/gtk4"
-import { Accessor, createComputed } from "gnim"
-import { parseHex } from "../../../shared/lib/color"
+import { Accessor, createComputed, createState } from "gnim"
+import { palette } from "../../../shared/services/look/palette"
 import { Option } from "../../../shared/settings/store"
-import { TextField } from "./controls"
+import { Lazy } from "../../../shared/ui/Popup"
+import { ColorPicker } from "./ColorPicker"
 import { Disclosure, Visible } from "./layout"
 
-export const SWATCHES = [
-    "#ef5350", "#ff7043", "#ffb300", "#c0ca33", "#66bb6a", "#26a69a",
-    "#29b6f6", "#5c7cfa", "#9575cd", "#ec407a", "#8d6e63", "#90a4ae",
-]
-
 /**
- * A color, or "" for the usual one: that of the theme, or what `usual` says. With `allowNone` it can also be "none".
+ * A color, or "" for the default one. With `allowNone` it can also be "none". Where no color is the default,
+ * `usual` is "None".
  */
 export function ColorRow({
     title,
     hint,
     option,
-    usual = "Theme",
+    usual = "Default",
     usualColor,
     allowNone = false,
     visible = true,
@@ -26,23 +23,27 @@ export function ColorRow({
     title: string
     hint?: string
     option: Option<string>
-    usual?: string
-    /** shown next to `usual` */
+    usual?: "Default" | "None"
+    /** what the default looks like */
     usualColor?: Accessor<string>
     allowNone?: boolean
     visible?: Visible
 }) {
+    const [opened, setOpened] = createState(false)
     const special = (id: string, label: string) => (
-        <button class={option.get((v) => `chip ${v === id ? "active" : ""}`)} onClicked={() => option.set(id)}>
+        <button class={option.get((v) => `chip ${v === id ? "active" : ""}`)} valign={Gtk.Align.CENTER} onClicked={() => option.set(id)}>
             <label label={label} />
         </button>
     )
     const shown = createComputed(() => option() || usualColor?.() || "")
+    /** The picker needs some color to start from */
+    const start = createComputed(() => [shown(), usualColor?.() ?? "", palette().primary ?? ""].find((c) => c.startsWith("#")) ?? "#8ab4f8")
     return (
         <Disclosure
             title={title}
             hint={hint}
             visible={visible}
+            onOpen={() => setOpened(true)}
             end={
                 (
                     <box spacing={8}>
@@ -57,26 +58,14 @@ export function ColorRow({
                 ) as JSX.Element
             }
         >
-            <box spacing={6}>
-                {special("", usual)}
-                {allowNone && special("none", "None")}
-                <box spacing={4} homogeneous hexpand>
-                    {SWATCHES.map((s) => (
-                        <button
-                            class={option.get((v) => `color-swatch ${v === s ? "active" : ""}`)}
-                            css={`background-color: ${s};`}
-                            tooltipText={s}
-                            onClicked={() => option.set(s)}
-                        />
-                    ))}
-                </box>
-                <TextField
-                    option={option}
-                    width={8}
-                    placeholder="#hex"
-                    parse={(text) => (text.trim() === "" ? "" : parseHex(text))}
-                />
-            </box>
+            <Lazy when={opened}>
+                {() => (
+                    <ColorPicker color={start} onPick={option.set}>
+                        {special("", usual)}
+                        {allowNone ? special("none", "None") : <box visible={false} />}
+                    </ColorPicker>
+                )}
+            </Lazy>
         </Disclosure>
     )
 }

@@ -1,6 +1,7 @@
 // Color math, and the fine-tuning of generated palettes.
 
 export type Hsl = { h: number; s: number; l: number }
+export type Hsv = { h: number; s: number; v: number }
 
 /** Accepts "#rgb", "rrggbb" and "#rrggbb"; returns null for anything else. */
 export function parseHex(text: string): string | null {
@@ -62,6 +63,18 @@ export function hslToHex({ h, s, l }: Hsl) {
         return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))
     }
     return toHex([f(0), f(8), f(4)])
+}
+
+export function hexToHsv(hex: string): Hsv {
+    const { h, s, l } = hexToHsl(hex)
+    const v = l + s * Math.min(l, 1 - l)
+    return { h, s: v === 0 ? 0 : 2 * (1 - l / v), v }
+}
+
+export function hsvToHex({ h, s, v }: Hsv) {
+    const l = v * (1 - s / 2)
+    const side = Math.min(l, 1 - l)
+    return hslToHex({ h, s: side === 0 ? 0 : (v - l) / side, l })
 }
 
 /** The same color, made darker or lighter until it can be read on `bg`. */

@@ -81,3 +81,10 @@ export const batterySecondColor = createComputed(() => picked("second") ?? batte
 
 /** For the part that is used up, null when none is picked. */
 export const batteryEmptyColor = createComputed(() => picked("empty"))
+
+/** For the end of the charge, null when it isn't marked. */
+export const batteryHeadColor = createComputed(() =>
+    own()[colors()]?.head === "none" ? null : (picked("head") ?? batterySecondColor()),
+)
+/** Without a color of its own, the end only stands out where the rest is see-through. */
+export const headPicked = createComputed(() => picked("head") !== null)

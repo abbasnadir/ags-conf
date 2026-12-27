@@ -4,6 +4,11 @@ Nothing open. Add new points here.
 
 # Done
 
+- [x] **Color picker**: a color field with hue, hex and picking from the screen, everywhere a color can be changed.
+- [x] **"Default" and "None"** instead of "Automatic", "Theme", "My config" and others.
+- [x] **Head of the battery**: color, shape and size of the end of the charge, or none.
+- [x] **Lock screen in Customize**, with a preview.
+- [x] **Login screen**: the lock screen can replace the login manager, through greetd.
 - [x] **Everything about one thing in one place**: Customize is grouped into Look, Bar, Sidebar and Windows, and each part
   has one screen with all of its options. The Backgrounds page is gone.
 - [x] **Battery colors**: every level, charging, a second color and the used up part, for both color sets.

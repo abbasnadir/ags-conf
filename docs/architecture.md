@@ -1,6 +1,7 @@
 # How the shell is built
 
 `app.tsx` starts everything: first the services, then the windows. It holds no logic of its own.
+`login.tsx` starts the login screen, which is a program of its own.
 
 ## Folders
 
@@ -102,6 +103,11 @@ Animations of Hyprland are in `shared/services/look/hyprland-animations.ts`.
 
 - Some very large components are still one piece, because their parts share a lot of state:
   `windows/ai/AiPanel.tsx` (moving and resizing) and `windows/overview/workspace-preview.ts` (dragging windows).
+- `windows/lock/LockWindow.tsx` is the lock screen, the login screen and the preview. They only differ in the `Door` they
+  get, which says who checks the password: PAM (`password.ts`), greetd (`login/`) or nobody (`preview.tsx`).
+- The login screen runs as another user, before anybody is logged in. It has no access to your files, so
+  `shared/services/look/login-look.ts` gives it a copy of what it needs. Never put anything private in there. An installed
+  one keeps its old code until `system/login/setup.sh install` runs again.
 - `windows/lock/` protects the PC. Test changes to it with a way out at hand, see "If the lock screen crashes" in
   [troubleshooting.md](troubleshooting.md).
 

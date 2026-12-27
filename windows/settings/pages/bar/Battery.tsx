@@ -1,7 +1,7 @@
 // Screen of the battery: how the bar shows it, and its colors.
 import { Gtk } from "ags/gtk4"
 import { createComputed } from "gnim"
-import { batteryIcon, colorIcon, pickedColor, usualColor } from "../../../../shared/services/devices/battery"
+import { batteryIcon, batterySecondColor, colorIcon, pickedColor, usualColor } from "../../../../shared/services/devices/battery"
 import { itemOption } from "../../../../shared/settings/bar"
 import { settings } from "../../../../shared/settings/options"
 import { Option } from "../../../../shared/settings/store"
@@ -20,8 +20,9 @@ function shown(part: string): Option<boolean> {
     return Object.assign(() => get(), { get, peek: () => get.peek(), set })
 }
 const icon = shown("battery")
-const COLORS = ["good", "mid", "low", "charging", "second", "empty"] as const
+const COLORS = ["good", "mid", "low", "charging", "second", "empty", "head"] as const
 const picked = Object.fromEntries(COLORS.map((c) => [c, pickedColor(c)])) as Record<(typeof COLORS)[number], Option<string>>
+const hasHead = picked.head.get((c) => c !== "none")
 const anyPicked = createComputed(() => COLORS.some((c) => picked[c]() !== ""))
 
 const below = (v: number) => `${v}%`
@@ -80,12 +81,25 @@ export function BatteryScreen() {
                         { id: "theme", label: "Theme" },
                     ]}
                 />
-                <ColorRow title="High" option={picked.good} usual="Automatic" usualColor={usualColor("good")} />
-                <ColorRow title="Medium" option={picked.mid} usual="Automatic" usualColor={usualColor("mid")} />
-                <ColorRow title="Low" option={picked.low} usual="Automatic" usualColor={usualColor("low")} />
-                <ColorRow title="While charging" option={picked.charging} usual="No change" />
-                <ColorRow title="Second color" hint="Makes the line and the filled bar a gradient" option={picked.second} usual="None" />
-                <ColorRow title="Used up part" hint="The rest of the line and of the bar" option={picked.empty} usual="Automatic" />
+                <ColorRow title="High" option={picked.good} usualColor={usualColor("good")} />
+                <ColorRow title="Medium" option={picked.mid} usualColor={usualColor("mid")} />
+                <ColorRow title="Low" option={picked.low} usualColor={usualColor("low")} />
+                <ColorRow title="While charging" option={picked.charging} usual="None" hint="The same color for every level" />
+                <ColorRow title="Second color" hint="Makes it a gradient that ends in this color" option={picked.second} usual="None" />
+                <ColorRow title="Used up part" hint="The rest of the line and of the bar" option={picked.empty} />
+            </Section>
+            <Section title="Head" hint="The end of the charge">
+                <ColorRow title="Color" option={picked.head} usualColor={batterySecondColor} allowNone />
+                <ChoiceRow
+                    title="Shape"
+                    option={battery.headShape}
+                    options={[
+                        { id: "line", label: "Line" },
+                        { id: "glow", label: "Fading in" },
+                    ]}
+                    visible={hasHead}
+                />
+                <SliderRow title="Size" option={battery.headSize} min={1} max={120} step={1} format={px} visible={hasHead} />
             </Section>
             <Section folded title="When the color changes">
                 <SliderRow title="Medium below" option={battery.medium} min={5} max={95} step={5} format={below} />

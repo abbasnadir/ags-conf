@@ -10,10 +10,10 @@ import { setWallpaper } from "./wallpaper"
 const WALLPAPER = "wallpaper.current"
 const STYLES = "css.styles"
 const EXTRA = [WALLPAPER, STYLES, "css.enabled", "workspaces"]
-const NOT_LOOK = ["theme.saved", "theme.withWallpaper", "theme.applyToApps", "bar.specialWorkspaces"]
+const NOT_LOOK = ["theme.saved", "theme.withWallpaper", "theme.applyToApps", "bar.specialWorkspaces", "lock.face", "lock.text", "lock.prompt"]
 
 const isLook = (key: string) =>
-    EXTRA.includes(key) || (/^(theme|bar|battery|batteryStrip|corners|sidebar|media|ai\.look)\b/.test(key) && !NOT_LOOK.includes(key))
+    EXTRA.includes(key) || (/^(theme|bar|battery|batteryStrip|corners|sidebar|media|lock|ai\.look)\b/.test(key) && !NOT_LOOK.includes(key))
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 

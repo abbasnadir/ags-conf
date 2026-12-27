@@ -15,6 +15,8 @@ const ALIASES: Record<string, string> = {
     ai: "windows/ai",
     notifications: "windows/notifications",
     overview: "windows/overview",
+    lock: "windows/lock",
+    login: "windows/lock",
     layout: "bar",
     battery: "bar/battery",
     programs: "system",

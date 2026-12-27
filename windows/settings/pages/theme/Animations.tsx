@@ -7,7 +7,7 @@ import { Section } from "../../rows/layout"
 const { animations } = settings
 
 const WORKSPACES: { id: WorkspaceAnimation; label: string }[] = [
-    { id: "config", label: "My config" },
+    { id: "config", label: "Default" },
     { id: "slide", label: "Slide" },
     { id: "slidevert", label: "Slide up" },
     { id: "glide", label: "Glide" },
@@ -39,10 +39,10 @@ export function Animations() {
             />
             <ChoiceRow
                 title="Opening and closing windows"
-                hint="My config leaves it to hyprland.lua"
+                hint="The default is what hyprland.lua says"
                 option={animations.windows}
                 options={[
-                    { id: "config", label: "My config" },
+                    { id: "config", label: "Default" },
                     { id: "pop", label: "Pop" },
                     { id: "slide", label: "Slide" },
                     { id: "unfold", label: "Unfold" },

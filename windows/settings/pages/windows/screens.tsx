@@ -12,6 +12,7 @@ import { SurfaceButtons, SurfaceRows } from "../../rows/SurfaceRows"
 import { ChipsRow, ChoiceRow, percent, px, seconds, SliderRow } from "../../rows/controls"
 import { Block, Page, Row, Section } from "../../rows/layout"
 import { OrderRows } from "../../rows/lists"
+import { LockScreen } from "./LockScreen"
 import { WebSearch } from "./WebSearch"
 
 /** The windows on the page, in order, with a few words about each */
@@ -27,7 +28,8 @@ export const WINDOWS: Partial<Record<Surface, string>> = {
     shortcuts: "Background",
     settings: "Background of this window",
 }
-export const windowScreens = Object.keys(WINDOWS)
+/** The lock screen isn't one of the surfaces, it has options of its own. */
+export const windowScreens = [...Object.keys(WINDOWS), "lock"]
 
 function Overview() {
     return (
@@ -58,7 +60,7 @@ function Media() {
                 options={[
                     { id: "waves", label: "Waves" },
                     { id: "bars", label: "Bars" },
-                    { id: "off", label: "Nothing" },
+                    { id: "off", label: "None" },
                 ]}
                 visible={round}
             />
@@ -155,7 +157,8 @@ const OPTIONS: Partial<Record<Surface, () => JSX.Element>> = {
     session: PowerMenu,
 }
 
-export function WindowScreen({ id }: { id: Surface }) {
+export function WindowScreen({ id }: { id: Surface | "lock" }) {
+    if (id === "lock") return <LockScreen />
     const { label, icon } = surfaceInfo(id)
     const options = OPTIONS[id]
     return (

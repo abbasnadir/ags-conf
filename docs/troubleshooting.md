@@ -61,12 +61,21 @@ refuses to lock, because no password would be accepted. On NixOS add `security.p
 
 ```sh
 export WAYLAND_DISPLAY=wayland-1 HYPRLAND_INSTANCE_SIGNATURE=$(ls /run/user/1000/hypr | head -1)
-hyprctl eval 'hl.config({ misc = { allow_session_lock_restore = true } })'
-ags quit; ags run --log-file /tmp/ags.log &
-sleep 2; ags request lock
+hyprctl eval 'hl.clear_crashed_lockscreen()'
 ```
 
-Switch back with Ctrl+Alt+F1 and unlock normally.
+Switch back with Ctrl+Alt+F1. If the shell is gone too, open a terminal and run `~/.config/ags/system/run.sh`.
+
+## Login screen
+
+If it doesn't come up within 20 seconds or crashes, the login from before takes over. Why is in
+`/var/lib/ags-login/home/login.log` (read it with `sudo`). To get rid of it from a TTY (Ctrl+Alt+F3):
+
+```sh
+~/.config/ags/system/login/setup.sh remove
+```
+
+Without the shell, `sudo cp /etc/greetd/config.toml.before-ags-login /etc/greetd/config.toml` does the same.
 
 ## Going back to the old shell
 

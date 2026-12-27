@@ -78,6 +78,8 @@ export type BatteryColors = {
     second?: string
     /** what is used up already */
     empty?: string
+    /** the end of the charge, can also be "none" */
+    head?: string
 }
 
 export type ScreenPosition = "top-left" | "top" | "top-right" | "bottom-left" | "bottom" | "bottom-right"

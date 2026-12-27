@@ -7,6 +7,7 @@ import { CACHE_DIR, debounce, ensureDir, exists, readText, sh, writeText } from 
 import { settings } from "../../settings/options"
 import { setGtkMode, writeAppColors } from "./app-colors"
 import { itemCss } from "./item-css"
+import { lockCss } from "./lock-css"
 import {
     averageColor,
     MatugenOutput,
@@ -43,7 +44,7 @@ function applyCss(colors: Record<string, string>) {
         )
         css += `\n.ai-panel label:not(.icon), .ai-panel textview { font-size: ${aiScale}em; }\n`
     }
-    css += `\n${surfaceCss()}\n${itemCss()}\n`
+    css += `\n${surfaceCss()}\n${itemCss()}\n${lockCss()}\n`
     if (css === currentCss) return
     currentCss = css
 
@@ -162,6 +163,7 @@ export function initTheme(css: string) {
         settings.animations.speed,
         settings.wallpaper.current,
         ...Object.values(settings.ai.look),
+        ...Object.values(settings.lock),
     ]) {
         o.get.subscribe(refreshStyle)
     }

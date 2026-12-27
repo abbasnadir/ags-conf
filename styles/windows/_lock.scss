@@ -21,6 +21,10 @@ window.lock-window {
     color: white;
 }
 
+.lock-main {
+    margin: 0 64px;
+}
+
 .lock-time {
     font-size: 112px;
     font-weight: 300;
@@ -29,23 +33,20 @@ window.lock-window {
 }
 
 .lock-date {
-    font-size: 20px;
     color: ca(on-surface, 0.9);
 }
 
-.lock-auth {
-    min-width: 340px;
+.lock-text {
+    margin-top: 10px;
+    font-size: 16px;
+    color: ca(on-surface, 0.9);
 }
 
 .lock-avatar {
-    min-width: 88px;
-    min-height: 88px;
     border-radius: $r-full;
     background-color: c(primary-container);
     color: c(on-primary-container);
     .lock-avatar-img {
-        min-width: 88px;
-        min-height: 88px;
         border-radius: $r-full;
         background-size: cover;
         background-position: center;
@@ -59,11 +60,12 @@ window.lock-window {
 }
 
 .lock-entry-box {
-    @include surface(surface-container-high, 0.82);
-    border-radius: $r-full;
     padding: 4px 4px 4px 16px;
-    min-width: 320px;
     border: 1px solid ca(outline-variant, 0.5);
+
+    .lock-entry-icon {
+        opacity: 0.6;
+    }
 
     .lock-entry {
         border: none;
@@ -78,9 +80,6 @@ window.lock-window {
         @include reset-button;
         min-width: 40px;
         min-height: 40px;
-        border-radius: $r-full;
-        background-color: c(primary);
-        color: c(on-primary);
     }
 }
 
@@ -143,6 +142,21 @@ window.lock-window {
     @include surface(surface-container, 0.6);
     border-radius: $r-full;
     padding: 8px 16px;
+}
+
+.lock-session {
+    @include reset-button;
+    padding: 8px 16px;
+    border-radius: $r-full;
+    background-color: ca(surface-container, 0.6);
+    color: c(on-surface);
+    &:hover {
+        background-color: c(surface-container-high);
+    }
+}
+
+.lock-preview-close {
+    margin: 28px 36px;
 }
 
 .lock-power {
