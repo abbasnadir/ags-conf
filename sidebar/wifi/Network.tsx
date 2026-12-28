@@ -22,9 +22,11 @@ import { openView } from "./view"
 function LoginForm({ user, busy, onLogin }: { user: boolean; busy: Accessor<boolean>; onLogin: (login: Login) => void }) {
     const [method, setMethod] = createState<LoginMethod>("peap")
     let name: Gtk.Entry | null = null
+    let server: Gtk.Entry | null = null
     let password: Gtk.PasswordEntry
     const submit = () =>
-        !busy.peek() && onLogin({ password: password.text, user: name?.text.trim(), method: method.peek() })
+        !busy.peek() &&
+        onLogin({ password: password.text, user: name?.text.trim(), method: method.peek(), server: server?.text.trim() })
     return (
         <box orientation={Gtk.Orientation.VERTICAL} spacing={6}>
             {user && (
@@ -48,6 +50,7 @@ function LoginForm({ user, busy, onLogin }: { user: boolean; busy: Accessor<bool
                     <label label="Connect" />
                 </button>
             </box>
+            {user && <entry placeholderText="Server, e.g. radius.school.edu" $={(self) => (server = self)} onActivate={submit} />}
             {user && (
                 <box spacing={6}>
                     <label class="list-subtitle" label="Method" hexpand xalign={0} tooltipText="Try the other one when your login doesn't work" />
@@ -61,7 +64,7 @@ function LoginForm({ user, busy, onLogin }: { user: boolean; busy: Accessor<bool
             {user && (
                 <label
                     class="list-subtitle"
-                    label="Anyone can set up a network with this name, and your PC can't check whose it is. Only log in where you expect it."
+                    label="Anyone can set up a network with this name to get your password. Your PC notices that when it knows the server, which your school or company can tell you. Without it, only log in where you expect this network."
                     wrap
                     xalign={0}
                 />

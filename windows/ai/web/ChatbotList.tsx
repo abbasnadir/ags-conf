@@ -1,32 +1,39 @@
 // List of chatbots.
 import { Gtk } from "ags/gtk4"
-import { Accessor, createState, For, With } from "gnim"
+import { Accessor, For, With } from "gnim"
+import Pango from "gi://Pango"
 import { animated } from "../../../shared/settings/animations"
 import { Icon } from "../../../shared/ui/Icon"
-import { config, domainOf, normalizeUrl, saveConfig, WebProvider } from "./config"
+import { allowSite, config, domainOf, normalizeUrl, WebProvider } from "./config"
 import { deleteFavicon, favicons, fetchFavicon } from "./favicons"
 
 /** The list that slides in from the left: pick a chatbot, add one or remove one. */
-export function ChatbotList({ open, address, onPick }: { $type?: string; open: Accessor<boolean>; address: Accessor<string>; onPick: (url: string) => void }) {
-    const [providers, setProviders] = createState<WebProvider[]>(config.providers)
-
-    const commitProviders = (list: WebProvider[]) => {
-        config.providers = list
-        setProviders(list)
-        saveConfig()
-    }
-
+export function ChatbotList({
+    open,
+    address,
+    providers,
+    onChange,
+    onPick,
+}: {
+    $type?: string
+    open: Accessor<boolean>
+    address: Accessor<string>
+    providers: Accessor<WebProvider[]>
+    onChange: (list: WebProvider[]) => void
+    onPick: (url: string) => void
+}) {
     const addProvider = (name: string, url: string) => {
         const clean = normalizeUrl(url)
         name = name.trim()
         if (!name || !clean) return false
-        commitProviders([...config.providers, { name, badge: name.charAt(0).toUpperCase(), url: clean }])
+        allowSite(clean)
+        onChange([...config.providers, { name, badge: name.charAt(0).toUpperCase(), url: clean }])
         fetchFavicon(clean)
         return true
     }
 
     const removeProvider = (provider: WebProvider) => {
-        commitProviders(config.providers.filter((p) => p !== provider))
+        onChange(config.providers.filter((p) => p !== provider))
         deleteFavicon(provider.url)
     }
 
@@ -75,7 +82,10 @@ export function ChatbotList({ open, address, onPick }: { $type?: string; open: A
                                                     }
                                                 </With>
                                             </box>
-                                            <label label={p.name} halign={Gtk.Align.START} hexpand ellipsize={3} />
+                                            <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER} hexpand>
+                                                <label label={p.name} halign={Gtk.Align.START} ellipsize={Pango.EllipsizeMode.END} />
+                                                <label class="ai-web-domain" label={domainOf(p.url)} halign={Gtk.Align.START} ellipsize={Pango.EllipsizeMode.START} />
+                                            </box>
                                         </box>
                                     </button>
                                     <button

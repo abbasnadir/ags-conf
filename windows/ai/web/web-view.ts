@@ -4,6 +4,7 @@ import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import { openLink } from "../../../shared/lib/tools"
 import { CACHE_DIR, DATA_DIR } from "./config"
+import { watchDownloads } from "./downloads"
 import { askPermission, forgetQuestions } from "./permissions"
 import { WebKitNS, WebView } from "./webkit"
 
@@ -16,6 +17,8 @@ export function createWebView(W: WebKitNS): WebView {
     session
         .get_cookie_manager()
         .set_persistent_storage(`${DATA_DIR}/cookies.sqlite`, W.CookiePersistentStorage.SQLITE)
+
+    watchDownloads(session)
 
     const settings = new W.Settings()
     settings.enable_webrtc = true

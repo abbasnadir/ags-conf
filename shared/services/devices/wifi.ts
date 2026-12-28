@@ -1,7 +1,7 @@
 // Joining Wi-Fi networks and saving their passwords. Everything about saved ones is in connections.ts.
 import NM from "gi://NM"
 import GLib from "gi://GLib"
-import { commit, connectSaved, Failure, nmcli, setPassword, wrongFormat } from "./connections"
+import { checkServer, commit, connectSaved, Failure, nmcli, setPassword, wrongFormat, wrongServer } from "./connections"
 import { AccessPoint, client, keyOf, networkKey } from "./network"
 
 // Bits of NM80211ApSecurityFlags
@@ -23,6 +23,8 @@ export interface Login {
     password: string
     user?: string
     method?: LoginMethod
+    /** Name of the server that checks the login. Only with it the PC notices a fake network. */
+    server?: string
 }
 
 /**
@@ -56,11 +58,12 @@ function addConnection(connection: NM.Connection) {
     )
 }
 
-function enterpriseLogin({ user = "", password, method = "peap" }: Login) {
+function enterpriseLogin({ user = "", password, method = "peap", server = "" }: Login) {
     const s = new NM.Setting8021x({ identity: user, password, passwordFlags: NM.SettingSecretFlags.NONE })
     s.add_eap_method(method)
     if (method === "peap") s.phase2Auth = "mschapv2"
     else s.phase2Auth = "pap"
+    checkServer(s, server)
     return s
 }
 
@@ -94,7 +97,7 @@ async function changeLogin(connection: NM.RemoteConnection, login: Login, keyMgm
 }
 
 async function connectWithLogin(ssid: string, login: Login, keyMgmt: string, hidden: boolean): Promise<Failure | null> {
-    const wrong = keyMgmt === "wpa-eap" ? (login.user ? "" : "Enter your user name too") : wrongFormat(login.password, keyMgmt)
+    const wrong = keyMgmt === "wpa-eap" ? (login.user ? wrongServer(login.server) : "Enter your user name too") : wrongFormat(login.password, keyMgmt)
     if (wrong) return { message: wrong, login: true }
     try {
         const saved = savedNetworks().get(networkKey(ssid, true))
@@ -103,7 +106,7 @@ async function connectWithLogin(ssid: string, login: Login, keyMgmt: string, hid
         const failed = await connectSaved(connection.get_uuid()!)
         // A mistyped password isn't worth keeping. After any other problem it may well be right.
         if (failed?.login && !saved) connection.delete_async(null, null)
-        return failed
+        return failed?.login && login.server ? { ...failed, message: "Could not connect. Are the login and the server right?" } : failed
     } catch (e) {
         console.error("could not save the network:", e)
         return { message: "NetworkManager didn't accept this network", login: false }

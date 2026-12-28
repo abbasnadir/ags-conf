@@ -1,15 +1,24 @@
-// Reads and saves ~/.config/ags-shell/settings.json.
+// Reads and saves ~/.config/ags-shell/settings.json. People copy that folder from others, so a value only gets in when it
+// has the type that its option expects, and those in ask.ts wait for your OK when they aren't yours.
+//
+// All of the configuration is in that folder. Deleting it while the shell is stopped brings every default back.
 import GLib from "gi://GLib"
 import { Accessor, createState, createComputed } from "gnim"
-import { CONFIG_DIR, debounce, privateDir, readText, writeText } from "../lib/util"
+import { allow, allowed, IS_LOGIN, isUpdate } from "../lib/allowed"
+import { Check, like } from "../lib/check"
+import { shortPath } from "../lib/pictures"
+import { linkAnswers, readShared, sharedPath, writeShared } from "../lib/shared-folder"
+import { CACHE_DIR, debounce, exists, privateDir, readText, STATE_DIR, writeText } from "../lib/util"
 import { notify } from "../services/desktop/notifications"
+import { ASKS, LOCKING, SITE, withPower } from "./ask"
 
-const FILE = `${CONFIG_DIR}/settings.json`
-
+const NAME = "settings.json"
 /** How it was when the shell started, in case the file gets damaged */
-const BACKUP = `${FILE}.bak`
+const BACKUP = `${NAME}.bak`
 
-function parseSettings(text: string | null): Record<string, unknown> | null {
+type Values = Record<string, unknown>
+
+function parse(text: string | null): Values | null {
     try {
         const data = JSON.parse(text ?? "")
         return data && typeof data === "object" && !Array.isArray(data) ? data : null
@@ -18,26 +27,36 @@ function parseSettings(text: string | null): Record<string, unknown> | null {
     }
 }
 
-privateDir(CONFIG_DIR)
-let atStart = readText(FILE)
-let stored = parseSettings(atStart)
-if (!stored) {
-    if (atStart) {
-        console.error("settings.json is damaged, kept as settings.json.broken")
-        GLib.rename(FILE, `${FILE}.broken`)
-    }
+let atStart: string | null = null
+let damaged = false
+
+function read(): Values {
+    atStart = readShared(NAME)
+    const data = parse(atStart)
+    if (data || !atStart) return data ?? {}
+    console.error(`${NAME} is damaged, kept as ${NAME}.broken`)
+    writeShared(`${NAME}.broken`, atStart)
     atStart = null
-    stored = parseSettings(readText(BACKUP)) ?? {}
+    damaged = true
+    return parse(readShared(BACKUP)) ?? {}
 }
 
-let saveFailed = false
-const save = debounce(300, () => {
-    if (atStart) writeText(BACKUP, atStart)
-    atStart = null
-    const saved = writeText(FILE, JSON.stringify(stored, null, 2))
-    if (!saved && !saveFailed) notify("Settings can't be saved", "The disk may be full. The last saved settings are kept.")
-    saveFailed = !saved
-})
+/** Whether a link has to be allowed first */
+const isBlocked = () => sharedPath(NAME) === null
+let blocked = isBlocked()
+
+/** The settings were deleted, or there never were any */
+export const startsOver = !blocked && !exists(sharedPath(NAME)!)
+if (startsOver && !isUpdate) allow({ settings: {}, servers: {}, links: {} })
+
+let file = read()
+const [fileContent, setFileContent] = createState(file)
+/** The file as it was read, unchecked. Only for finding what older versions kept in there. */
+export { fileContent }
+
+const [waiting, setWaiting] = createState<Values>({})
+/** Values in the file that wait for your OK, by the name of their option. They stay in there until then. */
+export { waiting }
 
 export interface Option<T> {
     (): T
@@ -50,26 +69,153 @@ export interface Option<T> {
 export const options = new Map<string, Option<any>>()
 
 const defaults = new Map<string, unknown>()
+const checks = new Map<string, Check<unknown>>()
+const readAgain: (() => void)[] = []
+/** Options that are in the file. The others have their default, also when a new version changes that. */
+const chosen = new Set<string>()
+
+function content(): Values {
+    const values: Values = {}
+    for (const [key, option] of options) if (chosen.has(key)) values[key] = option.peek()
+    const { shortcuts, ...rest } = waiting.peek()
+    Object.assign(values, rest)
+    if (shortcuts) values.shortcuts = withPower(options.get("shortcuts")!.peek(), shortcuts as {})
+    return values
+}
+
+/** Options with the path of a file or folder, also inside of others */
+const PATHS = ["image", "wallpaper.current", "wallpaper.directory", "lock.picture", "lock.face"]
+const forFile = (key: string, value: unknown) => (typeof value === "string" && PATHS.includes(key) ? shortPath(value) : value)
+
+let saveFailed = false
+export const save = debounce(300, () => {
+    if (blocked || IS_LOGIN) return
+    if (isUpdate) {
+        // These had tasks and commands in them, which don't belong in there anymore.
+        if (atStart) writeText(`${CACHE_DIR}/settings-before-update.json`, atStart)
+        const backup = sharedPath(BACKUP)
+        if (backup) GLib.unlink(backup)
+    } else if (atStart) writeShared(BACKUP, JSON.stringify(file, forFile, 2))
+    atStart = null
+    const saved = writeShared(NAME, JSON.stringify(content(), forFile, 2))
+    if (!saved && !saveFailed) notify("Settings can't be saved", "The disk may be full. The last saved settings are kept.")
+    saveFailed = !saved
+})
+
+/** The value as its option would save it, undefined when it can't be used. */
+export const checkedValue = (key: string, value: unknown) => checks.get(key)?.(value)
 
 /** Sets all options whose name starts with this back to their default. */
 export function resetOptions(prefix: string) {
     for (const [key, option] of options) if (key.startsWith(prefix)) option.set(defaults.get(key))
 }
 
-export function opt<T>(key: string, fallback: T): Option<T> {
-    const initial = key in stored! ? (stored![key] as T) : fallback
-    const [get, setState] = createState<T>(initial)
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+const remember = (key: string, value: unknown) => allow({ settings: { ...allowed.peek().settings, [key]: value } })
+
+export const waitFor = (key: string, value: unknown) => setWaiting({ ...waiting.peek(), [key]: value })
+
+function stopWaiting(key: string) {
+    if (!(key in waiting.peek())) return
+    const { [key]: _, ...rest } = waiting.peek()
+    setWaiting(rest)
+}
+
+/** The value in the file, or yours when that one has to wait. */
+function startValue<T>(key: string, fallback: T, check: Check<T>): T {
+    const checked = Object.hasOwn(file, key) ? check(file[key]) : undefined
+    if (checked !== undefined) chosen.add(key)
+    else if (Object.hasOwn(file, key)) console.warn(`${NAME}: "${key}" isn't usable, so the default is used`)
+    const value = checked ?? fallback
+    const asks = ASKS[key]
+    if (!asks || blocked) return value
+
+    if (isUpdate && key !== SITE) {
+        if (checked !== undefined) remember(key, value)
+        return value
+    }
+    const mine = check(allowed.peek().settings?.[key]) ?? fallback
+    if (same(value, mine) || (same(value, fallback) && !LOCKING.includes(key)) || !asks(value, mine)) return value
+    waitFor(key, value)
+    return key === "shortcuts" ? (withPower(value as {}, mine as {}) as T) : mine
+}
+
+/** Text, numbers and switches are checked by the type of their default, anything else needs its own check. */
+export function opt<T>(key: string, fallback: T, check: Check<T> = like(fallback)): Option<T> {
+    const [get, setState] = createState<T>(startValue(key, fallback, check))
     const option = (() => get()) as Option<T>
     option.get = get
     option.peek = () => get.peek()
     option.set = (value: T) => {
-        setState(value)
-        stored![key] = value
+        const checked = value === fallback ? value : check(value)
+        if (checked === undefined) return console.warn(`"${key}" can't be set to this:`, value)
+        setState(checked)
+        chosen.add(key)
+        if (ASKS[key]) remember(key, checked)
+        // The other shortcuts can change while those for power still wait.
+        if (key !== "shortcuts") stopWaiting(key)
         save()
     }
     options.set(key, option)
     defaults.set(key, fallback)
+    checks.set(key, check)
+    readAgain.push(() => setState(startValue(key, fallback, check)))
     return option
+}
+
+/** Uses a value that waits, or drops it. */
+export function answer(key: string, use: boolean) {
+    const value = waiting.peek()[key]
+    const option = options.get(key)
+    stopWaiting(key)
+    if (!option) return save()
+    const mine = option.peek()
+    option.set(!use ? mine : key === "shortcuts" ? withPower(mine, value as {}) : value)
+}
+
+/** Has to run when all options are there. */
+export function finishLoading() {
+    const done = () => {
+        if (!allowed.peek().settings) allow({ settings: {} })
+        // Without the file, the next start would take it for deleted again.
+        // Older versions saved paths with the name of the home folder, which are no use on another PC.
+        const oldPaths = JSON.stringify(file, forFile) !== JSON.stringify(file)
+        if (isUpdate || startsOver || damaged || oldPaths) save()
+    }
+    if (!blocked) done()
+    linkAnswers.subscribe(() => {
+        if (!blocked || isBlocked()) return
+        blocked = false
+        if (!exists(sharedPath(NAME)!)) return save()
+        file = read()
+        for (const again of readAgain) again()
+        setFileContent(file)
+        done()
+    })
+}
+
+/** Something that isn't a setting but yours, so it has a file in ~/.local/state/ags-shell and is never shared. */
+export function ownFile<T>(name: string, fallback: T, check: Check<T>): Option<T> {
+    const path = `${STATE_DIR}/${name}`
+    const text = readText(path)
+    let start: T | undefined
+    try {
+        start = check(JSON.parse(text ?? ""))
+    } catch {
+        if (text) GLib.rename(path, `${path}.broken`)
+    }
+    const [get, setState] = createState<T>(start ?? fallback)
+    return Object.assign(() => get(), {
+        get,
+        peek: () => get.peek(),
+        set(value: T) {
+            const checked = check(value)
+            if (checked === undefined) return
+            setState(checked)
+            privateDir(STATE_DIR)
+            writeText(path, JSON.stringify(checked, null, 2))
+        },
+    })
 }
 
 type Entries = Record<string, Record<string, unknown> | undefined>
@@ -81,7 +227,11 @@ type Entries = Record<string, Record<string, unknown> | undefined>
 export function field<T>(map: Option<any>, key: string, prop: string, fallback: T | Option<T>): Option<T> {
     const base = () =>
         typeof fallback === "function" && "peek" in fallback ? (fallback as Option<T>)() : (fallback as T)
-    const get = createComputed(() => ((map() as Entries)[key]?.[prop] ?? base()) as T)
+    const kind = (value: unknown) => (Array.isArray(value) ? "list" : typeof value)
+    const get = createComputed(() => {
+        const [own, usual] = [(map() as Entries)[key]?.[prop], base()]
+        return own !== undefined && kind(own) === kind(usual) ? (own as T) : usual
+    })
     const option = (() => get()) as Option<T>
     option.get = get
     option.peek = () => get.peek()

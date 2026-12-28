@@ -1,0 +1,143 @@
+// What came with ~/.config/ags-shell and could do harm: links, some settings, commands and chats. Nothing of it is used
+// before you allow it.
+import { Gtk } from "ags/gtk4"
+import { createComputed, For } from "gnim"
+import Pango from "gi://Pango"
+import { prettyKeys } from "../../../../shared/lib/keys"
+import { question, visible } from "../../../../shared/lib/questions"
+import { allowLink, foundLinks, removeLink, sharedName } from "../../../../shared/lib/shared-folder"
+import { TOOL_IDS, ToolId, toolInfo } from "../../../../shared/lib/tools"
+import { foundChats, removeFoundChats, takeChats } from "../../../../shared/services/desktop/ai/history"
+import { setHyprChanges } from "../../../../shared/services/desktop/hyprland-keys"
+import { actionShortcut } from "../../../../shared/services/desktop/shortcuts"
+import { addTasks } from "../../../../shared/services/desktop/tasks"
+import { POWER_SHORTCUTS } from "../../../../shared/settings/ask"
+import { MODULE_INFO } from "../../../../shared/settings/bar"
+import { BarModule } from "../../../../shared/settings/bar-layouts"
+import { allowCommand, dismissCommand, FoundCommand, foundCommands } from "../../../../shared/settings/commands"
+import { settings } from "../../../../shared/settings/options"
+import { answer, waiting } from "../../../../shared/settings/store"
+import { Task } from "../../../../shared/settings/types"
+import { tell } from "../../feedback"
+import { Block, Section } from "../../rows/layout"
+
+type Question = { title: string; text: string; no: [string, () => void]; yes?: [string, () => void] }
+
+const NAMES: Record<string, string> = {
+    "launcher.searchUrl": "Web search, gets what you search for",
+    "ai.systemPrompt": "Instructions for the AI chat",
+    "hardware.fanPath": "Fan control",
+    "hardware.fanAuto": "Value for automatic fans",
+    "hardware.fanMax": "Value for full fan speed",
+    "power.powerButton": "Power button",
+    "power.sleepButton": "Sleep button",
+    "power.lid": "Closing the lid",
+    "idle.enabled": "Locking and sleeping when nobody uses the PC",
+    "idle.lock": "Lock without input",
+    shortcuts: "Shortcuts for power",
+    "shortcuts.hyprland": "Changes to the shortcuts in your hyprland.lua",
+    todo: "Tasks",
+}
+
+function shortcutChanges(keys: Record<string, string | undefined>) {
+    const own = settings.shortcuts.peek()
+    return POWER_SHORTCUTS.filter((id) => keys[id] !== own[id])
+        .map((id) => `${actionShortcut(id).label}: ${(keys[id] ?? actionShortcut(id).fallback) || "no keys"}`)
+        .join(", ")
+}
+
+function describe(key: string, value: any): string {
+    if (key === "shortcuts") return shortcutChanges(value)
+    if (key === "shortcuts.hyprland") {
+        const changes = Object.entries(value).map(([id, keys]) => `${id}: ${keys || "off"}`)
+        return changes.join(", ").slice(0, 1000) || "None, so yours are undone"
+    }
+    if (key === "todo") return `${value.length}: ${value.map((t: { text: string }) => t.text).join(", ")}`.slice(0, 300)
+    if (key === "idle.enabled") return value ? "On" : "Off"
+    if (key === "idle.lock") return value ? `After ${value} minutes` : "Never"
+    return String(value) || "Default"
+}
+
+function use(key: string) {
+    const before = settings.hyprShortcuts.peek()
+    if (key === "todo") addTasks(waiting.peek().todo as Task[])
+    answer(key, true)
+    // These are also told to Hyprland.
+    if (key === "shortcuts.hyprland") setHyprChanges(settings.hyprShortcuts.peek(), before)
+}
+
+const settingQuestion = (key: string, value: unknown): Question => ({
+    title: NAMES[key] ?? key,
+    text: describe(key, value),
+    no: ["Keep mine", () => answer(key, false)],
+    yes: ["Use this", () => use(key)],
+})
+
+const linkQuestion = (name: string, target: string): Question => ({
+    title: `“${sharedName(name)}” is a link to another place`,
+    text: target || "It leads nowhere.",
+    no: ["Remove the link", () => removeLink(name)],
+    yes: target ? ["Use it", () => allowLink(name)] : undefined,
+})
+
+const chatQuestion = (count: number): Question => ({
+    title: count === 1 ? "An AI chat" : `${count} AI chats`,
+    text: "Take them over if they are yours, for example from a backup.",
+    no: ["Move to trash", removeFoundChats],
+    yes: ["Take over", takeChats],
+})
+
+function commandPlace({ place, label, keys }: FoundCommand) {
+    const [kind, id, button] = place.split(":")
+    if (kind === "tool") return TOOL_IDS.includes(id as ToolId) ? toolInfo(id as ToolId).label : id
+    if (kind === "item") return `${button === "middle" ? "Middle" : "Right"} click on ${MODULE_INFO[id as BarModule]?.label ?? id}`
+    return ["Shortcut", keys && prettyKeys(keys), label && `“${label}”`].filter(Boolean).join(" ")
+}
+
+const commandQuestion = (c: FoundCommand): Question => ({
+    title: `Command: ${commandPlace(c)}`,
+    text: c.run,
+    no: ["Remove", () => (dismissCommand(c), tell("Command removed"))],
+    yes: ["Allow", () => (allowCommand(c), tell("Allowed. The command works now"))],
+})
+
+const questions = createComputed((): Question[] => [
+    ...Object.entries(foundLinks()).map(([name, target]) => linkQuestion(name, target)),
+    ...Object.entries(waiting()).map(([key, value]) => settingQuestion(key, value)),
+    ...foundCommands().map(commandQuestion),
+    ...(foundChats() ? [chatQuestion(foundChats())] : []),
+])
+
+const pill = ([label, onClicked]: [string, () => void]) => (
+    <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={onClicked}>
+        <label label={label} />
+    </button>
+)
+
+export function ToCheck() {
+    return (
+        <Section
+            title="Check these first"
+            visible={questions((q) => q.length > 0)}
+        >
+            <box orientation={Gtk.Orientation.VERTICAL} class="settings-rows" $={question}>
+                <label
+                    label="These came with your ags-shell folder and do nothing yet. Allow only what you know. A command can do anything that you can."
+                    xalign={0}
+                    wrap
+                />
+                <For each={questions}>
+                    {(q: Question) => (
+                        <Block title={visible(q.title)}>
+                            <label label={visible(q.text)} xalign={0} wrap wrapMode={Pango.WrapMode.WORD_CHAR} />
+                            <box spacing={6} halign={Gtk.Align.END}>
+                                {pill(q.no)}
+                                {q.yes && pill(q.yes)}
+                            </box>
+                        </Block>
+                    )}
+                </For>
+            </box>
+        </Section>
+    )
+}

@@ -4,6 +4,7 @@ import { animated } from "../../../shared/settings/animations"
 import { Composer } from "./Composer"
 import { EmptyState } from "./EmptyState"
 import { HistoryPage } from "./HistoryPage"
+import { NewServer } from "./NewServer"
 import { SettingsPage } from "./SettingsPage"
 import { empty, followNewest, showMessages } from "./conversation"
 import { chatView } from "./view"
@@ -35,6 +36,7 @@ function ChatPage() {
                     <box hexpand />
                 </box>
             </overlay>
+            <NewServer />
             <Composer />
         </box>
     )

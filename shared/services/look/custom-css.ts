@@ -1,12 +1,15 @@
-// Custom CSS. Every style is a file in ~/.config/ags-shell/css with its own provider, which is only
-// touched when that file or the theme changes.
+// Custom CSS. Every style is a file with its own provider, which is only touched when that file or the theme changes.
+// They are in ~/.config/ags-shell/css, where you can also edit them yourself.
 import { Gtk, Gdk } from "ags/gtk4"
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { createState } from "gnim"
+import { asking } from "../../lib/questions"
 import { safeCss } from "../../lib/safe-css"
-import { CONFIG_DIR, debounce, ensureDir, exists, readText, writeText } from "../../lib/util"
+import { linkAnswers, readShared, sharedFiles, sharedPath, writeShared } from "../../lib/shared-folder"
+import { CACHE_DIR, CONFIG_DIR, debounce, ensureDir, exists, readText, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
+import { notify } from "../desktop/notifications"
 import { cssVars, fillVars } from "./stylesheet"
 
 export const CSS_DIR = `${CONFIG_DIR}/css`
@@ -29,16 +32,36 @@ export { outsideEdit }
 export const styleName = (file: string) => file.replace(/\.css$/, "")
 export const styleText = (file: string) => texts.get(file) ?? ""
 
-const SLOW: [RegExp, string][] = [
-    [/\binfinite\b/, "An endless animation redraws the shell all the time. Fine in a popup, costly in the bar."],
-    [/\bblur\(/, "blur() is slow on large areas."],
-    [/(^|[\s,}])\*[^{}]*\{[^}]*\btransition/, "A transition on * animates every widget at once."],
+const movesEverything = (css: string) =>
+    css.split("}").some((rule) => {
+        const [selector, body = ""] = rule.split("{")
+        return /(^|[\s,])\*/.test(selector) && /\btransition/.test(body)
+    })
+const SLOW: [(css: string) => boolean, string][] = [
+    [(css) => /\binfinite\b/.test(css), "An endless animation redraws the shell all the time. Fine in a popup, costly in the bar."],
+    [(css) => /\bblur\(/.test(css), "blur() is slow on large areas."],
+    [movesEverything, "A transition on * animates every widget at once."],
 ]
-export const slowParts = (css: string) => SLOW.filter(([re]) => re.test(css)).map(([, text]) => text)
+export const slowParts = (css: string) => SLOW.filter(([isIn]) => isIn(css)).map(([, text]) => text)
+
+/** Exists for some seconds after a style was loaded, and longer only when the shell didn't survive that. */
+const TRYING = `${CACHE_DIR}/trying-css`
+/** How many times in a row it didn't. Once can also be a PC that was switched off. */
+let failed = Number(readText(TRYING)) || 0
+const survived = debounce(10_000, () => {
+    failed = 0
+    GLib.unlink(TRYING)
+})
+
+function trying() {
+    ensureDir(CACHE_DIR)
+    writeText(TRYING, String(failed + 1))
+    survived()
+}
 
 function load(file: string, priority: number, errors: Record<string, string[]>) {
     const list: string[] = []
-    const filled = fillVars(texts.get(file) ?? "", (name) => list.push(`There is no --${name}`))
+    const filled = fillVars(texts.get(file) ?? "", (problem) => list.push(problem))
     const css = safeCss(filled, (problem) => list.push(problem))
     const display = Gdk.Display.get_default()!
     let entry = loaded.get(file)
@@ -65,12 +88,13 @@ function load(file: string, priority: number, errors: Record<string, string[]>) 
 }
 
 function apply() {
-    const active = enabled.peek() ? styles.peek().filter((s) => s.on).map((s) => s.file) : []
+    const active = enabled.peek() && !asking.peek() ? styles.peek().filter((s) => s.on).map((s) => s.file) : []
     for (const [file, { provider }] of loaded) {
         if (active.includes(file)) continue
         Gtk.StyleContext.remove_provider_for_display(Gdk.Display.get_default()!, provider)
         loaded.delete(file)
     }
+    if (active.length) trying()
     const errors: Record<string, string[]> = {}
     // Above the shell's own style, in the order of the list.
     active.forEach((file, i) => load(file, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1 + i, errors))
@@ -78,8 +102,7 @@ function apply() {
 }
 
 const save = debounce(350, () => {
-    ensureDir(CSS_DIR)
-    for (const file of unsaved) if (writeText(`${CSS_DIR}/${file}`, texts.get(file) ?? "")) unsaved.delete(file)
+    for (const file of unsaved) if (writeShared(`css/${file}`, texts.get(file) ?? "")) unsaved.delete(file)
     apply()
 })
 
@@ -90,19 +113,11 @@ export function setStyleText(file: string, text: string) {
     save()
 }
 
-function filesOnDisk() {
-    const files: string[] = []
-    const en = Gio.File.new_for_path(CSS_DIR).enumerate_children("standard::name,standard::type", Gio.FileQueryInfoFlags.NONE, null)
-    let info: Gio.FileInfo | null
-    while ((info = en.next_file(null)) !== null) {
-        if (info.get_file_type() === Gio.FileType.REGULAR && /^[^.].*\.css$/.test(info.get_name())) files.push(info.get_name())
-    }
-    return files.sort()
-}
-
 /** Picks up files that were added, removed or edited by another program. */
 function readFiles() {
-    const files = filesOnDisk()
+    // The link has to be allowed first.
+    if (sharedPath("css") === null) return
+    const files = (sharedFiles("css") ?? []).filter((name) => /^[^.].*\.css$/.test(name))
     const known = styles.peek()
     const list = [
         ...known.filter((s) => files.includes(s.file) || unsaved.has(s.file)),
@@ -111,7 +126,7 @@ function readFiles() {
     let edited = ""
     for (const { file } of list) {
         if (unsaved.has(file)) continue
-        const text = readText(`${CSS_DIR}/${file}`) ?? ""
+        const text = readShared(`css/${file}`) ?? ""
         if (text === texts.get(file)?.trim()) continue
         texts.set(file, text)
         edited = file
@@ -127,18 +142,18 @@ export function addStyle(name: string, css = "") {
     let file = `${base}.css`
     for (let i = 2; exists(`${CSS_DIR}/${file}`); i++) file = `${base} ${i}.css`
     texts.set(file, css)
-    ensureDir(CSS_DIR)
-    writeText(`${CSS_DIR}/${file}`, css)
+    writeShared(`css/${file}`, css)
     styles.set([...styles.peek(), { file, on: true }])
     return file
 }
 
 export function removeStyle(file: string) {
     unsaved.delete(file)
+    const path = sharedPath(`css/${file}`)
     try {
-        Gio.File.new_for_path(`${CSS_DIR}/${file}`).trash(null)
+        if (path) Gio.File.new_for_path(path).trash(null)
     } catch {
-        GLib.unlink(`${CSS_DIR}/${file}`)
+        GLib.unlink(path!)
     }
     texts.delete(file)
     styles.set(styles.peek().filter((s) => s.file !== file))
@@ -159,11 +174,21 @@ export function setStyleOn(file: string, on: boolean) {
 let monitor: Gio.FileMonitor | null = null
 
 export function initCss() {
-    ensureDir(CSS_DIR)
+    if (failed >= 2) {
+        failed = 0
+        GLib.unlink(TRYING)
+        if (enabled.peek()) {
+            enabled.set(false)
+            notify("Custom CSS is off", "The shell stopped twice right after loading your styles. Turn them on again in Customize > Custom CSS.")
+        }
+    }
     readFiles()
+    if (sharedPath("css")) ensureDir(CSS_DIR)
     enabled.get.subscribe(apply)
     styles.get.subscribe(apply)
     cssVars.subscribe(apply)
+    asking.subscribe(apply)
+    linkAnswers.subscribe(readFiles)
     monitor = Gio.File.new_for_path(CSS_DIR).monitor_directory(Gio.FileMonitorFlags.NONE, null)
     monitor.connect("changed", debounce(250, readFiles))
 }

@@ -1,16 +1,22 @@
 // Web tab: chatbot websites in a small browser.
 import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
-import { Accessor, createState } from "gnim"
+import Pango from "gi://Pango"
+import { Accessor, createComputed, createState } from "gnim"
+import { withoutCustomCss } from "../../../shared/lib/questions"
 import { openLink } from "../../../shared/lib/tools"
 import { Icon } from "../../../shared/ui/Icon"
 import { ChatbotList } from "./ChatbotList"
 import { PermissionBar } from "./PermissionBar"
-import { config, normalizeUrl, saveConfig } from "./config"
+import { allowSite, config, domainOf, isSiteAllowed, normalizeUrl, saveConfig, WebProvider } from "./config"
 import { fetchFavicon } from "./favicons"
 import { fitPages } from "./fit"
+import { NewSite } from "./NewSite"
 import { createWebView } from "./web-view"
 import { canSandbox, loadWebKit, WebView } from "./webkit"
+
+/** Not encrypted, so others in the network could read it */
+const isReadable = (url: string) => /^http:\/\/(?!localhost|127\.|\[::1\])/i.test(url)
 
 export default function WebChat({ active }: { active: Accessor<boolean> }) {
     const [sidebarOpen, setSidebarOpen] = createState(false)
@@ -18,6 +24,10 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
     const [canGoBack, setCanGoBack] = createState(false)
     const [loading, setLoading] = createState(false)
     const [status, setStatus] = createState("Starting browser…")
+    const [asked, setAsked] = createState("")
+    const [providers, setProviders] = createState(config.providers)
+    // A link can lead to a page that only looks like the chatbot. The address is the only way to notice.
+    const elsewhere = createComputed(() => address() !== "" && !isSiteAllowed(address()))
 
     let view: WebView | null = null
     let scroller: Gtk.ScrolledWindow
@@ -34,6 +44,11 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
 
     const ensureView = async () => {
         if (view || starting) return
+        if (!isSiteAllowed(config.lastSelected)) {
+            setStatus("Choose a chatbot")
+            return setAsked(config.lastSelected)
+        }
+        setStatus("Starting browser…")
         starting = true
         const W = await loadWebKit()
         if (!W) {
@@ -64,7 +79,7 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
         v.visible = active.peek()
         scroller.set_child(v)
         v.load_uri(config.lastSelected)
-        for (const p of config.providers) fetchFavicon(p.url)
+        for (const p of config.providers) if (isSiteAllowed(p.url)) fetchFavicon(p.url)
         starting = false
     }
 
@@ -79,10 +94,37 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
         const url = normalizeUrl(value)
         if (!url) return
         setSidebarOpen(false)
+        if (!isSiteAllowed(url)) return setAsked(url)
+        setAsked("")
         setAddress(url)
         config.lastSelected = url
         saveConfig()
-        view?.load_uri(url)
+        if (view) view.load_uri(url)
+        else ensureView()
+    }
+
+    const changeProviders = (list: WebProvider[]) => {
+        config.providers = list
+        setProviders(list)
+        saveConfig()
+    }
+
+    const allow = () => {
+        const url = asked.peek()
+        allowSite(url)
+        fetchFavicon(url)
+        openChat(url)
+    }
+
+    const refuse = () => {
+        const domain = domainOf(asked.peek())
+        changeProviders(config.providers.filter((p) => domainOf(p.url) !== domain))
+        setAsked("")
+        if (domainOf(config.lastSelected) !== domain) return
+        config.lastSelected = config.providers.find((p) => isSiteAllowed(p.url))?.url ?? "https://chatgpt.com"
+        setAddress(config.lastSelected)
+        saveConfig()
+        ensureView()
     }
 
     return (
@@ -115,16 +157,23 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
                 >
                     <Icon name="list" size={18} />
                 </button>
-                <box class="ai-web-address" hexpand>
-                    <Icon name="public" size={14} />
+                <box class={elsewhere((e) => `ai-web-address ${e ? "other-site" : ""}`)} hexpand>
+                    <Icon name={address((a) => (isReadable(a) ? "no_encryption" : "public"))} size={14} />
                     <label
-                        label={address((a) => a.replace(/^https?:\/\//, ""))}
-                        tooltipText={address}
-                        ellipsize={3}
+                        label={address(domainOf)}
+                        tooltipText={address((a) => (isReadable(a) ? `${a}\nNot encrypted, so others in the network can read and change it` : a))}
+                        ellipsize={Pango.EllipsizeMode.START}
                         widthChars={1}
                         maxWidthChars={1}
                         hexpand
                         xalign={0}
+                    />
+                    <label
+                        class="other-site-hint"
+                        label="Other site"
+                        tooltipText="This isn't one of your chatbots. Check the address before you type a password."
+                        visible={elsewhere}
+                        $={withoutCustomCss}
                     />
                 </box>
                 <button class="icon-button small" tooltipText="Reload" onClicked={() => view?.reload()}>
@@ -158,6 +207,7 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
             </box>
 
             <PermissionBar />
+            <NewSite url={asked} onOpen={allow} onRemove={refuse} />
 
             <overlay class="ai-web-content" hexpand vexpand>
                 <scrolledwindow
@@ -176,7 +226,7 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
                     </box>
                 </scrolledwindow>
                 <drawingarea $type="overlay" canTarget={false} onResize={() => refit()} />
-                <ChatbotList $type="overlay" open={sidebarOpen} address={address} onPick={openChat} />
+                <ChatbotList $type="overlay" open={sidebarOpen} address={address} providers={providers} onChange={changeProviders} onPick={openChat} />
             </overlay>
         </box>
     )

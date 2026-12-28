@@ -10,9 +10,11 @@ import { initPairing } from "./shared/services/devices/bluetooth-pairing"
 import { initPortal } from "./shared/services/devices/portal"
 import { initShortcuts } from "./shared/services/desktop/shortcuts"
 import { initTasks } from "./shared/services/desktop/tasks"
+import { initToCheck } from "./shared/services/desktop/to-check"
 import { initCss } from "./shared/services/look/custom-css"
 import { initHyprlandAnimations } from "./shared/services/look/hyprland-animations"
 import { initLoginLook } from "./shared/services/look/login-look"
+import { initPictures } from "./shared/services/look/pictures"
 import { initTheme } from "./shared/services/look/theme"
 import { initWallpaper } from "./shared/services/look/wallpaper"
 import { initPower } from "./shared/services/power/buttons"
@@ -41,12 +43,14 @@ function startServices() {
     initHyprlandAnimations()
     restorePreset()
     initShortcuts()
+    initToCheck()
     initTasks()
     initPortal()
     initPairing()
     initPower()
     initIdle()
     initWallpaper()
+    initPictures()
     initLoginLook()
 }
 

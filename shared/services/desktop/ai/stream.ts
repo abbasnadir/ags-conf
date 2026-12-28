@@ -12,7 +12,8 @@ import {
     SseDecoder,
     ThinkSplitter,
 } from "./parsers"
-import { ProviderId } from "./providers"
+import { DEFAULT_URLS, ProviderId } from "./providers"
+import { isAllowed } from "./servers"
 
 interface StreamOptions {
     provider: ProviderId
@@ -81,7 +82,7 @@ function buildRequest(o: StreamOptions): Request {
             }
         }
         case "openai": {
-            const base = trimSlash(o.baseUrl) || "https://api.openai.com/v1"
+            const base = trimSlash(o.baseUrl) || DEFAULT_URLS.openai
             const messages = [
                 ...(system ? [{ role: "system", content: system }] : []),
                 ...msgs.map((m) => ({ role: m.role, content: m.content })),
@@ -95,7 +96,7 @@ function buildRequest(o: StreamOptions): Request {
             }
         }
         case "ollama": {
-            const base = trimSlash(o.baseUrl) || "http://localhost:11434"
+            const base = trimSlash(o.baseUrl) || DEFAULT_URLS.ollama
             const messages = [
                 ...(system ? [{ role: "system", content: system }] : []),
                 ...msgs.map((m) => ({ role: m.role, content: m.content })),
@@ -177,6 +178,9 @@ export function streamChat(opts: StreamOptions, handlers: StreamHandlers): Gio.C
             req = buildRequest(opts)
             msg = Soup.Message.new("POST", req.url)
             if (!msg) throw new Error(`Invalid URL: ${req.url}`)
+            if (!isAllowed(opts.provider, req.url)) throw new Error("Nothing was sent, because you haven't allowed this server yet.")
+            // It could lead to a server that isn't allowed.
+            msg.add_flags(Soup.MessageFlags.NO_REDIRECT)
         } catch (e) {
             GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
                 finish({ cancelled: false, error: e instanceof Error ? e.message : String(e) })
@@ -225,6 +229,10 @@ export function streamChat(opts: StreamOptions, handlers: StreamHandlers): Gio.C
 
             // get_status() throws for codes missing from Soup.Status, such as 429
             const status = message.status_code
+            if (status >= 300 && status < 400) {
+                stream.close_async(GLib.PRIORITY_DEFAULT, null, () => {})
+                return finish({ cancelled: false, error: "This server wants to pass your chat on to another address. If you trust it, enter that address in the settings." })
+            }
             if (status < 200 || status >= 300) {
                 readAll(stream, cancellable, (body) => {
                     if (cancellable.is_cancelled()) return finish({ cancelled: true })

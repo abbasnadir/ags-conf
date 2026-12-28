@@ -1,0 +1,60 @@
+// Questions about something that could be harmful, see shared/lib/questions.ts. They have fixed colors and a plain font,
+// because a theme from somebody else could make them unreadable. Ligatures are off, because with them a font can show
+// other words than a command really has. The repeated names let this win over everything else.
+$q: ".question.question.question.question";
+
+#{$q} {
+    padding: 14px;
+    border-radius: 14px;
+    background: #26242b;
+    color: #f4f2f7;
+    font-family: sans-serif;
+    font-size: 14px;
+    opacity: 1;
+
+    label {
+        color: #f4f2f7;
+        opacity: 1;
+    }
+
+    label:not(.icon) {
+        font-family: sans-serif;
+        font-feature-settings: "liga" 0, "clig" 0, "calt" 0, "dlig" 0, "rlig" 0;
+        font-size: 14px;
+    }
+
+    label.pairing-code:not(.icon) {
+        font-size: 28px;
+    }
+
+    button {
+        background: #47434f;
+
+        &:hover {
+            background: #5a5565;
+        }
+    }
+}
+
+// The address in the Web tab, while it isn't one of your chatbots.
+.other-site.other-site.other-site.other-site {
+    background: #26242b;
+    color: #f4f2f7;
+    opacity: 1;
+
+    label {
+        color: #f4f2f7;
+        opacity: 1;
+    }
+
+    label:not(.icon) {
+        font-family: sans-serif;
+        font-feature-settings: "liga" 0, "clig" 0, "calt" 0, "dlig" 0, "rlig" 0;
+        font-size: 12px;
+    }
+
+    label.other-site-hint {
+        color: #ffc46b;
+        font-weight: 600;
+    }
+}

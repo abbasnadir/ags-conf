@@ -1,14 +1,26 @@
-// Chatbots and logins of the Web tab.
+// Chatbots and logins of the Web tab. They are yours and not settings, so they are in ~/.local/state/ags-shell.
+//
+// A page that looks like ChatGPT could be a fake one that wants your password, so no site is opened before you allowed it.
 import GLib from "gi://GLib"
-import Gio from "gi://Gio"
-import { CONFIG_DIR, exists, privateDir } from "../../../shared/lib/util"
+import { allow, allowed, isUpdate } from "../../../shared/lib/allowed"
+import { Check, line, listOf, shape } from "../../../shared/lib/check"
+import { readShared, sharedPath } from "../../../shared/lib/shared-folder"
+import { debounce, exists, privateDir, readText, STATE_DIR, writeText } from "../../../shared/lib/util"
 
-/** Logins. The same folder as in the old shell (branch old-v1), so they survive. */
-export const DATA_DIR = `${GLib.get_user_data_dir()}/ags-ai-chat`
+/** Logins, cookies and what websites save */
+export const DATA_DIR = `${STATE_DIR}/web`
 export const CACHE_DIR = `${GLib.get_user_cache_dir()}/ags-ai-chat`
-const CONFIG_PATH = `${CONFIG_DIR}/web-chats.json`
-/** Where the old shell keeps the list of chatbots. It is only read, so that going back works. */
-const OLD_CONFIG = `${DATA_DIR}/config.json`
+const NAME = "web-chats.json"
+const FILE = `${STATE_DIR}/${NAME}`
+
+/** Where older versions kept the logins */
+const OLD_DIR = `${GLib.get_user_data_dir()}/ags-ai-chat`
+privateDir(STATE_DIR)
+if (exists(OLD_DIR) && !exists(DATA_DIR) && GLib.rename(OLD_DIR, DATA_DIR) !== 0) {
+    console.error(`the web logins could not be moved from ${OLD_DIR}`)
+}
+/** The chatbots of the first version */
+const OLD_FILE = `${DATA_DIR}/config.json`
 
 export interface WebProvider {
     name: string
@@ -23,68 +35,66 @@ const DEFAULT_PROVIDERS: WebProvider[] = [
     { name: "Perplexity", badge: "P", url: "https://www.perplexity.ai" },
 ]
 
-interface WebConfig {
-    providers: WebProvider[]
-    lastSelected: string
-    windowWidth: number
-    windowHeight: number
-    [key: string]: unknown
+/**
+ * A web address in the only way of writing it that everything reads the same, or null. "https://a.com\@b.com" is another
+ * site for WebKit than for GLib, and letters of other alphabets can look like the usual ones.
+ */
+export function normalizeUrl(value: string): string | null {
+    const url = value.trim()
+    const parts = (/^[a-z][a-z\d+.-]*:\/\//i.test(url) ? url : `https://${url}`).match(
+        /^(https?):\/\/([^\s\\/?#@:[\]]+|\[[\da-f:.]+\])(:\d{1,5})?([/?#][^\s\\\p{Cc}]*)?$/iu,
+    )
+    if (!parts) return null
+    const [, scheme, name, port = "", rest = ""] = parts
+    const host = name.startsWith("[") ? name : GLib.hostname_to_ascii(name)
+    if (!host || !/^([a-z\d._-]+|\[[\da-f:.]+\])$/i.test(host)) return null
+    return `${scheme}://${host}${port}`.toLowerCase() + rest
 }
 
-function loadConfig(): WebConfig {
-    const config: WebConfig = {
-        providers: DEFAULT_PROVIDERS,
-        lastSelected: "https://chatgpt.com",
-        windowWidth: 450,
-        windowHeight: 550,
-    }
+/** "https://claude.ai" for every page there */
+export const siteOf = (url: string) => normalizeUrl(url)?.match(/^https?:\/\/[^/?#]+/)?.[0] ?? ""
+export const domainOf = (url: string) => siteOf(url).replace(/^https?:\/\//, "")
+
+const address: Check<string> = (v) => (typeof v === "string" && v.length < 2000 ? (normalizeUrl(v) ?? undefined) : undefined)
+const providers = listOf(shape<WebProvider>({ name: line, badge: line, url: address }, ["name", "url"]))
+
+type Saved = { providers: WebProvider[]; lastSelected: string }
+const checked = shape<Partial<Saved>>({ providers, lastSelected: address })
+
+function parse(text: string | null): Partial<Saved> | undefined {
     try {
-        const [ok, contents] = GLib.file_get_contents(exists(CONFIG_PATH) ? CONFIG_PATH : OLD_CONFIG)
-        if (ok) {
-            const data = JSON.parse(new TextDecoder().decode(contents))
-            Object.assign(config, data)
-            if (!Array.isArray(config.providers)) config.providers = DEFAULT_PROVIDERS
-        }
+        return checked(JSON.parse(text ?? ""))
     } catch {
-        // first run: defaults are written on the first change
+        return undefined
     }
-    return config
 }
 
-// Logins are in here.
 privateDir(DATA_DIR)
 privateDir(CACHE_DIR)
 
-export const config = loadConfig()
-if (!exists(CONFIG_PATH) && exists(OLD_CONFIG)) saveConfig()
+const own = parse(readText(FILE))
+// Older versions had the list in ~/.config/ags-shell. One from somebody else isn't used.
+const old = own ? undefined : ((isUpdate ? parse(readShared(NAME)) : undefined) ?? parse(readText(OLD_FILE)))
+const saved = own ?? old
 
-export function saveConfig() {
-    try {
-        const bytes = new TextEncoder().encode(JSON.stringify(config, null, 2))
-        Gio.File.new_for_path(CONFIG_PATH).replace_contents_bytes_async(
-            new GLib.Bytes(bytes),
-            null,
-            false,
-            Gio.FileCreateFlags.NONE,
-            null,
-            (file, res) => {
-                try {
-                    file!.replace_contents_finish(res)
-                } catch (e) {
-                    console.error("ai web: failed to save config:", e)
-                }
-            },
-        )
-    } catch (e) {
-        console.error("ai web: failed to save config:", e)
-    }
+export const config = {
+    providers: saved?.providers ?? DEFAULT_PROVIDERS,
+    lastSelected: saved?.lastSelected ?? DEFAULT_PROVIDERS[0].url,
 }
 
-export function normalizeUrl(value: string) {
-    const url = value.trim()
-    if (!url) return null
-    if (/^[a-z][a-z\d+.-]*:\/\//i.test(url)) return /^https?:/i.test(url) ? url : null
-    return `https://${url}`
+const usual = DEFAULT_PROVIDERS.map((p) => siteOf(p.url))
+const sites = () => [...usual, ...(allowed().sites ?? [])]
+
+export const isSiteAllowed = (url: string) => sites().includes(siteOf(url))
+
+export function allowSite(url: string) {
+    if (siteOf(url) && !isSiteAllowed(url)) allow({ sites: [...(allowed.peek().sites ?? []), siteOf(url)] })
 }
 
-export const domainOf = (url: string) => url.replace(/^[a-z][a-z\d+.-]*:\/\//i, "").replace(/[/?#].*$/, "")
+const write = () => writeText(FILE, JSON.stringify(config, null, 2))
+export const saveConfig = debounce(200, write)
+
+if (old && write() && isUpdate) {
+    const path = sharedPath(NAME)
+    if (path) GLib.unlink(path)
+}

@@ -1,6 +1,6 @@
 // The compiled stylesheet from styles/ and the variables that get filled into it.
 import { createState } from "gnim"
-import { animated } from "../../settings/animations"
+import { animated, lockCurve } from "../../settings/animations"
 import { edgeOptions } from "../../settings/bar"
 import { settings } from "../../settings/options"
 import { BarEdge } from "../../settings/types"
@@ -34,6 +34,7 @@ export function styleVars() {
     const vars: Record<string, string> = {
         "dur": `${animated(180).peek()}ms`,
         "dur-long": `${animated(240).peek()}ms`,
+        "lock-ease": `cubic-bezier(${lockCurve().join(", ")})`,
         // Below the default, pills turn into rounded rectangles.
         "r-full": round >= 1 ? "999px" : `${Math.round(20 * round)}px`,
         "panel-alpha": String(t.panelOpacity.peek()),
@@ -60,13 +61,24 @@ export function styleVars() {
 
 export const [cssVars, setCssVars] = createState<Record<string, string>>({})
 
+/** More than any style needs, but a long value that is used often could fill the memory. */
+const MAX_FILLED = 10e6
+
 /** Fills in var(--name), also with variables that `css` defines itself. */
-export function fillVars(css: string, onUnknown: (name: string) => void) {
+export function fillVars(css: string, onProblem: (text: string) => void) {
     const own: Record<string, string> = {}
-    for (const [, k, v] of css.matchAll(/--([\w-]+)\s*:\s*([^;}]+)/g)) own[k] = v.trim()
+    for (const [, k, v] of css.matchAll(/(?<![\w-])--([\w-]+)\s*:\s*([^;}]+)/g)) own[k] = v.trim()
     const all = { ...cssVars.peek(), ...own }
-    return css.replace(/var\(--([\w-]+)\)/g, (m, k: string) => {
-        if (!(k in all)) onUnknown(k)
-        return all[k] ?? m
+    let size = css.length
+    const filled = css.replace(/var\(--([\w-]+)\)/g, (m, k: string) => {
+        if (!Object.hasOwn(all, k)) {
+            onProblem(`There is no --${k}`)
+            return m
+        }
+        size += all[k].length
+        return size > MAX_FILLED ? "" : all[k]
     })
+    if (size <= MAX_FILLED) return filled
+    onProblem("Its variables are too long together, so this style isn't used")
+    return ""
 }

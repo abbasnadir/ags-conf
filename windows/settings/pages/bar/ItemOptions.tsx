@@ -5,9 +5,11 @@ import { batteryPresent } from "../../../../shared/services/devices/battery"
 import { itemOption, MODULE_INFO } from "../../../../shared/settings/bar"
 import { BarModule } from "../../../../shared/settings/bar-layouts"
 import { clock, formatNow } from "../../../../shared/settings/clock"
+import { commandOption } from "../../../../shared/settings/commands"
 import { settings } from "../../../../shared/settings/options"
 import { Option } from "../../../../shared/settings/store"
 import { WorkspaceStyle } from "../../../../shared/settings/types"
+import { tell, tellCommand } from "../../feedback"
 import { goBack, goOn } from "../../nav"
 import { ColorRow } from "../../rows/ColorRow"
 import { IconRow } from "../../rows/IconRow"
@@ -201,6 +203,14 @@ function OwnOptions({ id }: { id: BarModule }) {
 export function ItemScreen({ id }: { id: BarModule }) {
     const { label, icon } = MODULE_INFO[id]
     const related = RELATED[id]
+    const click = (title: string, button: "middle" | "right") => (
+        <TextRow
+            title={title}
+            placeholder="Any command"
+            option={commandOption(`item:${id}:${button}`)}
+            onSaved={(run) => (run ? tellCommand(run, `${title} on “${label}” saved`) : tell(`${title} does the usual again`))}
+        />
+    )
     return (
         <Page title={label} icon={icon} onBack={goBack}>
             <Section title="Options">{OwnOptions({ id }) as JSX.Element[]}</Section>
@@ -209,9 +219,9 @@ export function ItemScreen({ id }: { id: BarModule }) {
                 <ColorRow title="Background" hint="Of all items together: “All items” on the Bar page" option={itemOption(id, "background", "")} allowNone />
             </Section>
             <Section title="More">
-                <Disclosure title="Extra click actions" hint="Run your own command with a middle or right click">
-                    <TextRow title="Middle click" placeholder="Default" option={itemOption(id, "middle", "")} />
-                    <TextRow title="Right click" placeholder="Default" option={itemOption(id, "right", "")} />
+                <Disclosure title="Extra click actions" hint="Type any command, for example firefox or kitty -e btop">
+                    {click("Middle click", "middle")}
+                    {click("Right click", "right")}
                 </Disclosure>
                 {!!related && <LinkRow title={related.title} onClicked={() => goOn(related.path)} />}
             </Section>

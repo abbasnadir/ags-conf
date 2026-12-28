@@ -66,7 +66,7 @@ function splitFences(src: string): Segment[] {
         const indent = m[1].length
         const char = m[2][0]
         const len = m[2].length
-        const lang = m[3] ?? ""
+        const lang = (m[3] ?? "").slice(0, 40)
         const close = new RegExp(`^[ \\t]*\\${char}{${len},}\\s*$`)
         const code: string[] = []
         let closed = false
@@ -106,7 +106,9 @@ function inline(text: string, opts: RenderOptions = {}): string {
     const link = (url: string, label: string) =>
         stash(isWebLink(url) ? `<a href="${escapeMarkup(url)}" title="${escapeMarkup(url)}">${label}</a>` : label)
 
+    // Its own marks would put a piece into itself, over and over.
     let s = text
+        .replace(/[\uE000\uE001]/g, "")
         .replace(/(`+)(?!`)(.+?)(?<!`)\1(?!`)/g, (_, _t, code: string) =>
             stash(`<span font_family="${MONO_FAMILY}"${bg}>\u2009${escapeMarkup(code.trim() || code)}\u2009</span>`),
         )
@@ -252,14 +254,20 @@ function textToMarkup(text: string, opts: RenderOptions = {}): string {
     return out.join("\n")
 }
 
+/** GTK takes ten seconds for a label with 15 000 lines, and a model that doesn't stop can write that many. */
+function pieces(text: string, max: number) {
+    const lines = text.split("\n")
+    return Array.from({ length: Math.ceil(lines.length / max) }, (_, i) => lines.slice(i * max, (i + 1) * max).join("\n"))
+}
+
 export function renderMarkdown(src: string, opts: RenderOptions = {}): Block[] {
     const blocks: Block[] = []
     for (const seg of splitFences(src)) {
         if (seg.type === "code") {
-            blocks.push(seg)
+            for (const code of pieces(seg.code, 2000)) blocks.push({ ...seg, code })
         } else {
             // One block per paragraph: while streaming only the last label is laid out again.
-            for (const part of seg.text.split(/\n[ \t]*\n/)) {
+            for (const part of seg.text.split(/\n[ \t]*\n/).flatMap((p) => pieces(p, 500))) {
                 const markup = textToMarkup(part, opts)
                 if (markup.trim() !== "") blocks.push({ type: "text", markup })
             }

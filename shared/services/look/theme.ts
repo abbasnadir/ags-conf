@@ -1,6 +1,7 @@
 // Puts palette, stylesheet and settings together and applies them.
 import { Gtk, Gdk } from "ags/gtk4"
 import { createComputed } from "gnim"
+import { IS_LOGIN } from "../../lib/allowed"
 import { applyOverrides, ColorOverrides, ColorRole, contrast, hexToHsl, refine } from "../../lib/color"
 import { currentTool } from "../../lib/tools"
 import { CACHE_DIR, debounce, ensureDir, exists, readText, sh, writeText } from "../../lib/util"
@@ -25,7 +26,16 @@ const PALETTE_JSON = `${CACHE_DIR}/palette.json`
 
 let provider: Gtk.CssProvider | null = null
 
-let data = parsePalette(readText(PALETTE_JSON))
+const saved = readText(PALETTE_JSON)
+let data = parsePalette(saved)
+
+/** What the palette was made from. The settings can be other ones at the next start, e.g. after they were deleted. */
+let madeFrom: string | undefined = data && JSON.parse(saved!).from
+
+function source() {
+    const { source, seed, scheme } = settings.theme
+    return `${scheme.peek()} ${source.peek() === "color" ? seed.peek() : settings.wallpaper.current.peek()}`
+}
 
 let currentCss = ""
 
@@ -96,6 +106,7 @@ export async function regenerate() {
     const fromColor = settings.theme.source.peek() === "color"
     if (!fromColor && !exists(wallpaper)) return apply()
     const id = ++run
+    const from = (madeFrom = source())
     const seed = settings.theme.seed.peek()
     let result: MatugenOutput | null = null
     if (currentTool("palette")?.id !== "builtin") {
@@ -106,11 +117,16 @@ export async function regenerate() {
     }
     data = result ?? simplePalette(fromColor ? seed : averageColor(wallpaper))
     ensureDir(CACHE_DIR)
-    writeText(PALETTE_JSON, JSON.stringify(data))
+    writeText(PALETTE_JSON, JSON.stringify({ ...data, from }))
     apply()
 }
 
 const queueRegenerate = debounce(120, regenerate)
+
+/** The login screen gets a finished palette, without the wallpaper. */
+const regenerateOld = debounce(200, () => {
+    if (!IS_LOGIN && madeFrom !== source()) regenerate()
+})
 
 export function setSeed(color: string) {
     settings.theme.source.set("color")
@@ -167,6 +183,9 @@ export function initTheme(css: string) {
     ]) {
         o.get.subscribe(refreshStyle)
     }
+    const { source, seed, scheme } = settings.theme
+    for (const o of [source, seed, scheme, settings.wallpaper.current]) o.get.subscribe(regenerateOld)
     apply()
     if (!data) regenerate()
+    else regenerateOld()
 }

@@ -6,6 +6,7 @@ import AstalMpris from "gi://AstalMpris"
 import { With, createComputed, For, createBinding } from "gnim"
 import { desktopIcon, gicon } from "../../shared/lib/app-icons"
 import { getApps, launchApp } from "../../shared/lib/apps"
+import { oneLine } from "../../shared/lib/outside-text"
 import { activePlayer, players, setPreferredPlayer } from "../../shared/services/desktop/media"
 import { closePopup } from "../../shared/services/popups"
 import { settings } from "../../shared/settings/options"
@@ -78,7 +79,7 @@ export default function MediaPopup() {
                                     class={activePlayer((a) => `pill-button ${a?.busName === p.busName ? "primary" : ""}`)}
                                     onClicked={() => setPreferredPlayer(p.busName)}
                                 >
-                                    <label label={createBinding(p, "identity")} />
+                                    <label label={createBinding(p, "identity")((name) => oneLine(name, 40))} />
                                 </button>
                             )}
                         </For>

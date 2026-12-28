@@ -9,6 +9,9 @@ const FAVICON_DIR = `${CACHE_DIR}/favicons`
 
 const faviconPath = (url: string) => `${FAVICON_DIR}/${domainOf(url)}.png`
 
+/** The icons come from Google, which has none for sites in your own network and shouldn't hear about them. */
+const isPublic = (domain: string) => /\.[a-z][a-z\d-]+(:\d+)?$/i.test(domain) && !/\.(local|localhost|lan|home|internal|intranet|arpa)(:\d+)?$/i.test(domain)
+
 const [favicons, setFavicons] = createState<Record<string, string>>(
     Object.fromEntries(
         config.providers
@@ -23,7 +26,7 @@ const inflight = new Set<string>()
 
 export function fetchFavicon(url: string) {
     const domain = domainOf(url)
-    if (!domain || inflight.has(domain) || favicons.peek()[domain]) return
+    if (!domain || !isPublic(domain) || inflight.has(domain) || favicons.peek()[domain]) return
     const path = faviconPath(url)
     if (GLib.file_test(path, GLib.FileTest.EXISTS)) {
         setFavicons({ ...favicons.peek(), [domain]: path })

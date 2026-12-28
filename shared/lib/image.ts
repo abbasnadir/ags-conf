@@ -2,25 +2,35 @@
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import GdkPixbuf from "gi://GdkPixbuf"
+import { fits, headOf } from "./picture-size"
 import { CACHE_DIR, ensureDir, exists } from "./util"
 
 const THUMBS = `${CACHE_DIR}/thumbs`
 const MAX_SIZE = 100 * 1024 * 1024
 
+/** Answers of isPicture, by path */
+const checked = new Map<string, { state: string; ok: boolean }>()
+
 /**
- * Whether GTK may load this as a picture. It loads them while drawing, so a device or a pipe would
+ * Whether GTK may load this as a picture. It loads them while drawing, so a device, a pipe or a gigantic picture would
  * freeze or crash the whole shell.
  */
 export function isPicture(path: string | null | undefined): path is string {
     if (!path?.startsWith("/")) return false
     try {
         const info = Gio.File.new_for_path(path).query_info(
-            "standard::type,standard::size",
+            "standard::type,standard::size,time::modified,time::modified-usec",
             Gio.FileQueryInfoFlags.NONE,
             null,
         )
         const size = info.get_size()
-        return info.get_file_type() === Gio.FileType.REGULAR && size > 0 && size <= MAX_SIZE
+        if (info.get_file_type() !== Gio.FileType.REGULAR || size <= 0 || size > MAX_SIZE) return false
+        const state = `${size} ${info.get_attribute_uint64("time::modified")}.${info.get_attribute_uint32("time::modified-usec")}`
+        const known = checked.get(path)
+        if (known?.state === state) return known.ok
+        const ok = fits(headOf(path))
+        checked.set(path, { state, ok })
+        return ok
     } catch {
         return false
     }
@@ -78,6 +88,16 @@ export const scaledImage = (path: string, width: number, height: number) =>
         const [, w, h] = GdkPixbuf.Pixbuf.get_file_info(path)
         if (w && h && w <= width && h <= height) return null
         return GdkPixbuf.Pixbuf.new_from_file_at_scale(path, width, height, true)
+    })
+
+/** Path of a square copy, cut off at the longer sides. */
+export const squareImage = (path: string, size: number) =>
+    editedCopy(path, `square${size}`, () => {
+        const picture = GdkPixbuf.Pixbuf.new_from_file(path).apply_embedded_orientation()!
+        const side = Math.min(picture.get_width(), picture.get_height())
+        const x = Math.floor((picture.get_width() - side) / 2)
+        const y = Math.floor((picture.get_height() - side) / 2)
+        return picture.new_subpixbuf(x, y, side, side).scale_simple(size, size, GdkPixbuf.InterpType.BILINEAR)
     })
 
 const { BILINEAR } = GdkPixbuf.InterpType

@@ -4,6 +4,7 @@ import AstalMpris from "gi://AstalMpris"
 import { createBinding, createState, onCleanup, Accessor } from "gnim"
 import { findIcon, gicon } from "../../lib/app-icons"
 import { pictureStyle } from "../../lib/image"
+import { oneLine } from "../../lib/outside-text"
 import { formatDuration } from "../../lib/util"
 import { popupOpen, whileOpen } from "../../services/popups"
 import { settings } from "../../settings/options"
@@ -17,7 +18,7 @@ function PlayerName({ p, halign = Gtk.Align.START }: { p: AstalMpris.Player; hal
         <button class="media-player" halign={halign} sensitive={createBinding(p, "canRaise")} onClicked={() => p.raise()}>
             <box spacing={6}>
                 {icon ? <image gicon={gicon(icon)} pixelSize={14} /> : <Icon name="music_note" size={14} />}
-                <label class="media-player-name" label={createBinding(p, "identity")} />
+                <label class="media-player-name" label={createBinding(p, "identity")((name) => oneLine(name, 40))} />
             </box>
         </button>
     )
@@ -115,8 +116,8 @@ export function PlayerCard({ p, popup }: Props) {
             <Cover p={p} class="media-art" />
             <box orientation={Gtk.Orientation.VERTICAL} spacing={4} hexpand valign={Gtk.Align.CENTER}>
                 <PlayerName p={p} />
-                <label class="media-title" label={createBinding(p, "title")((t) => t || "Unknown title")} halign={Gtk.Align.START} ellipsize={3} maxWidthChars={28} />
-                <label class="media-artist" label={createBinding(p, "artist")((a) => a || "Unknown artist")} halign={Gtk.Align.START} ellipsize={3} maxWidthChars={30} />
+                <label class="media-title" label={createBinding(p, "title")((t) => oneLine(t) || "Unknown title")} halign={Gtk.Align.START} ellipsize={3} maxWidthChars={28} />
+                <label class="media-artist" label={createBinding(p, "artist")((a) => oneLine(a) || "Unknown artist")} halign={Gtk.Align.START} ellipsize={3} maxWidthChars={30} />
                 <Progress p={p} popup={popup} />
                 <Controls p={p} />
             </box>
@@ -137,8 +138,8 @@ export function RoundPlayer({ p, popup }: Props) {
                 </box>
             </overlay>
             <PlayerName p={p} halign={Gtk.Align.CENTER} />
-            <label class="media-title" label={title((t) => t || "Unknown title")} halign={Gtk.Align.CENTER} ellipsize={3} maxWidthChars={30} />
-            <label class="media-artist" label={artist((a) => a || "Unknown artist")} halign={Gtk.Align.CENTER} ellipsize={3} maxWidthChars={34} />
+            <label class="media-title" label={title((t) => oneLine(t) || "Unknown title")} halign={Gtk.Align.CENTER} ellipsize={3} maxWidthChars={30} />
+            <label class="media-artist" label={artist((a) => oneLine(a) || "Unknown artist")} halign={Gtk.Align.CENTER} ellipsize={3} maxWidthChars={34} />
             <Progress p={p} popup={popup} />
             <Controls p={p} />
         </box>

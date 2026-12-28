@@ -1,7 +1,7 @@
 // Which program does each job.
 import { Gtk } from "ags/gtk4"
 import { createComputed } from "gnim"
-import { currentTool, installedChoices, TOOL_IDS, ToolId, toolInfo } from "../../../../shared/lib/tools"
+import { currentTool, installedChoices, ownCommand, TOOL_IDS, ToolId, toolInfo } from "../../../../shared/lib/tools"
 import { sh } from "../../../../shared/lib/util"
 import { backlights } from "../../../../shared/services/devices/brightness"
 import { canSwitchGpu } from "../../../../shared/services/devices/gpu"
@@ -10,21 +10,34 @@ import { restoreWallpaper } from "../../../../shared/services/look/wallpaper"
 import { restartNightLight } from "../../../../shared/services/power/night-light"
 import { settings } from "../../../../shared/settings/options"
 import { Option } from "../../../../shared/settings/store"
+import { tell, tellCommand } from "../../feedback"
 import { Chips, TextField } from "../../rows/controls"
 import { Disclosure, Section } from "../../rows/layout"
 
-const { selected, custom } = settings.tools
+const { selected } = settings.tools
 
-function entryOption(map: Option<Record<string, string>>, id: ToolId, fallback: string): Option<string> {
-    const get = createComputed(() => map()[id] ?? fallback)
+function selectedOption(id: ToolId): Option<string> {
+    const get = createComputed(() => selected()[id] ?? "auto")
     const option = (() => get()) as Option<string>
     option.get = get
     option.peek = () => get.peek()
     option.set = (value) => {
-        map.set({ ...map.peek(), [id]: value })
+        selected.set({ ...selected.peek(), [id]: value })
         restart(id)
     }
     return option
+}
+
+function commandField(id: ToolId): Option<string> {
+    const option = ownCommand(id)
+    return Object.assign(() => option(), {
+        get: option.get,
+        peek: option.peek,
+        set(value: string) {
+            option.set(value)
+            restart(id)
+        },
+    })
 }
 
 /** Tools that keep running have to be replaced right away. */
@@ -38,11 +51,11 @@ async function restart(id: ToolId) {
     if (id === "nightlight") restartNightLight()
 }
 
-function ToolRow({ id }: { id: ToolId }) {
+export function ToolRow({ id }: { id: ToolId }) {
     const info = toolInfo(id)
     const installed = installedChoices(id)
     const missing = info.choices.filter((c) => !installed.includes(c)).map((c) => c.label)
-    const option = entryOption(selected, id, "auto")
+    const option = selectedOption(id)
     const current = option.get((v) =>
         v === "custom" ? "Own command" : (installed.find((c) => c.id === v) ?? installed[0])?.label ?? "Not installed",
     )
@@ -63,16 +76,17 @@ function ToolRow({ id }: { id: ToolId }) {
             <box visible={option.get((v) => v === "custom")} orientation={Gtk.Orientation.VERTICAL} spacing={4}>
                 <TextField
                     hexpand
-                    option={entryOption(custom, id, "")}
-                    placeholder={installed[0]?.run.length < 90 ? installed[0].run : "Command"}
+                    option={commandField(id)}
+                    placeholder={installed[0]?.run.length < 90 ? installed[0].run : "Any command"}
+                    onSaved={(run) => (run ? tellCommand(run, `Command for “${info.label}” saved`) : tell("Removed, so the default is used"))}
                 />
-                {info.vars.length > 0 && (
-                    <label
-                        class="hint"
-                        halign={Gtk.Align.START}
-                        label={`Filled in for you: ${info.vars.map((v) => `{${v}}`).join(" ")}`}
-                    />
-                )}
+                <label
+                    class="hint"
+                    halign={Gtk.Align.START}
+                    xalign={0}
+                    wrap
+                    label={["Type any command, then press Enter.", info.vars.length > 0 && `Filled in for you: ${info.vars.map((v) => `{${v}}`).join(" ")}`].filter(Boolean).join(" ")}
+                />
             </box>
             {missing.length > 0 && (
                 <label class="hint" halign={Gtk.Align.START} xalign={0} wrap label={`Install one of these to use it: ${missing.join(", ")}`} />

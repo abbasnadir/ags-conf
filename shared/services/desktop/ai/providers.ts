@@ -22,6 +22,12 @@ export const DEFAULT_MODELS: Record<ProviderId, string> = {
     ollama: "llama3.2",
 }
 
+/** For services whose address can be changed */
+export const DEFAULT_URLS = {
+    openai: "https://api.openai.com/v1",
+    ollama: "http://localhost:11434",
+}
+
 export function providerInfo(id: string): ProviderInfo {
     return PROVIDERS.find((p) => p.id === id) ?? PROVIDERS[0]
 }

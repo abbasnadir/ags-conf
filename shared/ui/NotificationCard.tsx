@@ -2,11 +2,11 @@
 import { createPoll } from "ags/time"
 import { Gtk } from "ags/gtk4"
 import AstalNotifd from "gi://AstalNotifd"
-import Pango from "gi://Pango"
 import GLib from "gi://GLib"
 import { createState, onCleanup } from "gnim"
 import { findIcon, gicon } from "../lib/app-icons"
 import { localPath, pictureStyle } from "../lib/image"
+import { oneLine, simpleMarkup } from "../lib/outside-text"
 import { relativeTime } from "../lib/util"
 import { shortTime } from "../settings/clock"
 import { expirePopup, hidePopup, popupsHeld } from "../services/desktop/notifications"
@@ -34,16 +34,6 @@ function AppIcon({ n }: { n: AstalNotifd.Notification }) {
     const icon = findIcon(n.appIcon) ?? findIcon(n.desktopEntry) ?? findIcon(n.appName)
     if (icon) return <image class="notif-app-icon" gicon={gicon(icon)} pixelSize={18} />
     return <Icon name="notifications" size={18} class="notif-app-icon" />
-}
-
-/** Bodies are "simple markup"; fall back to plain text if Pango rejects it. */
-function safeMarkup(body: string) {
-    try {
-        Pango.parse_markup(body, -1, "\0")
-        return body
-    } catch {
-        return GLib.markup_escape_text(body, -1)
-    }
 }
 
 type Props = {
@@ -97,7 +87,7 @@ export default function NotificationCard({ n, popup = false, timeout = 6000 }: P
         >
             <box class="notif-header" spacing={8}>
                 <AppIcon n={n} />
-                <label class="notif-app" label={n.appName || "Notification"} halign={Gtk.Align.START} hexpand ellipsize={3} />
+                <label class="notif-app" label={oneLine(n.appName) || "Notification"} halign={Gtk.Align.START} hexpand ellipsize={3} />
                 <label class="notif-time" label={minute(() => relativeTime(n.time, shortTime()))} />
                 <button class="notif-close" tooltipText="Dismiss" onClicked={() => n.dismiss()}>
                     <Icon name="close" size={16} />
@@ -108,7 +98,7 @@ export default function NotificationCard({ n, popup = false, timeout = 6000 }: P
                 <box orientation={Gtk.Orientation.VERTICAL} hexpand>
                     <label
                         class="notif-summary"
-                        label={n.summary}
+                        label={oneLine(n.summary)}
                         halign={Gtk.Align.START}
                         xalign={0}
                         wrap
@@ -119,7 +109,7 @@ export default function NotificationCard({ n, popup = false, timeout = 6000 }: P
                     {n.body !== "" && (
                         <label
                             class="notif-body"
-                            label={safeMarkup(n.body)}
+                            label={simpleMarkup(n.body)}
                             useMarkup
                             halign={Gtk.Align.START}
                             xalign={0}
@@ -142,7 +132,7 @@ export default function NotificationCard({ n, popup = false, timeout = 6000 }: P
                                 if (popup) hidePopup(n.id)
                             }}
                         >
-                            <label label={a.label} ellipsize={3} />
+                            <label label={oneLine(a.label)} ellipsize={3} />
                         </button>
                     ))}
                 </box>

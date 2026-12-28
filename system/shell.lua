@@ -1,6 +1,6 @@
 -- AGS shell integration: media keys, layer rules and autostart helpers.
 -- Link it to ~/.config/hypr/ags/shell.lua and add `require("ags.shell")` to the end of hyprland.lua.
--- All other shortcuts are set in the Customize window, which writes them to ~/.config/ags-shell.
+-- All other shortcuts are set in the Customize window, which compiles them to ~/.cache/ags-shell/hyprland.lua.
 
 local config = os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config"
 
@@ -42,9 +42,71 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("wl-paste --type image --watch cliphist store")
 end)
 
--- Written by the shell: border colors and shortcuts
-pcall(dofile, config .. "/ags-shell/hyprland/colors.lua")
-pcall(dofile, config .. "/ags-shell/hyprland/binds.lua")
+------------------------------
+---- COLORS AND SHORTCUTS ----
+------------------------------
+
+-- What the shell compiled from your settings. It is only data: with an empty environment there is nothing it could
+-- call. Same in before.lua, because each works without the other.
+local function read_compiled()
+	local cache = os.getenv("XDG_CACHE_HOME") or os.getenv("HOME") .. "/.cache"
+	local ok, data = pcall(loadfile(cache .. "/ags-shell/hyprland.lua", "t", {}) or error)
+	return ok and type(data) == "table" and data or {}
+end
+
+local compiled = read_compiled()
+
+local function color(name, alpha)
+	local hex = compiled.colors[name]
+	assert(type(hex) == "string" and hex:match("^%x%x%x%x%x%x$"), "not a color")
+	return "rgba(" .. hex .. alpha .. ")"
+end
+
+-- Same as in shared/services/look/app-colors.ts
+pcall(function()
+	hl.config({
+		general = {
+			col = {
+				active_border = { colors = { color("primary", "ee"), color("tertiary", "ee") }, angle = 45 },
+				inactive_border = color("outline_variant", "aa"),
+			},
+		},
+		decoration = { shadow = { color = color("shadow", "aa") } },
+	})
+end)
+
+-- What a shortcut can do, same as in shared/services/desktop/hyprland-file.ts
+local KINDS = {
+	request = function(name)
+		assert(name:match("^[%l -]+$"), "not a request")
+		return hl.dsp.exec_cmd("ags request " .. name)
+	end,
+	run = function(command)
+		return hl.dsp.exec_cmd(command)
+	end,
+	go = function(workspace)
+		return hl.dsp.focus({ workspace = workspace })
+	end,
+	magic = function(name)
+		return hl.dsp.workspace.toggle_special(name)
+	end,
+	move = function(workspace)
+		return hl.dsp.window.move({ workspace = workspace })
+	end,
+}
+
+for _, bind in ipairs(type(compiled.binds) == "table" and compiled.binds or {}) do
+	pcall(function()
+		local keys, kind, arg = bind[1], bind[2], bind[3]
+		assert(type(keys) == "string" and (type(arg) == "string" or math.type(arg) == "integer"))
+		local action = KINDS[kind](arg)
+		if ags_keys then
+			ags_keys.own(keys, action)
+		else
+			rebind(keys, action)
+		end
+	end)
+end
 
 --------------------
 ---- MEDIA KEYS ----

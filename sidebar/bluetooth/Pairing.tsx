@@ -1,6 +1,7 @@
 // Question while pairing: compare a number, or enter the one of the device.
 import { Gtk } from "ags/gtk4"
 import { With } from "gnim"
+import { question as protect, visible } from "../../shared/lib/questions"
 import { PairingQuestion, question } from "../../shared/services/devices/bluetooth-pairing"
 import { Icon } from "../../shared/ui/Icon"
 
@@ -22,10 +23,10 @@ function Card({ q }: { q: PairingQuestion }) {
         q.answer(text)
     }
     return (
-        <box class="list-item pairing" orientation={Gtk.Orientation.VERTICAL} spacing={8} hexpand>
+        <box class="list-item pairing" orientation={Gtk.Orientation.VERTICAL} spacing={8} hexpand $={protect}>
             <box spacing={12}>
                 <Icon name="bluetooth" size={22} />
-                <label class="list-title" label={q.device} hexpand xalign={0} ellipsize={3} />
+                <label class="list-title" label={visible(q.device)} hexpand xalign={0} ellipsize={3} />
             </box>
             {q.code !== "" && <label class="pairing-code" label={q.code} selectable />}
             <label class="list-subtitle" label={hint} wrap xalign={0} />

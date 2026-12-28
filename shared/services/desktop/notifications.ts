@@ -1,5 +1,6 @@
 // Notifications: the list, the popups on screen and do not disturb.
 import AstalNotifd from "gi://AstalNotifd"
+import GLib from "gi://GLib"
 import { createBinding, createState } from "gnim"
 
 const notifd = AstalNotifd.get_default()
@@ -62,6 +63,7 @@ export function clearAll() {
 }
 
 export function notify(summary: string, body = "", icon = "dialog-information-symbolic") {
-    const n = new AstalNotifd.Notification({ summary, body, appName: "Shell", appIcon: icon })
+    // Bodies can have tags, and names of files and networks shouldn't be read as some.
+    const n = new AstalNotifd.Notification({ summary, body: GLib.markup_escape_text(body, -1), appName: "Shell", appIcon: icon })
     AstalNotifd.send_notification(n, null)
 }

@@ -3,11 +3,11 @@ import { Gtk } from "ags/gtk4"
 import { createState } from "gnim"
 import { clamp, debounce } from "../../../shared/lib/util"
 import { getApiKey, setApiKey } from "../../../shared/services/desktop/ai/keys"
-import { DEFAULT_MODELS, ProviderId, providerInfo, PROVIDERS } from "../../../shared/services/desktop/ai/providers"
+import { DEFAULT_MODELS, DEFAULT_URLS, ProviderId, providerInfo, PROVIDERS } from "../../../shared/services/desktop/ai/providers"
 import { openPopup } from "../../../shared/services/popups"
 import { settings } from "../../../shared/settings/options"
 import { Icon } from "../../../shared/ui/Icon"
-import { setModel } from "./model"
+import { baseUrlFor, setBaseUrl, setModel } from "./model"
 import { chatView, setChatView } from "./view"
 
 function Field({ label, children }: { label: string; children: JSX.Element }) {
@@ -28,6 +28,31 @@ function bindEntry(entry: Gtk.Editable, initial: () => string, commit: (text: st
 }
 
 const [keyStatus, setKeyStatus] = createState("")
+
+/** Saves once it is complete: with Enter, when leaving the field, and when leaving the page. */
+function AddressEntry({ provider }: { provider: keyof typeof DEFAULT_URLS }) {
+    return (
+        <entry
+            class="ai-entry"
+            placeholderText={DEFAULT_URLS[provider]}
+            $={(self) => {
+                const show = () => (self.text = baseUrlFor(provider))
+                const commit = () => {
+                    if (self.text.trim() === baseUrlFor(provider)) return
+                    const ok = setBaseUrl(provider, self.text.trim())
+                    setKeyStatus(ok ? "" : "That address can't be used. It has to start with https:// or http://")
+                    show()
+                }
+                show()
+                self.connect("activate", commit)
+                const focus = new Gtk.EventControllerFocus()
+                focus.connect("leave", commit)
+                self.add_controller(focus)
+                chatView.subscribe(() => (chatView.peek() === "settings" ? show() : commit()))
+            }}
+        />
+    )
+}
 
 function KeyEntry({ provider, optional }: { provider: ProviderId; optional?: boolean }) {
     let loading = false
@@ -84,26 +109,12 @@ function ProviderCard({ id }: { id: ProviderId }) {
             </box>
             {id === "openai" && (
                 <Field label="Base URL">
-                    <entry
-                        class="ai-entry"
-                        placeholderText="https://api.openai.com/v1"
-                        $={(self) =>
-                            bindEntry(self, () => settings.ai.openaiBaseUrl.peek(), (t) =>
-                                settings.ai.openaiBaseUrl.set(t),
-                            )
-                        }
-                    />
+                    <AddressEntry provider="openai" />
                 </Field>
             )}
             {id === "ollama" && (
                 <Field label="Server URL">
-                    <entry
-                        class="ai-entry"
-                        placeholderText="http://localhost:11434"
-                        $={(self) =>
-                            bindEntry(self, () => settings.ai.ollamaUrl.peek(), (t) => settings.ai.ollamaUrl.set(t))
-                        }
-                    />
+                    <AddressEntry provider="ollama" />
                 </Field>
             )}
             <Field label="Model">

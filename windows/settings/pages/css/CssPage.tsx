@@ -14,6 +14,7 @@ import {
 } from "../../../../shared/services/look/custom-css"
 import { closePopup } from "../../../../shared/services/popups"
 import { Icon } from "../../../../shared/ui/Icon"
+import { tell } from "../../feedback"
 import { goTo } from "../../nav"
 import { SwitchRow } from "../../rows/controls"
 import { Block, Page, Row, Section } from "../../rows/layout"
@@ -49,7 +50,7 @@ function StyleRow({ file }: { file: string }) {
             <button class="icon-button small" tooltipText="Later" valign={Gtk.Align.CENTER} onClicked={() => moveStyle(file, 1)}>
                 <Icon name="arrow_downward" size={18} />
             </button>
-            <button class="icon-button small" tooltipText="Move to trash" valign={Gtk.Align.CENTER} onClicked={() => removeStyle(file)}>
+            <button class="icon-button small" tooltipText="Move to trash" valign={Gtk.Align.CENTER} onClicked={() => (removeStyle(file), tell(`“${styleName(file)}” is in the trash`))}>
                 <Icon name="delete" size={18} />
             </button>
         </box>
@@ -96,7 +97,7 @@ export default function CssPage() {
                     <Block>
                         <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} maxChildrenPerLine={4} columnSpacing={6} rowSpacing={6}>
                             {EXAMPLES.map((e) => (
-                                <button class="chip" tooltipText={e.css.trim()} onClicked={() => addStyle(e.title, e.css)}>
+                                <button class="chip" tooltipText={e.css.trim()} onClicked={() => (addStyle(e.title, e.css), tell(`“${e.title}” added to your styles`))}>
                                     <label label={e.title} />
                                 </button>
                             ))}

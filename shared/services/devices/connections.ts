@@ -182,8 +182,23 @@ export async function savedPassword(uuid: string): Promise<string> {
     return key || read("802-11-wireless-security.wep-key0")
 }
 
-/** Changes the login. Resolves to an error message, or "". */
-export async function setLogin(uuid: string, user: string, password: string): Promise<string> {
+/** With the name of its server, NetworkManager only gives your login to a server that can prove to have that name. "" = any */
+export function checkServer(s: NM.Setting8021x, server: string) {
+    if (!server && !s.domainSuffixMatch) return
+    s.domainSuffixMatch = server || (null as unknown as string)
+    s.systemCaCerts = server !== ""
+}
+
+export const wrongServer = (server = "") => (/^([a-z\d-]+(\.[a-z\d-]+)+)?$/i.test(server) ? "" : "A server looks like radius.school.edu")
+
+/** The server of an enterprise network, null when it is checked with a certificate of its own, or not one */
+export function savedServer(uuid: string): string | null {
+    const s = remote(uuid)?.get_setting_802_1x()
+    return s && s.get_ca_cert_scheme() === NM.Setting8021xCKScheme.UNKNOWN ? (s.domainSuffixMatch ?? "") : null
+}
+
+/** Changes the login. `server` null = as it was. Resolves to an error message, or "". */
+export async function setLogin(uuid: string, user: string, password: string, server: string | null): Promise<string> {
     const c = remote(uuid)
     if (!c) return "This connection is gone"
     const security = c.get_setting_wireless_security()
@@ -194,6 +209,9 @@ export async function setLogin(uuid: string, user: string, password: string): Pr
         vpn.add_data_item("password-flags", "0")
         vpn.add_secret("password", password)
     } else if (enterprise) {
+        const wrong = wrongServer(server ?? "")
+        if (wrong) return wrong
+        if (server !== null) checkServer(enterprise, server)
         enterprise.identity = user
         enterprise.password = password
         enterprise.passwordFlags = NM.SettingSecretFlags.NONE

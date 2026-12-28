@@ -3,7 +3,7 @@ import AstalHyprland from "gi://AstalHyprland"
 import { createBinding, With, createComputed } from "gnim"
 import { appIcon, gicon } from "../../shared/lib/app-icons"
 import { hypr } from "../../shared/lib/hyprland"
-import { ellipsize } from "../../shared/lib/util"
+import { oneLine } from "../../shared/lib/outside-text"
 import { itemOption } from "../../shared/settings/bar"
 import { settings } from "../../shared/settings/options"
 
@@ -21,10 +21,10 @@ export function WindowTitle() {
                                 pixelSize={18}
                             />
                             <label
-                                tooltipText={createBinding(c, "title")}
+                                tooltipText={createBinding(c, "title")((t) => oneLine(t))}
                                 label={createComputed(() => {
                                     const title = createBinding(c, "title")() || createBinding(c, "class")()
-                                    return ellipsize(title || "", settings.bar.titleLength())
+                                    return oneLine(title, settings.bar.titleLength())
                                 })}
                             />
                         </box>

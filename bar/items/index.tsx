@@ -1,8 +1,9 @@
 // Every item the bar can show. To add one: docs/adding-features.md
 import { Gtk } from "ags/gtk4"
 import { launch, shellQuote } from "../../shared/lib/util"
-import { Edge, itemOption } from "../../shared/settings/bar"
+import { Edge } from "../../shared/settings/bar"
 import { BarModule } from "../../shared/settings/bar-layouts"
+import { commandOption } from "../../shared/settings/commands"
 import { Ai } from "./Ai"
 import { Clock } from "./Clock"
 import { Launcher } from "./Launcher"
@@ -32,8 +33,8 @@ const ITEMS: Record<BarModule, (props: { monitor: string; edge: Edge }) => JSX.E
 export function createItem(id: BarModule, props: { monitor: string; edge: Edge }) {
     const widget = ITEMS[id](props) as Gtk.Widget
     widget.name = `item-${id}`
-    for (const [button, prop] of [[2, "middle"], [3, "right"]] as const) {
-        const cmd = itemOption(id, prop, "")
+    for (const [button, name] of [[2, "middle"], [3, "right"]] as const) {
+        const cmd = commandOption(`item:${id}:${name}`)
         const click = new Gtk.GestureClick({ button, propagationPhase: Gtk.PropagationPhase.CAPTURE })
         click.connect("pressed", (g) => {
             // Without a command, the item's own middle/right click keeps working.

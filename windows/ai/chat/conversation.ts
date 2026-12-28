@@ -17,7 +17,7 @@ import { ProviderId } from "../../../shared/services/desktop/ai/providers"
 import { streamChat } from "../../../shared/services/desktop/ai/stream"
 import { settings } from "../../../shared/settings/options"
 import { MessageView, messageView } from "./messages"
-import { baseUrlFor, modelFor } from "./model"
+import { baseUrlFor, modelFor, serverAllowed } from "./model"
 import { focusChatInput, setChatView } from "./view"
 
 const [streaming, setStreaming] = createState(false)
@@ -114,7 +114,7 @@ export function removeChat(id: string) {
 
 export async function send(raw: string) {
     const text = raw.trim()
-    if (!text || streaming.peek()) return
+    if (!text || streaming.peek() || !serverAllowed.peek()) return
     setChatView("chat")
 
     const provider = (settings.ai.provider.peek() as ProviderId) ?? "gemini"

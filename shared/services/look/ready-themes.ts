@@ -1,6 +1,6 @@
 // Ready-made themes. Each has a dark and a light version, and the mode decides which one is used.
 import { ColorOverrides, ColorRole, hexToHsl, invertOverrides } from "../../lib/color"
-import { THEME_WALLPAPERS } from "../../settings/options"
+import { THEME_WALLPAPERS } from "../../lib/pictures"
 
 type Mode = "dark" | "light"
 export type ThemeVersion = { colors: Required<Omit<ColorOverrides, "container" | "highlight">>; wallpaper: string }

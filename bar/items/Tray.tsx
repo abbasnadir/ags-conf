@@ -2,6 +2,7 @@
 import { Gtk } from "ags/gtk4"
 import AstalTray from "gi://AstalTray"
 import { createBinding, onCleanup, createState, createComputed, For } from "gnim"
+import { simpleMarkup } from "../../shared/lib/outside-text"
 import { itemOption } from "../../shared/settings/bar"
 import { animated } from "../../shared/settings/animations"
 import { settings } from "../../shared/settings/options"
@@ -13,7 +14,7 @@ function TrayItem({ item }: { item: AstalTray.TrayItem }) {
     return (
         <box
             class="tray-item"
-            tooltipMarkup={createBinding(item, "tooltipMarkup")}
+            tooltipMarkup={createBinding(item, "tooltipMarkup")((text) => simpleMarkup(text))}
             $={(self) => {
                 let popover: Gtk.PopoverMenu | null = null
 

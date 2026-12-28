@@ -2,7 +2,7 @@
 import AstalMpris from "gi://AstalMpris"
 import { With, createBinding, createComputed } from "gnim"
 import { pictureStyle } from "../../shared/lib/image"
-import { ellipsize } from "../../shared/lib/util"
+import { oneLine } from "../../shared/lib/outside-text"
 import { activePlayer } from "../../shared/services/desktop/media"
 import { popupOpen, togglePopup } from "../../shared/services/popups"
 import { itemOption } from "../../shared/settings/bar"
@@ -46,7 +46,7 @@ export function Media() {
                                     label={createComputed(() => {
                                         const title = createBinding(p, "title")() || "Unknown"
                                         const artist = createBinding(p, "artist")()
-                                        return ellipsize(artist ? `${title} · ${artist}` : title, length())
+                                        return oneLine(artist ? `${title} · ${artist}` : title, length())
                                     })}
                                 />
                             </box>

@@ -7,6 +7,7 @@ import {
     disconnectSaved,
     forget,
     savedPassword,
+    savedServer,
     savedUser,
     setAddresses,
     setAuto,
@@ -36,7 +37,9 @@ export function ConnectionPage({ uuid }: { uuid: string }) {
     const [asking, setAsking] = createState(false)
     const [automatic, setAutomatic] = createState(first.address === "")
 
+    const oldServer = savedServer(uuid)
     let user: Gtk.Entry | null = null
+    let server: Gtk.Entry | null = null
     let password: Gtk.PasswordEntry | null = null
     let address: Gtk.Entry
     let gateway: Gtk.Entry
@@ -53,7 +56,7 @@ export function ConnectionPage({ uuid }: { uuid: string }) {
     }
     const problemOf = (failed: { message: string } | null) => failed?.message ?? ""
 
-    const saveLogin = () => attempt(() => setLogin(uuid, user?.text.trim() ?? "", password!.text), "Saved. It counts from the next time you connect.")
+    const saveLogin = () => attempt(() => setLogin(uuid, user?.text.trim() ?? "", password!.text, server?.text.trim() ?? null), "Saved. It counts from the next time you connect.")
     const saveAddress = () =>
         attempt(
             async () => {
@@ -125,6 +128,14 @@ export function ConnectionPage({ uuid }: { uuid: string }) {
                             <label class="list-title" label={first.login === "user" ? "Login" : "Password"} halign={Gtk.Align.START} />
                             {first.login === "user" && (
                                 <entry placeholderText="User name" text={savedUser(uuid)} $={(self) => (user = self)} />
+                            )}
+                            {oldServer !== null && (
+                                <entry
+                                    placeholderText="Server, e.g. radius.school.edu"
+                                    tooltipText="Your login only goes to this one, not to a fake network with the same name"
+                                    text={oldServer}
+                                    $={(self) => (server = self)}
+                                />
                             )}
                             <box spacing={6}>
                                 <Gtk.PasswordEntry

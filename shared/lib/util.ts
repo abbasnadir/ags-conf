@@ -7,12 +7,15 @@ import Gio from "gi://Gio"
 export const SAFE_MODE = GLib.getenv("AGS_SHELL_SAFE") === "1"
 
 export const HOME = GLib.get_home_dir()
+/** What can be made again */
 export const CACHE_DIR = `${GLib.get_user_cache_dir()}/ags-shell`
+/** What belongs to the user: chats, tasks, web logins, own commands, and what was allowed */
 export const STATE_DIR = `${GLib.get_user_state_dir()}/ags-shell`
-/** Everything that belongs to the user: settings, styles, chats. Copying this folder is a full backup. */
+/**
+ * All of the configuration. Deleting it brings the defaults back, and nothing else is lost. People copy it from others, so only
+ * use it through shared-folder.ts, check what you read (see check.ts) and never run it.
+ */
 export const CONFIG_DIR = `${GLib.get_user_config_dir()}/ags-shell`
-/** Files that Hyprland loads. They are written from settings.json, which is what counts. */
-export const HYPR_DIR = `${CONFIG_DIR}/hyprland`
 export const HYPRLAND_CONFIG = `${GLib.get_user_config_dir()}/hypr/hyprland.lua`
 
 /** Has another name in every language */
@@ -41,12 +44,6 @@ export function exists(path: string) {
     return GLib.file_test(path, GLib.FileTest.EXISTS)
 }
 
-/** Moves a file or folder from where older versions kept it. Returns where it is now. */
-export function relocate(from: string, to: string): string {
-    if (!exists(from) || exists(to)) return to
-    return GLib.rename(from, to) === 0 ? to : from
-}
-
 /** Synchronous read meant for tiny files such as sysfs attributes. */
 export function readText(path: string): string | null {
     try {
@@ -57,10 +54,13 @@ export function readText(path: string): string | null {
     }
 }
 
-export function writeText(path: string, content: string): boolean {
+/** `follow` false = a link is replaced, and not the file that it points at. */
+export function writeText(path: string, content: string, follow = true): boolean {
+    const { PRIVATE, REPLACE_DESTINATION, NONE } = Gio.FileCreateFlags
+    const flags = (path.startsWith(`${STATE_DIR}/`) ? PRIVATE : NONE) | (follow ? NONE : REPLACE_DESTINATION)
     let stream: Gio.FileOutputStream | null = null
     try {
-        stream = Gio.File.new_for_path(path).replace(null, false, Gio.FileCreateFlags.NONE, null)
+        stream = Gio.File.new_for_path(path).replace(null, false, flags, null)
         stream.write_all(new TextEncoder().encode(content), null)
         stream.close(null)
         return true

@@ -1,5 +1,6 @@
 // Which program does each job (terminal, screenshot, wallpaper ...) and how to call it.
 // A new program is one more entry in TOOLS.
+import { commandOption } from "../settings/commands"
 import { settings } from "../settings/options"
 import { isWebLink, sh, shellQuote, which } from "./util"
 
@@ -206,26 +207,42 @@ const installed = (c: Choice) => c.bins.every(which)
 
 export const installedChoices = (id: ToolId) => toolInfo(id).choices.filter(installed)
 
+/** The command typed for it in Customize > System, "" for none */
+export const ownCommand = (id: ToolId) => commandOption(`tool:${id}`)
+
 /** The selected program, or the first installed one. Null when there is none. */
 export function currentTool(id: ToolId): Choice | null {
     const selected = settings.tools.selected.peek()[id] ?? "auto"
-    if (selected === "custom") {
-        const run = settings.tools.custom.peek()[id]?.trim()
+    if (selected === "custom" && !toolInfo(id).fixed) {
+        const run = ownCommand(id).peek()
         if (run) return { id: "custom", label: "Custom", bins: [], run }
     }
     const usable = installedChoices(id)
     return usable.find((c) => c.id === selected) ?? usable[0] ?? null
 }
 
-const quote = (value: string) => (/^[\w./:@%+-]+$/.test(value) ? value : shellQuote(value))
+const isPlain = (value: string) => /^[\w./:@%+-]+$/.test(value)
 
+/**
+ * The command with its placeholders filled in. Names of files and web addresses come from anywhere, so all but plain
+ * ones go in as a variable. That way bash never reads them as a part of the command, whatever quotes are around them.
+ */
 export function command(id: ToolId, vars: Record<string, string | number> = {}): string | null {
     const tool = currentTool(id)
     if (!tool) {
         console.warn(`no program installed for "${toolInfo(id).label}", pick one in Customize > System`)
         return null
     }
-    return tool.run.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? quote(String(vars[name])) : match))
+    const variables: string[] = []
+    const run = tool.run.replace(/"\{(\w+)\}"|'\{(\w+)\}'|\{(\w+)\}/g, (match, ...names: (string | undefined)[]) => {
+        const name = names.slice(0, 3).find(Boolean)!
+        if (!Object.hasOwn(vars, name)) return match
+        const value = String(vars[name])
+        if (isPlain(value)) return value
+        variables.push(`export AGS_${name}=${shellQuote(value)}; `)
+        return `"$AGS_${name}"`
+    })
+    return variables.join("") + run
 }
 
 /** Runs a tool and resolves to its output ("" when it fails or is missing). */

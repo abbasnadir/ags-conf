@@ -1,7 +1,7 @@
 // A look is everything that decides how the shell looks. Themes are looks, and applying one can be undone.
 import { createState } from "gnim"
 import { settings } from "../../settings/options"
-import { options } from "../../settings/store"
+import { checkedValue, options } from "../../settings/store"
 import { Look, SavedTheme } from "../../settings/types"
 import { readyTheme } from "./ready-themes"
 import { regenerate, setMode } from "./theme"
@@ -21,9 +21,16 @@ export function currentLook(): Look {
     return Object.fromEntries([...options].filter(([k]) => isLook(k)).map(([k, o]) => [k, copy(o.peek())]))
 }
 
-/** Also reads themes that were saved by older versions. */
-export const savedLook = (t: SavedTheme): Look =>
-    t.look ?? Object.fromEntries(Object.entries(t.values ?? {}).map(([k, v]) => [`theme.${k}`, v]))
+/** Without everything that its options wouldn't take. Also reads themes that were saved by older versions. */
+export function savedLook(t: SavedTheme): Look {
+    const look = t.look ?? Object.fromEntries(Object.entries(t.values ?? {}).map(([k, v]) => [`theme.${k}`, v]))
+    return Object.fromEntries(
+        Object.entries(look).flatMap(([k, v]) => {
+            const value = isLook(k) ? checkedValue(k, v) : undefined
+            return value === undefined ? [] : [[k, value]]
+        }),
+    )
+}
 
 /** Whether the shell looks like this now. The wallpaper may differ. */
 export const isCurrentLook = (look: Look) =>

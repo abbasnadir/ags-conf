@@ -1,7 +1,10 @@
-// Saves the chats, one file for each. They are only on this PC.
+// Saves the chats, one file for each. They are only on this PC, and never in ~/.config/ags-shell.
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
-import { CONFIG_DIR, debounce, exists, privateDir, readText, relocate, STATE_DIR, writeText } from "../../../lib/util"
+import { createState } from "gnim"
+import { isUpdate } from "../../../lib/allowed"
+import { linkAnswers, readShared, sharedFiles, sharedPath } from "../../../lib/shared-folder"
+import { debounce, exists, privateDir, readText, STATE_DIR, writeText } from "../../../lib/util"
 
 export interface ChatMessage {
     role: "user" | "assistant"
@@ -24,7 +27,7 @@ export interface SavedChat {
     count: number
 }
 
-const DIR = relocate(`${STATE_DIR}/ai-chats`, `${CONFIG_DIR}/ai-chats`)
+const DIR = `${STATE_DIR}/ai-chats`
 /** The only chat that older versions kept */
 const OLD_FILE = `${STATE_DIR}/ai-chat.json`
 
@@ -63,6 +66,45 @@ function read(path: string) {
         return { messages: [], updated: 0 }
     }
 }
+
+/** Where older versions kept them, in ~/.config/ags-shell */
+const OLD_DIR = "ai-chats"
+const oldChats = () => (sharedFiles(OLD_DIR) ?? []).filter((name) => /^[\w-]+\.json$/.test(name))
+
+const [foundChats, setFoundChats] = createState(0)
+/** How many chats are in a folder that may be from somebody else */
+export { foundChats }
+
+/** Moves them to the others. */
+export function takeChats() {
+    privateDir(DIR)
+    for (const name of oldChats()) {
+        const text = readShared(`${OLD_DIR}/${name}`, 100 * 1024 * 1024)
+        if (text === null) continue
+        // Only gone from there when it is safe here.
+        if (exists(`${DIR}/${name}`) || writeText(`${DIR}/${name}`, text)) GLib.unlink(`${sharedPath(OLD_DIR)}/${name}`)
+    }
+    const path = sharedPath(OLD_DIR)
+    if (path) GLib.rmdir(path)
+    setFoundChats(0)
+}
+
+export function removeFoundChats() {
+    const path = sharedPath(OLD_DIR)
+    try {
+        if (path) Gio.File.new_for_path(path).trash(null)
+    } catch (e) {
+        console.error("ai: could not move the chats to the trash:", e)
+    }
+    setFoundChats(0)
+}
+
+function findChats() {
+    if (isUpdate) takeChats()
+    else setFoundChats(oldChats().length)
+}
+findChats()
+linkAnswers.subscribe(findChats)
 
 export const loadChat = (id: string): ChatMessage[] => (id && exists(fileOf(id)) ? read(fileOf(id)).messages : [])
 

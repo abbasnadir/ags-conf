@@ -1,138 +1,139 @@
 // Every saved option with its default. The text in quotes is its name in settings.json, so renaming one
-// makes users lose what they set.
-import { ColorOverrides } from "../lib/color"
+// makes users lose what they set. The last part is what the file may have there, see store.ts.
+import { between, color, either, id, line, listOf, mapOf, matching, oneOf, path, time, webAddress } from "../lib/check"
+import { ownPicture, picture, THEME_WALLPAPERS } from "../lib/pictures"
 import { PICTURES } from "../lib/util"
-import { BAR_LAYOUTS, BarLayout, BarModule } from "./bar-layouts"
-import { opt } from "./store"
+import { BAR_LAYOUTS, BarModule } from "./bar-layouts"
 import {
-    BarEdge,
-    BarStyle,
-    BatteryColors,
-    BatterySet,
-    ButtonAction,
-    EdgeValues,
-    SavedTheme,
-    ScreenPosition,
-    SleepKind,
-    SpecialWorkspace,
-    Surface,
-    SurfaceLook,
-    Task,
-    ThemeValues,
-    WallpaperFit,
-    WindowAnimation,
-    WorkspaceAnimation,
-    WorkspaceLook,
-    WorkspaceStyle,
-} from "./types"
+    barItems,
+    barLayout,
+    barStyle,
+    batterySets,
+    buttonAction,
+    edges,
+    hyprlandKeys,
+    magicWorkspaces,
+    overrides,
+    panel,
+    savedThemes,
+    shortcutKeys,
+    styles,
+    surfaces,
+    tasks,
+    workspaceAnimation,
+    workspaces,
+    workspaceStyle,
+} from "./schema"
+import { finishLoading, opt, ownFile } from "./store"
+import { Surface, SurfaceLook } from "./types"
 
-/** Wallpapers that belong to the ready-made themes */
-export const THEME_WALLPAPERS = `${SRC}/assets/wallpapers`
+/** "driver/pwm1_enable" or a file in /sys, see shared/services/devices/fans.ts */
+const fanFile = matching(/^$|^\w+\/pwm\d+_enable$|^\/sys\/(?!.*\.\.)[\w/.:-]+$/)
 
 export const settings = {
     theme: {
-        mode: opt<"dark" | "light">("theme.mode", "dark"),
-        scheme: opt("theme.scheme", "scheme-tonal-spot"),
+        mode: opt("theme.mode", "dark", oneOf("dark", "light")),
+        scheme: opt("theme.scheme", "scheme-tonal-spot", matching(/^scheme-[a-z-]+$/)),
         /** what the palette is generated from */
-        source: opt<ThemeValues["source"]>("theme.source", "wallpaper"),
-        seed: opt("theme.seed", "#8ab4f8"),
+        source: opt("theme.source", "wallpaper", oneOf("wallpaper", "color")),
+        seed: opt("theme.seed", "#8ab4f8", (v) => color(v) || undefined),
         /** hand-picked colors that win over the generated ones */
-        overrides: opt<ColorOverrides>("theme.overrides", {}),
+        overrides: opt("theme.overrides", {}, overrides),
         /** corner radius multiplier, 0 = square */
-        roundness: opt("theme.roundness", 1),
-        barOpacity: opt("theme.barOpacity", 0.4),
-        panelOpacity: opt("theme.panelOpacity", 0.97),
+        roundness: opt("theme.roundness", 1, between(0, 3)),
+        barOpacity: opt("theme.barOpacity", 0.4, between(0, 1)),
+        panelOpacity: opt("theme.panelOpacity", 0.97, between(0, 1)),
         /** empty = the default font */
-        font: opt("theme.font", ""),
-        fontScale: opt("theme.fontScale", 1),
-        saved: opt<SavedTheme[]>("theme.saved", []),
+        font: opt("theme.font", "", line),
+        fontScale: opt("theme.fontScale", 1, between(0.5, 2)),
+        saved: opt("theme.saved", [], savedThemes),
         /** ready-made themes also change the wallpaper */
         withWallpaper: opt("theme.withWallpaper", true),
         /** also writes kitty/hyprland color files */
         applyToApps: opt("theme.applyToApps", true),
         /** backgrounds, see surfaces.ts */
-        surfaces: opt<Partial<Record<Surface, SurfaceLook>>>("theme.pictures", {}),
+        surfaces: opt<Partial<Record<Surface, SurfaceLook>>>("theme.pictures", {}, surfaces),
     },
     animations: {
         /** of the shell itself */
-        speed: opt<"off" | "fast" | "normal" | "slow">("animations.speed", "normal"),
-        popups: opt<"slide" | "fade" | "swing">("animations.popups", "slide"),
+        speed: opt("animations.speed", "normal", oneOf("off", "fast", "normal", "slow")),
+        popups: opt("animations.popups", "slide", oneOf("slide", "fade", "swing")),
         /** Hyprland's, see shared/services/look/hyprland-animations.ts */
-        workspaces: opt<WorkspaceAnimation>("animations.workspaces", "config"),
-        magic: opt<WorkspaceAnimation>("animations.magic", "config"),
-        windows: opt<WindowAnimation>("animations.windows", "config"),
+        workspaces: opt("animations.workspaces", "config", workspaceAnimation),
+        magic: opt("animations.magic", "config", workspaceAnimation),
+        windows: opt("animations.windows", "config", oneOf("config", "pop", "slide", "unfold", "none")),
     },
     /** see shared/services/look/custom-css.ts */
     css: {
         enabled: opt("css.enabled", true),
-        styles: opt<{ file: string; on: boolean }[]>("css.styles", []),
+        styles: opt("css.styles", [], styles),
     },
     wallpaper: {
-        current: opt("wallpaper.current", `${THEME_WALLPAPERS}/midnight.jpg`),
-        directory: opt("wallpaper.directory", `${PICTURES}/Wallpaper`),
-        transition: opt("wallpaper.transition", "grow"),
-        fit: opt<WallpaperFit>("wallpaper.fit", "fill"),
+        current: opt("wallpaper.current", `${THEME_WALLPAPERS}/midnight.jpg`, picture),
+        directory: opt("wallpaper.directory", `${PICTURES}/Wallpaper`, path),
+        transition: opt("wallpaper.transition", "grow", id),
+        fit: opt("wallpaper.fit", "fill", oneOf("fill", "fit", "center")),
         /** minutes until another one is picked */
-        every: opt<"never" | "15" | "60" | "180" | "1440">("wallpaper.every", "never"),
+        every: opt("wallpaper.every", "never", oneOf("never", "15", "60", "180", "1440")),
     },
     bar: {
-        height: opt("bar.height", 46),
+        height: opt("bar.height", 46, between(20, 120)),
         /** space above and below the items */
-        padding: opt("bar.padding", 3),
+        padding: opt("bar.padding", 3, between(0, 40)),
         /** space before the first and after the last item */
-        sidePadding: opt("bar.sidePadding", 8),
-        spacing: opt("bar.spacing", 6),
+        sidePadding: opt("bar.sidePadding", 8, between(0, 200)),
+        spacing: opt("bar.spacing", 6, between(0, 100)),
         /** distance to the screen edges when floating */
-        gap: opt("bar.gap", 8),
-        modules: opt<BarLayout>("bar.modules", BAR_LAYOUTS[0].layout),
-        style: opt<BarStyle>("bar.style", "full"),
-        workspaceStyle: opt<WorkspaceStyle>("bar.workspaceStyle", "preview"),
+        gap: opt("bar.gap", 8, between(0, 100)),
+        modules: opt("bar.modules", BAR_LAYOUTS[0].layout, barLayout),
+        style: opt("bar.style", "full", barStyle),
+        workspaceStyle: opt("bar.workspaceStyle", "preview", workspaceStyle),
         /** next = one empty workspace is always there to go to */
-        emptyWorkspaces: opt<"hide" | "next">("bar.emptyWorkspaces", "hide"),
+        emptyWorkspaces: opt("bar.emptyWorkspaces", "hide", oneOf("hide", "next")),
         /** where workspaces go that have no room in the bar */
-        overflow: opt<"menu" | "rows">("bar.overflow", "menu"),
+        overflow: opt("bar.overflow", "menu", oneOf("menu", "rows")),
         /** previews of workspaces, 1 = as high as the bar allows */
-        previewSize: opt("bar.previewSize", 1),
-        titleLength: opt("bar.titleLength", 30),
+        previewSize: opt("bar.previewSize", 1, between(0.3, 1)),
+        titleLength: opt("bar.titleLength", 30, between(5, 200)),
         /** options that differ from the shared ones, per bar */
-        perEdge: opt<Partial<Record<BarEdge, Partial<EdgeValues>>>>("bar.perEdge", {}),
+        perEdge: opt("bar.perEdge", {}, edges),
         /** options of single bar items */
-        items: opt<Partial<Record<BarModule, Record<string, unknown>>>>("bar.items", {}),
+        items: opt<Partial<Record<BarModule, Record<string, unknown>>>>("bar.items", {}, barItems),
         collapseTray: opt("bar.collapseTray", false),
         compactStatus: opt("bar.compactStatus", false),
-        specialWorkspaces: opt<SpecialWorkspace[]>("bar.specialWorkspaces", [
+        specialWorkspaces: opt("bar.specialWorkspaces", [
             { name: "magic", icon: "auto_awesome", label: "Magic", key: "SUPER + S", moveKey: "SUPER + SHIFT + S" },
             { name: "chats", icon: "forum", label: "Chats", key: "SUPER + A", moveKey: "SUPER + SHIFT + A" },
-        ]),
+        ], magicWorkspaces),
     },
     overview: {
         /** size of a workspace, 1 = as big as the screen has room for */
-        scale: opt("overview.scale", 0.9),
+        scale: opt("overview.scale", 0.9, between(0.2, 1)),
     },
     /** by workspace number */
-    workspaces: opt<Record<string, WorkspaceLook>>("workspaces", {}),
+    workspaces: opt("workspaces", {}, workspaces),
     /** by action id, see shared/services/desktop/shortcuts.ts */
-    shortcuts: opt<Record<string, string>>("shortcuts", {}),
-    /** own commands with a shortcut */
-    commands: opt<{ id: string; command: string; keys: string; label?: string }[]>("shortcuts.commands", []),
+    shortcuts: opt("shortcuts", {}, shortcutKeys),
     /** changed shortcuts of hyprland.lua, "" = off. See system/before.lua */
-    hyprShortcuts: opt<Record<string, string | undefined>>("shortcuts.hyprland", {}),
+    hyprShortcuts: opt<Record<string, string | undefined>>("shortcuts.hyprland", {}, hyprlandKeys),
     power: {
         /** what "sleep" does */
-        sleep: opt<SleepKind>("power.sleep", "suspend"),
-        powerButton: opt<ButtonAction>("power.powerButton", "system"),
-        sleepButton: opt<ButtonAction>("power.sleepButton", "system"),
-        lid: opt<ButtonAction>("power.lid", "system"),
+        sleep: opt("power.sleep", "suspend", oneOf("suspend", "suspend-then-hibernate", "hybrid-sleep", "hibernate")),
+        powerButton: opt("power.powerButton", "system", buttonAction),
+        sleepButton: opt("power.sleepButton", "system", buttonAction),
+        lid: opt("power.lid", "system", buttonAction),
         /** shown in the power menu, in order */
-        menu: opt<string[]>("power.menu", ["lock", "sleep", "logout", "reboot", "poweroff", "firmware"]),
+        menu: opt("power.menu", ["lock", "sleep", "logout", "reboot", "poweroff", "firmware"], listOf(id)),
     },
+    /** the clipboard history, when logging out. See shared/services/desktop/clipboard-history.ts */
+    forgetCopied: opt("clipboard.forget", false),
     /** minutes without input, 0 = never */
     idle: {
         enabled: opt("idle.enabled", false),
-        lock: opt("idle.lock", 10),
-        screenOff: opt("idle.screenOff", 12),
-        sleep: opt("idle.sleep", 0),
-        sleepOnBattery: opt("idle.sleepOnBattery", 20),
+        lock: opt("idle.lock", 10, between(0, 1440)),
+        screenOff: opt("idle.screenOff", 12, between(0, 1440)),
+        sleep: opt("idle.sleep", 0, between(0, 1440)),
+        sleepOnBattery: opt("idle.sleepOnBattery", 20, between(0, 1440)),
         /** also counts while music or a video plays */
         whilePlaying: opt("idle.whilePlaying", false),
     },
@@ -140,171 +141,186 @@ export const settings = {
     openPortal: opt("network.openPortal", true),
     /** by tool id, see shared/lib/tools.ts */
     tools: {
-        selected: opt<Record<string, string>>("tools.selected", {}),
-        custom: opt<Record<string, string>>("tools.custom", {}),
+        /** "custom" = the command in commands.ts */
+        selected: opt("tools.selected", {}, mapOf(id, id)),
     },
     /** empty strings mean "detect it" */
     hardware: {
-        name: opt("hardware.name", ""),
-        backlight: opt("hardware.backlight", ""),
+        name: opt("hardware.name", "", line),
+        backlight: opt("hardware.backlight", "", matching(/^[\w:.-]*$/)),
         showSensors: opt("hardware.showSensors", true),
         showFans: opt("hardware.showFans", true),
         showGpu: opt("hardware.showGpu", true),
-        fanPath: opt("hardware.fanPath", ""),
-        fanAuto: opt("hardware.fanAuto", "2"),
-        fanMax: opt("hardware.fanMax", "0"),
+        fanPath: opt("hardware.fanPath", "", fanFile),
+        fanAuto: opt("hardware.fanAuto", "2", matching(/^\d{1,3}$/)),
+        fanMax: opt("hardware.fanMax", "0", matching(/^\d{1,3}$/)),
     },
     launcher: {
-        searchUrl: opt("launcher.searchUrl", "https://duckduckgo.com/?q={query}"),
+        searchUrl: opt("launcher.searchUrl", "https://duckduckgo.com/?q={query}", webAddress),
     },
     /** the bar, filled up to the charge level */
     batteryStrip: {
         enabled: opt("batteryStrip.enabled", true),
         /** 1 = as strong as it was made, 2 = twice */
-        strength: opt("batteryStrip.strength", 1),
+        strength: opt("batteryStrip.strength", 1, between(0, 5)),
     },
     battery: {
         /** health = green and yellow, theme = accent colors; both turn red when it is low */
-        colors: opt<BatterySet>("battery.colors", "health"),
+        colors: opt("battery.colors", "health", oneOf("health", "theme")),
         /** picked colors, each set has its own. See shared/services/devices/battery.ts */
-        own: opt<Partial<Record<BatterySet, BatteryColors>>>("battery.own", {}),
+        own: opt("battery.own", {}, batterySets),
         /** below this percentage the color changes */
-        medium: opt("battery.medium", 50),
-        low: opt("battery.low", 20),
+        medium: opt("battery.medium", 50, between(0, 100)),
+        low: opt("battery.low", 20, between(0, 100)),
         /** charge line under the battery icon */
         underline: opt("battery.underline", true),
-        lineHeight: opt("battery.lineHeight", 3),
+        lineHeight: opt("battery.lineHeight", 3, between(1, 20)),
         /** the marked end of the charge */
-        headShape: opt<"line" | "glow">("battery.headShape", "line"),
-        headSize: opt("battery.headSize", 3),
+        headShape: opt("battery.headShape", "line", oneOf("line", "glow")),
+        headSize: opt("battery.headSize", 3, between(1, 200)),
         /** the icon has the color of the charge too, null = unless the status icons have a color of their own */
-        colorIcon: opt<boolean | null>("battery.colorIcon", null),
+        colorIcon: opt<boolean | null>("battery.colorIcon", null, (v) => (v === null || typeof v === "boolean" ? v : undefined)),
         /** also colored at 100% */
         colorFull: opt("battery.colorFull", true),
     },
     corners: {
         enabled: opt("corners.enabled", true),
-        radius: opt("corners.radius", 18),
+        radius: opt("corners.radius", 18, between(0, 100)),
     },
     notifications: {
         /** milliseconds */
-        timeout: opt("notifications.timeout", 6000),
-        position: opt<ScreenPosition>("notifications.position", "top-right"),
+        timeout: opt("notifications.timeout", 6000, between(1000, 120000)),
+        position: opt("notifications.position", "top-right", oneOf("top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right")),
     },
     /** volume and brightness display */
     osd: {
         /** milliseconds */
-        timeout: opt("osd.timeout", 1500),
-        position: opt<"top" | "bottom">("osd.position", "top"),
+        timeout: opt("osd.timeout", 1500, between(300, 30000)),
+        position: opt("osd.position", "top", oneOf("top", "bottom")),
     },
-    /** see windows/lock/. The login screen looks the same, if it is used */
+    /** for hyprlock, see windows/lock/. The login screen looks the same, if it is used */
     lock: {
+        /** hyprlock with the hyprlock.conf of the user instead of these options */
+        ownConfig: opt("lock.ownConfig", false),
+        /** the one with the clock and the password, empty = all */
+        screen: opt("lock.screen", "", line),
+        /** needs fprintd */
+        fingerprint: opt("lock.fingerprint", false),
         /** "wallpaper", a path, or "" for only the color */
-        picture: opt("lock.picture", "wallpaper"),
+        picture: opt("lock.picture", "wallpaper", either(oneOf("wallpaper"), picture)),
         /** pixels */
-        blur: opt("lock.blur", 24),
+        blur: opt("lock.blur", 24, between(0, 60)),
         /** of the layer that keeps text readable */
-        darkness: opt("lock.darkness", 0.38),
-        color: opt("lock.color", ""),
+        darkness: opt("lock.darkness", 0.38, between(0, 1)),
+        color: opt("lock.color", "", color),
         /** makes it a gradient */
-        color2: opt("lock.color2", ""),
+        color2: opt("lock.color2", "", color),
         /** split = clock at the top, password at the bottom */
-        layout: opt<"center" | "left" | "right" | "split">("lock.layout", "center"),
-        textColor: opt("lock.textColor", ""),
+        layout: opt("lock.layout", "center", oneOf("center", "left", "right", "split")),
+        textColor: opt("lock.textColor", "", color),
         clock: opt("lock.clock", true),
         /** stacked = hours above minutes */
-        clockStyle: opt<"line" | "stacked">("lock.clockStyle", "line"),
-        clockSize: opt("lock.clockSize", 112),
-        clockWeight: opt<"200" | "300" | "500" | "800">("lock.clockWeight", "300"),
-        clockColor: opt("lock.clockColor", ""),
+        clockStyle: opt("lock.clockStyle", "line", oneOf("line", "stacked")),
+        clockSize: opt("lock.clockSize", 112, between(20, 400)),
+        clockWeight: opt("lock.clockWeight", "300", oneOf("200", "300", "500", "800")),
+        clockColor: opt("lock.clockColor", "", color),
         /** empty = the font of the shell */
-        clockFont: opt("lock.clockFont", ""),
+        clockFont: opt("lock.clockFont", "", line),
         /** strftime format, empty = none */
         date: opt("lock.date", "%A, %d %B"),
-        dateSize: opt("lock.dateSize", 20),
+        dateSize: opt("lock.dateSize", 20, between(8, 100)),
         /** own text below it */
         text: opt("lock.text", ""),
         avatar: opt("lock.avatar", true),
-        avatarSize: opt("lock.avatarSize", 88),
+        avatarSize: opt("lock.avatarSize", 88, between(20, 400)),
         /** empty = ~/.face */
-        face: opt("lock.face", ""),
+        face: opt("lock.face", "", ownPicture),
         userName: opt("lock.userName", true),
-        fieldStyle: opt<"filled" | "outline" | "underline">("lock.fieldStyle", "filled"),
-        fieldWidth: opt("lock.fieldWidth", 340),
-        fieldRadius: opt("lock.fieldRadius", 26),
-        fieldColor: opt("lock.fieldColor", ""),
-        fieldOpacity: opt("lock.fieldOpacity", 0.82),
-        fieldText: opt("lock.fieldText", ""),
+        fieldStyle: opt("lock.fieldStyle", "filled", oneOf("filled", "outline", "underline")),
+        fieldWidth: opt("lock.fieldWidth", 340, between(150, 1000)),
+        fieldRadius: opt("lock.fieldRadius", 26, between(0, 60)),
+        fieldColor: opt("lock.fieldColor", "", color),
+        fieldOpacity: opt("lock.fieldOpacity", 0.82, between(0, 1)),
+        fieldText: opt("lock.fieldText", "", color),
         /** text in the empty field, empty = "Password" */
         prompt: opt("lock.prompt", ""),
+        /** only the login screen has one */
         button: opt("lock.button", true),
-        buttonColor: opt("lock.buttonColor", ""),
+        buttonColor: opt("lock.buttonColor", "", color),
         music: opt("lock.music", true),
         /** battery, network and Bluetooth */
         status: opt("lock.status", true),
         power: opt("lock.power", true),
+        /** what a button does under the mouse, see shared/services/look/lock-css.ts */
+        effect: opt("lock.effect", "morph", oneOf("morph", "grow", "lift", "glow", "none")),
+        curve: opt("lock.curve", "springy", oneOf("smooth", "springy", "snappy", "even")),
+        /** other users and sessions, and logging out */
+        session: opt("lock.session", true),
     },
     nightLight: {
-        temperature: opt("nightLight.temperature", 4500),
+        temperature: opt("nightLight.temperature", 4500, between(1000, 10000)),
     },
     presets: {
-        active: opt<"none" | "gaming" | "saver">("presets.active", "none"),
+        active: opt("presets.active", "none", oneOf("none", "gaming", "saver")),
         /** empty = the built-in screen and its fastest / slowest mode */
-        highRefresh: opt("presets.highRefresh", ""),
-        lowRefresh: opt("presets.lowRefresh", ""),
-        monitor: opt("presets.monitor", ""),
+        highRefresh: opt("presets.highRefresh", "", line),
+        lowRefresh: opt("presets.lowRefresh", "", line),
+        monitor: opt("presets.monitor", "", line),
         changeRefresh: opt("presets.changeRefresh", true),
         changeEffects: opt("presets.changeEffects", true),
         changePower: opt("presets.changePower", true),
         maxFans: opt("presets.maxFans", true),
     },
-    todo: opt<Task[]>("todo", []),
+    /** in a file of its own, because tasks aren't settings */
+    todo: ownFile("tasks.json", [], tasks),
     tasks: {
         /** when to remind of tasks that only have a day, empty = don't */
-        remindAt: opt("tasks.remindAt", "09:00"),
+        remindAt: opt("tasks.remindAt", "09:00", either(oneOf(""), time)),
         sound: opt("tasks.sound", true),
-        weekStart: opt<"auto" | "monday" | "sunday" | "saturday">("tasks.weekStart", "auto"),
+        weekStart: opt("tasks.weekStart", "auto", oneOf("auto", "monday", "sunday", "saturday")),
     },
     /** Lists hold what is shown, in order. See sidebar-parts.ts for the names. */
     sidebar: {
-        side: opt<"left" | "right">("sidebar.side", "right"),
-        width: opt("sidebar.width", 420),
-        sections: opt<string[]>("sidebar.sections", ["connections", "toggles", "sliders", "performance", "tabs"]),
-        buttons: opt<string[]>("sidebar.buttons", ["screenshot", "picker", "settings", "power"]),
-        toggles: opt<string[]>("sidebar.toggles", ["dnd", "nightlight", "caffeine", "mic", "dark"]),
-        sliders: opt<string[]>("sidebar.sliders", ["volume", "brightness"]),
+        side: opt("sidebar.side", "right", oneOf("left", "right")),
+        width: opt("sidebar.width", 420, between(320, 900)),
+        sections: opt("sidebar.sections", ["connections", "toggles", "sliders", "performance", "tabs"], listOf(id)),
+        buttons: opt("sidebar.buttons", ["screenshot", "picker", "settings", "power"], listOf(id)),
+        toggles: opt("sidebar.toggles", ["dnd", "nightlight", "caffeine", "mic", "dark"], listOf(id)),
+        sliders: opt("sidebar.sliders", ["volume", "brightness"], listOf(id)),
     },
     media: {
-        style: opt<"round" | "card">("media.style", "round"),
-        waves: opt<"waves" | "bars" | "off">("media.waves", "waves"),
-        coverSize: opt("media.coverSize", 180),
+        style: opt("media.style", "round", oneOf("round", "card")),
+        waves: opt("media.waves", "waves", oneOf("waves", "bars", "off")),
+        coverSize: opt("media.coverSize", 180, between(80, 500)),
     },
     ai: {
-        panel: opt("ai.panel", { x: -1, y: -1, width: 460, height: 640, docked: false }),
-        tab: opt<"chat" | "web">("ai.tab", "chat"),
-        provider: opt("ai.provider", "gemini"),
-        models: opt<Record<string, string>>("ai.models", {
-            gemini: "gemini-2.5-flash",
-            openai: "gpt-4o-mini",
-            ollama: "llama3.2",
-        }),
+        panel: opt("ai.panel", { x: -1, y: -1, width: 460, height: 640, docked: false }, panel),
+        tab: opt("ai.tab", "chat", oneOf("chat", "web")),
+        provider: opt("ai.provider", "gemini", id),
+        models: opt<Record<string, string>>(
+            "ai.models",
+            { gemini: "gemini-2.5-flash", openai: "gpt-4o-mini", ollama: "llama3.2" },
+            mapOf(id, line),
+        ),
         showThoughts: opt("ai.showThoughts", true),
         /** id of the open chat, empty = a new one. See shared/services/desktop/ai/history.ts */
-        chat: opt("ai.chat", ""),
+        chat: opt("ai.chat", "", matching(/^[\w-]{0,100}$/)),
         look: {
-            opacity: opt("ai.look.opacity", 0.97),
+            opacity: opt("ai.look.opacity", 0.97, between(0.2, 1)),
             /** blurs what is behind it */
             blur: opt("ai.look.blur", true),
             /** empty = from the theme */
-            background: opt("ai.look.background", ""),
-            radius: opt("ai.look.radius", 24),
-            fontScale: opt("ai.look.fontScale", 1),
+            background: opt("ai.look.background", "", color),
+            radius: opt("ai.look.radius", 24, between(0, 60)),
+            fontScale: opt("ai.look.fontScale", 1, between(0.5, 2)),
         },
-        openaiBaseUrl: opt("ai.openaiBaseUrl", "https://api.openai.com/v1"),
-        ollamaUrl: opt("ai.ollamaUrl", "http://localhost:11434"),
+        openaiBaseUrl: opt("ai.openaiBaseUrl", "https://api.openai.com/v1", webAddress),
+        ollamaUrl: opt("ai.ollamaUrl", "http://localhost:11434", webAddress),
         systemPrompt: opt(
             "ai.systemPrompt",
             "You are a helpful assistant inside a Linux desktop shell. Be concise. Use Markdown.",
         ),
     },
 }
+
+finishLoading()

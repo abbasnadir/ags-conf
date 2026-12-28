@@ -1,16 +1,21 @@
 // The wallpaper and the list to pick from. Follows changes of the files: pictures that come, go, get another
-// name or are edited. Like Windows, it keeps a copy of the wallpaper in case you delete the picture.
+// name or are edited.
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { createState } from "gnim"
+import { isPicture } from "../../lib/image"
+import { findPicture, THEME_WALLPAPERS } from "../../lib/pictures"
 import { runTool } from "../../lib/tools"
-import { debounce, ensureDir, exists, expandHome, STATE_DIR } from "../../lib/util"
-import { settings, THEME_WALLPAPERS } from "../../settings/options"
+import { CACHE_DIR, debounce, ensureDir, exists, expandHome, readText, STATE_DIR, writeText } from "../../lib/util"
+import { settings } from "../../settings/options"
 import { WallpaperFit } from "../../settings/types"
 import { notify } from "../desktop/notifications"
 import { regenerate } from "./theme"
 
 const IMAGE_EXT = /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i
+
+/** Minute in which the wallpaper was last changed */
+const CHANGED = `${CACHE_DIR}/wallpaper-changed`
 
 const [wallpapers, setWallpapers] = createState<string[]>([])
 export { wallpapers }
@@ -26,46 +31,24 @@ const show = (file: string, transition: string) =>
     runTool("wallpaper", { file, transition, ...(FITS[settings.wallpaper.fit.peek()] ?? FITS.fill) })
 
 export async function setWallpaper(path: string, transition = true) {
-    if (!exists(path)) {
+    if (!isPicture(path)) {
         notify("Wallpaper not found", `${path} was moved or deleted.`)
         refreshWallpapers()
         return
     }
     await show(path, transition ? settings.wallpaper.transition.peek() : "none")
     settings.wallpaper.current.set(path)
-    keepCopy()
+    ensureDir(CACHE_DIR)
+    writeText(CHANGED, String(Math.floor(GLib.get_real_time() / 60e6)))
     if (settings.theme.source.peek() === "wallpaper") await regenerate()
-}
-
-const COPIES = `${STATE_DIR}/wallpaper`
-
-/** Copies the current wallpaper and removes the copy of the last one. */
-function keepCopy() {
-    const path = settings.wallpaper.current.peek()
-    if (path.startsWith(`${COPIES}/`) || !exists(path)) return
-    const old = imagesIn(COPIES)
-    ensureDir(COPIES)
-    // Another name each time, so that a changed picture isn't taken for the old one.
-    const copy = `${COPIES}/${GLib.get_real_time()}-${GLib.path_get_basename(path)}`
-    Gio.File.new_for_path(path).copy_async(
-        Gio.File.new_for_path(copy), Gio.FileCopyFlags.OVERWRITE, GLib.PRIORITY_LOW, null, null,
-        (file, res) => {
-            try {
-                file!.copy_finish(res)
-                for (const f of old) GLib.unlink(f)
-            } catch (e) {
-                console.error("could not keep a copy of the wallpaper:", e)
-            }
-        },
-    )
 }
 
 /** When the picture is gone: its copy, or else the first other one. */
 function replaceMissing() {
     const current = settings.wallpaper.current.peek()
     if (exists(current)) return
-    const copy = imagesIn(COPIES).at(-1)
-    if (copy) return settings.wallpaper.current.set(copy)
+    const copy = findPicture(current)
+    if (copy !== current) return settings.wallpaper.current.set(copy)
     const other = wallpapers.peek()[0]
     if (!other) return
     notify("Your wallpaper is gone", `${GLib.path_get_basename(current)} was moved or deleted. This is another one.`)
@@ -104,7 +87,7 @@ export function refreshWallpapers() {
 export async function restoreWallpaper() {
     replaceMissing()
     const current = settings.wallpaper.current.peek()
-    if (exists(current)) await show(current, "none")
+    if (isPicture(current)) await show(current, "none")
 }
 
 let monitor: Gio.FileMonitor | null = null
@@ -139,9 +122,6 @@ function watchFolder() {
     })
 }
 
-/** When it was last changed. The name of its copy starts with that, so it's also known after a restart. */
-const lastChange = () => Number(GLib.path_get_basename(imagesIn(COPIES).at(-1) ?? "0").split("-")[0]) / 60e6
-
 /** Picks another one every few minutes. */
 function changeByItself() {
     let timer = 0
@@ -151,7 +131,7 @@ function changeByItself() {
         const every = Number(settings.wallpaper.every.peek())
         if (!every) return
         timer = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 60, () => {
-            if (GLib.get_real_time() / 60e6 - lastChange() >= every) randomWallpaper()
+            if (GLib.get_real_time() / 60e6 - Number(readText(CHANGED)) >= every) randomWallpaper()
             return GLib.SOURCE_CONTINUE
         })
     }
@@ -159,10 +139,19 @@ function changeByItself() {
     restart()
 }
 
+/** Older versions kept a copy there, see pictures.ts for the new ones. It can still be in use. */
+function removeOldCopies() {
+    for (const dir of [`${CACHE_DIR}/wallpaper`, `${STATE_DIR}/wallpaper`]) {
+        if (settings.wallpaper.current.peek().startsWith(`${dir}/`)) continue
+        for (const file of imagesIn(dir)) GLib.unlink(file)
+        GLib.rmdir(dir)
+    }
+}
+
 export function initWallpaper() {
     refreshWallpapers()
     restoreWallpaper()
-    if (imagesIn(COPIES).length === 0) keepCopy()
+    removeOldCopies()
     watchFolder()
     changeByItself()
     settings.wallpaper.fit.get.subscribe(() => void restoreWallpaper())

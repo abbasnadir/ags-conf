@@ -6,6 +6,7 @@ import { settings } from "../../../shared/settings/options"
 import { Icon } from "../../../shared/ui/Icon"
 import { ProviderMenu } from "./ProviderMenu"
 import { empty, newChat, send, stopGeneration, streaming } from "./conversation"
+import { serverAllowed } from "./model"
 import { setChatInput } from "./view"
 
 export function Composer() {
@@ -13,7 +14,7 @@ export function Composer() {
     let buffer: Gtk.TextBuffer
 
     const submit = () => {
-        if (streaming.peek()) return
+        if (streaming.peek() || !serverAllowed.peek()) return
         const text = buffer.text
         if (!text.trim()) return
         buffer.set_text("", -1)
@@ -66,7 +67,7 @@ export function Composer() {
                     class={streaming((s) => `ai-send ${s ? "stop" : ""}`)}
                     valign={Gtk.Align.END}
                     tooltipText={streaming((s) => (s ? "Stop" : "Send (Enter)"))}
-                    sensitive={createComputed(() => streaming() || hasText())}
+                    sensitive={createComputed(() => streaming() || (hasText() && serverAllowed()))}
                     onClicked={() => (streaming.peek() ? stopGeneration() : submit())}
                 >
                     <Icon name={streaming((s) => (s ? "stop" : "send"))} size={20} />

@@ -1,15 +1,17 @@
 // Talking to Hyprland: live state (hstate), actions (dsp) and config changes.
 import AstalHyprland from "gi://AstalHyprland"
 import { createState } from "gnim"
+import { oneLine } from "./outside-text"
 import { debounce } from "./util"
 
 export const hypr = AstalHyprland.get_default()
 
 export function luaStr(value: string) {
-    return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n")}"`
+    // Everything that could end the text or the line. Three digits, so that a number after it isn't part of it.
+    return `"${value.replace(/[\\"\x00-\x1f\x7f]/g, (c) => `\\${String(c.charCodeAt(0)).padStart(3, "0")}`)}"`
 }
 
-function lua(value: string | number | boolean) {
+export function lua(value: string | number | boolean) {
     return typeof value === "string" ? luaStr(value) : String(value)
 }
 
@@ -195,7 +197,7 @@ async function refresh() {
         { address?: string } | null,
     ]
     setState({
-        clients: (clients ?? []).filter((c) => c.mapped !== false && !c.hidden),
+        clients: (clients ?? []).filter((c) => c.mapped !== false && !c.hidden).map((c) => ({ ...c, title: oneLine(c.title) })),
         workspaces: workspaces ?? [],
         monitors: monitors ?? [],
         activeAddress: active?.address ?? "",

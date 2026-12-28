@@ -1,13 +1,24 @@
 -- Lets the Customize window list and change the shortcuts in hyprland.lua.
 -- Link it to ~/.config/hypr/ags/before.lua and make this the first line of hyprland.lua:
 --   pcall(require, "ags.before")
--- Shortcuts keep working without the shell. Changed ones are read from ~/.config/ags-shell/hyprland.
+-- Shortcuts keep working without the shell. Changed ones are read from ~/.cache/ags-shell/hyprland.lua.
 
 local raw_bind, raw_unbind, raw_submap = hl.bind, hl.unbind, hl.define_submap
 
-local ok, changes = pcall(dofile, (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/ags-shell/hyprland/changes.lua")
-if not ok or type(changes) ~= "table" then
-	changes = {}
+-- What the shell compiled from your settings. It is only data: with an empty environment there is nothing it could
+-- call. Same in shell.lua, because each works without the other.
+local function read_compiled()
+	local cache = os.getenv("XDG_CACHE_HOME") or os.getenv("HOME") .. "/.cache"
+	local ok, data = pcall(loadfile(cache .. "/ags-shell/hyprland.lua", "t", {}) or error)
+	return ok and type(data) == "table" and data or {}
+end
+
+local changes = {}
+local compiled = read_compiled()
+for id, keys in pairs(type(compiled.changes) == "table" and compiled.changes or {}) do
+	if type(id) == "string" and type(keys) == "string" then
+		changes[id] = keys
+	end
 end
 
 local MODS = { "SUPER", "CTRL", "ALT", "SHIFT" }
@@ -32,6 +43,20 @@ local function canonical(keys)
 	return table.concat(parts, " + ")
 end
 
+-- Keys that shell.lua binds later
+local replaced = {}
+for _, bind in ipairs(type(compiled.binds) == "table" and compiled.binds or {}) do
+	if type(bind) == "table" and type(bind[1]) == "string" then
+		replaced[canonical(bind[1])] = true
+	end
+end
+
+-- Calls something as if from that place, so that Hyprland's error names the line of the config and not one in here.
+local function call_from(place, fn, ...)
+	local code = ("\n"):rep(place.currentline - 1) .. "local fn, args = ... return (fn(table.unpack(args, 1, args.n)))"
+	return load(code, place.source, "t", { table = table })(fn, table.pack(...))
+end
+
 -- What each dispatcher was made from, to describe the shortcuts
 local made = setmetatable({}, { __mode = "k" })
 
@@ -39,6 +64,10 @@ local function watch(namespace, path)
 	for name, value in pairs(namespace) do
 		if type(value) == "function" then
 			namespace[name] = function(...)
+				-- A command from a variable that is gone. hl.bind decides whether that matters.
+				if name == "exec_cmd" and ... == nil then
+					return nil
+				end
 				local result = value(...)
 				if type(result) == "userdata" then
 					made[result] = { name = path .. name, args = { ... } }
@@ -52,7 +81,7 @@ local function watch(namespace, path)
 end
 watch(hl.dsp, "")
 
--- Shortcuts of the config, in order: id, keys (as written), now ("" = off), taken (by the shell)
+-- Shortcuts of the config, in order: id, keys (as written), now ("" = off), taken (by the shell), place (in the config)
 local list = {}
 -- Shortcuts of the shell, by canonical keys
 local own = {}
@@ -107,7 +136,15 @@ hl.bind = function(keys, action, opts)
 	if count > 1 then
 		id = id .. " #" .. count
 	end
-	local entry = { id = id, keys = keys, now = changes[id] or keys, action = action, opts = opts }
+	local place = debug and debug.getinfo(2, "Sl") or { source = "", currentline = 0 }
+	if action == nil then
+		-- Deleted or replaced in the Customize window, so it doesn't matter that its command is missing.
+		if changes[id] == "" or replaced[canonical(changes[id] or keys)] then
+			return nil
+		end
+		return place.currentline > 0 and call_from(place, raw_bind, keys, action, opts) or nil
+	end
+	local entry = { id = id, keys = keys, now = changes[id] or keys, action = action, opts = opts, place = place }
 	list[#list + 1] = entry
 	local bind = apply(entry)
 	if not bind then
@@ -189,6 +226,8 @@ ags_keys = {
 				taken = entry.taken,
 				name = from.name,
 				arg = from.args[1] == nil and "" or from.args[1],
+				file = entry.place.source:gsub("^@", ""),
+				line = entry.place.currentline,
 			}, 0)
 		end
 		local file = io.open(path, "w")

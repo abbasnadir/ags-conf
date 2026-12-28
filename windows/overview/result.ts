@@ -1,6 +1,6 @@
 // What a search result is made of.
 import GLib from "gi://GLib"
-import { launch } from "../../shared/lib/util"
+import { copyToClipboard } from "../../shared/lib/clipboard"
 
 export interface Result {
     /** themed icon name (apps, windows) */
@@ -16,6 +16,4 @@ export interface Result {
 
 export const quote = (s: string) => GLib.shell_quote(s)
 
-export function copy(text: string) {
-    launch(`wl-copy ${quote(text)}`)
-}
+export const copy = copyToClipboard

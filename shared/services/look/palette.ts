@@ -3,6 +3,7 @@ import { execAsync } from "ags/process"
 import GdkPixbuf from "gi://GdkPixbuf"
 import { createState } from "gnim"
 import { applyOverrides, hexToHsl, hslToHex, parseHex } from "../../lib/color"
+import { isPicture } from "../../lib/image"
 import { settings } from "../../settings/options"
 import { defaults } from "./stylesheet"
 
@@ -36,6 +37,7 @@ export function parsePalette(text: string | null): MatugenOutput | null {
 /** The wallpaper's average color, ignoring grey areas as much as possible. */
 export function averageColor(path: string): string {
     try {
+        if (!isPicture(path)) throw new Error("not a picture that can be shown")
         const pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 48, 48, false)
         const px = pb.get_pixels()
         const sum = [0, 0, 0]

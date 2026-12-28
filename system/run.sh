@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs the shell, logs to ~/.local/state/ags-shell/ags.log and restarts it after a crash.
+# Runs the shell, logs to ~/.cache/ags-shell/ags.log and restarts it after a crash.
 # `ags quit` exits cleanly and is not restarted. Gives up after 5 crashes within a minute.
 
 # GTK turns off blur behind its windows unless it is told to leave that to Hyprland.
@@ -10,10 +10,15 @@ if [ -z "$HYPRLAND_INSTANCE_SIGNATURE" ]; then
     exit 1
 fi
 
-dir="${XDG_STATE_HOME:-$HOME/.local/state}/ags-shell"
+private="${XDG_STATE_HOME:-$HOME/.local/state}/ags-shell"
+dir="${XDG_CACHE_HOME:-$HOME/.cache}/ags-shell"
 log="$dir/ags.log"
-mkdir -p "$dir"
+mkdir -p "$dir" "$private"
+# Only for you, whatever older versions made
 chmod 700 "$dir"
+chmod -R go= "$private"
+# Older versions had these next to your chats.
+rm -f "$private/ags.log" "$private/ags.log.old" "$private/hyprlock.log" "$private/hyprland.lua"
 [ -f "$log" ] && mv -f "$log" "$log.old"
 
 # Another notification daemon that is running, or was started by a notification while the shell was
