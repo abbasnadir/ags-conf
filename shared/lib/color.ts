@@ -88,7 +88,8 @@ function readable(color: string, bg: string, wanted: number) {
     return readableOn(bg)
 }
 
-export type ColorRole = "primary" | "secondary" | "tertiary" | "surface" | "on_surface"
+/** `container` is for everything that lies on the background, `highlight` for what is open and your own messages. */
+export type ColorRole = "primary" | "secondary" | "tertiary" | "surface" | "on_surface" | "container" | "highlight"
 export type ColorOverrides = Partial<Record<ColorRole, string>>
 
 /** Turns the colors of a dark theme into a light one with the same hues, or the other way around. */
@@ -162,6 +163,16 @@ export function applyOverrides(palette: Record<string, string>, o: ColorOverride
         c.inverse_on_surface = c.surface
     }
 
+    if (o.container) {
+        // The text on it is the same as on the background, so it has to stay readable on both.
+        const box = contrast(o.container, c.on_surface) < 4.5 ? readable(o.container, c.on_surface, 4.5) : o.container
+        const up = hexToHsl(box).l < 0.5 ? "#ffffff" : "#000000"
+        c.surface_container_low = mix(box, c.surface, 0.4)
+        c.surface_container = box
+        c.surface_container_high = mix(box, up, 0.04)
+        c.surface_container_highest = mix(box, up, 0.08)
+    }
+
     // Selected chips and tabs use the secondary color, so keep it in tune with a custom accent.
     const secondary = o.secondary ?? (o.primary && mix(o.primary, c.on_surface, 0.4))
     for (const [role, picked] of [["primary", o.primary], ["secondary", secondary], ["tertiary", o.tertiary]] as const) {
@@ -172,6 +183,10 @@ export function applyOverrides(palette: Record<string, string>, o: ColorOverride
         c[`on_${role}`] = readableOn(value)
         c[`${role}_container`] = mix(value, c.surface, dark ? 0.65 : 0.75)
         c[`on_${role}_container`] = mix(value, dark ? "#ffffff" : "#000000", 0.7)
+    }
+    if (o.highlight) {
+        c.primary_container = o.highlight
+        if (contrast(c.on_primary_container, o.highlight) < 4.5) c.on_primary_container = readableOn(o.highlight)
     }
     return c
 }

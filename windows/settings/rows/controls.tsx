@@ -1,9 +1,10 @@
 // Rows with a control that changes one option.
 import { Gtk } from "ags/gtk4"
 import { Accessor } from "gnim"
-import { clamp } from "../../../shared/lib/util"
+import { clamp, ellipsize } from "../../../shared/lib/util"
 import { Option } from "../../../shared/settings/store"
 import { Segmented } from "../../../shared/ui/Segmented"
+import { tell } from "../feedback"
 import { Block, Row, Visible } from "./layout"
 
 export function SwitchRow({
@@ -101,19 +102,26 @@ export const px = (v: number) => `${v} px`
 /** For options in milliseconds */
 export const seconds = (v: number) => `${v / 1000} s`
 
-/** Text field that saves on Enter and when it loses focus. `parse` returns null for unusable input. */
+/**
+ * Text field that saves on Enter, when it loses focus, and with the button that it has while something isn't saved.
+ * `parse` returns null for unusable input. `onSaved` replaces the usual message.
+ */
 export function TextField({
     option,
     placeholder,
     width = 26,
     hexpand = false,
     parse = (text) => text.trim(),
+    title,
+    onSaved = (text) => tell([title, text ? "saved" : "cleared"].filter(Boolean).join(" ").replace(/^./, (c) => c.toUpperCase())),
 }: {
     option: Option<string>
     placeholder?: string | Accessor<string>
     width?: number
     hexpand?: boolean
     parse?: (text: string) => string | null
+    title?: string
+    onSaved?: (text: string) => void
 }) {
     return (
         <entry
@@ -123,12 +131,24 @@ export function TextField({
             placeholderText={placeholder ?? ""}
             text={option.get}
             $={(self) => {
-                const commit = () => {
-                    if (self.text === option.peek()) return
-                    const value = parse(self.text)
-                    if (value !== null) option.set(value)
-                    self.text = option.peek()
+                const showButton = () => {
+                    const saved = self.text === option.peek()
+                    if (saved === !self.secondaryIconName) return
+                    self.secondaryIconName = saved ? (null as unknown as string) : "object-select-symbolic"
+                    self.secondaryIconTooltipText = saved ? "" : "Save (Enter)"
                 }
+                const commit = () => {
+                    const [typed, before] = [self.text, option.peek()]
+                    if (typed === before) return
+                    const value = parse(typed)
+                    if (value !== null && value !== before) option.set(value)
+                    self.text = option.peek()
+                    showButton()
+                    if (option.peek() !== before) onSaved(option.peek())
+                    else if (value !== before) tell(typed.trim() ? `“${ellipsize(typed, 60)}” can't be used here, so nothing changed` : "This can't be empty, so nothing changed", true)
+                }
+                self.connect("notify::text", showButton)
+                self.connect("icon-press", commit)
                 self.connect("activate", commit)
                 const focus = new Gtk.EventControllerFocus()
                 focus.connect("leave", commit)
@@ -146,7 +166,7 @@ export function TextRow({
 }: { title: string; hint?: string; visible?: Visible } & Parameters<typeof TextField>[0]) {
     return (
         <Row title={title} hint={hint} visible={visible}>
-            <TextField {...field} />
+            <TextField title={title} {...field} />
         </Row>
     )
 }

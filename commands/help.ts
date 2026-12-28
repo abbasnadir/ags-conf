@@ -6,5 +6,6 @@ export const HELP = `ags request <command>
   settings [personalization|wallpaper|lock|bar|sidebar|windows|workspaces|shortcuts|power|system|css][/part]
   power menu|lock|sleep|hibernate|logout|reboot|poweroff   screen on|off   caffeine [on|off]
   volume up|down|mute   mic mute   brightness up|down
+  playback play-pause|next|previous
   theme dark|light|toggle|undo   css on|off   preset gaming|saver|none   fan auto|max
   screenshot [region|screen]`

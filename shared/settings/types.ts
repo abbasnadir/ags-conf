@@ -42,7 +42,7 @@ export type SavedTheme = { name: string; look?: Look; values?: Partial<ThemeValu
 /** Parts of the shell with a background, see surfaces.ts. "all" is what windows use without their own. */
 export type Surface =
     | "all" | "sidebar" | "overview" | "media" | "ai" | "settings" | "wallpaper" | "shortcuts" | "notifications" | "osd"
-    | "session"
+    | "session" | "question" | "answer" | "prompt"
     | BarEdge | "items"
     | "wifi" | "bluetooth" | "toggles" | "sliders" | "player" | "performance" | "tabs"
 export type SurfaceLook = {

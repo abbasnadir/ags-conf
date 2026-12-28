@@ -9,6 +9,7 @@ import { settings } from "../../../../shared/settings/options"
 import { Look } from "../../../../shared/settings/types"
 import { Flow } from "../../../../shared/ui/Flow"
 import { Icon } from "../../../../shared/ui/Icon"
+import { tell } from "../../feedback"
 import { SwitchRow } from "../../rows/controls"
 import { Block, Row, Section } from "../../rows/layout"
 
@@ -90,6 +91,7 @@ export function Themes() {
         if (!name) return entry.grab_focus()
         theme.saved.set([...theme.saved.peek().filter((t) => t.name !== name), { name, look: currentLook() }])
         entry.text = ""
+        tell(`“${name}” saved in your themes`)
     }
     return (
         <Section title="Themes" hint="Each has a dark and a light version, and the mode below picks which">
@@ -114,7 +116,10 @@ export function Themes() {
                 <Flow items={theme.saved.get((s) => s.map((t) => JSON.stringify(t)))} minPerLine={4} perLine={4} spacing={10}>
                     {(item) => {
                         const t = JSON.parse(item)
-                        const remove = () => theme.saved.set(theme.saved.peek().filter((x) => x.name !== t.name))
+                        const remove = () => {
+                            theme.saved.set(theme.saved.peek().filter((x) => x.name !== t.name))
+                            tell(`“${t.name}” deleted`)
+                        }
                         return <ThemeCard name={t.name} look={savedLook(t)} onDelete={remove} />
                     }}
                 </Flow>

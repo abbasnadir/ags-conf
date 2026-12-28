@@ -9,6 +9,7 @@
     padding: 6px 6px 6px 16px;
     border-radius: $r-lg;
     background-color: c(surface-container-highest);
+    color: c(on-surface);
     border: 1px solid transparent;
     transition: border-color $dur $ease;
 
@@ -24,7 +25,7 @@
 .ai-input,
 .ai-input text {
     background: none;
-    color: c(on-surface);
+    color: inherit;
     caret-color: c(primary);
     font-size: 14px;
 }

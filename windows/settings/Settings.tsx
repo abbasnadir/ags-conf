@@ -7,6 +7,7 @@ import { closePopup, focusedGdkMonitor } from "../../shared/services/popups"
 import { animated } from "../../shared/settings/animations"
 import { Icon } from "../../shared/ui/Icon"
 import { Lazy, Popup } from "../../shared/ui/Popup"
+import { Told } from "./feedback"
 import { detailOf, goBack, goTo, page, PageId } from "./nav"
 import HomePage from "./pages/HomePage"
 import LockPage from "./pages/LockPage"
@@ -202,54 +203,57 @@ export default function Settings() {
             }}
             onKey={(key) => key === Gdk.KEY_Escape && (endSearch() || goBack())}
         >
-            <box
-                class="settings"
-                orientation={Gtk.Orientation.VERTICAL}
-                spacing={12}
-                widthRequest={size((s) => s.width)}
-                heightRequest={size((s) => s.height)}
-            >
-                <box class="settings-top" spacing={12}>
-                    <label class="popup-title" label="Customize" halign={Gtk.Align.START} hexpand />
-                    <SearchField />
-                    <button class="icon-button" tooltipText="Close" valign={Gtk.Align.CENTER} onClicked={() => closePopup("settings")}>
-                        <Icon name="close" size={20} />
-                    </button>
-                </box>
-                <box spacing={18}>
-                    <box class="settings-nav" orientation={Gtk.Orientation.VERTICAL} spacing={4} visible={page((p) => p !== "home")}>
-                        <Tab id="home" label="Home" icon="home" />
-                        {PAGES.map((p) => (
-                            <Tab {...p} />
-                        ))}
-                        <box vexpand />
-                        <Tab {...CSS_PAGE} />
+            <overlay>
+                <box
+                    class="settings"
+                    orientation={Gtk.Orientation.VERTICAL}
+                    spacing={12}
+                    widthRequest={size((s) => s.width)}
+                    heightRequest={size((s) => s.height)}
+                >
+                    <box class="settings-top" spacing={12}>
+                        <label class="popup-title" label="Customize" halign={Gtk.Align.START} hexpand />
+                        <SearchField />
+                        <button class="icon-button" tooltipText="Close" valign={Gtk.Align.CENTER} onClicked={() => closePopup("settings")}>
+                            <Icon name="close" size={20} />
+                        </button>
                     </box>
-                    <stack
-                        hexpand
-                        vexpand
-                        // The home page has no list next to it, so it may be wider.
-                        hhomogeneous={false}
-                        transitionType={Gtk.StackTransitionType.CROSSFADE}
-                        transitionDuration={animated(150)}
-                        visibleChildName={createComputed(() => (query() ? "search" : page()))}
-                    >
-                        <box $type="named" name="home">
-                            <Lazy when={opened}>{() => <HomePage height={size((s) => s.height)} />}</Lazy>
+                    <box spacing={18}>
+                        <box class="settings-nav" orientation={Gtk.Orientation.VERTICAL} spacing={4} visible={page((p) => p !== "home")}>
+                            <Tab id="home" label="Home" icon="home" />
+                            {PAGES.map((p) => (
+                                <Tab {...p} />
+                            ))}
+                            <box vexpand />
+                            <Tab {...CSS_PAGE} />
                         </box>
-                        {ALL_PAGES.map((info) => (
-                            <box $type="named" name={info.id} $={(self) => (roots[info.id] = self)}>
-                                <Lazy when={createComputed(() => opened() && (page() === info.id || built().includes(info.id)))}>
-                                    {() => <PageWithScreens {...info} />}
-                                </Lazy>
+                        <stack
+                            hexpand
+                            vexpand
+                            // The home page has no list next to it, so it may be wider.
+                            hhomogeneous={false}
+                            transitionType={Gtk.StackTransitionType.CROSSFADE}
+                            transitionDuration={animated(150)}
+                            visibleChildName={createComputed(() => (query() ? "search" : page()))}
+                        >
+                            <box $type="named" name="home">
+                                <Lazy when={opened}>{() => <HomePage height={size((s) => s.height)} />}</Lazy>
                             </box>
-                        ))}
-                        <box $type="named" name="search">
-                            <Results />
-                        </box>
-                    </stack>
+                            {ALL_PAGES.map((info) => (
+                                <box $type="named" name={info.id} $={(self) => (roots[info.id] = self)}>
+                                    <Lazy when={createComputed(() => opened() && (page() === info.id || built().includes(info.id)))}>
+                                        {() => <PageWithScreens {...info} />}
+                                    </Lazy>
+                                </box>
+                            ))}
+                            <box $type="named" name="search">
+                                <Results />
+                            </box>
+                        </stack>
+                    </box>
                 </box>
-            </box>
+                <Told $type="overlay" />
+            </overlay>
         </Popup>
     )
 }

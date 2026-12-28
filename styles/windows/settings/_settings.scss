@@ -181,6 +181,21 @@
     }
 }
 
+// Says what was saved, at the bottom of the window
+.settings-told {
+    margin: 0 0 14px;
+    padding: 9px 18px;
+    border-radius: $r-xl;
+    background-color: c(primary-container);
+    color: c(on-primary-container);
+    font-size: 13px;
+    font-weight: 500;
+    &.bad {
+        background-color: c(error-container);
+        color: c(on-error-container);
+    }
+}
+
 // What the search points at
 .found {
     border-radius: $r-xs;

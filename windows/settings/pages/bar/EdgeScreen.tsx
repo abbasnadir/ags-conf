@@ -4,6 +4,7 @@ import { applyLook } from "../../../../shared/services/look/saved-themes"
 import { BARS, Edge, edgeValues } from "../../../../shared/settings/bar"
 import { settings } from "../../../../shared/settings/options"
 import { surfaceInfo } from "../../../../shared/settings/surfaces"
+import { tell } from "../../feedback"
 import { goBack } from "../../nav"
 import { SurfaceButtons, SurfaceRows } from "../../rows/SurfaceRows"
 import { UndoButton } from "../../rows/UndoButton"
@@ -67,7 +68,7 @@ export function EdgeScreen({ edge }: { edge: Edge }) {
             <SurfaceRows id={edge} />
             <Section>
                 <Row title={`Make the ${edgeName(other).toLowerCase()} look the same`} hint="Shape, sizes and background">
-                    <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => copy(edge, other)}>
+                    <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => (copy(edge, other), tell(`The ${edgeName(other).toLowerCase()} looks the same now`))}>
                         <label label="Copy" />
                     </button>
                 </Row>

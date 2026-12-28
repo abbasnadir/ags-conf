@@ -9,22 +9,38 @@ import { ColorPicker } from "../../rows/ColorPicker"
 import { Disclosure } from "../../rows/layout"
 import { theme } from "./Themes"
 
+const HINTS: Partial<Record<Target, string>> = {
+    seed: "The whole palette is generated from this color instead of the wallpaper.",
+    container: "Behind the time and other items in the bar, cards, buttons and answers in the chat.",
+    highlight: "Behind items of the bar while they are open, and your own messages in the chat.",
+}
+
 type Target = "seed" | ColorRole
 
-const TARGETS: { id: Target; label: string }[] = [
-    { id: "seed", label: "Base" },
-    { id: "primary", label: "Accent" },
-    { id: "secondary", label: "Selected" },
-    { id: "tertiary", label: "Second accent" },
-    { id: "surface", label: "Background" },
-    { id: "on_surface", label: "Text" },
+/** In rows, because one row would make the window wider. */
+const TARGETS: { id: Target; label: string }[][] = [
+    [
+        { id: "seed", label: "Base" },
+        { id: "primary", label: "Accent" },
+        { id: "tertiary", label: "Second accent" },
+        { id: "secondary", label: "Selected" },
+    ],
+    [
+        { id: "surface", label: "Background" },
+        { id: "container", label: "Boxes" },
+        { id: "highlight", label: "Highlight" },
+        { id: "on_surface", label: "Text" },
+    ],
 ]
+
+/** Names in the palette, where they differ */
+const SHOWN_AS: Partial<Record<Target, string>> = { container: "surface_container", highlight: "primary_container" }
 
 export function ColorEditor() {
     const [target, setTarget] = createState<Target>("primary")
     const color = createComputed(() => {
         const t = target()
-        return t === "seed" ? theme.seed() : (shownOverrides()[t] ?? palette()[t] ?? "#888888")
+        return t === "seed" ? theme.seed() : (shownOverrides()[t] ?? palette()[SHOWN_AS[t] ?? t] ?? "#888888")
     })
     const commit = (hex: string) => {
         const t = target.peek()
@@ -46,16 +62,14 @@ export function ColorEditor() {
 
     return (
         <Disclosure title="Pick single colors" hint="Accent, background, text and more">
-            <Segmented options={TARGETS} value={target} onSelect={setTarget} />
+            {TARGETS.map((row) => (
+                <Segmented options={row} value={target} onSelect={setTarget} />
+            ))}
             <label
                 class="hint"
                 xalign={0}
                 wrap
-                label={target((t) =>
-                    t === "seed"
-                        ? "The whole palette is generated from this color instead of the wallpaper."
-                        : "Only changes this color. The rest still comes from the wallpaper or base color.",
-                )}
+                label={target((t) => HINTS[t] ?? "Only changes this color. The rest still comes from the wallpaper or base color.")}
             />
             <ColorPicker color={color} onPick={commit}>
                 <button class="pill-button" valign={Gtk.Align.CENTER} sensitive={customized} onClicked={reset}>

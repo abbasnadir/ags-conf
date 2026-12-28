@@ -59,14 +59,15 @@ export function layersCss(layers: Layer[]) {
 /** The picked color for text, or one that stays readable when the background has another color. */
 function textColor(id: Surface): string | null {
     const { text, color, image } = surfaceOptions(id)
-    const [picked, behind, usual] = [parseHex(text()), parseHex(color()), palette().on_surface]
+    const role = Object.values(surfaceInfo(id).widgets)[0]
+    const [picked, behind, usual] = [parseHex(text()), parseHex(color()), palette()[`on_${role}`] ?? palette().on_surface]
     if (picked || !behind || !usual || image()) return picked
     if (contrast(usual, behind) >= 4.5) return null
     return contrast("#ffffff", behind) > contrast("#101010", behind) ? "#ffffff" : "#101010"
 }
 
 /** Small text has a color of its own. Cards in the sidebar have a background of their own, so they keep it. */
-const SMALL_TEXT = [".hint", ".list-subtitle", ".row-value", ".settings-tab:not(.active)", ".settings-section-title"]
+const SMALL_TEXT = [".hint", ".list-subtitle", ".row-value", ".settings-tab:not(.active)", ".settings-section-title", ".ai-msg-name", ".ai-msg-header .icon", ".ai-placeholder"]
 
 const BACKGROUND: (keyof SurfaceLook)[] = ["color", "color2", "opacity", "image"]
 

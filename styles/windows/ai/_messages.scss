@@ -17,7 +17,7 @@
     color: c(on-primary-container);
 
     .ai-user-text {
-        color: c(on-primary-container);
+        color: inherit;
         selection {
             background-color: ca(on-primary-container, 0.25);
         }
@@ -71,7 +71,7 @@
 
 .ai-md {
     font-size: 14px;
-    color: c(on-surface);
+    color: inherit;
 
     link {
         color: c(primary);

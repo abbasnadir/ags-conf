@@ -7,6 +7,7 @@ import { BARS } from "../../../shared/settings/bar"
 import { settings } from "../../../shared/settings/options"
 import { isChanged, resetSurface, surfaceInfo, surfaceOptions } from "../../../shared/settings/surfaces"
 import { Surface } from "../../../shared/settings/types"
+import { tell } from "../feedback"
 import { ColorRow } from "./ColorRow"
 import { ImageRow } from "./ImageRow"
 import { ChoiceRow, percent, px, SliderRow, SwitchRow } from "./controls"
@@ -31,14 +32,14 @@ export function SurfaceButtons({ ids }: { ids: Surface[] }) {
             <Pill
                 label="Reset background"
                 visible={createComputed(() => id === "all" || ids.some((s) => isChanged(s)))}
-                onClicked={() => ids.forEach(resetSurface)}
+                onClicked={() => (ids.forEach(resetSurface), tell("The background is back to default"))}
             />
         </box>
     )
 }
 
 /** `name` is for screens that have more than one. */
-export function SurfaceRows({ id, name }: { id: Surface; name?: string }) {
+export function SurfaceRows({ id, name, folded = false }: { id: Surface; name?: string; folded?: boolean }) {
     const { window, widgets } = surfaceInfo(id)
     const fromTheme = (role: string) => palette((p) => p[role] ?? "")
     const usualColor = fromTheme(Object.values(widgets)[0] ?? "surface_container")
@@ -49,7 +50,7 @@ export function SurfaceRows({ id, name }: { id: Surface; name?: string }) {
     const title = (text: string) => (name ? `${name}: ${text}` : text[0].toUpperCase() + text.slice(1))
     return (
         <box orientation={Gtk.Orientation.VERTICAL} spacing={18}>
-            <Section title={title("background")}>
+            <Section folded={folded} title={title("background")}>
                 <Block
                     title="Nothing to color"
                     hint="With the Islands shape this bar has no background, only its items do. Theirs is on the Bar page under “All items”."

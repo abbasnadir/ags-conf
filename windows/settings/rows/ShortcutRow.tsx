@@ -1,7 +1,7 @@
 // Row to record a keyboard shortcut.
 import { Gdk, Gtk } from "ags/gtk4"
 import { createComputed, createState, onCleanup } from "gnim"
-import { parseKeys, prettyKeys } from "../../../shared/lib/keys"
+import { hyprlandName, isEditing, parseKeys, prettyKeys } from "../../../shared/lib/keys"
 import {
     keysOf,
     pauseShortcuts,
@@ -12,6 +12,7 @@ import {
 } from "../../../shared/services/desktop/shortcuts"
 import { popupOpen } from "../../../shared/services/popups"
 import { Icon } from "../../../shared/ui/Icon"
+import { tell } from "../feedback"
 
 const MODIFIERS = /^(Shift|Control|Alt|Meta|Super|Hyper|ISO_Level3|Caps|Num)_?/
 const TIMEOUT = 8000
@@ -23,7 +24,7 @@ function keyName(keycode: number): string | null {
     const [ok, keyval] = Gdk.Display.get_default()!.translate_key(keycode, 0 as Gdk.ModifierType, 0)
     const name = ok && keycode !== F23 ? Gdk.keyval_name(keyval) : null
     if (name && MODIFIERS.test(name)) return null
-    return name && /^\w+$/.test(name) ? name : `code:${keycode}`
+    return hyprlandName(keyval, name) ?? `code:${keycode}`
 }
 
 function modifiers(state: Gdk.ModifierType) {
@@ -63,6 +64,8 @@ export default function ShortcutRow({ shortcut, title, record: atOnce, onDone, o
         setKeys(shortcut(), keys)
         setConflict(null)
         setNotice("")
+        const { label } = shortcut()
+        tell(keys ? `Saved: ${prettyKeys(keys)} for “${label}”` : `“${label}” has no keys now`)
         onDone?.()
     }
 
@@ -88,18 +91,22 @@ export default function ShortcutRow({ shortcut, title, record: atOnce, onDone, o
             if (!name) return true
             stop()
             const combo = parseKeys([...mods, name].join(" + "))
-            if (!combo) setNotice("Add Super, Ctrl or Alt")
-            else if (combo !== keysNow.peek()) {
+            if (!combo) setNotice(`Programs couldn't use “${name.length === 1 ? name.toUpperCase() : prettyKeys(name)}” anymore. Hold Super, Ctrl or Alt with it.`)
+            else if (combo === keysNow.peek()) tell(`${prettyKeys(combo)} is already set`)
+            else {
                 shortcutUser(combo).then((user) => {
-                    if (!user) return accept(combo)
+                    if (!user && !isEditing(combo)) return accept(combo)
                     setConflict(combo)
-                    setNotice(`${prettyKeys(combo)} is used by ${user}`)
+                    setNotice(user ? `${prettyKeys(combo)} is used by ${user}` : `${prettyKeys(combo)} won't do its usual job in programs anymore`)
                 })
             }
             return true
         })
         const unsubscribe = popupOpen("settings").subscribe(() => stopCurrent?.())
-        const timer = setTimeout(stop, TIMEOUT)
+        const timer = setTimeout(() => {
+            stop()
+            setNotice("No key arrived. Some, such as Fn, never reach the PC.")
+        }, TIMEOUT)
         root.add_controller(keys)
         stopCurrent = stop
         setNotice("")
@@ -114,7 +121,7 @@ export default function ShortcutRow({ shortcut, title, record: atOnce, onDone, o
         <box class="settings-row" spacing={8}>
             <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
                 <label class="settings-title" label={name} tooltipText={name} halign={Gtk.Align.START} ellipsize={3} maxWidthChars={40} />
-                <label class="error-text" label={notice} visible={notice((n) => n !== "")} halign={Gtk.Align.START} />
+                <label class="error-text" label={notice} visible={notice((n) => n !== "")} halign={Gtk.Align.START} xalign={0} wrap />
             </box>
             <button class="pill-button" visible={conflict((c) => c !== null)} onClicked={() => accept(conflict.peek()!)}>
                 <label label="Use anyway" />

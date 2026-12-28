@@ -3,7 +3,7 @@ import { ColorOverrides, ColorRole, hexToHsl, invertOverrides } from "../../lib/
 import { THEME_WALLPAPERS } from "../../settings/options"
 
 type Mode = "dark" | "light"
-export type ThemeVersion = { colors: Required<ColorOverrides>; wallpaper: string }
+export type ThemeVersion = { colors: Required<Omit<ColorOverrides, "container" | "highlight">>; wallpaper: string }
 export type ReadyTheme = { name: string } & Record<Mode, ThemeVersion>
 
 function version(wallpaper: string, primary: string, secondary: string, tertiary: string, surface: string, on_surface: string): ThemeVersion {

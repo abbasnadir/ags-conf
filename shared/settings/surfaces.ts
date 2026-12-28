@@ -57,6 +57,9 @@ export const SURFACES: SurfaceInfo[] = [
         alpha: 0.9,
         radius: 28,
     },
+    { id: "question", label: "Your messages", icon: "chat", widgets: { ".ai-msg-user": "primary_container" }, radius: 20 },
+    { id: "answer", label: "Answers", icon: "smart_toy", widgets: { ".ai-msg-assistant:not(.error)": "surface_container_high" }, radius: 20 },
+    { id: "prompt", label: "Text field", icon: "edit", widgets: { ".ai-input-box": "surface_container_highest" }, radius: 22 },
     // Islands have no background of their own.
     { id: "top", label: "Top bar", icon: "toolbar", widgets: { ".bar.top:not(.islands)": "surface" }, radius: 22 },
     { id: "bottom", label: "Bottom bar", icon: "bottom_navigation", widgets: { ".bar.bottom:not(.islands)": "surface" }, radius: 22 },

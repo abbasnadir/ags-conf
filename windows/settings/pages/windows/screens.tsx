@@ -20,7 +20,7 @@ export const WINDOWS: Partial<Record<Surface, string>> = {
     overview: "Size, web search, background",
     media: "Style, waves, background",
     notifications: "Place, time, background",
-    ai: "Text size, blur, background",
+    ai: "Text size, blur, background, messages",
     osd: "Place, time, background",
     session: "Its buttons",
     shortcuts: "Background",
@@ -154,19 +154,26 @@ const OPTIONS: Partial<Record<Surface, () => JSX.Element>> = {
     session: PowerMenu,
 }
 
+/** Parts of a window with a background of their own */
+const PARTS: Partial<Record<Surface, Surface[]>> = { ai: ["question", "answer", "prompt"] }
+
 export function WindowScreen({ id }: { id: Surface }) {
     const { label, icon } = surfaceInfo(id)
     const options = OPTIONS[id]
+    const parts = PARTS[id] ?? []
     return (
         <Page
             title={label}
             icon={icon}
             hint={id === "all" ? "Changing something here changes it for every window" : undefined}
             onBack={goBack}
-            end={(<SurfaceButtons ids={[id]} />) as JSX.Element}
+            end={(<SurfaceButtons ids={[id, ...parts]} />) as JSX.Element}
         >
             {!!options && options()}
             <SurfaceRows id={id} name={id === "session" ? "Buttons" : undefined} />
+            {parts.map((part) => (
+                <SurfaceRows id={part} name={surfaceInfo(part).label} folded />
+            ))}
         </Page>
     )
 }
