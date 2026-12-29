@@ -1,12 +1,10 @@
-// Who can log in, and into what.
-import Gio from "gi://Gio"
+// Who can log in, and what they chose the last time.
 import GLib from "gi://GLib"
 import { isPicture } from "../../../shared/lib/image"
-import { DATA_DIRS, readText, sh, which, writeText } from "../../../shared/lib/util"
+import { readText, sh, writeText } from "../../../shared/lib/util"
 import { systemFace } from "../user"
 
 export type User = { id: string; name: string; face: string }
-export type Desktop = { id: string; name: string; command: string[]; desktopNames: string }
 
 /** Pictures that the shell copied, see shared/services/look/login-look.ts */
 const FACES = `${GLib.get_user_config_dir()}/faces`
@@ -23,45 +21,6 @@ export async function findUsers(): Promise<User[]> {
         }))
 }
 
-function readDesktop(path: string): Desktop | null {
-    const file = new GLib.KeyFile()
-    const get = (key: string) => {
-        try {
-            return file.get_locale_string("Desktop Entry", key, null) ?? ""
-        } catch {
-            return ""
-        }
-    }
-    try {
-        file.load_from_file(path, GLib.KeyFileFlags.NONE)
-        if (get("Hidden") === "true" || get("NoDisplay") === "true") return null
-        const needs = get("TryExec")
-        if (needs && !which(needs)) return null
-        const [, command] = GLib.shell_parse_argv(get("Exec").replace(/%[a-zA-Z]/g, "").trim())
-        const id = GLib.path_get_basename(path).replace(/\.desktop$/, "")
-        return command?.length ? { id, name: get("Name") || id, command, desktopNames: get("DesktopNames").split(";").filter(Boolean).join(":") } : null
-    } catch (e) {
-        console.error(`${path}:`, e)
-        return null
-    }
-}
-
-/** Hyprland first, because that is where this shell runs. */
-export function findDesktops(): Desktop[] {
-    const found = new Map<string, Desktop>()
-    for (const dir of [...DATA_DIRS, "/usr/local/share", "/usr/share"].map((d) => `${d}/wayland-sessions`)) {
-        if (!GLib.file_test(dir, GLib.FileTest.IS_DIR)) continue
-        const files = Gio.File.new_for_path(dir).enumerate_children("standard::name", Gio.FileQueryInfoFlags.NONE, null)
-        for (let f = files.next_file(null); f; f = files.next_file(null)) {
-            if (!f.get_name().endsWith(".desktop")) continue
-            const desktop = readDesktop(`${dir}/${f.get_name()}`)
-            if (desktop && !found.has(desktop.id)) found.set(desktop.id, desktop)
-        }
-    }
-    const rank = (d: Desktop) => (d.id === "hyprland" ? 0 : d.desktopNames.includes("Hyprland") ? 1 : 2)
-    return [...found.values()].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
-}
-
 const LAST = `${GLib.get_home_dir()}/last.json`
 
 /** The last user, and the last desktop of each user */
@@ -76,3 +35,13 @@ export function readLast(): Last {
 }
 
 export const saveLast = (last: Last) => writeText(LAST, JSON.stringify(last))
+
+/** What was chosen on the lock screen when logging out, see chooseDesktop() in shared/services/look/login-look.ts */
+export function readNext(): { user?: string; desktop?: string } {
+    try {
+        const next = JSON.parse(readText(`${GLib.get_user_config_dir()}/next.json`) ?? "{}") ?? {}
+        return Date.now() - next.time < 10 * 60_000 ? next : {}
+    } catch {
+        return {}
+    }
+}

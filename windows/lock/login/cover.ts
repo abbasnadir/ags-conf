@@ -1,9 +1,9 @@
-// Covers every screen with the lock screen. Hyprland shows nothing else until it is unlocked.
+// Covers every screen with the login screen, as a lock screen: Hyprland shows nothing else until it is unlocked.
 import { Gdk } from "ags/gtk4"
 import GLib from "gi://GLib"
 import Gtk4SessionLock from "gi://Gtk4SessionLock"
 import { createRoot } from "gnim"
-import { LockWindow } from "./LockWindow"
+import { LoginWindow } from "./LoginWindow"
 import { disposers, Door, entries, session, setMessage } from "./state"
 
 /** `gone` also runs when it didn't work. */
@@ -27,7 +27,7 @@ export function cover(door: Door, covered: () => void, gone: () => void) {
                 dispose()
             }
             disposers.push(once)
-            const win = LockWindow({ door })
+            const win = LoginWindow({ door })
             win.connect("destroy", once)
             return win
         })

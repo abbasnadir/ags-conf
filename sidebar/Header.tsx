@@ -4,6 +4,7 @@ import { firstName } from "../shared/lib/util"
 import { colorPicker, screenshot } from "../shared/services/desktop/screenshot"
 import { uptime } from "../shared/services/desktop/uptime"
 import { closePopup, openPopup } from "../shared/services/popups"
+import { canLock } from "../shared/services/power/can-lock"
 import { lock, showAi } from "../shared/services/windows"
 import { settings } from "../shared/settings/options"
 import { BUTTONS } from "../shared/settings/sidebar-parts"
@@ -13,7 +14,7 @@ import { Arranged } from "./Arranged"
 function HeaderButton({ id, onClicked }: { id: string; onClicked: () => void }) {
     const { label, icon } = BUTTONS.find((b) => b.id === id)!
     return (
-        <button class="icon-button" tooltipText={label} onClicked={onClicked}>
+        <button class="icon-button" tooltipText={label} visible={id === "lock" ? canLock : true} onClicked={onClicked}>
             <Icon name={icon} size={20} />
         </button>
     )

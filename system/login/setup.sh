@@ -1,7 +1,9 @@
 #!/bin/sh
-# Makes the lock screen of the shell the login screen too: setup.sh install | remove | status
+# Makes a login screen that looks like the lock screen: setup.sh install | remove | status
 # The code is copied to a folder that only root can change, because it sees the passwords of everybody.
 set -e
+# Debian has greetd in there, but only root looks for programs there.
+PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
 
 dir=/usr/local/share/ags-login
 state=/var/lib/ags-login
@@ -19,21 +21,45 @@ fail() {
 
 version() {
     cd "$shell"
-    find login.tsx windows/lock shared styles system/login -type f | LC_ALL=C sort | xargs cat | sha256sum | cut -c1-16
+    find login.tsx windows/lock/login windows/lock/user.ts windows/lock/desktops.ts windows/lock/parts.tsx shared styles system/login -type f | LC_ALL=C sort | xargs cat | sha256sum | cut -c1-16
 }
 
 # Value of a line in [default_session] of greetd's config
 greetd_value() {
-    sed -n "/^\[default_session\]/,/^\[[a-z]/s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\"\(.*\)\"[[:space:]]*\$/\1/p" "$config" | head -1 | sed 's/\\"/"/g'
+    sed -n "/^\[default_session\]/,/^\[[a-z]/s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*[\"']\(.*\)[\"'][[:space:]]*\(#.*\)\{0,1\}\$/\1/p" "$config" | head -1 | sed 's/\\"/"/g'
 }
 
 in_use() {
     [ -r "$config" ] && [ "$(greetd_value command)" = "$dir/start.sh" ]
 }
 
+has_systemd() {
+    [ -d /run/systemd/system ]
+}
+
+# greetd reads its config only when it starts, and can't show a login screen anymore after its program was replaced.
+needs_restart() {
+    if ! pid=$(pgrep -o -x greetd); then
+        ! has_systemd || ! systemctl -q is-active greetd.service
+        return
+    fi
+    ticks=$(cut -d ' ' -f 22 "/proc/$pid/stat" 2>/dev/null) || return 1
+    started=$(awk -v now="$(date +%s)" -v ticks="$ticks" -v hz="$(getconf CLK_TCK)" '{ printf "%d", now - $1 + ticks / hz }' /proc/uptime)
+    for file in "$config" "$(command -v greetd)"; do
+        [ "$(stat -L -c %Z "$file")" -le "$started" ] || return 0
+    done
+    return 1
+}
+
 status() {
     if in_use; then
-        [ "$(cat "$dir/version" 2>/dev/null)" = "$(version)" ] && echo on || echo old
+        if [ "$(cat "$dir/version" 2>/dev/null)" != "$(version)" ]; then
+            echo old
+        elif needs_restart; then
+            echo restart
+        else
+            echo on
+        fi
     elif command -v greetd >/dev/null; then
         echo off
     else
@@ -41,10 +67,24 @@ status() {
     fi
 }
 
+as_root() {
+    for program in sudo doas run0 pkexec; do
+        if command -v "$program" >/dev/null; then
+            "$program" "$@"
+            return
+        fi
+    done
+    fail "Needs sudo, doas, run0 or pkexec to change files of the system."
+}
+
 install_login() {
-    for program in greetd Hyprland hyprctl gjs ags sudo; do
+    for program in greetd Hyprland hyprctl gjs ags; do
         command -v "$program" >/dev/null || fail "Not installed: $program"
     done
+    gjs -c 'imports.gi.versions.Gtk = "4.0"; imports.gi.Gtk4SessionLock' >/dev/null 2>&1 || fail "Not installed: gtk4-session-lock"
+    case "$(readlink -f "$config")" in
+        /nix/store/*) fail "NixOS makes $config itself, so it can't be changed from here." ;;
+    esac
     [ -f "$config" ] || fail "$config is missing, greetd comes with one."
     files=$(mktemp -d)
     trap 'rm -rf "$files"' EXIT
@@ -52,10 +92,26 @@ install_login() {
     cp "$shell/system/login/start.sh" "$shell/system/login/hyprland.lua" "$self" "$files/"
     version >"$files/version"
     echo "The login screen goes to $dir, and greetd will start it. Your old login stays as a fallback."
-    sudo sh "$self" copy "$files" "$(id -un)"
+    as_root sh "$self" copy "$files" "$(id -un)"
     # The running shell copies its look for it.
     ags request login-look >/dev/null 2>&1 || true
-    echo "Done. You see it the next time you log out or start the PC."
+    if needs_restart; then
+        echo "Done. Restart your PC to finish, logging out is not enough this time."
+    else
+        echo "Done. You see it the next time you log out or start the PC."
+    fi
+    if has_systemd; then
+        [ "$(systemctl get-default)" = graphical.target ] ||
+            echo "Your PC starts without a login screen. To change that: systemctl set-default graphical.target"
+    else
+        echo "Make sure that greetd is started with your PC, and no other login manager."
+    fi
+}
+
+undo() {
+    cat "$backup" >"$config"
+    rm -f "$dir/manager"
+    fail "$1, so your login stays as it was."
 }
 
 # As root
@@ -71,7 +127,7 @@ copy() {
         [ -s "$dir/before" ] || echo "agreety --cmd /bin/sh" >"$dir/before"
         cp "$config" "$backup"
         old=$(readlink "$manager" 2>/dev/null || true)
-        [ "$(basename "${old:-none}")" = greetd.service ] || basename "${old:-none}" >"$dir/manager"
+        ! has_systemd || [ "$(basename "${old:-none}")" = greetd.service ] || basename "${old:-none}" >"$dir/manager"
     fi
     install -m755 "$files/login" "$files/start.sh" "$files/setup.sh" "$dir/"
     install -m644 "$files/hyprland.lua" "$files/version" "$dir/"
@@ -80,19 +136,18 @@ copy() {
     chmod 755 "$state" "$state/look"
     chmod 700 "$state/home"
 
-    # Last, when everything it needs is there
+    # Last, when everything it needs is there. An unchanged file means that greetd doesn't have to start again.
+    if in_use; then return; fi
     awk -v line="command = \"$dir/start.sh\"" '
         /^\[/ { inside = ($0 ~ /^\[default_session\]/) }
         inside && /^[[:space:]]*command[[:space:]]*=/ { print line; next }
         { print }
     ' "$config" >"$config.new"
-    chmod --reference="$config" "$config.new"
-    mv "$config.new" "$config"
-    in_use || {
-        cp "$backup" "$config"
-        fail "$config could not be changed, so nothing is different."
-    }
-    [ ! -f "$dir/manager" ] || systemctl enable --force greetd.service
+    # Keeps the owner and permissions
+    cat "$config.new" >"$config"
+    rm "$config.new"
+    in_use || undo "$config could not be changed"
+    [ ! -f "$dir/manager" ] || systemctl enable --force greetd.service || undo "greetd could not be turned on"
 }
 
 # As root
@@ -111,8 +166,9 @@ case "$1" in
     install) install_login ;;
     remove)
         in_use || fail "The login screen is not in use."
-        sudo sh "$self" delete
-        echo "Done. Your old login is back."
+        as_root sh "$self" delete
+        ags request login-look >/dev/null 2>&1 || true
+        echo "Done. Your old login is back after you restart your PC."
         ;;
     copy) copy "$2" "$3" ;;
     delete) delete ;;

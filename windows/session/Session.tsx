@@ -1,14 +1,20 @@
 // Power menu. Its buttons are in shared/services/power/actions.ts.
 import { Gtk } from "ags/gtk4"
-import { For } from "gnim"
+import { createComputed, For } from "gnim"
 import { closePopup } from "../../shared/services/popups"
 import { POWER_ACTIONS } from "../../shared/services/power/actions"
+import { canLock } from "../../shared/services/power/can-lock"
 import { settings } from "../../shared/settings/options"
 import { Icon } from "../../shared/ui/Icon"
 import { Popup } from "../../shared/ui/Popup"
 
 export default function Session() {
-    const actions = settings.power.menu.get((ids) => ids.flatMap((id) => POWER_ACTIONS.find((a) => a.id === id) ?? []))
+    const actions = createComputed(() =>
+        settings.power
+            .menu()
+            .filter((id) => id !== "lock" || canLock())
+            .flatMap((id) => POWER_ACTIONS.find((a) => a.id === id) ?? []),
+    )
 
     return (
         <Popup name="session" layout="center" dim coverBar class="session-window" duration={180}>

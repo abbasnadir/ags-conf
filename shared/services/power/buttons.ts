@@ -6,7 +6,8 @@ import { inhibit, LOGIND, release } from "../../lib/logind"
 import { SAFE_MODE } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { ButtonAction, SleepKind } from "../../settings/types"
-import { runPower } from "./actions"
+import { notify } from "../desktop/notifications"
+import { onPowerRefused, runPower } from "./actions"
 
 const [sleepKinds, setSleepKinds] = createState<SleepKind[]>(["suspend"])
 export { sleepKinds }
@@ -77,6 +78,7 @@ export function pressed(button: string) {
 }
 
 export async function initPower() {
+    onPowerRefused((command) => notify("That didn't work", `The system refused: ${command}`))
     const { powerButton, sleepButton, lid } = settings.power
     for (const o of [powerButton, sleepButton, lid]) o.get.subscribe(syncButtons)
 

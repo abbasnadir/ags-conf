@@ -1,24 +1,110 @@
 // Customize > Lock screen, which can also be the login screen.
 import { Gtk } from "ags/gtk4"
-import { createState } from "gnim"
-import { runTool } from "../../../shared/lib/tools"
-import { shellQuote } from "../../../shared/lib/util"
+import GLib from "gi://GLib"
+import { createComputed, createState } from "gnim"
+import { hstate } from "../../../shared/lib/hyprland"
+import { currentTool, runTool } from "../../../shared/lib/tools"
+import { exists, shellQuote, which } from "../../../shared/lib/util"
 import { LOGIN_SETUP, loginState, refreshLoginState } from "../../../shared/services/look/login-look"
 import { palette } from "../../../shared/services/look/palette"
+import { canLock } from "../../../shared/services/power/can-lock"
 import { previewLock } from "../../../shared/services/windows"
 import { formatNow } from "../../../shared/settings/clock"
 import { settings } from "../../../shared/settings/options"
 import { resetOptions } from "../../../shared/settings/store"
+import { Icon } from "../../../shared/ui/Icon"
+import { tell } from "../feedback"
 import { ColorRow } from "../rows/ColorRow"
 import { choosePicture, PictureRow } from "../rows/ImageRow"
 import { ChipsRow, ChoiceRow, percent, px, SliderRow, SwitchRow, TextRow } from "../rows/controls"
-import { Page, Row, Section } from "../rows/layout"
+import { Block, Page, Row, Section } from "../rows/layout"
 
 const { lock } = settings
 const DATES = ["%A, %d %B", "%a %d %b", "%d.%m.%Y", "%Y-%m-%d", "%A", ""]
 const role = (name: string) => palette((p) => p[name] ?? "")
 const white = createState("#ffffff")[0]
 const filled = lock.fieldStyle.get((f) => f === "filled")
+
+const loginOn = loginState((s) => s === "on" || s === "old" || s === "restart")
+/** Without a lock or login screen there is nothing to change. */
+const used = createComputed(() => canLock() || loginOn())
+
+function Missing() {
+    return (
+        <Section visible={canLock((can) => !can)}>
+            <Block title="Locking is off: hyprlock is missing" hint="Install hyprlock with your package manager, and it's on right away." />
+        </Section>
+    )
+}
+
+function Locking() {
+    const screens = hstate.peek().monitors.map((m) => ({ id: m.name, label: m.name }))
+    const hasConfig = exists(`${GLib.get_user_config_dir()}/hypr/hyprlock.conf`)
+    const hasFingerprint = which("fprintd-verify")
+    return (
+        <Section title="Locking" visible={canLock((can) => can && (hasConfig || hasFingerprint || screens.length > 1))}>
+            <SwitchRow
+                title="Use my own hyprlock.conf"
+                hint="Then the options below are only for the login screen"
+                option={lock.ownConfig}
+                visible={hasConfig}
+            />
+            <SwitchRow
+                title="Unlock with a fingerprint"
+                hint="The password always works too"
+                option={lock.fingerprint}
+                visible={hasFingerprint}
+            />
+            <ChoiceRow
+                title="Clock and password on"
+                hint="When that screen isn't there, they are on all of them"
+                option={lock.screen}
+                options={[{ id: "", label: "All screens" }, ...screens]}
+                visible={screens.length > 1}
+            />
+        </Section>
+    )
+}
+
+function Movement() {
+    const sample = (icon: string) => (
+        <button class="lock-power">
+            <box class="lock-face">
+                <Icon name={icon} size={20} />
+            </box>
+        </button>
+    )
+    return (
+        <Section title="Animations" hint="How fast they are is in Personalization > Animations">
+            <ChoiceRow
+                title="Buttons under the mouse"
+                option={lock.effect}
+                options={[
+                    { id: "morph", label: "Change shape" },
+                    { id: "grow", label: "Grow" },
+                    { id: "lift", label: "Lift" },
+                    { id: "glow", label: "Glow" },
+                    { id: "none", label: "None" },
+                ]}
+            />
+            <ChoiceRow
+                title="Movement"
+                option={lock.curve}
+                options={[
+                    { id: "smooth", label: "Smooth" },
+                    { id: "springy", label: "Springy" },
+                    { id: "snappy", label: "Snappy" },
+                    { id: "even", label: "Even" },
+                ]}
+            />
+            <Row title="Try it here" hint="These buttons do nothing">
+                <box spacing={8} valign={Gtk.Align.CENTER}>
+                    {["bedtime", "restart_alt", "power_settings_new"].map(sample)}
+                </box>
+            </Row>
+        </Section>
+    )
+}
 
 function Background() {
     const hasPicture = lock.picture.get((p) => p !== "")
@@ -88,8 +174,6 @@ function Password() {
             <SliderRow title="Opacity" option={lock.fieldOpacity} min={0} max={1} step={0.02} format={percent} visible={filled} />
             <ColorRow title="Color of its text" option={lock.fieldText} usualColor={role("on_surface")} />
             <TextRow title="Text while it is empty" option={lock.prompt} placeholder="Password" width={24} />
-            <SwitchRow title="Button to unlock" hint="Enter always works" option={lock.button} />
-            <ColorRow title="Color of the button" option={lock.buttonColor} usualColor={role("primary")} visible={lock.button.get} />
         </Section>
     )
 }
@@ -133,6 +217,7 @@ function Parts() {
             <SwitchRow title="Music" hint="While something plays" option={lock.music} />
             <SwitchRow title="Battery and network" option={lock.status} />
             <SwitchRow title="Sleep, restart and shut down" option={lock.power} />
+            <SwitchRow title="Switch session and log out" hint="For another user or desktop" option={lock.session} />
         </Section>
     )
 }
@@ -142,6 +227,7 @@ const LOGIN_HINTS = {
     off: "Looks like this screen, and starts your desktop. Replaces your login manager.",
     on: "In use. It follows what you change here.",
     old: "In use, from an older version of the shell. It follows what you change here.",
+    restart: "Restart your PC to finish. Until then there may be no login screen after you log out.",
 }
 
 /** Needs the administrator password, so it runs in a terminal where you see what it does. */
@@ -152,18 +238,26 @@ function setup(what: "install" | "remove") {
 
 function Login() {
     refreshLoginState()
+    const canSetup = currentTool("terminal") !== null
     const button = (label: string, what: "install" | "remove", states: string[]) => (
-        <button class="pill-button" valign={Gtk.Align.CENTER} visible={loginState((s) => states.includes(s))} onClicked={() => setup(what)}>
+        <button class="pill-button" valign={Gtk.Align.CENTER} visible={loginState((s) => canSetup && states.includes(s))} onClicked={() => setup(what)}>
             <label label={label} />
         </button>
     )
     return (
         <Section title="Login screen">
-            <Row title="Use it to log in too" hint={loginState((s) => LOGIN_HINTS[s])}>
+            <Row title="Use it to log in too" hint={loginState((s) => (canSetup ? LOGIN_HINTS[s] : "Needs a terminal. Install one, or enter yours in System."))}>
                 {button("Turn on", "install", ["off"])}
                 {button("Update", "install", ["old"])}
-                {button("Turn off", "remove", ["on", "old"])}
+                {button("Turn off", "remove", ["on", "old", "restart"])}
             </Row>
+            <SwitchRow title="Button next to the password" hint="Enter always works" option={lock.button} visible={loginOn} />
+            <ColorRow
+                title="Color of the button"
+                option={lock.buttonColor}
+                usualColor={role("primary")}
+                visible={createComputed(() => loginOn() && lock.button())}
+            />
         </Section>
     )
 }
@@ -175,21 +269,32 @@ export default function LockPage() {
             end={
                 (
                     <box spacing={6}>
-                        <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={previewLock}>
+                        <button
+                            class="pill-button"
+                            valign={Gtk.Align.CENTER}
+                            tooltipText="Any key or moving the mouse closes it for a minute, after that the password"
+                            visible={canLock}
+                            onClicked={previewLock}
+                        >
                             <label label="Show it" />
                         </button>
-                        <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => resetOptions("lock.")}>
+                        <button class="pill-button" valign={Gtk.Align.CENTER} visible={used} onClicked={() => (resetOptions("lock."), tell("The lock screen is back to default"))}>
                             <label label="Reset" />
                         </button>
                     </box>
                 ) as JSX.Element
             }
         >
-            <Parts />
-            <Background />
-            <ClockAndDate />
-            <Password />
-            <You />
+            <Missing />
+            <Locking />
+            <box orientation={Gtk.Orientation.VERTICAL} spacing={18} visible={used}>
+                <Parts />
+                <Movement />
+                <Background />
+                <ClockAndDate />
+                <Password />
+                <You />
+            </box>
             <Login />
         </Page>
     )

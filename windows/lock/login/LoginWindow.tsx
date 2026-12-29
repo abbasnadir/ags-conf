@@ -1,18 +1,13 @@
-// How the lock screen looks. The options are in Customize > Lock screen, and turned into styles in
-// shared/services/look/lock-css.ts.
+// How the login screen looks. It has the options of the lock screen, which shared/services/look/lock-css.ts turns
+// into styles. What hyprlock makes of them is in ../config.ts.
 import { Gtk, Gdk } from "ags/gtk4"
 import GLib from "gi://GLib"
-import AstalMpris from "gi://AstalMpris"
-import { Accessor, createComputed, createState, onCleanup, With, createBinding } from "gnim"
-import { isPicture, pictureStyle } from "../../shared/lib/image"
-import { activePlayer } from "../../shared/services/desktop/media"
-import { batteryIcon, batteryPercent, batteryPresent } from "../../shared/services/devices/battery"
-import { btIcon } from "../../shared/services/devices/bluetooth"
-import { networkIcon } from "../../shared/services/devices/network"
-import { powerAction } from "../../shared/services/power/actions"
-import { shortTime } from "../../shared/settings/clock"
-import { settings } from "../../shared/settings/options"
-import { Icon } from "../../shared/ui/Icon"
+import { Accessor, createComputed, createState, onCleanup } from "gnim"
+import { isPicture, pictureStyle } from "../../../shared/lib/image"
+import { shortTime } from "../../../shared/settings/clock"
+import { settings } from "../../../shared/settings/options"
+import { Icon } from "../../../shared/ui/Icon"
+import { BottomRow } from "../parts"
 import { checking, Door, entries, message } from "./state"
 
 const { lock } = settings
@@ -36,42 +31,6 @@ function Clock() {
     )
 }
 
-function Media() {
-    return (
-        <box halign={Gtk.Align.CENTER} visible={lock.music.get}>
-            <With value={activePlayer}>
-                {(p: AstalMpris.Player | null) =>
-                    p && (
-                        <box class="lock-media" spacing={10}>
-                            <box
-                                class="lock-media-art"
-                                css={createBinding(p, "coverArt")(pictureStyle)}
-                            />
-                            <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER}>
-                                <label class="lock-media-title" label={createBinding(p, "title")} ellipsize={3} maxWidthChars={26} halign={Gtk.Align.START} />
-                                <label class="lock-media-artist" label={createBinding(p, "artist")} ellipsize={3} maxWidthChars={26} halign={Gtk.Align.START} />
-                            </box>
-                            <button class="icon-button" onClicked={() => p.previous()}>
-                                <Icon name="skip_previous" size={20} fill />
-                            </button>
-                            <button class="icon-button" onClicked={() => p.play_pause()}>
-                                <Icon
-                                    name={createBinding(p, "playbackStatus")((s) => (s === AstalMpris.PlaybackStatus.PLAYING ? "pause" : "play_arrow"))}
-                                    size={22}
-                                    fill
-                                />
-                            </button>
-                            <button class="icon-button" onClicked={() => p.next()}>
-                                <Icon name="skip_next" size={20} fill />
-                            </button>
-                        </box>
-                    )
-                }
-            </With>
-        </box>
-    )
-}
-
 function Face({ path }: { path: Accessor<string> }) {
     const has = path(isPicture)
     return (
@@ -87,7 +46,7 @@ function Face({ path }: { path: Accessor<string> }) {
 /** Without other users it's only the name. */
 function UserName({ door: { name, switchUser } }: { door: Door }) {
     const arrow = (icon: string, step: 1 | -1) => (
-        <button class="icon-button" tooltipText="Another user" onClicked={() => switchUser!(step)}>
+        <button class="icon-button" focusOnClick={false} tooltipText="Another user" onClicked={() => switchUser!(step)}>
             <Icon name={icon} size={20} />
         </button>
     )
@@ -101,7 +60,7 @@ function UserName({ door: { name, switchUser } }: { door: Door }) {
     )
 }
 
-function PasswordBox({ door, preview }: { door: Door; preview: boolean }) {
+function PasswordBox({ door }: { door: Door }) {
     const capsLock = createState(false)
     let entry: Gtk.PasswordEntry
     return (
@@ -118,7 +77,7 @@ function PasswordBox({ door, preview }: { door: Door; preview: boolean }) {
                     sensitive={checking((c) => !c)}
                     $={(self) => {
                         entry = self
-                        if (!preview) entries.push(self)
+                        entries.push(self)
                         onCleanup(() => {
                             const i = entries.indexOf(self)
                             if (i >= 0) entries.splice(i, 1)
@@ -134,6 +93,7 @@ function PasswordBox({ door, preview }: { door: Door; preview: boolean }) {
                 />
                 <button
                     class="lock-submit"
+                    focusOnClick={false}
                     visible={lock.button.get}
                     sensitive={checking((c) => !c)}
                     onClicked={() => door.enter(entry.text)}
@@ -147,22 +107,7 @@ function PasswordBox({ door, preview }: { door: Door; preview: boolean }) {
     )
 }
 
-function PowerButtons() {
-    const button = (icon: string, title: string, action: "sleep" | "reboot" | "poweroff") => (
-        <button class="lock-power" tooltipText={title} onClicked={() => powerAction(action)}>
-            <Icon name={icon} size={20} />
-        </button>
-    )
-    return (
-        <box spacing={8} visible={lock.power.get}>
-            {button("bedtime", "Sleep", "sleep")}
-            {button("restart_alt", "Restart", "reboot")}
-            {button("power_settings_new", "Shut down", "poweroff")}
-        </box>
-    )
-}
-
-export function LockContent({ door, preview = false }: { door: Door; preview?: boolean }) {
+function Content({ door }: { door: Door }) {
     const picture = createComputed(() => (lock.picture() === "wallpaper" ? settings.wallpaper.current() : lock.picture()))
     const split = lock.layout.get((l) => l === "split")
     const side = lock.layout.get((l) => (l === "left" ? Gtk.Align.START : l === "right" ? Gtk.Align.END : Gtk.Align.CENTER))
@@ -171,9 +116,6 @@ export function LockContent({ door, preview = false }: { door: Door; preview?: b
             <box class="lock-background" hexpand vexpand css={picture(pictureStyle)} />
             <box $type="overlay" class="lock-scrim" hexpand vexpand />
             <centerbox $type="overlay" orientation={Gtk.Orientation.VERTICAL} class="lock-content">
-                <box $type="start" halign={Gtk.Align.CENTER} class="lock-top">
-                    <Media />
-                </box>
                 <box
                     $type="center"
                     class="lock-main"
@@ -186,37 +128,29 @@ export function LockContent({ door, preview = false }: { door: Door; preview?: b
                     <box vexpand={split} valign={split((s) => (s ? Gtk.Align.START : Gtk.Align.CENTER))} halign={Gtk.Align.CENTER}>
                         <Clock />
                     </box>
-                    <PasswordBox door={door} preview={preview} />
+                    <PasswordBox door={door} />
                 </box>
-                <centerbox $type="end" class="lock-bottom">
-                    <box $type="start" spacing={14} class="lock-status" visible={lock.status.get}>
-                        <box spacing={4} visible={batteryPresent}>
-                            <Icon name={batteryIcon} size={18} />
-                            <label label={batteryPercent((p) => `${Math.round(p * 100)}%`)} />
-                        </box>
-                        <Icon name={networkIcon} size={18} />
-                        <Icon name={btIcon} size={18} />
-                    </box>
-                    <box $type="center">
-                        {!!door.session && (
-                            <button class="lock-session" tooltipText="Another desktop" onClicked={door.session.next}>
-                                <label label={door.session.label} />
-                            </button>
-                        )}
-                    </box>
-                    <box $type="end">
-                        <PowerButtons />
-                    </box>
-                </centerbox>
+                <box $type="end" orientation={Gtk.Orientation.VERTICAL}>
+                    <BottomRow
+                        center={
+                            !!door.session &&
+                            ((
+                                <button class="lock-session" focusOnClick={false} tooltipText="Another desktop" onClicked={door.session.next}>
+                                    <label label={door.session.label} />
+                                </button>
+                            ) as JSX.Element)
+                        }
+                    />
+                </box>
             </centerbox>
         </overlay>
     )
 }
 
-export function LockWindow({ door }: { door: Door }) {
+export function LoginWindow({ door }: { door: Door }) {
     return (
         <Gtk.Window class="lock-window" decorated={false}>
-            <LockContent door={door} />
+            <Content door={door} />
         </Gtk.Window>
     ) as Gtk.Window
 }

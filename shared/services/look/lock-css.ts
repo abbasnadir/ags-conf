@@ -1,4 +1,4 @@
-// Turns the options of the lock screen into styles. What is always the same is in styles/windows/_lock.scss.
+// Turns the options of the lock screen into styles for the login screen and the buttons. What is always the same is in styles/windows/_lock.scss.
 import { contrast, parseHex } from "../../lib/color"
 import { settings } from "../../settings/options"
 import { palette } from "./palette"
@@ -7,6 +7,27 @@ const FIELDS = {
     filled: (color: string) => `background-color: ${color};`,
     outline: () => "background-color: transparent; border-width: 2px;",
     underline: () => "background-color: transparent; border-style: none none solid none; border-width: 2px; border-radius: 0;",
+}
+
+/** What a button does under the mouse. Nothing here may change its size, or it pushes the others away. */
+const EFFECTS = {
+    morph: (radius: number, _: string, wide: boolean) => `border-radius: ${Math.round(radius * 0.55)}px;${wide ? "" : " transform: scale(1.04);"}`,
+    grow: (_: number, __: string, wide: boolean) => `transform: scale(${wide ? 1.02 : 1.14});`,
+    lift: (_: number, __: string, wide: boolean) => `transform: translateY(${wide ? -2 : -5}px); box-shadow: 0 6px 12px alpha(black, 0.45);`,
+    glow: (_: number, accent: string) => `box-shadow: 0 0 0 2px ${accent}, 0 0 14px 2px alpha(${accent}, 0.6);`,
+    none: () => "",
+}
+
+function buttonCss(accent: string) {
+    const radius = Math.min(22, Math.round(22 * settings.theme.roundness.peek()))
+    const effect = EFFECTS[settings.lock.effect.peek()] ?? EFFECTS.morph
+    const hover = ":hover:not(:active) .lock-face"
+    return [
+        `.lock-power .lock-face { border-radius: ${radius}px; }`,
+        `.lock-power:not(.wide)${hover} { ${effect(radius, accent, false)} }`,
+        `.lock-power.wide${hover} { ${effect(radius, accent, true)} }`,
+        settings.animations.speed.peek() === "off" && ".lock-power.busy .icon { animation: none; }",
+    ]
 }
 
 export function lockCss() {
@@ -59,6 +80,7 @@ export function lockCss() {
         ),
         rule(".lock-entry-box .lock-entry", `color: ${fieldText};`),
         rule(".lock-entry-box .lock-submit", `background-color: ${button}; color: ${onButton}; border-radius: ${px(Math.max(0, l.fieldRadius.peek() - 5))};`),
+        ...buttonCss(colors.primary ?? "#8ab4f8"),
     ]
         .filter(Boolean)
         .join("\n")

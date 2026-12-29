@@ -1,4 +1,4 @@
-// Lock screen.
+// Login screen, and the buttons on the lock screen. The rest of that is hyprlock, see windows/lock/config.ts.
 @use "../shared/lib" as *;
 
 window.lock-window {
@@ -116,8 +116,146 @@ window.lock-window {
     font-size: 12px;
 }
 
+.lock-status {
+    @include surface(surface-container, 0.6);
+    border-radius: $r-full;
+    padding: 8px 16px;
+}
+
+.lock-session {
+    @include reset-button;
+    padding: 8px 16px;
+    border-radius: $r-full;
+    background-color: ca(surface-container, 0.6);
+    color: c(on-surface);
+    &:hover {
+        background-color: c(surface-container-high);
+    }
+}
+
+// The round corners and what happens under the mouse come from shared/services/look/lock-css.ts.
+// The button itself never changes, so that it stays under the mouse and doesn't push the others.
+.lock-power {
+    @include reset-button;
+
+    .lock-face {
+        min-width: 44px;
+        min-height: 44px;
+        background-color: ca(surface-container, 0.6);
+        color: c(on-surface);
+        transition: transform $dur var(--lock-ease), border-radius $dur var(--lock-ease), box-shadow $dur $ease,
+            background-color $dur $ease, color $dur $ease;
+    }
+    .icon {
+        min-width: 44px;
+        transition: transform $dur var(--lock-ease);
+    }
+    label:not(.icon) {
+        padding-right: 16px;
+        font-weight: 600;
+    }
+    &:hover .lock-face {
+        background-color: c(surface-container-highest);
+    }
+    &.on .lock-face,
+    &.busy .lock-face {
+        background-color: c(primary-container);
+        color: c(on-primary-container);
+    }
+    &.sure .lock-face,
+    &.failed .lock-face {
+        background-color: c(error-container);
+        color: c(on-error-container);
+    }
+    &.sure .lock-face {
+        animation: lock-nudge calc(2 * $dur) var(--lock-ease);
+    }
+    &.failed .lock-face {
+        animation: lock-shake calc(2.5 * $dur) ease-in-out;
+    }
+    &.busy .icon {
+        animation: lock-turn 1.8s $ease infinite;
+    }
+    &:active .lock-face {
+        transform: scale(0.9);
+    }
+    &.wide:active .lock-face {
+        transform: scale(0.98);
+    }
+}
+
+@keyframes lock-nudge {
+    from {
+        transform: scale(0.85);
+    }
+    to {
+        transform: scale(1);
+    }
+}
+
+@keyframes lock-shake {
+    20% {
+        transform: translateX(-6px);
+    }
+    40% {
+        transform: translateX(5px);
+    }
+    60% {
+        transform: translateX(-3px);
+    }
+    80% {
+        transform: translateX(2px);
+    }
+}
+
+@keyframes lock-turn {
+    50%,
+    100% {
+        transform: rotate(180deg);
+    }
+}
+
+.lock-caption {
+    min-height: 20px;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: white;
+    text-shadow: 0 1px 6px ca(shadow, 0.8);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity $dur $ease, transform $dur var(--lock-ease);
+    &.shown {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.lock-rise {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity $dur-long $ease, transform $dur-long var(--lock-ease);
+    &.shown {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+// Above hyprlock, see windows/lock/LockBar.tsx
+window.lock-bar {
+    background-color: transparent;
+}
+
 .lock-media {
     @include surface(surface-container, 0.7);
+    .icon-button .icon {
+        transition: transform $dur var(--lock-ease);
+    }
+    .icon-button:hover .icon {
+        transform: scale(1.15);
+    }
+    .icon-button:active .icon {
+        transform: scale(0.85);
+    }
     border-radius: $r-full;
     padding: 6px 8px 6px 6px;
     .lock-media-art {
@@ -138,36 +276,10 @@ window.lock-window {
     }
 }
 
-.lock-status {
-    @include surface(surface-container, 0.6);
-    border-radius: $r-full;
-    padding: 8px 16px;
-}
-
-.lock-session {
-    @include reset-button;
-    padding: 8px 16px;
-    border-radius: $r-full;
-    background-color: ca(surface-container, 0.6);
-    color: c(on-surface);
-    &:hover {
-        background-color: c(surface-container-high);
-    }
-}
-
-.lock-preview-close {
-    margin: 28px 36px;
-}
-
-.lock-power {
-    @include reset-button;
-    min-width: 44px;
-    min-height: 44px;
-    border-radius: $r-full;
-    background-color: ca(surface-container, 0.6);
-    color: c(on-surface);
-    &:hover {
-        background-color: c(error-container);
-        color: c(on-error-container);
-    }
+.lock-sessions {
+    @include surface(surface-container, 0.95);
+    border-radius: 24px;
+    padding: 10px;
+    margin-bottom: 12px;
+    min-width: 300px;
 }

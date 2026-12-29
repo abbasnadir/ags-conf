@@ -2,6 +2,8 @@
 import { createComputed, Accessor } from "gnim"
 import { currentTool } from "../../../../shared/lib/tools"
 import { batteryPresent } from "../../../../shared/services/devices/battery"
+import { hasHistory } from "../../../../shared/services/desktop/clipboard-history"
+import { canLock } from "../../../../shared/services/power/can-lock"
 import { lidSwitch, sleepKinds } from "../../../../shared/services/power/buttons"
 import { otherRunning } from "../../../../shared/services/power/idle"
 import { settings } from "../../../../shared/settings/options"
@@ -50,7 +52,7 @@ function Idle() {
                 hint="Stop your own hypridle or swayidle, or keep using it and turn this off."
                 visible={createComputed(() => on() && otherRunning())}
             />
-            <SliderRow title="Lock after" option={idle.lock} min={0} max={60} step={1} format={minutes} visible={on} />
+            <SliderRow title="Lock after" option={idle.lock} min={0} max={60} step={1} format={minutes} visible={createComputed(() => on() && canLock())} />
             <SliderRow title="Turn the screen off after" option={idle.screenOff} min={0} max={60} step={1} format={minutes} visible={on} />
             <SliderRow
                 title={batteryPresent.peek() ? "Sleep after, plugged in" : "Sleep after"}
@@ -79,7 +81,7 @@ function ButtonRow({ title, hint, option, visible }: { title: string; hint?: str
     const label = option.get((v) => BUTTON_ACTIONS.find((a) => a.id === v)?.label ?? v)
     return (
         <Disclosure title={title} hint={hint} visible={visible} end={(<label class="row-value" label={label} />) as JSX.Element}>
-            <Chips option={option as Option<string>} options={BUTTON_ACTIONS} />
+            <Chips option={option as Option<string>} options={BUTTON_ACTIONS.filter((a) => a.id !== "lock" || canLock.peek())} />
         </Disclosure>
     )
 }
@@ -116,6 +118,15 @@ export default function PowerPage() {
                 <ButtonRow title="Sleep key" option={power.sleepButton} />
             </Section>
             <Modes />
+            {hasHistory && (
+                <Section title="Logging out">
+                    <SwitchRow
+                        title="Forget what you copied"
+                        hint="Clears the clipboard history of the launcher, also when the PC restarts or shuts down"
+                        option={settings.forgetCopied}
+                    />
+                </Section>
+            )}
             <Section>
                 <LinkRow title="Lock screen" hint="How it looks, and logging in" icon="lock" onClicked={() => goOn("lock")} />
                 <LinkRow title="Power menu" hint="Its buttons and their look" icon="power_settings_new" onClicked={() => goOn("windows/session")} />

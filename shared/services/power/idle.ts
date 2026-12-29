@@ -10,6 +10,7 @@ import { settings } from "../../settings/options"
 import { players } from "../desktop/media"
 import { battery, batteryPresent } from "../devices/battery"
 import { caffeine } from "./caffeine"
+import { canLock } from "./can-lock"
 
 const CONFIG = `${CACHE_DIR}/hypridle.conf`
 
@@ -24,7 +25,7 @@ const steps = createComputed<Step[]>(() => {
     const { enabled, lock, screenOff, sleep, sleepOnBattery, whilePlaying } = settings.idle
     if (!enabled() || caffeine() || (!whilePlaying() && playing())) return []
     return [
-        { minutes: lock(), run: "ags request lock" },
+        { minutes: canLock() ? lock() : 0, run: "ags request lock" },
         { minutes: screenOff(), run: "ags request screen off", resume: "ags request screen on" },
         { minutes: onBattery() ? sleepOnBattery() : sleep(), run: "ags request power sleep" },
     ].filter((s) => s.minutes > 0)

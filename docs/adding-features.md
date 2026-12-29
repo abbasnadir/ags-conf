@@ -62,11 +62,13 @@ Its own options go into `OPTIONS`, and its background into `BACKGROUNDS`, in `wi
 
 ## An option
 
-1. One line in `shared/settings/options.ts`.
+1. One line in `shared/settings/options.ts`. If it isn't just text, a number or a switch, with a check, see
+   [architecture.md](architecture.md#options).
 2. A row on the screen of the thing it belongs to, in `windows/settings/pages/`: a bar item, a part of the sidebar, a
    window. Everything about one thing is on one screen, so don't start a page for one kind of option. The rows are in `windows/settings/rows/`: `SwitchRow`, `SliderRow`,
    `ChoiceRow`, `TextRow`, `ColorRow` and so on. The search finds it by itself. Rarely used ones go into a
    `<Section folded>` or a `<Disclosure>`, so that pages stay short.
+   A button whose result can't be seen says what it did with `tell()` from `windows/settings/feedback.tsx`.
 
 ## A command
 
@@ -86,6 +88,7 @@ wallpapers in `assets/wallpapers/` are drawn by `scripts/make-wallpapers.py`, bu
 
 Name and default model go in `shared/services/desktop/ai/providers.ts`, the request in `stream.ts` and reading the answer in
 `parsers.ts` next to it. Anything that speaks the OpenAI format needs no code: set its address in the chat's settings.
+A service whose address can be changed also belongs in `DEFAULT_URLS`, so that `servers.ts` asks before using another one.
 
 ## Its look
 

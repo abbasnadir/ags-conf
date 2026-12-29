@@ -1,12 +1,13 @@
-// The login screen: the lock screen, but greetd checks the password and then starts the desktop.
+// The login screen. greetd checks the password and then starts the desktop.
 import app from "ags/gtk4/app"
 import { Gdk } from "ags/gtk4"
 import GLib from "gi://GLib"
 import { createComputed, createState } from "gnim"
 import { writeText } from "../../../shared/lib/util"
-import { cover } from "../cover"
-import { checking, Door, entries, refuse, session, setChecking, setMessage, wrongPassword } from "../state"
-import { Desktop, findDesktops, findUsers, readLast, saveLast, User } from "./choices"
+import { cover } from "./cover"
+import { checking, Door, entries, refuse, session, setChecking, setMessage, wrongPassword } from "./state"
+import { Desktop, findDesktops } from "../desktops"
+import { findUsers, readLast, readNext, saveLast, User } from "./choices"
 import { ask, Reply } from "./greetd"
 
 const last = readLast()
@@ -27,12 +28,11 @@ async function cancel() {
 }
 
 async function start() {
-    const { command, desktopNames, id } = desktop.peek()!
-    const names = desktopNames || id
+    const { command, desktopNames: names, id, type } = desktop.peek()!
     const reply = await ask({
         type: "start_session",
         cmd: command,
-        env: ["XDG_SESSION_TYPE=wayland", `XDG_CURRENT_DESKTOP=${names}`, `XDG_SESSION_DESKTOP=${names.split(":")[0]}`],
+        env: [`XDG_SESSION_TYPE=${type}`, `XDG_CURRENT_DESKTOP=${names}`, `XDG_SESSION_DESKTOP=${names.split(":")[0]}`],
     })
     if (reply.type === "error") throw new Error(reply.description)
     saveLast({ user: user.peek().id, desktops: { ...last.desktops, [user.peek().id]: id } })
@@ -96,7 +96,10 @@ export async function showLogin() {
         setMessage("")
         if (asked) cancel()
     }
-    choose(users.find((u) => u.id === last.user) ?? users[0])
+    const wanted = readNext()
+    choose(users.find((u) => u.id === (wanted.user ?? last.user)) ?? users[0])
+    const next = desktops.find((d) => d.id === wanted.desktop)
+    if (next) setDesktop(next)
 
     const door: Door = {
         enter,

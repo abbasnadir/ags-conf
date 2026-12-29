@@ -13,7 +13,7 @@ window to customize all of it.
 ## Requirements
 
 `aylurs-gtk-shell` 3, `libastal-*` (hyprland, battery, bluetooth, tray, mpris, notifd,
-wireplumber, apps, powerprofiles, auth), `networkmanager` (with `libnm`), `power-profiles-daemon` or `tuned-ppd`, `gtk4-layer-shell`, `gtk4-session-lock`, `webkitgtk-6.0`,
+wireplumber, apps, powerprofiles), `networkmanager` (with `libnm`), `power-profiles-daemon` or `tuned-ppd`, `gtk4-layer-shell`, `webkitgtk-6.0`,
 `cliphist`, `wl-clipboard`, Material Symbols Rounded + Google Sans Flex fonts (falls back to
 Adwaita Sans / Roboto). Hyprland 0.57 or newer with a Lua config.
 
@@ -35,8 +35,9 @@ installed, and Customize > System can pick any of them or your own command:
 | Night light | `hyprsunset`, `wlsunset`, `gammastep` |
 | Brightness | `brightnessctl`, `light` |
 | Calculator | `qalc` (libqalculate), `bc` |
+| Lock screen (optional) | `hyprlock` |
 | Locking and screen off when idle (optional) | `hypridle`, `swayidle` |
-| Login screen (optional) | `greetd` |
+| Login screen (optional) | `greetd`, `gtk4-session-lock` |
 | Waves in the music player (optional) | `pw-record` (PipeWire), `parec` |
 | GPU switching (optional) | `envycontrol`, `supergfxctl` |
 
@@ -72,9 +73,13 @@ workspace, that is the one you see. A default from the table below is only used 
 or already do the same.
 
 The shell never writes to `hyprland.lua`, because one mistake in it can leave you without any shortcuts. What you
-change in Customize is saved with the other settings, and written for Hyprland to `~/.config/ags-shell/hyprland/`:
-`changes.lua` for shortcuts of `hyprland.lua`, and `binds.lua` for those of the shell. Editing `hyprland.lua` yourself is fine. Hyprland shows an error at the top of
+change in Customize is saved with the other settings. From there it is checked and compiled for Hyprland into
+`~/.cache/ags-shell/hyprland.lua`, so shortcuts work before the shell runs. That file holds only data, no code. Editing `hyprland.lua` yourself is fine. Hyprland shows an error at the top of
 the screen when something is wrong with it.
+
+So deleting a shortcut of that file in Customize only switches it off. Customize > Shortcuts > hyprland.lua lists what is
+left of deleted ones, with line numbers, for you to delete there. When you remove a program from the file, also remove
+the shortcuts that use it. Hyprland names their lines if you forget one that is still in use.
 
 | Keys | Action |
 | --- | --- |
@@ -95,7 +100,7 @@ Customize > Shortcuts > Add a shortcut.
 Everything is also reachable from scripts: `ags request help`.
 
 Start the shell with `system/run.sh` instead of `ags run`: it stops other notification daemons, logs to
-`~/.local/state/ags-shell/ags.log`, restarts the shell after a crash and locks the screen again if it
+`~/.cache/ags-shell/ags.log`, restarts the shell after a crash and locks the screen again if it
 was locked. `ags quit` stops it for good.
 
 ## Customizing
@@ -106,10 +111,14 @@ It starts with a tile for each page, with a small drawing of where on the screen
 single option. Until the shell restarts, it opens again where you left it.
 
 - **Personalization**: the whole shell. Ready-made themes, each in dark and light with matching wallpapers, your own
-  saved themes, single colors, roundness, font, screen corners, and animations of the shell and of windows.
+  saved themes, single colors (also of the boxes behind things, and of what is open), roundness, font, screen corners, and animations of the shell and of windows.
   - **Wallpaper**: the picture, how it fills the screen, its folder, and a new one every hour or day.
 - **Lock screen**: picture, blur and darkness, place, clock, date, your own text and picture, the password field, and
-  which parts are shown. "Show it" opens it without locking. It can be the [login screen](#login-screen) too.
+  which parts are shown. "Show it" opens it, and any key closes it.
+  `hyprlock` does the locking, on all screens or one, and with a fingerprint reader if you like. It gets its look from
+  here, or from your own `hyprlock.conf`. Music, battery and buttons are drawn over it by the shell: sleep, restart, shut
+  down, and "Switch session", which goes to somebody else who is logged in, or logs out to another user or desktop. Until it is installed, locking is off and its buttons are hidden. The
+  [login screen](#login-screen) can look the same.
 - **Bar**: drag the items to where you want them on the top and bottom bar. Each bar has a screen with its shape, sizes
   and background, and can be copied to the other. Click an item for its own options: icon, color, background, format and
   size of the clock, which status icons show, how workspaces look, middle and right click commands.
@@ -126,7 +135,9 @@ single option. Until the shell restarts, it opens again where you left it.
   the workspaces in use, as many as there is room for, and the overview always has an empty one. Add, remove and drag
   magic workspaces.
 - **Shortcuts**: click one and press the new keys, or delete it. "Add a shortcut" gives keys to an app, a command or
-  anything the shell can do. It warns when they are already used. Everything in `hyprland.lua` is there too.
+  anything the shell can do. Any command works, and stays on your PC when you share your settings. Extra keys, such as
+  Calculator, work on their own. Letters need Super, Ctrl or Alt, or you couldn't type them anymore. It warns when keys
+  are already used. Everything in `hyprland.lua` is there too.
 - **Power**: locking, screen off and sleep when nobody uses the PC, what sleep means, what the power button and
   the lid do, and what Gaming and Battery mode change.
 - **System**: which program does each job, and the hardware that was found.
@@ -139,7 +150,7 @@ Colors are picked from a color field, as a hex value or from the screen. "Defaul
 
 ## Login screen
 
-The lock screen can also be where you log in when the PC starts. It needs [greetd](https://git.sr.ht/~kennylevinsen/greetd),
+A login screen for when the PC starts comes with the shell, and looks like the lock screen. It needs [greetd](https://git.sr.ht/~kennylevinsen/greetd),
 which checks the password and starts your desktop. Turn it on in Customize > Lock screen, or with:
 
 ```sh
@@ -150,6 +161,12 @@ It asks for your password, because it copies the login screen to `/usr/local/sha
 `/etc/greetd/config.toml`. The old file is kept next to it. If the login screen doesn't come up or crashes, the login that
 greetd used before takes over. `remove` puts everything back.
 
+It starts every desktop that is installed. The ones for X11 need `startx` (`xorg-xinit` or `xinit`). To go to another
+one from the lock screen, use "Switch session".
+
+It needs `sudo`, `doas`, `run0` or `pkexec`. Restart the PC after turning it on or off, and after an update of greetd. Without
+systemd, enable the service of greetd yourself. It doesn't work on NixOS, which doesn't let other programs change its config.
+
 It follows what you change in Customize: the shell copies the look, the picture and the keyboard layout to
 `/var/lib/ags-login/look`, where everybody on the PC can read them. Changes of its code need "Update" on the same page.
 
@@ -159,25 +176,43 @@ It follows what you change in Customize: the shell copies the look, the picture 
   hidden name. Passwords are saved by NetworkManager. A network that wants you to sign in on a web page opens that
   page in your browser by itself. "Saved networks and VPN" has passwords, addresses, DNS, connecting by itself, and
   adds a VPN from an `.ovpn` or WireGuard `.conf` file.
+  With the name of its server, a network of a school or company can't be faked to get your password.
+- **Clipboard**: the launcher keeps what you copied, also after a restart. "Forget what you copied" in Customize > Power
+  clears it whenever you log out.
 - **Bluetooth**: the page shows codes and asks for PINs while pairing. Switch on "Visible to other devices" to pair from
   your phone.
-- **AI chats**: every chat is kept in `~/.config/ags-shell/ai-chats`. The clock button in the chat lists them.
-- **Wallpapers**: add, rename, edit or delete pictures while the shell runs, it follows. It keeps a copy of the current
-  one, so deleting the picture doesn't leave you with a black screen.
-- **Your files**: everything you customize is in `~/.config/ags-shell/`, so copying that folder is a backup, also for
-  another PC. Only what is secret or belongs to the system isn't in it: API keys are in the keyring, logins of the Web
-  tab in `~/.local/share/ags-ai-chat`, and networks in NetworkManager.
+- **AI chats**: every chat is kept in `~/.local/state/ags-shell/ai-chats`. The clock button in the chat lists them.
+  With an address of your own for OpenAI-compatible services or Ollama, the chat asks once before it sends anything there,
+  so that settings from somebody else can't pass your chats and API key on.
+- **Wallpapers**: add, rename, edit or delete pictures while the shell runs, it follows. Pictures that you use
+  are copied to `~/.config/ags-shell/pictures`, so deleting one doesn't leave you with a black screen.
+  The copies don't have the notes that phones hide in photos, such as the place and date. Yours stay as they are.
+- **Your files**: there are three folders, and each has one job.
 
-  | File or folder | What it is |
-  | --- | --- |
-  | `settings.json` | Everything from the Customize window, with shortcuts, themes and tasks |
-  | `css/` | Your own styles |
-  | `ai-chats/` | Chats with the AI |
-  | `web-chats.json` | Chatbots of the Web tab |
-  | `hyprland/` | Made from `settings.json` for Hyprland, don't edit |
+  | Folder | What is in it | When you delete it |
+  | --- | --- | --- |
+  | `~/.config/ags-shell` | All of the configuration: `settings.json` with everything from the Customize window, your styles in `css/`, and copies of the pictures that you use in `pictures/` | Everything is back to default |
+  | `~/.local/state/ags-shell` | What is yours: `ai-chats/`, `tasks.json`, `web/` with the logins of the Web tab, `web-chats.json` with its chatbots, `commands.json` with commands that you typed and their shortcuts, and `allowed.json` with your answers to questions | It is gone, so keep it |
+  | `~/.cache/ags-shell` | What the shell can make again: logs, thumbnails, colors, and compiled shortcuts | Nothing is lost |
+
+  Run `ags quit` before you delete or replace one of them, or the running shell writes its settings again. Your
+  own shortcuts stay when you delete the configuration. Commands for programs and bar items go to `commands.json.old`.
+
+  To share your setup, copy `~/.config/ags-shell`. Wallpaper, lock screen picture, backgrounds and those of your saved
+  themes come along, but not your profile picture, fonts, or pictures in custom CSS. For a full backup, copy the second folder too, but don't share that one:
+  whoever has it is logged in as you in the Web tab. Other accounts on the PC can't open it, but programs that run as you can,
+  like all of your files. API keys are in the keyring, and networks in NetworkManager.
+- **Folders from others**: put them in the place of `~/.config/ags-shell` while the shell is stopped. Looks and layout are used
+  right away. What could do harm waits in Customize > System until you allow it: commands, another web search, instructions for
+  the AI, shortcuts for power, changes to your `hyprland.lua` shortcuts, the power button and lid, less locking, fan settings,
+  and links to other places on your PC. Until then your own values stay. AI servers ask when you open the chat. Custom CSS is
+  used right away, but is off while the shell asks you something, so that it can't hide or fake the question. The same goes for the Web tab while it shows a site that isn't one of your chatbots. This doesn't protect from
+  programs that already run as you, because those can change the shell itself.
 - **Settings**: `~/.config/ags-shell/settings.json` is only read at the start. Run `ags quit` before you edit it by hand,
   or the running shell overwrites your change. A damaged file is kept as `settings.json.broken` and the last good
   one is used.
+- **Dotfiles**: if `~/.config/ags-shell` or a file in it is a link to your own dotfiles, allow it once in Customize > System.
+  Links into the Nix store work without asking.
 
 ## I want to change ...
 

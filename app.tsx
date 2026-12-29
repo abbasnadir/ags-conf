@@ -8,6 +8,7 @@ import Bar from "./bar/Bar"
 import { handleCommand } from "./commands"
 import { initPairing } from "./shared/services/devices/bluetooth-pairing"
 import { initPortal } from "./shared/services/devices/portal"
+import { initClipboardHistory } from "./shared/services/desktop/clipboard-history"
 import { initShortcuts } from "./shared/services/desktop/shortcuts"
 import { initTasks } from "./shared/services/desktop/tasks"
 import { initToCheck } from "./shared/services/desktop/to-check"
@@ -24,7 +25,7 @@ import { perMonitor } from "./shared/ui/per-monitor"
 import Sidebar from "./sidebar/Sidebar"
 import { initAi } from "./windows/ai/AiPanel"
 import Corners from "./windows/corners/Corners"
-import { initLock } from "./windows/lock"
+import { initLock, LockBars } from "./windows/lock"
 import { restoreLock } from "./windows/lock/lock"
 import MediaPopup from "./windows/media/MediaPopup"
 import NotificationPopups from "./windows/notifications/NotificationPopups"
@@ -45,6 +46,7 @@ function startServices() {
     initShortcuts()
     initToCheck()
     initTasks()
+    initClipboardHistory()
     initPortal()
     initPairing()
     initPower()
@@ -72,6 +74,7 @@ function createWindows() {
     Overview()
     Settings()
     Shortcuts()
+    LockBars()
 }
 
 app.start({

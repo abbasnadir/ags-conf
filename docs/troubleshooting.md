@@ -48,16 +48,22 @@ profile bwrap /usr/bin/bwrap flags=(unconfined) {
 
 Then run `sudo systemctl reload apparmor`.
 
-## Lock screen password
+## Lock screen
 
-The password is checked by PAM with the rules in `/etc/pam.d/astal-auth`, which come with Astal's auth library. If
-they are missing, those of `hyprlock`, `swaylock`, `gtklock` or `login` are used. Without any of them the shell
-refuses to lock, because no password would be accepted. On NixOS add `security.pam.services.astal-auth = {};`.
+Locking needs `hyprlock`. Without it Super+L only says so, and the PC goes to sleep without locking.
+
+It checks the password with PAM and the rules in `/etc/pam.d/hyprlock`, which come with it. On NixOS add
+`security.pam.services.hyprlock = {};`. What it says is in `~/.cache/ags-shell/hyprlock.log`.
+
+If the buttons at the bottom are missing, `system/shell.lua` isn't loaded, see [Hyprland](../README.md#hyprland).
+
+With several lock screens at once, for example your own `hyprlock` shortcut besides the shell, only the newest is shown,
+and one correct password unlocks. The shell ends the others then.
 
 ## If the lock screen crashes
 
-`system/run.sh` restarts the shell and locks again by itself. If Hyprland still shows a red
-"lockscreen died" screen, switch to a TTY (Ctrl+Alt+F3), log in, then:
+The shell starts `hyprlock` again by itself, after two crashes with only a password field, and then every 5 seconds. If
+Hyprland still shows a red "lockscreen died" screen, switch to a TTY (Ctrl+Alt+F3), log in, then:
 
 ```sh
 export WAYLAND_DISPLAY=wayland-1 HYPRLAND_INSTANCE_SIGNATURE=$(ls /run/user/1000/hypr | head -1)
@@ -74,6 +80,9 @@ If it doesn't come up within 20 seconds or crashes, the login from before takes 
 ```sh
 ~/.config/ags/system/login/setup.sh remove
 ```
+
+If there is only a text console after logging out, greetd was probably updated or reinstalled while it was running. Restart the
+PC. Customize > Lock screen tells you when that is needed.
 
 Without the shell, `sudo cp /etc/greetd/config.toml.before-ags-login /etc/greetd/config.toml` does the same.
 

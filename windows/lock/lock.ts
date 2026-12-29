@@ -1,43 +1,41 @@
 // Locking and unlocking.
 import GLib from "gi://GLib"
-import Gtk4SessionLock from "gi://Gtk4SessionLock"
 import { exists, writeText } from "../../shared/lib/util"
 import { notify } from "../../shared/services/desktop/notifications"
 import { closeAllPopups } from "../../shared/services/popups"
+import { checkCanLock } from "../../shared/services/power/can-lock"
 import { setLocked } from "../../shared/services/windows"
-import { cover } from "./cover"
-import { pamDoor, pamService } from "./password"
-import { closePreview } from "./preview"
-import { session } from "./state"
+import { hyprlockActive, hyprlockLocks, LOG, Options, startHyprlock } from "./run"
 
 // Marks that the screen is locked, so a restart after a crash locks it again.
 const LOCK_FLAG = `${GLib.get_user_runtime_dir()}/ags-shell.locked`
 
-export function restoreLock() {
-    if (exists(LOCK_FLAG)) lockScreen()
+const events = {
+    covered() {
+        setLocked(true)
+        writeText(LOCK_FLAG, "")
+    },
+    gone() {
+        GLib.unlink(LOCK_FLAG)
+        setLocked(false)
+    },
+    failed() {
+        events.gone()
+        notify("The screen is not locked", `hyprlock didn't work, see ${LOG}`)
+    },
 }
 
-export function lockScreen() {
-    if (session.current) return
-    if (!Gtk4SessionLock.is_supported()) {
-        console.error("ext-session-lock is not supported by the compositor")
+export async function restoreLock() {
+    // hyprlock doesn't end with the shell.
+    if (exists(LOCK_FLAG) || (await hyprlockLocks())) lockScreen({}, true)
+}
+
+export function lockScreen(options: Pick<Options, "fast" | "preview"> = {}, restore = false) {
+    if (hyprlockActive()) return
+    if (!checkCanLock()) {
+        notify("The screen is not locked", "Locking needs hyprlock. Install it with your package manager.")
         return
     }
-    if (!pamService) {
-        notify("The screen can't be locked", "No PAM service was found, so no password would be accepted. See docs/troubleshooting.md.")
-        return
-    }
-    closePreview()
     closeAllPopups()
-    cover(
-        pamDoor,
-        () => {
-            setLocked(true)
-            writeText(LOCK_FLAG, "")
-        },
-        () => {
-            GLib.unlink(LOCK_FLAG)
-            setLocked(false)
-        },
-    )
+    startHyprlock({ ...events, ...options }, restore)
 }

@@ -2,12 +2,13 @@
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { inhibit, release } from "../../shared/lib/logind"
+import { canLock } from "../../shared/services/power/can-lock"
 import { locked } from "../../shared/services/windows"
 import { lockScreen } from "./lock"
-import { session } from "./state"
+import { hyprlockActive, unlockHyprlock } from "./run"
 
-// A "delay" inhibitor makes logind wait (up to InhibitDelayMaxSec) until we've drawn the
-// lock screen, so the desktop never flashes on resume.
+// A "delay" inhibitor makes logind wait (up to InhibitDelayMaxSec) until the
+// lock screen is up, so the desktop never flashes on resume.
 let sleepInhibitFd = -1
 
 function takeSleepInhibitor() {
@@ -36,7 +37,7 @@ export function watchLogind() {
             try {
                 const [path] = bus.call_finish(res).deepUnpack() as [string]
                 bus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Session", "Lock", path, null, Gio.DBusSignalFlags.NONE, () => lockScreen())
-                bus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Session", "Unlock", path, null, Gio.DBusSignalFlags.NONE, () => session.current?.unlock())
+                bus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Session", "Unlock", path, null, Gio.DBusSignalFlags.NONE, () => unlockHyprlock())
             } catch (e) {
                 console.error("logind session lookup failed, listening on all sessions:", e)
                 bus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Session", "Lock", null, null, Gio.DBusSignalFlags.NONE, () => lockScreen())
@@ -53,12 +54,12 @@ export function watchLogind() {
         (_c, _s, _p, _i, _sig, params) => {
             const [sleeping] = params.deepUnpack() as [boolean]
             if (!sleeping) return takeSleepInhibitor()
-            if (session.current && locked.peek()) return releaseSleepInhibitor()
-            lockScreen()
+            if (!canLock.peek() || (hyprlockActive() && locked.peek())) return releaseSleepInhibitor()
+            lockScreen({ fast: true })
             // give the compositor a moment to show the lock surface, then let sleep proceed
             const started = GLib.get_monotonic_time()
             GLib.timeout_add(GLib.PRIORITY_DEFAULT, 50, () => {
-                if (locked.peek() || GLib.get_monotonic_time() - started > 2_000_000) {
+                if (locked.peek() || GLib.get_monotonic_time() - started > 4_000_000) {
                     GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => (releaseSleepInhibitor(), GLib.SOURCE_REMOVE))
                     return GLib.SOURCE_REMOVE
                 }

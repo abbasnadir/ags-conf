@@ -17,13 +17,15 @@ A rule is a selector and the things to change:
 - `.a .b` is a `.b` somewhere inside an `.a`. `.a.b` has both classes.
 - When two rules set the same thing, the more specific selector wins. With equally specific ones, the
   later style wins. Your styles always win over the ones of the shell, and `!important` doesn't exist.
-- If a style makes the shell unusable: `ags request css off`, fix it, then `ags request css on`.
+- If a style makes the shell unusable: `ags request css off`, fix it, then `ags request css on`. If the shell stops
+  twice right after loading your styles, they are switched off at the next start.
 
 This is GTK CSS, not the CSS of browsers. There is no `display`, `position`, `width`, `height`, `float`
 or `z-index`, and no nesting. Use `min-width`, `min-height`, `margin` and `padding` for sizes.
 
 **Pictures.** `url()` only loads pictures from this PC, with their full path. Web addresses, `@import` and `\`
-outside of quotes are left out, so a style from somebody else can't contact anyone or freeze the shell.
+outside of quotes are left out, so a style from somebody else can't contact anyone. Pictures of more than 225
+million pixels are left out too, and so is a style with more than 100 brackets inside of each other.
 
 **Speed.** A style is read once when it changes and costs nothing after that. The exceptions are endless
 animations (`infinite`), which redraw all the time, and `blur()` on large areas. The editor warns about
@@ -228,26 +230,31 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 
 ## Lock screen
 
-Most of it can be changed in Customize > Lock screen. The login screen doesn't load custom CSS.
+Only the bottom of it. The rest is `hyprlock`, and changed in Customize > Lock screen, which also has effects and curves.
 
 | Selector | What it is |
 | --- | --- |
-| `.lock-background` | Picture |
-| `.lock-scrim` | Dark layer over it |
-| `.lock-time` | Clock |
-| `.lock-date` | Date |
-| `.lock-text` | Your own text below it |
-| `.lock-main` | Clock, name and password together |
-| `.lock-avatar` | Your picture |
-| `.lock-user` | Your name |
-| `.lock-entry-box` | Password field, also `.filled`, `.outline` or `.underline` |
-| `.lock-entry-icon` | Icon in it |
-| `.lock-submit` | Button next to it |
-| `.lock-message` | Text after a wrong password |
-| `.lock-media` | Music |
 | `.lock-status` | Battery and network |
-| `.lock-power` | Power buttons |
-| `.lock-session` | Desktop to start, on the login screen |
+| `.lock-media` | Music |
+| `.lock-power` | A button. After a click also `.sure`, `.busy` or `.failed`, and `.on` while its menu is open |
+| `.lock-face` | What is drawn in it. Move or color this one, so that the button stays where it is |
+| `.lock-caption` | Name of the button under the mouse. `.shown` while there is one |
+| `.lock-sessions` | Menu of "Switch session" |
+
+An effect of your own, with your own curve:
+
+```css
+.lock-power .lock-face {
+    transition: all 0.4s cubic-bezier(0.3, 2, 0.4, 1);
+}
+.lock-power:hover .lock-face {
+    transform: rotate(-8deg) scale(1.1);
+    background-color: var(--tertiary-container);
+}
+```
+
+Use `transform`, `border-radius`, `box-shadow`, `opacity` and colors. `margin`, `padding` and `min-width` push the other
+buttons away.
 
 ## AI chat
 
@@ -381,6 +388,7 @@ They follow the theme. Every color has a partner for the text on it, which start
 | `var(--r-xs)` | Smallest corners |
 | `var(--font)` | Font of the shell |
 | `var(--dur)` | How long small animations take |
+| `var(--lock-ease)` | Curve of movements on the lock screen |
 
 ## Properties
 

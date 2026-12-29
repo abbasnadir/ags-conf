@@ -2,6 +2,7 @@
 // as another user who can't read your files. See system/login/setup.sh, which makes the folder.
 import GLib from "gi://GLib"
 import { createState } from "gnim"
+import { copyWithoutNotes } from "../../lib/clean-picture"
 import { hstate, json } from "../../lib/hyprland"
 import { isPicture } from "../../lib/image"
 import { CACHE_DIR, debounce, HOME, isWritable, sh, writeText } from "../../lib/util"
@@ -13,16 +14,21 @@ export const LOGIN_SETUP = `${SRC}/system/login/setup.sh`
 const FOLDER = "/var/lib/ags-login/look"
 const inUse = () => isWritable(FOLDER)
 
-type LoginState = "missing" | "off" | "on" | "old"
+/** `restart` is when greetd has to start again before it can show the login screen */
+type LoginState = "missing" | "off" | "on" | "old" | "restart"
 export const [loginState, setLoginState] = createState<LoginState>("off")
 export async function refreshLoginState() {
     const state = (await sh([LOGIN_SETUP, "status"])).trim() as LoginState
-    if (["missing", "off", "on", "old"].includes(state)) setLoginState(state)
+    if (["missing", "off", "on", "old", "restart"].includes(state)) setLoginState(state)
     writeLook()
 }
 
 /** Nothing else leaves your folder, because everybody on this PC can read the copy. */
 const COPIED = /^(lock\.|theme\.(mode|source|seed|scheme|overrides|roundness|font|fontScale)$|animations\.speed$)/
+
+/** Selects a desktop for the next login. The login screen can't be written to in any other way. */
+export const chooseDesktop = (desktop: string) =>
+    void writeText(`${FOLDER}/next.json`, JSON.stringify({ user: GLib.get_user_name(), desktop, time: Date.now() }))
 
 /** Copies a file so that others can read it. */
 const copy = (from: string, to: string) => sh(["install", "-Dm644", "--", from, to])
@@ -54,12 +60,12 @@ const writeLook = debounce(1500, async () => {
     const values = Object.fromEntries([...options].filter(([key]) => COPIED.test(key)).map(([key, o]) => [key, o.peek()]))
     const chosen = settings.lock.picture.peek()
     const picture = chosen === "wallpaper" ? settings.wallpaper.current.peek() : chosen
-    if (isPicture(picture)) await copy(picture, `${FOLDER}/picture`)
+    if (isPicture(picture)) await copyWithoutNotes(picture, `${FOLDER}/picture`)
     values["lock.picture"] = isPicture(picture) ? `${FOLDER}/picture` : ""
 
     const face = [settings.lock.face.peek(), `${HOME}/.face`].find(isPicture)
     const faceCopy = `${FOLDER}/faces/${GLib.get_user_name()}`
-    if (face) await copy(face, faceCopy)
+    if (face) await copyWithoutNotes(face, faceCopy)
     else GLib.unlink(faceCopy)
     delete values["lock.face"]
 

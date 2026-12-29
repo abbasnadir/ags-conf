@@ -138,6 +138,14 @@ hl.layer_rule({
 	no_anim = true,
 })
 
+-- The buttons on the lock screen. Nothing else of the shell may be above it. 2 = can also be clicked.
+hl.layer_rule({
+	name = "ags-lock",
+	match = { namespace = "^ags-lock$" },
+	above_lock = 2,
+	no_anim = true,
+})
+
 -- Blur only behind solid surfaces (bar, cards, OSD), not the transparent backdrop.
 hl.layer_rule({
 	name = "ags-blur",

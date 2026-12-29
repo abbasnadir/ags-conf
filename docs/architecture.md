@@ -59,6 +59,27 @@ and only update while that popup is open. Showing one somewhere else means chang
 Each option is one line in `shared/settings/options.ts`, with its name in `settings.json` and its default. Use it like
 any state: `settings.bar.height.get` in a widget, `.peek()` to read it once, `.set(value)` to change and save it.
 
+Three folders have one job each, so that deleting the first one resets the shell without losing anything else:
+`CONFIG_DIR` (`~/.config/ags-shell`) is for configuration, `STATE_DIR` (`~/.local/state/ags-shell`) for what belongs to the user,
+such as chats and tasks, and `CACHE_DIR` (`~/.cache/ags-shell`) for everything that can be made again. `ownFile()` in `store.ts`
+keeps something in the second one.
+
+People copy the first one from anybody. An option that could do harm, because it sends something to a website or turns off or
+unlocks the PC, needs a line in `shared/settings/ask.ts`. Values that you set yourself are remembered in `shared/lib/allowed.ts`,
+and any other value waits for an answer. Name the option for the user in `windows/settings/pages/system/ToCheck.tsx`.
+
+An option with a picture uses the check `picture` from `shared/lib/pictures.ts`, which finds its copy on another PC. Add it to
+`shared/services/look/pictures.ts`, which makes the copies, and to `PATHS` in `store.ts`.
+
+Read and write files in `~/.config/ags-shell` only with `shared/lib/shared-folder.ts`, which doesn't follow links. A widget that
+asks whether something is safe gets `$={question}` from `shared/lib/questions.ts`, so that custom CSS can't hide it.
+
+Each option checks what it gets, also from themes. Text, numbers and switches are checked by the type of their default. For anything else, give `opt()` a check as its last
+argument: `oneOf("left", "right")` and others from `shared/lib/check.ts`, or a shape in `shared/settings/schema.ts`.
+
+**Never save a command, or anything that ends up in one, as an option.** Commands that the user types go into
+`shared/settings/commands.ts` with `commandOption()`, and `settings.json` at most says which one is used.
+
 Don't rename the text in quotes: everybody who changed that option would lose their value.
 
 Options that several places show or change get one function that all of them use, such as `usedWorkspaces()` in
@@ -66,7 +87,9 @@ Options that several places show or change get one function that all of them use
 
 Shortcuts work the same way: `shared/services/desktop/shortcuts.ts` has one list of all of them, and the Customize
 pages and the list of shortcuts read and change them only with `keysOf()` and `setKeys()`. They are saved in
-`settings.json`, and the files that Hyprland loads are written from that.
+`settings.json`, those for own commands in `commands.json` next to the chats, and `hyprland-file.ts` compiles them into the one file that Hyprland loads. It is a table of data, and
+`system/before.lua` and `system/shell.lua` read it without giving it anything to call. A new kind of shortcut needs an
+entry in `KINDS` in both `hyprland-file.ts` and `system/shell.lua`.
 
 Backgrounds are described in `shared/settings/surfaces.ts` and turned into styles in
 `shared/services/look/surface-css.ts`. Their rows are always the same, `<SurfaceRows id="sidebar" />` puts them on a screen.
@@ -106,8 +129,15 @@ Animations of Hyprland are in `shared/services/look/hyprland-animations.ts`.
 
 - Some very large components are still one piece, because their parts share a lot of state:
   `windows/ai/AiPanel.tsx` (moving and resizing) and `windows/overview/workspace-preview.ts` (dragging windows).
-- `windows/lock/LockWindow.tsx` is the lock screen, the login screen and the preview. They only differ in the `Door` they
-  get, which says who checks the password: PAM (`password.ts`), greetd (`login/`) or nobody (`preview.tsx`).
+- `hyprlock` locks the screen, and `canLock` in `shared/services/power/can-lock.ts` says whether it is installed. Without it
+  locking is off: hide what locks, and never pretend that it did. `windows/lock/config.ts` writes its config each time from
+  the options, and `run.ts` starts it, and starts it again after a crash with a simpler config. It keeps running without the
+  shell. **Text in that config can run commands**, so everything that isn't fixed goes through `plain()` or into a file.
+- hyprlock can't show that something is under the mouse or was clicked, so `windows/lock/LockBar.tsx` draws all buttons above
+  it. The rule `ags-lock` in `system/shell.lua` allows that for this one window. **It can be clicked by anybody who walks
+  by**, so it may only have what is fine without a password, and must never take the keyboard.
+- `windows/lock/login/` is the login screen, which the shell draws itself. A new option for the look has to be added in
+  `windows/lock/config.ts` and there in `LoginWindow.tsx`.
 - The login screen runs as another user, before anybody is logged in. It has no access to your files, so
   `shared/services/look/login-look.ts` gives it a copy of what it needs. Never put anything private in there. An installed
   one keeps its old code until `system/login/setup.sh install` runs again.
@@ -118,7 +148,7 @@ Animations of Hyprland are in `shared/services/look/hyprland-animations.ts`.
 
 ```sh
 ags quit; setsid -f ~/.config/ags/system/run.sh     # restart
-tail -f ~/.local/state/ags-shell/ags.log            # errors
+tail -f ~/.cache/ags-shell/ags.log            # errors
 npx -p typescript@5 tsc --noEmit --skipLibCheck -p . | grep -v /usr/share/ags   # check the types
 ```
 

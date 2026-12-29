@@ -1,12 +1,9 @@
-// What the files of the lock screen share.
+// What the files of the login screen share.
 import { Gtk } from "ags/gtk4"
 import Gtk4SessionLock from "gi://Gtk4SessionLock"
 import { Accessor, createState } from "gnim"
 
-/**
- * Who lets you in. The screen looks the same for all of them: the lock screen asks PAM (password.ts), the login screen
- * asks greetd (login/), and the preview lets everybody in.
- */
+/** What the screen needs to know about logging in, see login.ts */
 export type Door = {
     enter(password: string): void
     /** Text in the empty password field */
@@ -22,7 +19,7 @@ export type Door = {
 
 export const [checking, setChecking] = createState(false)
 export const [message, setMessage] = createState("")
-export const [failCount, setFailCount] = createState(0)
+const [failCount, setFailCount] = createState(0)
 
 /** The lock that is up right now */
 export const session: { current: Gtk4SessionLock.Instance | null } = { current: null }
