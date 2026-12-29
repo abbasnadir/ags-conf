@@ -1,7 +1,7 @@
 // What this PC has, and help for hardware that isn't found.
 import { Accessor, createComputed } from "gnim"
 import { backlights } from "../../../../shared/services/devices/brightness"
-import { detectedFanPath, fanFile, hasFanControl } from "../../../../shared/services/devices/fans"
+import { detectedFanPath, fanFile, hasCoolerControl, hasFanControl, hasFanSpeeds } from "../../../../shared/services/devices/fans"
 import { canSwitchGpu } from "../../../../shared/services/devices/gpu"
 import { detectedModel } from "../../../../shared/services/devices/hardware"
 import { profileChoices } from "../../../../shared/services/devices/power-profile"
@@ -24,7 +24,8 @@ const number = (t: string) => (/^\d{1,3}$/.test(t.trim()) ? t.trim() : null)
 export function Hardware() {
     const { hardware } = settings
     const fans = createComputed(() => {
-        if (hasFanControl()) return `${fanCount || 1}, can be controlled`
+        if (hasCoolerControl) return `${fanCount || 1}, controlled by CoolerControl`
+        if (hasFanControl()) return `${fanCount || 1}, automatic or full speed`
         if (hardware.fanPath() || detectedFanPath) return `${fanCount || 1}, control needs the udev rule from docs/troubleshooting.md`
         return fanCount ? `${fanCount}, speed can only be read` : "None found"
     })
@@ -34,6 +35,10 @@ export function Hardware() {
                 hint="Options that this PC doesn't support are hidden"
                 end={(<label class="row-value" label={detectedModel} />) as JSX.Element}>
                 <Found label="Fans" value={fans} />
+                <Found
+                    label="Custom fan speeds"
+                    value={hasCoolerControl ? "Yes, in CoolerControl" : hasFanSpeeds ? "Yes, once CoolerControl is installed" : "Not supported by this PC"}
+                />
                 <Found label="Power profiles" value={profileChoices.length ? "Yes" : "No, needs power-profiles-daemon or tuned-ppd"} />
                 <Found label="GPU temperature" value={hasGpuSensor ? "Yes" : "No"} />
                 <Found label="GPU switching" value={canSwitchGpu((c) => (c ? "Yes" : "No"))} />
@@ -47,7 +52,7 @@ export function Hardware() {
                     options={[{ id: "", label: "Default" }, ...backlights.map((b) => ({ id: b, label: b }))]}
                 />
             )}
-            <Disclosure title="Fan control by hand" hint="Only for laptops whose fans aren't found">
+            <Disclosure title="Fan control by hand" hint="Only for laptops whose fans aren't found" visible={!hasCoolerControl}>
                 <TextRow
                     title="File"
                     width={38}

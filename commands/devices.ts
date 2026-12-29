@@ -23,5 +23,5 @@ export const deviceCommands: Commands = {
     },
     brightness: (change) => setBrightness(brightness.peek() + (change === "down" ? -STEP : STEP)),
     fan: (mode = "auto") =>
-        setFan(mode as FanMode) ? "ok" : "fan control not writable (install the udev rule)",
+        setFan(mode as FanMode) ? "ok" : "the shell can't control the fans, see docs/troubleshooting.md",
 }

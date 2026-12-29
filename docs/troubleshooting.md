@@ -25,8 +25,13 @@ sudo udevadm control --reload
 sudo udevadm trigger --action=add -s hwmon
 ```
 
-It is known to work on an HP Victus. ThinkPad and ASUS are untested. For other laptops, Customize > System > Hardware
+With it there are two modes, automatic and full speed, because many laptops have nothing else. It is known to work on an HP Victus. ThinkPad and ASUS are untested. For other laptops, Customize > System > Hardware
 takes the file of the fan mode. Starting the shell never changes the fans.
+
+Custom speeds and fan curves are left to [CoolerControl](https://docs.coolercontrol.org). If a fan of this PC takes any
+speed and CoolerControl is installed, the sidebar opens it instead of showing the two modes, so that they don't get in
+each other's way. Otherwise nothing about it is shown. "What was found" in Customize > System > Hardware says which
+one it is.
 
 The rule used to be called `90-ags-hp-controls.rules`. An installed one keeps working.
 

@@ -40,6 +40,7 @@ installed, and Customize > System can pick any of them or your own command:
 | Login screen (optional) | `greetd`, `gtk4-session-lock` |
 | Waves in the music player (optional) | `pw-record` (PipeWire), `parec` |
 | GPU switching (optional) | `envycontrol`, `supergfxctl` |
+| Fan speeds and curves, on PCs that support them (optional) | `coolercontrol` |
 
 `gtksourceview5` is optional and adds line numbers and colors to the CSS editor.
 

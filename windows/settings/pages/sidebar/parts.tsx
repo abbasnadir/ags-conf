@@ -2,7 +2,7 @@
 import { parseTime } from "../../../../shared/services/desktop/tasks"
 import { batteryPresent } from "../../../../shared/services/devices/battery"
 import { hasBacklight } from "../../../../shared/services/devices/brightness"
-import { hasFanControl } from "../../../../shared/services/devices/fans"
+import { hasCoolerControl, hasFanControl } from "../../../../shared/services/devices/fans"
 import { canSwitchGpu } from "../../../../shared/services/devices/gpu"
 import { detectedModel } from "../../../../shared/services/devices/hardware"
 import { settings } from "../../../../shared/settings/options"
@@ -57,7 +57,7 @@ const OPTIONS: Record<string, () => JSX.Element> = {
     performance: () => (
         <Section title="Content">
             <SwitchRow title="Temperatures and fan speed" option={hardware.showSensors} />
-            <SwitchRow title="Fan buttons" option={hardware.showFans} visible={hasFanControl} />
+            <SwitchRow title="Fan buttons" option={hardware.showFans} visible={hasFanControl((can) => can || hasCoolerControl)} />
             <SwitchRow title="GPU mode" option={hardware.showGpu} visible={canSwitchGpu} />
             <TextRow title="Name" option={hardware.name} placeholder={detectedModel} />
         </Section>

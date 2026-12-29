@@ -2,7 +2,7 @@
 import { Gtk } from "ags/gtk4"
 import { createState, Accessor, createComputed, With } from "gnim"
 import { batteryPresent } from "../../shared/services/devices/battery"
-import { fanMode, hasFanControl, setFan } from "../../shared/services/devices/fans"
+import { fanMode, hasCoolerControl, hasFanControl, openCoolerControl, setFan } from "../../shared/services/devices/fans"
 import { canSwitchGpu, GpuMode, gpuMode, gpuPending, switchGpuMode } from "../../shared/services/devices/gpu"
 import { modelName } from "../../shared/services/devices/hardware"
 import {
@@ -12,6 +12,7 @@ import {
     setPowerProfile,
 } from "../../shared/services/devices/power-profile"
 import { fanCount, hasGpuSensor, sensors } from "../../shared/services/devices/sensors"
+import { closePopup } from "../../shared/services/popups"
 import { applyPreset, Preset, preset } from "../../shared/services/power/presets"
 import { animated } from "../../shared/settings/animations"
 import { settings } from "../../shared/settings/options"
@@ -117,19 +118,25 @@ export default function PerformanceCard() {
                     <box
                         orientation={Gtk.Orientation.VERTICAL}
                         spacing={6}
-                        visible={createComputed(() => showFans() && hasFanControl())}
+                        visible={createComputed(() => showFans() && (hasCoolerControl || hasFanControl()))}
                     >
                         <label class="section-label" label="Fans" halign={Gtk.Align.START} />
-                        <Segmented
-                            options={[
-                                { id: "auto", label: "Auto", icon: "auto_mode" },
-                                { id: "max", label: "Max", icon: "mode_fan" },
-                            ]}
-                            value={fanMode}
-                            onSelect={(m) => {
-                                if (!setFan(m)) flash("The fan mode could not be changed")
-                            }}
-                        />
+                        {hasCoolerControl ? (
+                            <button class="pill-button" onClicked={() => (closePopup("sidebar"), openCoolerControl())}>
+                                <label label="Set speeds in CoolerControl" />
+                            </button>
+                        ) : (
+                            <Segmented
+                                options={[
+                                    { id: "auto", label: "Auto", icon: "auto_mode" },
+                                    { id: "max", label: "Max", icon: "mode_fan" },
+                                ]}
+                                value={fanMode}
+                                onSelect={(m) => {
+                                    if (!setFan(m)) flash("The fan mode could not be changed")
+                                }}
+                            />
+                        )}
                     </box>
 
                     <box
