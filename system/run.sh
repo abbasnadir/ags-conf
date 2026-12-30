@@ -50,4 +50,6 @@ while :; do
         exit 1
     fi
     sleep 1
+    # The shell turns custom CSS off after too many of these. Without Hyprland you only logged out.
+    hyprctl version >/dev/null 2>&1 && echo "$now" >>"$dir/crashes"
 done

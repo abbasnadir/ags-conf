@@ -176,6 +176,27 @@ const LIMITS: [RegExp, number][] = [
 const LENGTH = /(\d+(?:\.\d+)?(?:e[+-]?\d+)?)(px|pt|pc|in|cm|mm|em|ex|rem)\b/gi
 const IN_PIXELS: Record<string, number> = { px: 1, pt: 1.34, pc: 16, in: 96, cm: 37.8, mm: 3.78, em: 16, ex: 8, rem: 16 }
 
+/** In degrees. The hands of a clock get to half of it. */
+const MAX_TURN = 1e6
+const MAX_CURVE = 10
+const numbersIn = (text: string) => (text.match(/\d+(\.\d+)?(e[+-]?\d+)?/gi) ?? []).map(Number)
+
+/**
+ * Without variables that only GTK would fill in, because nobody knows with what: another style can say so. In your own styles
+ * they are only left out where GTK could crash.
+ */
+export function withoutUnknownVars(css: string, isShared: boolean, isKnown: (name: string) => boolean): string {
+    if (!/var\s*\(/i.test(css)) return css
+    return css
+        .split(/([;{}])/)
+        .map((line) => {
+            const vars = line.match(/(?<![\w-])var\s*\([^,)]*/gi) ?? []
+            const unknown = vars.some((v) => !isKnown(v.slice(v.indexOf("(") + 1).trim().replace(/^--/, "")))
+            return unknown && (isShared || /rotate|skew|matrix|cubic-bezier/i.test(line)) ? linesOf(line) : line
+        })
+        .join("")
+}
+
 /** What is wrong with a style after GTK has read it, or "". It writes calc() as its result, and every address as it is. */
 export function gtkProblem(css: string, isShared: boolean): string {
     const provider = new Gtk.CssProvider()
@@ -188,8 +209,14 @@ export function gtkProblem(css: string, isShared: boolean): string {
         if (address && !isFine) return `This style isn't used, because GTK would load ${address.slice(0, 80)}`
     }
     const text = understood.replace(/url\("[^"]*"\)/g, "none")
-    // GTK crashes when it has to turn something by a number without an end, such as one that was divided by 0.
-    if (/\b(rotate|skew|matrix)\w*\([^;}]*\b(infinite|nan)\b/i.test(text)) return "This style isn't used, because something in it turns without an end. Check if you divide by 0"
+    // GTK crashes when it has to turn something by a number without an end, such as one that was divided by 0. Very big
+    // numbers and curves that go very far get there too.
+    for (const [turn] of text.matchAll(/\b(?:rotate|skew|matrix)[^;{}]*/gi)) {
+        if (/\b(infinite|nan)\b/i.test(turn) || numbersIn(turn).some((n) => n > MAX_TURN)) return "This style isn't used, because something in it turns too far. Check if you divide by 0"
+    }
+    for (const [curve] of text.matchAll(/cubic-bezier\([^)]*/gi)) {
+        if (numbersIn(curve).some((n) => !(n <= MAX_CURVE))) return `This style isn't used, because the numbers in cubic-bezier() can only go up to ${MAX_CURVE}`
+    }
     if (!isShared) return ""
     for (const [where, most] of LIMITS) {
         for (const [part] of text.matchAll(where)) {

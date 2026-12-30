@@ -28,7 +28,7 @@ A rule is a selector and the things to change:
   later style wins. Your styles always win over the ones of the shell, and `!important` doesn't exist.
 - A state such as `:hover` goes right after the name, without a space: `.clock:hover`. With a space it's for everything inside.
 - If a style makes the shell unusable: `ags request css off`, fix it, then `ags request css on`. If the shell stops
-  twice right after loading your styles, they are switched off at the next start.
+  twice right after loading your styles, or three times within an hour, they are switched off at the next start.
 
 **Finding a name.** "Inspect CSS", in the editor or on the page, puts a line around what is under the mouse, and a card
 shows its name, its CSS and the rule each value comes from. Clicks still work, so you can open a popup and look inside. A right click
@@ -51,7 +51,9 @@ style, to download them again or delete them. Pictures and fonts can have 30 MB,
 in PNG, JPEG, GIF or WebP. A `@define-color` can't be made of other `@colors`. What would freeze or crash GTK isn't used at all: sizes
 over 10000 pixels, text over 1000, blur and shadows over 500, more than 300 KB without the pictures.
 
-No style is used that has more than 100 brackets inside of each other or a selector of more than 5000 letters, because GTK would crash.
+No style is used that has more than 100 brackets inside of each other or a selector of more than 5000 letters, because GTK would crash. It also
+crashes when something turns too far, so a style can't turn anything by more than a million degrees, which is what dividing by 0 leads to, or have
+numbers over 10 in `cubic-bezier()`. A shared style can only use variables of the shell and its own ones, not those of other styles.
 
 **What GTK says nothing about.** Mistakes that it understands are shown above the editor with their line. It is silent about some others,
 so the editor has hints for them: names that aren't in the list, a state without a name before it, `@keyframes` and `@colors` that

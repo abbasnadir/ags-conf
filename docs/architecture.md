@@ -85,6 +85,9 @@ Styles can also bring widgets and use live values. `shared/lib/css-widgets.ts` t
 small style on the widgets that need them, while they can be seen. Don't put them on more than that, because GTK goes through everything inside at every
 change. A live value has a secret ending inside of GTK, so that one style can't change it for the others. `checkLive()` leaves out lines
 that could divide by 0, because GTK crashes when it turns something without an end. A new value needs a line in `LIVE` and in `docs/css.md`.
+What the checks miss is caught by `system/run.sh`, which writes down the time of each crash: after three within an hour, custom CSS is off.
+
+`<For>` can't take anything away from an `<overlay>`, only add to it. See `letGo` in `windows/widgets/Widgets.tsx` for how to do it.
 
 Each option checks what it gets, also from themes. Text, numbers and switches are checked by the type of their default. For anything else, give `opt()` a check as its last
 argument: `oneOf("left", "right")` and others from `shared/lib/check.ts`, or a shape in `shared/settings/schema.ts`.

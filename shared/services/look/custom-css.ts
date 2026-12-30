@@ -10,7 +10,7 @@ import { createState } from "gnim"
 import { FontFile, readOwnCss } from "../../lib/own-css"
 import { readWidgets, StyleWidget } from "../../lib/css-widgets"
 import { asking } from "../../lib/questions"
-import { gtkProblem, safeCss, singleColons } from "../../lib/safe-css"
+import { gtkProblem, safeCss, singleColons, withoutUnknownVars } from "../../lib/safe-css"
 import { linkAnswers, readShared, sharedFiles, sharedPath, writeShared } from "../../lib/shared-folder"
 import { CACHE_DIR, CONFIG_DIR, debounce, ensureDir, exists, privateDir, readText, STATE_DIR, timeout, writeText } from "../../lib/util"
 import { cleanWebFiles, WebFile, webFileChanges } from "../../lib/web-files"
@@ -99,6 +99,11 @@ export const styleText = (id: StyleId) => texts.get(id) ?? ""
 const TRYING = `${CACHE_DIR}/trying-css`
 /** How many times in a row it didn't. Once can also be a PC that was switched off. */
 let failed = Number(readText(TRYING)) || 0
+/** Times of crashes, from system/run.sh. A style can also make the shell stop later than right after loading it. */
+const CRASHES = `${CACHE_DIR}/crashes`
+const MAX_CRASHES = 3
+const crashedOften = () => (readText(CRASHES) ?? "").split("\n").filter((time) => Number(time) > Date.now() / 1000 - 3600).length >= MAX_CRASHES
+
 const survived = debounce(10_000, () => {
     failed = 0
     GLib.unlink(TRYING)
@@ -150,11 +155,12 @@ function withoutWidgets(text: string, onProblem: (text: string) => void) {
 function prepared(id: StyleId, onProblem: (text: string) => void, web: Record<StyleId, WebFile[]>) {
     const fill = (css: string) => fillVars(css, onProblem, liveVar)
     const { css, widgets } = withoutWidgets(texts.get(id) ?? "", onProblem)
-    if (kindOf(id) === "shared") return { css: checkLive(singleColons(safeCss(fill(css), onProblem)), onProblem), widgets }
+    const checked = (css: string) => checkLive(withoutUnknownVars(css, kindOf(id) === "shared", (name) => liveVar(name) === `var(--${name})`), onProblem)
+    if (kindOf(id) === "shared") return { css: checked(singleColons(safeCss(fill(css), onProblem))), widgets }
     const style = readOwnCss(css, baseOf(id), fill, onProblem)
     if (style.web.length) web[id] = style.web
     loadFonts(style.fonts, onProblem)
-    return { css: checkLive(withNewFonts(singleColons(style.css), style.fonts), onProblem), widgets }
+    return { css: checked(withNewFonts(singleColons(style.css), style.fonts)), widgets }
 }
 
 /** Collects what GTK doesn't understand. It only looks at lines with live values once they have one. */
@@ -356,12 +362,15 @@ function cleanUp() {
 }
 
 export function initCss() {
-    if (failed >= 2) {
+    const often = crashedOften()
+    if (failed >= 2 || often) {
         failed = 0
         GLib.unlink(TRYING)
+        GLib.unlink(CRASHES)
         if (enabled.peek()) {
             enabled.set(false)
-            notify("Custom CSS is off", "The shell stopped twice right after loading your styles. You can turn them on again in Customize > Custom CSS.")
+            const why = often ? `The shell stopped ${MAX_CRASHES} times within an hour, and one of your styles could be the reason.` : "The shell stopped twice right after loading your styles."
+            notify("Custom CSS is off", `${why} You can turn them on again in Customize > Custom CSS.`)
         }
     }
     privateDir(STATE_DIR)

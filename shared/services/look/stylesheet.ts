@@ -64,6 +64,30 @@ export const [cssVars, setCssVars] = createState<Record<string, string>>({})
 /** More than any style needs, but a long value that is used often could fill the memory. */
 const MAX_FILLED = 10e6
 
+const MAX_INSTEAD = 2000
+
+/** Goes through every var(--name) and var(--name, something else). GTK also takes them with spaces and in capitals. */
+function replaceVars(css: string, value: (name: string, instead: string | null, written: string) => string) {
+    const START = /(?<![\w-])var\(\s*--([\w-]+)\s*([,)])/gi
+    let out = ""
+    let done = 0
+    for (let found = START.exec(css); found; found = START.exec(css)) {
+        let end = START.lastIndex
+        if (found[2] === ",") {
+            const last = Math.min(css.length, end + MAX_INSTEAD)
+            for (let depth = 1; depth && end < last && !/[;{}]/.test(css[end]); end++) {
+                if (css[end] === "(") depth++
+                else if (css[end] === ")") depth--
+            }
+            if (css[end - 1] !== ")") continue
+        }
+        const instead = found[2] === "," ? css.slice(START.lastIndex, end - 1).trim() : null
+        out += css.slice(done, found.index) + value(found[1], instead, css.slice(found.index, end))
+        done = START.lastIndex = end
+    }
+    return out + css.slice(done)
+}
+
 /**
  * Fills in var(--name), also with variables that `css` defines itself. `live` says what stays for GTK to fill in, such as
  * --battery.
@@ -76,12 +100,13 @@ export function fillVars(css: string, onProblem: (text: string) => void, live: (
     // A variable can be made of others. The ones that go around in circles are never done.
     for (let pass = 0; pass < 10; pass++) {
         let size = filled.length
-        const next = filled.replace(/var\(--([\w-]+)\)/g, (m, k: string) => {
+        const next = replaceVars(filled, (k, instead, written) => {
             if (!Object.hasOwn(all, k)) {
                 const stays = live(k)
                 if (stays) return stays
+                if (instead !== null) return instead
                 onProblem(`There is no variable called --${k}`)
-                return m
+                return written
             }
             size += all[k].length
             return size > MAX_FILLED ? "" : all[k]

@@ -2,7 +2,7 @@
 // system/shell.lua allows for "ags-lock". The mouse goes through them.
 import app from "ags/gtk4/app"
 import { Astal, Gdk, Gtk } from "ags/gtk4"
-import { Accessor, createComputed, createState, For } from "gnim"
+import { Accessor, createComputed, createState, For, removeChild } from "gnim"
 import { StyleWidget as Definition, WidgetPlace } from "../../shared/lib/css-widgets"
 import { widgets } from "../../shared/services/look/custom-css"
 import { locked } from "../../shared/services/windows"
@@ -11,6 +11,10 @@ import { clickThrough } from "../../shared/ui/Popup"
 import { alignOf, StyleWidget } from "../../shared/ui/StyleWidget"
 import { clockPlace } from "../lock/config"
 import { hasLockParts } from "../lock/LockBar"
+
+/** By itself, an overlay only lets go of its main child, and everything on top of it would stay. */
+const letGo = (overlay: Gtk.Overlay) =>
+    void Object.assign(overlay, { [removeChild]: (child: Gtk.Widget) => overlay.remove_overlay(child) })
 
 /** A margin on one side moves what is centered by half of it. */
 const moved = (by: number) => ({ before: Math.max(0, Math.round(2 * by)), after: Math.max(0, Math.round(-2 * by)) })
@@ -72,7 +76,7 @@ function WidgetWindow({ monitor, where, allowed }: { monitor: Gdk.Monitor; where
             onMap={() => void setTimeout(() => setShown(true), 30)}
             onUnmap={() => setShown(false)}
         >
-            <overlay class={isLock ? shown((on) => `lock-rise ${on ? "shown" : ""}`) : ""}>
+            <overlay class={isLock ? shown((on) => `lock-rise ${on ? "shown" : ""}`) : ""} $={letGo}>
                 <box hexpand vexpand />
                 <For each={mine}>
                     {(json: string) => (
