@@ -46,7 +46,7 @@ function allowed(address: string): string | null {
     if (/^data:/i.test(address)) {
         const clean = address.replace(/["\\\n\r\f]/g, "")
         const picture = pictureIn(clean)
-        return picture && fits(picture, false) ? `url("${clean}")` : null
+        return picture && fits(picture) ? `url("${clean}")` : null
     }
     if (/^resource:\/\/\//i.test(address)) return `url("${address.replace(/["\\\n\r\f]/g, "")}")`
     if (!/^file:\/\/\//i.test(address)) return null

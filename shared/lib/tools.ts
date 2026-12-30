@@ -162,7 +162,11 @@ const TOOLS = {
     calculator: {
         label: "Calculator",
         vars: ["expr"],
-        choices: [choice("qalc", "qalc -t {expr}"), choice("bc", "echo {expr} | bc -l")],
+        choices: [
+            // Some, such as 9^9^9^9, never end.
+            choice("qalc", "timeout 3 qalc -t {expr}"),
+            choice("bc", "echo {expr} | timeout 3 bc -l"),
+        ],
     },
     gpu: {
         label: "GPU switching",

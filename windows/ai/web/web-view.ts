@@ -56,7 +56,47 @@ export function createWebView(W: WebKitNS): WebView {
         if (!again) GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => (view.reload(), GLib.SOURCE_REMOVE))
     })
 
-    // WebKit's own chooser triggers a Wayland protocol error (71) on layer-shell surfaces.
+    // WebKit's own dialogs trigger a Wayland protocol error (71) on layer-shell surfaces. A page can ask as often as it likes.
+    let asking = false
+    const once = (cancel: () => void, ask: (done: () => void) => void) => {
+        if (asking) return cancel()
+        asking = true
+        ask(() => (asking = false))
+    }
+    view.connect("print", (_v, operation) => {
+        once(
+            () => {},
+            (done) =>
+                new Gtk.PrintDialog().setup(null, null, (dialog, res) => {
+                    done()
+                    try {
+                        const setup = dialog!.setup_finish(res)
+                        operation.set_print_settings(setup.get_print_settings())
+                        operation.set_page_setup(setup.get_page_setup())
+                        operation.print()
+                    } catch {
+                        // cancelled
+                    }
+                }),
+        )
+        return true
+    })
+    view.connect("run-color-chooser", (_v, request) => {
+        once(
+            () => request.cancel(),
+            (done) =>
+                new Gtk.ColorDialog().choose_rgba(null, request.get_rgba(), null, (dialog, res) => {
+                    done()
+                    try {
+                        request.set_rgba(dialog!.choose_rgba_finish(res)!)
+                        request.finish()
+                    } catch {
+                        request.cancel()
+                    }
+                }),
+        )
+        return true
+    })
     view.connect("run-file-chooser", (_v, request) => {
         const dialog = new Gtk.FileDialog()
         if (request.get_select_multiple()) {

@@ -11,6 +11,12 @@ const EDITING = /^(Insert|Delete|Home|End|Page_Up|Page_Down|Prior|Next|Left|Righ
 /** Keys that type nothing. "code:" and a number is for those without a name. */
 const EXTRA = /^(F\d+|XF86\w+|Print|Sys_Req|Pause|Break|Menu|Scroll_Lock|Num_Lock|Help|Undo|Redo|Find|Cancel|Select|Execute|code:\d+)$/
 
+/** Numbers of keys that have a name and type something, move on or delete. Enter would be missing on the lock screen. */
+const isTyping = (key: string) => {
+    const code = Number(key.match(/^code:(\d+)$/)?.[1])
+    return (code >= 9 && code <= 65) || [94, 97, 104].includes(code)
+}
+
 const isAlone = (mods: string[]) => !mods.some((m) => m !== "SHIFT")
 
 /** "win+shift + s" -> "SUPER + SHIFT + s". Null when it isn't a usable shortcut. */
@@ -21,7 +27,7 @@ export function parseKeys(text: string): string | null {
     const mods = parts.map((p) => MOD_ALIASES[p.toUpperCase()] ?? p.toUpperCase())
     if (mods.some((m) => !MODS.includes(m)) || MODS.includes(key.toUpperCase())) return null
     // A shortcut takes its key away from all programs, so with "A" alone you couldn't type an "a" anymore.
-    if (isAlone(mods) && !EXTRA.test(key) && !EDITING.test(key)) return null
+    if (isAlone(mods) && ((!EXTRA.test(key) && !EDITING.test(key)) || isTyping(key))) return null
     return [...MODS.filter((m) => mods.includes(m)), key.length === 1 ? key.toUpperCase() : key].join(" + ")
 }
 

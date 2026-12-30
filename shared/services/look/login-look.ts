@@ -36,8 +36,9 @@ const copy = (from: string, to: string) => sh(["install", "-Dm644", "--", from, 
 /** Fonts that only you have installed */
 async function copyFonts(names: string[]) {
     for (const name of names) {
-        const file = (await sh(["fc-match", "-f", "%{file}", name])).trim()
-        if (file.startsWith(HOME)) await copy(file, `${FOLDER}/fonts/${GLib.path_get_basename(file)}`)
+        const file = (await sh(["fc-match", "-f", "%{file}", "--", name])).trim()
+        // Everybody on this PC can read the copy, so never anything else.
+        if (file.startsWith(`${HOME}/`) && /\.(ttf|otf|ttc|otc|woff2?|pf[ab]|pcf(\.gz)?|bdf)$/i.test(file)) await copy(file, `${FOLDER}/fonts/${GLib.path_get_basename(file)}`)
     }
 }
 

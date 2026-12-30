@@ -1,7 +1,7 @@
 // Lock, sleep, restart and so on: everything the power menu can do.
 import Gio from "gi://Gio"
 import { dispatch } from "../../lib/hyprland"
-import { LOGIND } from "../../lib/logind"
+import { endSession, LOGIND } from "../../lib/logind"
 import { command, runTool } from "../../lib/tools"
 import { SAFE_MODE, sh } from "../../lib/util"
 import { settings } from "../../settings/options"
@@ -57,9 +57,14 @@ export function powerAction(action: PowerAction, flags = "") {
     return running
 }
 
-export async function logOut() {
+/** Resolves to whether it worked. */
+export async function logOut(): Promise<boolean> {
     await forgetCopied()
+    // The program for it only ends Hyprland. If that was started from a console, whoever is at the locked PC would then
+    // be in there, logged in.
+    if (locked.peek()) return endSession()
     await runTool("logout")
+    return true
 }
 
 export const setScreen = (on: boolean) => dispatch(`hl.dsp.dpms({ action = "${on ? "on" : "off"}" })`)

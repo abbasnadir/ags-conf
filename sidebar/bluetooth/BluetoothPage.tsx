@@ -3,6 +3,7 @@ import { Gtk } from "ags/gtk4"
 import AstalBluetooth from "gi://AstalBluetooth"
 import Gio from "gi://Gio"
 import { createBinding, createState, createComputed, With, For } from "gnim"
+import { visible } from "../../shared/lib/questions"
 import { bluetooth } from "../../shared/services/devices/bluetooth"
 import { Icon } from "../../shared/ui/Icon"
 import { question } from "../../shared/services/devices/bluetooth-pairing"
@@ -86,7 +87,7 @@ function Device({ device }: { device: AstalBluetooth.Device }) {
         <box class={connected((c) => `list-item device ${c ? "active" : ""}`)} spacing={12}>
             <Icon name={createBinding(device, "icon")((i) => deviceIcon(i ?? ""))} size={22} />
             <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
-                <label class="list-title" label={createBinding(device, "alias")} halign={Gtk.Align.START} ellipsize={3} />
+                <label class="list-title" label={createBinding(device, "alias")((name) => visible(name ?? ""))} halign={Gtk.Align.START} ellipsize={3} />
                 <label class="list-subtitle" label={status} halign={Gtk.Align.START} />
             </box>
             <With value={paired}>

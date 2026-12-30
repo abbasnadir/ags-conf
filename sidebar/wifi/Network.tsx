@@ -1,6 +1,7 @@
 // One network in the list: joining it and asking for its password.
 import { Gtk } from "ags/gtk4"
 import { Accessor, createComputed, createState } from "gnim"
+import { visible } from "../../shared/lib/questions"
 import { connections, Failure } from "../../shared/services/devices/connections"
 import { AccessPoint, disconnectWifi, keyOf, networkKey, networkState, strengthIcon } from "../../shared/services/devices/network"
 import { openPortal } from "../../shared/services/devices/portal"
@@ -149,7 +150,7 @@ export function Network({ ap }: { ap: AccessPoint }) {
                     <box spacing={12}>
                         <Icon name={strength(strengthIcon)} size={20} />
                         <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
-                            <label class="list-title" label={ap.ssid} halign={Gtk.Align.START} ellipsize={3} />
+                            <label class="list-title" label={visible(ap.ssid)} halign={Gtk.Align.START} ellipsize={3} />
                             <label class="list-subtitle" halign={Gtk.Align.START} label={status} ellipsize={3} />
                         </box>
                         {ap.secured && <Icon name="lock" size={16} class="dim" />}

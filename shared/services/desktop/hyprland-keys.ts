@@ -1,7 +1,7 @@
 // The shortcuts in hyprland.lua, which system/before.lua makes visible and changeable.
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
-import { createState } from "gnim"
+import { createComputed, createState } from "gnim"
 import { evalLua, json, luaStr, reloadConfig } from "../../lib/hyprland"
 import { canonical } from "../../lib/keys"
 import { debounce, readText } from "../../lib/util"
@@ -180,7 +180,8 @@ type Changes = Record<string, string | undefined>
 
 /** Replaces all changes, and applies those that are different from `before`. */
 export async function setHyprChanges(all: Changes, before: Changes = settings.hyprShortcuts.peek()) {
-    settings.hyprShortcuts.set(all)
+    // Saving is an answer to the question about changes from somebody else.
+    if (all !== settings.hyprShortcuts.peek()) settings.hyprShortcuts.set(all)
     all = settings.hyprShortcuts.peek()
     writeChanges(all)
     const ids = [...new Set([...Object.keys(before), ...Object.keys(all)])].filter((id) => before[id] !== all[id])
@@ -230,11 +231,22 @@ export function changeHyprKey(id: string, keys: string) {
     return setHyprChanges(same ? rest : { ...rest, [id]: keys })
 }
 
+const byKeys = createComputed(() => {
+    const all = new Map<string, HyprKey[]>()
+    for (const k of hyprKeys() ?? []) if (k.now) all.set(canonical(k.now), [...(all.get(canonical(k.now)) ?? []), k])
+    return all
+})
+// It is asked for every shortcut, and only kept while somebody listens.
+byKeys.subscribe(() => {})
+
 /** What hyprland.lua has on these keys, also when the shell replaces it */
-export const usedBy = (keys: string) => {
-    const wanted = canonical(keys)
-    return (hyprKeys() ?? []).filter((k) => k.now && canonical(k.now) === wanted)
-}
+export const usedBy = (keys: string) => byKeys().get(canonical(keys)) ?? []
+
+/** Whether it locks the screen */
+export const locks = (k: HyprKey) => /\b(hyprlock|swaylock|gtklock|waylock|lock-session)\b|\bags request lock\b/.test(codeOf(k))
+
+/** Whether these changes are about a line that is in the file */
+export const isInFile = (id: string) => (hyprKeys() ?? []).some((k) => plainId(k.id) === plainId(id))
 
 /** Deleted in Customize, but still written in your config */
 export const leftovers = hyprKeys((all) => (all ?? []).filter((k) => k.now === "" && k.line > 0))

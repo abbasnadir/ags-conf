@@ -1,6 +1,6 @@
 // Every saved option with its default. The text in quotes is its name in settings.json, so renaming one
 // makes users lose what they set. The last part is what the file may have there, see store.ts.
-import { between, color, either, id, keys, line, listOf, mapOf, matching, oneOf, path, time, webAddress } from "../lib/check"
+import { between, color, dateFormat, either, id, keys, line, listOf, MANY, mapOf, matching, minutes, note, oneOf, path, time, webAddress } from "../lib/check"
 import { ownPicture, picture, THEME_WALLPAPERS } from "../lib/pictures"
 import { PICTURES } from "../lib/util"
 import { BAR_LAYOUTS, BarModule } from "./bar-layouts"
@@ -117,7 +117,7 @@ export const settings = {
     /** changed shortcuts of hyprland.lua, "" = off. See system/before.lua */
     hyprShortcuts: opt<Record<string, string | undefined>>("shortcuts.hyprland", {}, hyprlandKeys),
     /** keys that do what hyprland.lua says, as long as it uses them, and otherwise what the shell uses them for */
-    hyprKeysFirst: opt("shortcuts.hyprlandFirst", [], listOf(keys)),
+    hyprKeysFirst: opt("shortcuts.hyprlandFirst", [], listOf(keys, MANY)),
     power: {
         /** what "sleep" does */
         sleep: opt("power.sleep", "suspend", oneOf("suspend", "suspend-then-hibernate", "hybrid-sleep", "hibernate")),
@@ -132,10 +132,10 @@ export const settings = {
     /** minutes without input, 0 = never */
     idle: {
         enabled: opt("idle.enabled", false),
-        lock: opt("idle.lock", 10, between(0, 1440)),
-        screenOff: opt("idle.screenOff", 12, between(0, 1440)),
-        sleep: opt("idle.sleep", 0, between(0, 1440)),
-        sleepOnBattery: opt("idle.sleepOnBattery", 20, between(0, 1440)),
+        lock: opt("idle.lock", 10, minutes),
+        screenOff: opt("idle.screenOff", 12, minutes),
+        sleep: opt("idle.sleep", 0, minutes),
+        sleepOnBattery: opt("idle.sleepOnBattery", 20, minutes),
         /** also counts while music or a video plays */
         whilePlaying: opt("idle.whilePlaying", false),
     },
@@ -229,10 +229,10 @@ export const settings = {
         /** empty = the font of the shell */
         clockFont: opt("lock.clockFont", "", line),
         /** strftime format, empty = none */
-        date: opt("lock.date", "%A, %d %B"),
+        date: opt("lock.date", "%A, %d %B", dateFormat),
         dateSize: opt("lock.dateSize", 20, between(8, 100)),
         /** own text below it */
-        text: opt("lock.text", ""),
+        text: opt("lock.text", "", note),
         avatar: opt("lock.avatar", true),
         avatarSize: opt("lock.avatarSize", 88, between(20, 400)),
         /** empty = ~/.face */
@@ -245,7 +245,7 @@ export const settings = {
         fieldOpacity: opt("lock.fieldOpacity", 0.82, between(0, 1)),
         fieldText: opt("lock.fieldText", "", color),
         /** text in the empty field, empty = "Password" */
-        prompt: opt("lock.prompt", ""),
+        prompt: opt("lock.prompt", "", line),
         /** only the login screen has one */
         button: opt("lock.button", true),
         buttonColor: opt("lock.buttonColor", "", color),

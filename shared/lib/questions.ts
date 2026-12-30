@@ -20,6 +20,19 @@ export function question(widget: object) {
     withoutCustomCss(widget)
 }
 
-/** Shows line breaks and signs that would hide or turn around a part of a text. */
+/** Signs that can't be seen, or turn a part of the text around. Some letters are empty too. */
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u115F\u1160\u3164\uFFA0\u2800]/gu
+/** Languages such as Persian and Hindi join or part letters with these, and emoji are made of several. */
+const JOINER = /[\u200C\u200D]/
+const JOINED = /[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Gujarati}\p{Script=Oriya}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Kannada}\p{Script=Malayalam}\p{Script=Sinhala}\p{Script=Khmer}\p{Script=Mongolian}\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F]/u
+
+/** Shows line breaks, long gaps and signs that would hide or turn around a part of a text. */
 export const visible = (text: string) =>
-    text.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (c) => (c === "\n" ? " ⏎ " : `‹U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}›`))
+    text
+        .replace(HIDDEN, (c, at: number) => {
+            if (c === "\n") return " ⏎ "
+            const before = text.slice(Math.max(0, at - 2), at)
+            if (JOINER.test(c) && JOINED.test([...before].at(-1) ?? "") && JOINED.test([...text.slice(at + 1, at + 3)][0] ?? "")) return c
+            return `‹U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}›`
+        })
+        .replace(/\p{Zs}{8,}/gu, (gap) => ` ‹${gap.length} spaces› `)

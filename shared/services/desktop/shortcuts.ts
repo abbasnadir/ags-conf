@@ -30,6 +30,7 @@ import {
     hyprKeysSaved,
     keyGroup,
     loadHyprKeys,
+    locks,
     purposeOf,
     releaseHyprKey,
     setHyprChanges,
@@ -215,10 +216,16 @@ const shellShortcuts = createComputed(() => [...actions, ...commandShortcuts(), 
 
 // ---------------------------------------------------------------- everything together
 
+const entries = createComputed(() => {
+    const [byId, byPurpose] = [new Map<string, HyprKey>(), new Map<string, HyprKey>()]
+    for (const k of [...(hyprKeys() ?? [])].reverse()) byId.set(k.id, k) && byPurpose.set(purposeOf(k), k)
+    return { byId, byPurpose }
+})
+
 /** The same shortcut in hyprland.lua, or null. Your own commands always have their own keys. */
 function entryOf(s: Shortcut): HyprKey | null {
     if (placeOf(s)) return null
-    return (hyprKeys() ?? []).find((k) => (s.entry ? k.id === s.entry : purposeOf(k) === s.purpose)) ?? null
+    return (s.entry ? entries().byId.get(s.entry) : entries().byPurpose.get(s.purpose)) ?? null
 }
 
 const entryShortcut = (k: HyprKey): Shortcut => ({
@@ -248,11 +255,16 @@ export const shortcuts = createComputed((): Shortcut[] => {
 /** Keys that it has in the shell, also when hyprland.lua was given them */
 const wantedKeys = (s: Shortcut) => (s.entry ? "" : (s.own() ?? (entryOf(s) ? "" : s.fallback)))
 
-/** Those of its keys that hyprland.lua was given in Customize and still uses, or "" */
+const givenAway = createComputed(() => new Set(settings.hyprKeysFirst().map(canonical)))
+
+/** Lines of hyprland.lua that lock the PC with these keys. Settings from somebody else could have the same keys for something else. */
+const locksWith = (keys: string, s: Shortcut) => (s.id === "lock" ? [] : usedBy(keys).filter((k) => locks(k) && purposeOf(k) !== s.purpose))
+
+/** Those of its keys that hyprland.lua keeps, because it was given them in Customize or locks with them, or "" */
 function givenKeys(s: Shortcut): string {
     const keys = wantedKeys(s)
-    const isGiven = keys && settings.hyprKeysFirst().some((k) => canonical(k) === canonical(keys)) && usedBy(keys).length > 0
-    return isGiven ? keys : ""
+    if (!keys || !usedBy(keys).length) return ""
+    return givenAway().has(canonical(keys)) || (s.own() !== undefined && locksWith(keys, s).length) ? keys : ""
 }
 
 /** Keys that the shell has to bind for it, "" when there are none or hyprland.lua does it. */
@@ -292,7 +304,17 @@ export const twins = (s: Shortcut) =>
 /** Without the options of a command, which can be long */
 const shortName = (k: HyprKey) => describeKey(k).replace(/^(Run \S+) .*/s, "$1")
 
-const shellUser = (keys: string) => shellShortcuts().find((s) => canonical(shellKeys(s)) === canonical(keys))
+const shellUsers = createComputed(() => {
+    const all = new Map<string, Shortcut>()
+    for (const s of shellShortcuts()) {
+        const keys = canonical(shellKeys(s))
+        if (keys && !all.has(keys)) all.set(keys, s)
+    }
+    return all
+})
+const shellUser = (keys: string) => shellUsers().get(canonical(keys))
+// They are asked for every shortcut, and only kept while somebody listens.
+for (const list of [entries, givenAway, shellUsers]) list.subscribe(() => {})
 
 /** Workspaces that have a shortcut, also in hyprland.lua: numbers, and "name:" or "special:" with a name */
 export const workspacesWithKeys = createComputed(() => {
@@ -336,9 +358,16 @@ const { hyprKeysFirst } = settings
 const notFirst = (keys: string) => hyprKeysFirst.peek().filter((k) => canonical(k) !== canonical(keys))
 
 /** Gives a shortcut the keys that `replacedBy` says. When the line in hyprland.lua is gone, the shell uses them again. */
-export function useInstead(s: Shortcut) {
+export async function useInstead(s: Shortcut) {
     const { keys, chosen } = replacedBy(s) ?? {}
-    if (keys) hyprKeysFirst.set(chosen ? notFirst(keys) : [...notFirst(keys), keys])
+    if (!keys) return
+    hyprKeysFirst.set(chosen ? notFirst(keys) : [...notFirst(keys), keys])
+    if (chosen) await stopLocking(keys, s)
+}
+
+/** Switches off what locks with these keys in hyprland.lua. Only for somebody who chose them for something else. */
+async function stopLocking(keys: string, s: Shortcut) {
+    for (const k of locksWith(keys, s)) await changeHyprKey(k.id, "")
 }
 
 const MOD_BITS: Record<string, number> = { SHIFT: 1, CTRL: 4, ALT: 8, SUPER: 64 }
@@ -365,6 +394,7 @@ export async function setKeys(s: Shortcut, keys: string) {
         hyprKeysFirst.set(notFirst(keys))
         for (const other of shellShortcuts()) if (canonical(shellKeys(other)) === canonical(keys)) other.setOwn("")
         if (entry) await releaseHyprKey(keys, entry.id)
+        else await stopLocking(keys, s)
     }
     if (!entry) return s.setOwn(keys)
     if (s.own() !== undefined) s.setOwn(undefined)

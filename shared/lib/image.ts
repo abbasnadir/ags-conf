@@ -2,7 +2,7 @@
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import GdkPixbuf from "gi://GdkPixbuf"
-import { fits, headOf } from "./picture-size"
+import { fileFits } from "./picture-size"
 import { CACHE_DIR, ensureDir, exists } from "./util"
 
 const THUMBS = `${CACHE_DIR}/thumbs`
@@ -28,7 +28,7 @@ export function isPicture(path: string | null | undefined): path is string {
         const state = `${size} ${info.get_attribute_uint64("time::modified")}.${info.get_attribute_uint32("time::modified-usec")}`
         const known = checked.get(path)
         if (known?.state === state) return known.ok
-        const ok = fits(headOf(path))
+        const ok = fileFits(path)
         checked.set(path, { state, ok })
         return ok
     } catch {

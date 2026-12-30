@@ -20,6 +20,14 @@ const SIZE = /^(x{0,2}-?(small|large)|medium|smaller|larger)$/
 const TOKENS = /<(?<end>\/?)(?<tag>[a-z]+)(?<attributes>(?:\s+[a-z_-]+\s*=\s*(?:"[^"<>]*"|'[^'<>]*'))*)\s*\/?>|&(?:amp|lt|gt|quot|apos|#\d{1,7}|#x[\da-f]{1,6});|[^<&]+|[<&]/gi
 const ATTRIBUTES = /([a-z_-]+)\s*=\s*("[^"]*"|'[^']*')/gi
 
+/** Whether "&#65;" stands for something that can be in a text */
+function isLetter(token: string) {
+    const [, hex, decimal] = token.match(/^&#(?:x([\da-f]+)|(\d+));$/i) ?? []
+    if (!hex && !decimal) return true
+    const code = hex ? parseInt(hex, 16) : Number(decimal)
+    return code <= 0x10ffff && /^[^\p{Cc}\p{Cs}\p{Cn}]$|^[\t\n]$/u.test(String.fromCodePoint(code))
+}
+
 const spanAttributes = (text: string) =>
     [...text.matchAll(ATTRIBUTES)]
         .filter(([, name, value]) => SPAN.test(name) || (/^(font_)?size$/.test(name) && SIZE.test(value.slice(1, -1))))
@@ -64,6 +72,7 @@ export function simpleMarkup(text: string | null | undefined): string {
                 out += `<${tag}${tag === "span" ? spanAttributes(groups!.attributes) : ""}>`
             }
         } else if (token.length > 1 && token.startsWith("&")) {
+            if (!isLetter(token)) continue
             out += token
             plain += token
             letters--

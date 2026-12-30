@@ -3,6 +3,7 @@ import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
 import { ChatMessage } from "../../../shared/services/desktop/ai/history"
 import { providerInfo } from "../../../shared/services/desktop/ai/providers"
+import { ellipsize } from "../../../shared/lib/util"
 import { settings } from "../../../shared/settings/options"
 import { markdownBlocks } from "./blocks"
 import { copyButton, makeIcon } from "./buttons"
@@ -101,7 +102,8 @@ function assistantView(msg: ChatMessage): MessageView {
                 })
                 content.append(errorLabel)
             }
-            errorLabel.label = msg.content
+            // It can be anything that the server sends.
+            errorLabel.label = ellipsize(msg.content.split("\n").slice(0, 20).join("\n"), 1000)
             return
         }
         if (errorLabel) {

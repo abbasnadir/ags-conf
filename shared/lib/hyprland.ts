@@ -99,7 +99,8 @@ export async function setRefresh(output: string, speed: "high" | "low", mode: st
     const list = (await json<MonitorInfo[]>("monitors")) ?? []
     const mon = output ? list.find((m) => m.name === output) : (list.find((m) => /^(eDP|LVDS|DSI)/.test(m.name)) ?? list[0])
     if (!mon || (mon.mirrorOf ?? "none") !== "none") return
-    if (!mode) {
+    // Anything else could leave you with a black screen.
+    if (!mon.availableModes.map(plainMode).includes(mode)) {
         const modes = mon.availableModes
             .filter((m) => m.startsWith(`${mon.width}x${mon.height}@`))
             .sort((a, b) => rate(a) - rate(b))

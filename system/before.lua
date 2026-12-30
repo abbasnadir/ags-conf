@@ -248,7 +248,7 @@ local function encode(value, depth)
 			parts[#parts + 1] = encode(tostring(k), depth + 1) .. ":" .. encode(v, depth + 1)
 		end
 		return "{" .. table.concat(parts, ",") .. "}"
-	elseif type(value) == "number" or type(value) == "boolean" then
+	elseif type(value) == "boolean" or type(value) == "number" and value - value == 0 then
 		return tostring(value)
 	end
 	return '"' .. tostring(value):gsub('[%c"\\]', function(c)

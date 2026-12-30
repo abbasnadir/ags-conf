@@ -72,7 +72,7 @@ The shell reads the shortcuts of your `hyprland.lua` and shows them everywhere t
 soon as you save that file or any other that it loads with `require` or `dofile`, unless `misc.disable_autoreload` is on.
 
 If the file already has a shortcut for something that the shell can do, such as a screenshot or a workspace, that is the
-one you see, instead of the default from the table below. If both use the same keys for different things, the shell wins.
+one you see, instead of the default from the table below. If both use the same keys for different things, the shell wins, except over a line that locks the PC: that one only stops when you choose so.
 A notification says so when you save the file, and "Use this one" at the top of Customize > Shortcuts gives the keys
 to your file, for as long as it uses them. The same thing on more than one shortcut is one row with all of its keys.
 
@@ -218,7 +218,7 @@ It follows what you change in Customize: the shell copies the look, the picture 
   like all of your files. API keys are in the keyring, and networks in NetworkManager.
 - **Folders from others**: put them in the place of `~/.config/ags-shell` while the shell is stopped. Looks and layout are used
   right away. What could do harm waits in Customize > System until you allow it: commands, another web search, instructions for
-  the AI, shortcuts for power, changes to your `hyprland.lua` shortcuts, the power button and lid, less locking, fan settings,
+  the AI, shortcuts for power, changes to your `hyprland.lua` shortcuts, the power button and lid, less locking, other ways to unlock, fan settings,
   and links to other places on your PC. Until then your own values stay. AI servers ask when you open the chat. Custom CSS is
   used right away, but is off while the shell asks you something, so that it can't hide or fake the question. The same goes for the Web tab while it shows a site that isn't one of your chatbots. This doesn't protect from
   programs that already run as you, because those can change the shell itself.

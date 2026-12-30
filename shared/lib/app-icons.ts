@@ -4,7 +4,7 @@ import GLib from "gi://GLib"
 import AstalApps from "gi://AstalApps"
 import Gio from "gi://Gio"
 import { appBinary, getApps, onAppsChanged } from "./apps"
-import { localPath } from "./image"
+import { isPicture, localPath } from "./image"
 import { DATA_DIRS } from "./util"
 
 const display = Gdk.Display.get_default()!
@@ -37,7 +37,9 @@ export function findIcon(name: string | null | undefined): string | null {
     let n = name
     if (n.startsWith("file://")) n = localPath(n) ?? ""
     if (n.startsWith("/")) {
-        if (isFile(n)) return n
+        // From a notification it can be any file.
+        const file = n
+        if (isPicture(file)) return file
         n = n.split("/").pop()!
     }
     if (theme.has_icon(n)) return n

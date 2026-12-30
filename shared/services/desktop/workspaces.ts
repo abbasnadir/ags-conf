@@ -2,6 +2,7 @@
 // A workspace is referred to by its number as a string, by "name:<name>", or by "special:<name>" for magic ones.
 import { createComputed, createState, Accessor } from "gnim"
 import { dsp, HState, hstate, refOf } from "../../lib/hyprland"
+import { oneLine } from "../../lib/outside-text"
 import { settings } from "../../settings/options"
 import { Option } from "../../settings/store"
 import { SpecialWorkspace, WorkspaceLook } from "../../settings/types"
@@ -34,7 +35,7 @@ hstate.subscribe(() => {
 })
 
 /** What a workspace is called when it has no name in Customize: its number, or its name in Hyprland */
-export const shortName = (ref: string) => givenNames()[ref] ?? ref.replace(/^(name|special):/, "")
+export const shortName = (ref: string) => oneLine(givenNames()[ref] ?? ref.replace(/^(name|special):/, ""))
 
 export function workspaceTitle(ref: string, look: WorkspaceLook) {
     const name = shortName(ref)

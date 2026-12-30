@@ -8,7 +8,7 @@ import { question, visible } from "../../../../shared/lib/questions"
 import { allowLink, foundLinks, removeLink, sharedName } from "../../../../shared/lib/shared-folder"
 import { TOOL_IDS, ToolId, toolInfo } from "../../../../shared/lib/tools"
 import { foundChats, removeFoundChats, takeChats } from "../../../../shared/services/desktop/ai/history"
-import { setHyprChanges } from "../../../../shared/services/desktop/hyprland-keys"
+import { isInFile, setHyprChanges } from "../../../../shared/services/desktop/hyprland-keys"
 import { actionShortcut } from "../../../../shared/services/desktop/shortcuts"
 import { addTasks } from "../../../../shared/services/desktop/tasks"
 import { POWER_SHORTCUTS } from "../../../../shared/settings/ask"
@@ -18,6 +18,7 @@ import { allowCommand, dismissCommand, FoundCommand, foundCommands } from "../..
 import { settings } from "../../../../shared/settings/options"
 import { answer, waiting } from "../../../../shared/settings/store"
 import { Task } from "../../../../shared/settings/types"
+import { ellipsize } from "../../../../shared/lib/util"
 import { tell } from "../../feedback"
 import { Block, Section } from "../../rows/layout"
 
@@ -34,7 +35,11 @@ const NAMES: Record<string, string> = {
     "power.lid": "Closing the lid",
     "idle.enabled": "Locking and sleeping when nobody uses the PC",
     "idle.lock": "Lock without input",
+    "idle.whilePlaying": "Locking and sleeping while music or a video plays",
+    "lock.fingerprint": "Unlocking with a fingerprint",
+    "lock.ownConfig": "Your own hyprlock.conf for the lock screen",
     shortcuts: "Shortcuts for power",
+    "shortcuts.hyprlandFirst": "Keys that do what your hyprland.lua says, and not what the shell uses them for",
     "shortcuts.hyprland": "Changes to the shortcuts in your hyprland.lua",
     todo: "Tasks",
 }
@@ -46,14 +51,25 @@ function shortcutChanges(keys: Record<string, string | undefined>) {
         .join(", ")
 }
 
+/** Says how many there are, so that nothing can hide behind a long list. */
+function listed(all: string[], most: number, separator = ", ") {
+    const rest = all.length - most
+    return [...all.slice(0, most).map((t) => ellipsize(t, 200)), ...(rest > 0 ? [`and ${rest} more`] : [])].join(separator)
+}
+
+const ON_OFF = ["idle.enabled", "idle.whilePlaying", "lock.fingerprint", "lock.ownConfig"]
+
 function describe(key: string, value: any): string {
     if (key === "shortcuts") return shortcutChanges(value)
     if (key === "shortcuts.hyprland") {
-        const changes = Object.entries(value).map(([id, keys]) => `${id}: ${keys || "off"}`)
-        return changes.join(", ").slice(0, 1000) || "None, so yours are undone"
+        const [here, others] = [true, false].map((inFile) => Object.entries(value).filter(([id]) => isInFile(id) === inFile))
+        const changes = here.map(([id, keys]) => `${prettyKeys(id.split(" @")[0])}: ${keys ? prettyKeys(String(keys)) : "off"}`)
+        if (others.length) changes.push(`${others.length} for shortcuts that you don't have`)
+        return changes.join(", ") || "None, so yours are undone"
     }
-    if (key === "todo") return `${value.length}: ${value.map((t: { text: string }) => t.text).join(", ")}`.slice(0, 300)
-    if (key === "idle.enabled") return value ? "On" : "Off"
+    if (key === "shortcuts.hyprlandFirst") return listed(value.map(prettyKeys), 50) || "None, so the shell uses all of its keys"
+    if (key === "todo") return `${value.length}: ${listed(value.map((t: { text: string }) => t.text), 20)}`
+    if (ON_OFF.includes(key)) return value ? "On" : "Off"
     if (key === "idle.lock") return value ? `After ${value} minutes` : "Never"
     return String(value) || "Default"
 }

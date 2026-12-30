@@ -62,6 +62,9 @@ It checks the password with PAM and the rules in `/etc/pam.d/hyprlock`, which co
 
 If the buttons at the bottom are missing, `system/shell.lua` isn't loaded, see [Hyprland](../README.md#hyprland).
 
+"Log out" on the lock screen ends the whole login, also the console that Hyprland was started from. When Hyprland crashes,
+only that console could be left, still logged in. So start it with `exec Hyprland` there, and not just `Hyprland`.
+
 With several lock screens at once, for example your own `hyprlock` shortcut besides the shell, only the newest is shown,
 and one correct password unlocks. The shell ends the others then.
 

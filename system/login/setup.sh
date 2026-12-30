@@ -116,6 +116,8 @@ undo() {
 
 # As root
 copy() {
+    # Also when yours is stricter, because the login screen runs as another user
+    umask 022
     files=$1
     owner=$2
     greeter=$(greetd_value user)
@@ -133,7 +135,8 @@ copy() {
     install -m644 "$files/hyprland.lua" "$files/version" "$dir/"
     chown "$owner" "$state/look"
     chown "$greeter" "$state/home"
-    chmod 755 "$state" "$state/look"
+    chmod 755 "$dir" "$state" "$state/look"
+    [ ! -f "$dir/before" ] || chmod 644 "$dir/before"
     chmod 700 "$state/home"
 
     # Last, when everything it needs is there. An unchanged file means that greetd doesn't have to start again.

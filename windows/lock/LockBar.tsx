@@ -69,8 +69,7 @@ function lookForSessions() {
 
 async function leave(desktop?: string) {
     if (desktop) chooseDesktop(desktop)
-    await logOut()
-    return true
+    return logOut()
 }
 
 function Sessions() {

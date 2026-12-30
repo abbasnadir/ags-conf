@@ -1,5 +1,5 @@
 // What the options with several values may look like in settings.json. Everything else is left out.
-import { between, Check, color, date, either, flag, id, keys, line, listOf, mapOf, matching, number, oneOf, shape, text, time } from "../lib/check"
+import { between, Check, color, date, either, flag, id, keys, line, listOf, MANY, mapOf, matching, number, oneOf, shape, text, time } from "../lib/check"
 import { ColorOverrides } from "../lib/color"
 import { picture } from "../lib/pictures"
 import { BarLayout } from "./bar-layouts"
@@ -32,6 +32,7 @@ export const surfaces = mapOf(
         padding: between(0, 100),
         shadow: flag,
     }),
+    MANY,
 )
 
 const batteryColors = shape<BatteryColors>({
@@ -71,7 +72,7 @@ export const edges = shape<{ top?: Partial<EdgeValues>; bottom?: Partial<EdgeVal
 
 /** Click commands were saved here by older versions, see commands.ts */
 const itemProp: Check<string> = (v) => (v === "middle" || v === "right" ? undefined : id(v))
-export const barItems = mapOf(id, mapOf<unknown>(itemProp, either(either(flag, between(4, 100)), either(line, listOf(id)))))
+export const barItems = mapOf(id, mapOf<unknown>(itemProp, either(either(flag, between(4, 100)), either(line, listOf(id)))), MANY)
 
 const workspaceLook = {
     label: line,
@@ -83,10 +84,10 @@ const workspaceLook = {
 }
 /** A numbered workspace, or "name:" and its name. Hyprland allows any text there. */
 export const workspaceRef = matching(/^([1-9]\d{0,5}|name:[^\p{C}]{1,60})$/u)
-export const workspaces = mapOf(workspaceRef, shape<WorkspaceLook>(workspaceLook))
+export const workspaces = mapOf(workspaceRef, shape<WorkspaceLook>(workspaceLook), MANY)
 /** Name of a magic workspace, without "special:" */
 export const magicName = matching(/^[\p{L}\p{N}_.-]{1,60}$/u)
-export const magicWorkspaces = listOf(shape<SpecialWorkspace>({ ...workspaceLook, name: magicName }, ["name"]))
+export const magicWorkspaces = listOf(shape<SpecialWorkspace>({ ...workspaceLook, name: magicName }, ["name"]), MANY)
 
 export const shortcutKeys = mapOf(id, keys)
 /** The names are shortcuts as they are in hyprland.lua */
@@ -109,7 +110,7 @@ export const tasks = listOf(task)
 
 /** The values are checked by their own options when the theme is used, see saved-themes.ts */
 const anything: Check<any> = (v) => v ?? undefined
-export const savedThemes = listOf(shape<SavedTheme>({ name: line, look: mapOf(id, anything), values: mapOf(id, anything) }, ["name"]))
+export const savedThemes = listOf(shape<SavedTheme>({ name: line, look: mapOf(id, anything), values: mapOf(id, anything) }, ["name"]), MANY)
 
 type Panel = { x: number; y: number; width: number; height: number; docked: boolean }
 export const panel = shape<Panel>({ x: between(-1, 20000), y: between(-1, 20000), width: between(200, 10000), height: between(200, 10000), docked: flag }, ["x", "y", "width", "height", "docked"])

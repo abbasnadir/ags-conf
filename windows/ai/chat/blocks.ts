@@ -63,9 +63,10 @@ function codeBlock(lang: string, code: string): BlockView {
 /** Renders Markdown into a box, only touching the blocks that changed since the last call. */
 export function markdownBlocks(box: Gtk.Box) {
     let blocks: BlockView[] = []
+    const made = new Map<string, string>()
     return (source: string) => {
         const c = box.get_color()
-        const next = renderMarkdown(source, { codeBg: rgbaToHex(c.red, c.green, c.blue) })
+        const next = renderMarkdown(source, { codeBg: rgbaToHex(c.red, c.green, c.blue) }, made)
         let i = 0
         for (; i < next.length; i++) {
             const b = next[i]

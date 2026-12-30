@@ -1,5 +1,6 @@
 // Turns Markdown into Pango markup, the format GTK labels understand.
 import Pango from "gi://Pango"
+import { visible } from "../../../shared/lib/questions"
 import { isWebLink } from "../../../shared/lib/util"
 
 /** Matches $font-mono in styles/shared/_lib.scss */
@@ -29,6 +30,11 @@ function escapeMarkup(text: string) {
         .replace(/'/g, "&#39;")
 }
 
+/** Finding the marks in a longer line takes seconds, and a paragraph never is that long. */
+const MAX_LINE = 5000
+/** Columns of a table are filled up with spaces. */
+const MAX_TABLE = 2000
+
 /** Pango doesn't know GtkLabel's <a> tag, so swap it for <span> before checking. */
 function isValidMarkup(markup: string) {
     const pango = markup.replace(/<a\s[^>]*>/g, "<span>").replace(/<\/a>/g, "</span>")
@@ -57,7 +63,7 @@ function splitFences(src: string): Segment[] {
     }
 
     for (let i = 0; i < lines.length; i++) {
-        const m = lines[i].match(FENCE_OPEN)
+        const m = lines[i].length < MAX_LINE && lines[i].match(FENCE_OPEN)
         if (!m) {
             text.push(lines[i])
             continue
@@ -102,9 +108,9 @@ function inline(text: string, opts: RenderOptions = {}): string {
     const slots: string[] = []
     const stash = (markup: string) => `\uE000${slots.push(markup) - 1}\uE001`
     const bg = opts.codeBg ? ` background="${opts.codeBg}" bgalpha="16%"` : ""
-    // The title shows where a link really goes.
+    // The title shows where a link really goes. GTK reads it as markup once more.
     const link = (url: string, label: string) =>
-        stash(isWebLink(url) ? `<a href="${escapeMarkup(url)}" title="${escapeMarkup(url)}">${label}</a>` : label)
+        stash(isWebLink(url) ? `<a href="${escapeMarkup(url)}" title="${escapeMarkup(escapeMarkup(visible(url)))}">${label}</a>` : label)
 
     // Its own marks would put a piece into itself, over and over.
     let s = text
@@ -156,6 +162,7 @@ const TABLE_SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/
 function renderTable(rows: string[][], opts: RenderOptions) {
     const cols = Math.max(...rows.map((r) => r.length))
     const widths = Array.from({ length: cols }, (_, c) => Math.max(1, ...rows.map((r) => visibleLength(r[c] ?? ""))))
+    if (widths.reduce((sum, w) => sum + w, 0) > MAX_TABLE) return ""
     const fmt = (row: string[], header: boolean) =>
         widths
             .map((w, c) => {
@@ -234,17 +241,22 @@ function textToMarkup(text: string, opts: RenderOptions = {}): string {
         if (out.length && blank) out.push("")
         blank = 0
 
-        if (line.includes("|") && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1])) {
+        if (line.length > MAX_LINE) {
+            out.push(escapeMarkup(line))
+            continue
+        }
+        if (line.includes("|") && i + 1 < lines.length && lines[i + 1].length < MAX_LINE && TABLE_SEP.test(lines[i + 1])) {
             const raw = [line]
             const rows = [splitRow(line)]
             let j = i + 2
             raw.push(lines[i + 1])
-            while (j < lines.length && lines[j].includes("|") && lines[j].trim() !== "") {
+            while (j < lines.length && lines[j].length < MAX_LINE && lines[j].includes("|") && lines[j].trim() !== "") {
                 raw.push(lines[j])
                 rows.push(splitRow(lines[j]))
                 j++
             }
-            out.push(safe(renderTable(rows, opts), raw.join("\n")))
+            const table = renderTable(rows, opts)
+            out.push(table ? safe(table, raw.join("\n")) : escapeMarkup(raw.join("\n")))
             i = j - 1
             continue
         }
@@ -260,15 +272,20 @@ function pieces(text: string, max: number) {
     return Array.from({ length: Math.ceil(lines.length / max) }, (_, i) => lines.slice(i * max, (i + 1) * max).join("\n"))
 }
 
-export function renderMarkdown(src: string, opts: RenderOptions = {}): Block[] {
+/** `made` keeps the paragraphs from one call to the next, because only the last one changes while an answer comes in. */
+export function renderMarkdown(src: string, opts: RenderOptions = {}, made = new Map<string, string>()): Block[] {
     const blocks: Block[] = []
+    const before = new Map(made)
+    made.clear()
     for (const seg of splitFences(src)) {
         if (seg.type === "code") {
             for (const code of pieces(seg.code, 2000)) blocks.push({ ...seg, code })
         } else {
             // One block per paragraph: while streaming only the last label is laid out again.
             for (const part of seg.text.split(/\n[ \t]*\n/).flatMap((p) => pieces(p, 500))) {
-                const markup = textToMarkup(part, opts)
+                const at = `${opts.codeBg} ${part}`
+                const markup = made.get(at) ?? before.get(at) ?? textToMarkup(part, opts)
+                made.set(at, markup)
                 if (markup.trim() !== "") blocks.push({ type: "text", markup })
             }
         }

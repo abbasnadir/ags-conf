@@ -21,6 +21,8 @@ type Values = Record<string, unknown>
 function parse(text: string | null): Values | null {
     try {
         const data = JSON.parse(text ?? "")
+        // Fails for lists in lists in lists, thousands of them, which can be read but never saved again.
+        JSON.stringify(data)
         return data && typeof data === "object" && !Array.isArray(data) ? data : null
     } catch {
         return null
@@ -135,7 +137,11 @@ function startValue<T>(key: string, fallback: T, check: Check<T>): T {
         return value
     }
     const mine = check(allowed.peek().settings?.[key]) ?? fallback
-    if (same(value, mine) || (same(value, fallback) && !LOCKING.includes(key)) || !asks(value, mine)) return value
+    if (same(value, mine) || (same(value, fallback) && !LOCKING.includes(key)) || !asks(value, mine)) {
+        // In use from now on, so changing it back has to ask too.
+        if (LOCKING.includes(key) && checked !== undefined && !same(value, mine)) remember(key, value)
+        return value
+    }
     waitFor(key, value)
     return key === "shortcuts" ? (withPower(value as {}, mine as {}) as T) : mine
 }
