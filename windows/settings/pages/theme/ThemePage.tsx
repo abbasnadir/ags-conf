@@ -86,7 +86,7 @@ export default function ThemePage() {
                 />
                 <FontRow
                     title="Terminal font"
-                    hint="Terminals and code need a font where every letter has the same width, so you only see those here. Many terminals have their own setting for the size. Open terminals can take half a minute to change, and some need a restart."
+                    hint="Terminals give every letter the same width. With a font that isn't made for this, there are gaps between letters, and some can overlap or be cut off. Many terminals have their own setting for the size. Open terminals can take half a minute to change, and some need a restart."
                     option={terminalFont.family}
                     usual={terminalFont.usual.family}
                     size={{ option: terminalFont.size, usual: terminalFont.usual.size, min: 6, max: 24, step: 0.5, format: points }}

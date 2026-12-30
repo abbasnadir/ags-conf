@@ -44,6 +44,9 @@ function FontList({ option, even, isChanged, onReset }: { option: Option<string>
     /** Also those that can't write the language of this PC */
     const [all, setAll] = createState(false)
     const [hidden, setHidden] = createState(0)
+    /** Also those whose letters have different widths */
+    const [uneven, setUneven] = createState(!even)
+    const [hiddenUneven, setHiddenUneven] = createState(0)
     let search: Gtk.SearchEntry
     let shown: Font[] = []
     const names = new Gtk.StringList()
@@ -73,16 +76,20 @@ function FontList({ option, even, isChanged, onReset }: { option: Option<string>
     }
     const fill = () => {
         const wanted = search.text.trim().toLowerCase()
-        const fitting = fonts.peek().filter((f) => f.name.toLowerCase().includes(wanted) && (!even || isEven(f)))
+        const isChosen = (f: Font) => f.name.toLowerCase() === option.peek().toLowerCase()
+        const found = fonts.peek().filter((f) => f.name.toLowerCase().includes(wanted))
+        const fitting = uneven.peek() ? found.filter((f) => !even || f.readable || isChosen(f)) : found.filter((f) => isEven(f) || isChosen(f))
         // Hundreds of fonts for other alphabets would hide the few that somebody looks for.
-        shown = all.peek() || wanted ? fitting : fitting.filter((f) => f.usual || f.name === option.peek())
+        shown = all.peek() || wanted ? fitting : fitting.filter((f) => f.usual || isChosen(f))
         setHidden(fitting.length - shown.length)
+        setHiddenUneven(uneven.peek() ? 0 : found.filter((f) => f.readable).length - fitting.filter((f) => f.readable).length)
         names.splice(0, names.get_n_items(), shown.map((f) => f.name))
         select()
     }
     onCleanup(fonts.subscribe(fill))
     onCleanup(option.get.subscribe(select))
     onCleanup(all.subscribe(fill))
+    onCleanup(uneven.subscribe(fill))
 
     return (
         <box orientation={Gtk.Orientation.VERTICAL} spacing={8} hexpand>
@@ -107,6 +114,9 @@ function FontList({ option, even, isChanged, onReset }: { option: Option<string>
                     }}
                 />
             </scrolledwindow>
+            <button class="pill-button" halign={Gtk.Align.START} visible={hiddenUneven((n) => n > 0)} onClicked={() => setUneven(true)}>
+                <label label={hiddenUneven((n) => (n === 1 ? "Show 1 font that isn't made for terminals" : `Show ${n} fonts that aren't made for terminals`))} />
+            </button>
             <button class="pill-button" halign={Gtk.Align.START} visible={hidden((n) => n > 0)} onClicked={() => setAll(true)}>
                 <label label={hidden((n) => `Show ${n} fonts for other languages and symbols`)} />
             </button>
@@ -134,7 +144,7 @@ export function FontRow({
     usual: string
     /** The font that is in use, when `usual` isn't the name of one */
     family?: Accessor<string>
-    /** Only those where every letter has the same width */
+    /** First only those where every letter has the same width */
     even?: boolean
     size: Size
     weight: Weight
