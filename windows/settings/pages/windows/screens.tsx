@@ -14,19 +14,8 @@ import { Block, Page, Row, Section } from "../../rows/layout"
 import { OrderRows } from "../../rows/lists"
 import { WebSearch } from "./WebSearch"
 
-/** The windows on the page, in order, with a few words about each */
-export const WINDOWS: Partial<Record<Surface, string>> = {
-    all: "Color, opacity and shape of all of them, and of the sidebar",
-    overview: "Size, web search, background",
-    media: "Style, waves, background",
-    notifications: "Place, time, background",
-    ai: "Text size, blur, background, messages",
-    osd: "Place, time, background",
-    session: "Its buttons",
-    shortcuts: "Background",
-    settings: "Background of this window",
-}
-export const windowScreens = Object.keys(WINDOWS)
+/** The windows on the page, in order */
+export const windowScreens: Surface[] = ["all", "overview", "media", "notifications", "ai", "osd", "session", "shortcuts", "settings"]
 
 function Overview() {
     return (
@@ -52,7 +41,6 @@ function Media() {
             />
             <ChoiceRow
                 title="Around the cover"
-                hint="Moves with the music"
                 option={media.waves}
                 options={[
                     { id: "waves", label: "Waves" },
@@ -139,7 +127,7 @@ function PowerMenu() {
 
 function AiChat() {
     return (
-        <Section title="Text" hint="Keys, models and thoughts are in the settings of the chat itself">
+        <Section title="Text" hint="More is in the settings of the chat itself">
             <SliderRow title="Text size" option={settings.ai.look.fontScale} min={0.8} max={1.5} step={0.05} format={percent} />
         </Section>
     )
@@ -165,7 +153,7 @@ export function WindowScreen({ id }: { id: Surface }) {
         <Page
             title={label}
             icon={icon}
-            hint={id === "all" ? "Changing something here changes it for every window" : undefined}
+            hint={id === "all" ? "Changes every window and the sidebar" : undefined}
             onBack={goBack}
             end={(<SurfaceButtons ids={[id, ...parts]} />) as JSX.Element}
         >

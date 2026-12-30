@@ -58,22 +58,22 @@ function missingColors(style: Style) {
 const HINTS: ((style: Style, css: string) => string | false)[] = [
     (s) =>
         valuesOf(s, /^animation(-iteration-count)?$/).some((v) => /\binfinite\b|(?<![\w.-])\d{4,}(?![\w.])/.test(v)) &&
-        "An endless animation redraws the shell for as long as you can see it. Fine in a popup, costly in the bar.",
+        "An endless animation never stops redrawing. Fine in a popup, costly in the bar.",
     (s) => /\bblur\(/.test(s.text) && "blur() is slow on large areas.",
     (s) =>
         s.rules.some((r) => /(^|[\s,])\*/.test(r.selector) && /\btransition/.test(r.body)) &&
         "A transition on * animates every widget at once.",
     (s) =>
         selectorsOf(s).some((all) => all.split(",").some((one) => /(^|\s):(hover|active|focus|focus-within|disabled|checked)$/i.test(one.trim()))) &&
-        "A state such as :hover without a name right before it is for everything there. Write .clock:hover, without a space.",
+        "A state needs a name right before it, or it counts for everything: .clock:hover, without a space.",
     (s) => {
         const names = selectorsOf(s).flatMap(classesIn).filter((c) => !knownClasses().has(c))
-        return names.length > 0 && `Not in the list above, so maybe a typo: ${list(names.map((n) => `.${n}`))}`
+        return names.length > 0 && `Not in the list above, maybe a typo: ${list(names.map((n) => `.${n}`))}`
     },
     (s) => {
         const names = selectorsOf(s).flatMap((all) => all.split(/[\s,>+~]+/)).map((one) => one.match(/^[a-z][\w-]*/i)?.[0] ?? "")
         const wrong = names.filter((n) => HTML.test(n) || /[A-Z]/.test(n))
-        return wrong.length > 0 && `GTK has other names than web pages, all in small letters, such as box, button and label: ${list(wrong)}`
+        return wrong.length > 0 && `GTK only knows names such as box, button and label, in small letters, but not ${list(wrong)}`
     },
     (s) => {
         const missing = missingAnimations(s)
@@ -85,12 +85,12 @@ const HINTS: ((style: Style, css: string) => string | false)[] = [
     },
     (s) =>
         valuesOf(s, /^border(-(top|bottom|left|right))?$/).some((v) => !isKeyword(v) && !/\b(none|hidden|solid|dashed|dotted|double|groove|ridge|inset|outset|var)\b/.test(v)) &&
-        "A border needs a kind of line, or it isn't drawn: 1px solid red.",
+        "A border needs a kind of line: 1px solid red.",
     (_, css) => {
         const bare = css.replace(STRINGS, "")
-        return bare.lastIndexOf("/*") > bare.lastIndexOf("*/") && "A /* is never closed, so everything after it is left out."
+        return bare.lastIndexOf("/*") > bare.lastIndexOf("*/") && "A /* is never closed, so the rest is left out."
     },
-    (s) => /(^|[\s;{}])\/\//.test(s.text) && "// isn't a comment in CSS and breaks what comes after it. Write /* like this */.",
+    (s) => /(^|[\s;{}])\/\//.test(s.text) && "// isn't a comment in CSS. Write /* like this */.",
     (s) => /[“”‘’]/.test(s.text) && "“ and ” aren't quotes in CSS. Write \"straight ones\".",
 ]
 

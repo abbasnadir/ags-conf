@@ -55,7 +55,7 @@ export function HistoryPage() {
                     </box>
                 </button>
             </box>
-            <label class="ai-settings-hint" label="Every chat is saved here, only on this PC." xalign={0} wrap />
+            <label class="ai-settings-hint" label="Saved only on this PC" xalign={0} wrap />
             <label class="dim empty-label" label="No chats yet" vexpand visible={chats((c) => c.length === 0)} />
             <scrolledwindow vexpand hscrollbarPolicy={Gtk.PolicyType.NEVER} visible={chats((c) => c.length > 0)}>
                 <box orientation={Gtk.Orientation.VERTICAL} spacing={2}>

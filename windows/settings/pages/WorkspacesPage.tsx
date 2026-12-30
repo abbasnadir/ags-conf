@@ -138,7 +138,7 @@ function Detail() {
                 <ColorRow title="Color" option={own("color", "")} />
                 <ChoiceRow
                     title="Show in the bar as"
-                    hint={bar.workspaceStyle.get((s) => `The default is “${STYLES.find((o) => o.id === s)?.label}”, for all workspaces together`)}
+                    hint={bar.workspaceStyle.get((s) => `The default is “${STYLES.find((o) => o.id === s)?.label}”`)}
                     option={own("look", "default")}
                     options={[{ id: "default", label: "Default" }, ...STYLES]}
                 />
@@ -173,8 +173,8 @@ function Detail() {
 export default function WorkspacesPage() {
     return (
         <box>
-            <Page title="Workspaces" hint="The ones with windows or a shortcut. Click one to give it a name, a look and shortcuts." visible={selected((s) => s === null)}>
-                <Section title="Workspaces">
+            <Page title="Workspaces" hint="Click one to change its name, look and shortcuts" visible={selected((s) => s === null)}>
+                <Section>
                     <Block>
                         <box spacing={6}>
                             <Flow items={ids} perLine={8}>
@@ -191,7 +191,7 @@ export default function WorkspacesPage() {
                         </box>
                     </Block>
                 </Section>
-                <Section title="Magic workspaces" hint="They open on top of the current workspace. Drag to sort them.">
+                <Section title="Magic workspaces" hint="They open on top of the current workspace. Drag to sort.">
                     <box
                         orientation={Gtk.Orientation.VERTICAL}
                         class="settings-rows"
@@ -209,8 +209,8 @@ export default function WorkspacesPage() {
                     <AddMagic />
                 </Section>
                 <Section title="How they look">
-                    <LinkRow title="In the bar" hint="Previews, numbers or dots, and empty ones" icon="toolbar" onClicked={() => goOn("bar/workspaces")} />
-                    <LinkRow title="In the overview" hint="Size and background" icon="grid_view" onClicked={() => goOn("windows/overview")} />
+                    <LinkRow title="In the bar" icon="toolbar" onClicked={() => goOn("bar/workspaces")} />
+                    <LinkRow title="In the overview" icon="grid_view" onClicked={() => goOn("windows/overview")} />
                 </Section>
             </Page>
             <Detail />

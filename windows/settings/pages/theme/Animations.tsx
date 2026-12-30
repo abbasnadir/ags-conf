@@ -39,7 +39,7 @@ export function Animations() {
             />
             <ChoiceRow
                 title="Opening and closing windows"
-                hint="The default is what hyprland.lua says"
+                hint="The default comes from hyprland.lua"
                 option={animations.windows}
                 options={[
                     { id: "config", label: "Default" },

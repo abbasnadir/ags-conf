@@ -4,14 +4,13 @@ import { isChanged, surfaceInfo } from "../../../../shared/settings/surfaces"
 import { Surface } from "../../../../shared/settings/types"
 import { goTo } from "../../nav"
 import { LinkRow, Page, Section } from "../../rows/layout"
-import { WINDOWS } from "./screens"
+import { windowScreens } from "./screens"
 
 function WindowRow({ id }: { id: Surface }) {
     const { label, icon } = surfaceInfo(id)
     return (
         <LinkRow
             title={label}
-            hint={WINDOWS[id]}
             icon={icon}
             changed={createComputed(() => isChanged(id))}
             onClicked={() => goTo(`windows/${id}`)}
@@ -21,12 +20,12 @@ function WindowRow({ id }: { id: Surface }) {
 
 export default function WindowsPage() {
     return (
-        <Page title="Windows" hint="Everything that opens on the screen">
+        <Page title="Windows">
             <Section>
                 <WindowRow id="all" />
             </Section>
             <Section>
-                {(Object.keys(WINDOWS) as Surface[])
+                {windowScreens
                     .filter((id) => id !== "all")
                     .map((id) => (
                         <WindowRow id={id} />

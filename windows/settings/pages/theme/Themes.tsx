@@ -94,7 +94,7 @@ export function Themes() {
         tell(`“${name}” saved in your themes`)
     }
     return (
-        <Section title="Themes" hint="Each has a dark and a light version, and the mode below picks which">
+        <Section title="Themes" hint="Each has a dark and a light version">
             <Block>
                 <With value={theme.mode.get}>
                     {(mode) => (
@@ -111,7 +111,7 @@ export function Themes() {
                     )}
                 </With>
             </Block>
-            <SwitchRow title="Change the wallpaper too" hint="Each ready-made theme comes with one. Your own always bring theirs back." option={theme.withWallpaper} />
+            <SwitchRow title="Change the wallpaper too" hint="Your own themes always do" option={theme.withWallpaper} />
             <Block title="Your themes" visible={theme.saved.get((s) => s.length > 0)}>
                 <Flow items={theme.saved.get((s) => s.map((t) => JSON.stringify(t)))} minPerLine={4} perLine={4} spacing={10}>
                     {(item) => {
@@ -124,7 +124,7 @@ export function Themes() {
                     }}
                 </Flow>
             </Block>
-            <Row title="Save the current look" hint="Colors, wallpaper, bars, pictures, battery, lock screen and custom CSS">
+            <Row title="Save the current look" hint="With wallpaper, bars, battery, lock screen and shared styles">
                 <entry widthChars={20} valign={Gtk.Align.CENTER} placeholderText="Name" $={(self) => (entry = self)} onActivate={save} />
                 <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={save}>
                     <label label="Save" />

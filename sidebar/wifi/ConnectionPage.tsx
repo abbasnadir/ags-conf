@@ -132,7 +132,7 @@ export function ConnectionPage({ uuid }: { uuid: string }) {
                             {oldServer !== null && (
                                 <entry
                                     placeholderText="Server, e.g. radius.school.edu"
-                                    tooltipText="Your login only goes to this one, not to a fake network with the same name"
+                                    tooltipText="Protects your login from fake networks with the same name"
                                     text={oldServer}
                                     $={(self) => (server = self)}
                                 />

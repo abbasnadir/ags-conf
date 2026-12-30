@@ -23,13 +23,12 @@ export default function ThemePage() {
     return (
         <Page
             title="Personalization"
-            hint="Colors, shapes and text of the whole shell"
             end={(<UndoButton />) as JSX.Element}
         >
             <Themes />
             <Section>
                 <LinkRow title="Wallpaper" hint={wallpaperName} icon="wallpaper" onClicked={() => goTo("theme/wallpaper")} />
-                <LinkRow title="Custom CSS" hint="Your own styles, for experts" icon="code" onClicked={() => goOn("css")} />
+                <LinkRow title="Custom CSS" hint="For experts" icon="code" onClicked={() => goOn("css")} />
             </Section>
             <Section title="Colors">
                 <Row title="Mode">
@@ -44,7 +43,7 @@ export default function ThemePage() {
                         />
                     </box>
                 </Row>
-                <Row title="Style" hint="How colors are made from the wallpaper" visible={theme.source.get((s) => s === "wallpaper")}>
+                <Row title="Colors from the wallpaper" visible={theme.source.get((s) => s === "wallpaper")}>
                     <box class="compact-choice" valign={Gtk.Align.CENTER}>
                         <Segmented
                             options={SCHEMES}
@@ -58,12 +57,12 @@ export default function ThemePage() {
                     </box>
                 </Row>
                 <ColorEditor />
-                <SwitchRow title="Use the colors in other apps" hint="kitty and the window borders of Hyprland" option={theme.applyToApps} />
+                <SwitchRow title="Use the colors in other apps" hint="kitty and the window borders" option={theme.applyToApps} />
             </Section>
             <Section title="Shape and text">
                 <SliderRow title="Roundness" option={theme.roundness} min={0} max={1.4} step={0.05} format={percent} />
                 <SliderRow title="Text size" option={theme.fontScale} min={0.8} max={1.3} step={0.05} format={percent} />
-                <TextRow title="Font" hint="Name of an installed font" option={theme.font} placeholder="Google Sans Flex" width={24} />
+                <TextRow title="Font" hint="Any installed font" option={theme.font} placeholder="Google Sans Flex" width={24} />
                 <SwitchRow title="Rounded screen corners" option={corners.enabled} />
                 <SliderRow title="Size of the screen corners" option={corners.radius} min={6} max={40} step={1} format={px} visible={corners.enabled.get} />
             </Section>

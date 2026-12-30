@@ -8,7 +8,7 @@ export function Reference({ onPick, onFind }: { onPick: (code: string) => void; 
     const [query, setQuery] = createState("")
     const matches = (text: string) => query((q) => text.toLowerCase().includes(q))
     return (
-        <Section title="What you can change" hint="Click a line to add it to your style below">
+        <Section title="What you can change" hint="Click one to add it below">
             <Block>
                 <box spacing={8}>
                     <entry
@@ -19,7 +19,7 @@ export function Reference({ onPick, onFind }: { onPick: (code: string) => void; 
                     <button
                         class="pill-button"
                         valign={Gtk.Align.CENTER}
-                        tooltipText="Shows the name and the CSS of what is under the mouse"
+                        tooltipText="Shows the name and CSS of what is under the mouse"
                         onClicked={onFind}
                     >
                         <label label="Point at it" />

@@ -39,7 +39,7 @@ const NAMES: Record<string, string> = {
     "lock.fingerprint": "Unlocking with a fingerprint",
     "lock.ownConfig": "Your own hyprlock.conf for the lock screen",
     shortcuts: "Shortcuts for power",
-    "shortcuts.hyprlandFirst": "Keys that do what your hyprland.lua says, and not what the shell uses them for",
+    "shortcuts.hyprlandFirst": "Keys where your hyprland.lua wins over the shell",
     "shortcuts.hyprland": "Changes to the shortcuts in your hyprland.lua",
     todo: "Tasks",
 }
@@ -98,7 +98,7 @@ const linkQuestion = (name: string, target: string): Question => ({
 
 const chatQuestion = (count: number): Question => ({
     title: count === 1 ? "An AI chat" : `${count} AI chats`,
-    text: "Take them over if they are yours, for example from a backup.",
+    text: "Only take them over if they are yours.",
     no: ["Move to trash", removeFoundChats],
     yes: ["Take over", takeChats],
 })
@@ -138,7 +138,7 @@ export function ToCheck() {
         >
             <box orientation={Gtk.Orientation.VERTICAL} class="settings-rows" $={question}>
                 <label
-                    label="These came with your ags-shell folder and do nothing yet. Allow only what you know. A command can do anything that you can."
+                    label="These came with your ags-shell folder and aren't used until you allow them. A command can do anything that you can."
                     xalign={0}
                     wrap
                 />

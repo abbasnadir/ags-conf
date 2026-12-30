@@ -15,6 +15,8 @@ interface Choice {
 interface Tool {
     label: string
     hint?: string
+    /** What a command of your own has to do */
+    ownHint?: string
     /** placeholders available to a custom command */
     vars: string[]
     choices: Choice[]
@@ -58,7 +60,6 @@ const TOOLS = {
     },
     links: {
         label: "Links",
-        hint: "Opens web pages",
         vars: ["url"],
         choices: [
             choice("xdg-open", "xdg-open {url}", "System default"),
@@ -114,7 +115,7 @@ const TOOLS = {
     },
     picker: {
         label: "Color picker",
-        hint: "Your own command has to print a hex color",
+        ownHint: "It has to print a hex color.",
         vars: [],
         choices: [
             choice("hyprpicker", "hyprpicker -f hex"),
@@ -128,7 +129,7 @@ const TOOLS = {
     },
     nightlight: {
         label: "Night light",
-        hint: "Your own command has to keep running while it's on",
+        ownHint: "It has to keep running while the night light is on.",
         vars: ["temp"],
         choices: [
             choice("hyprsunset", "exec hyprsunset -t {temp}"),
@@ -146,7 +147,7 @@ const TOOLS = {
     },
     waves: {
         label: "Music waves",
-        hint: "Listens to what is playing, only while the player is open",
+        hint: "Only listens while the player is open",
         fixed: true,
         vars: ["rate"],
         choices: [

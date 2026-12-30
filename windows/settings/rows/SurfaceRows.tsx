@@ -52,12 +52,12 @@ export function SurfaceRows({ id, name, folded = false }: { id: Surface; name?: 
         <box orientation={Gtk.Orientation.VERTICAL} spacing={18}>
             <Section folded={folded} title={title("background")}>
                 <Block
-                    title="Nothing to color"
-                    hint="With the Islands shape this bar has no background, only its items do. Theirs is on the Bar page under “All items”."
+                    title="No background with the Islands shape"
+                    hint="Only the items have one, see Bar > All items"
                     visible={islands}
                 />
                 <ColorRow title="Color" option={options.color} usualColor={usualColor} />
-                <ColorRow title="Second color" hint="Makes it a gradient" usual="None" option={options.color2} />
+                <ColorRow title="Second color for a gradient" usual="None" option={options.color2} />
                 <ChoiceRow
                     title="Direction"
                     option={options.direction}

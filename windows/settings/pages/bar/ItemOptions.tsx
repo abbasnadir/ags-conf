@@ -138,25 +138,23 @@ function OwnOptions({ id }: { id: BarModule }) {
             ]
         case "tray":
             return [
-                <SwitchRow title="Fold icons" hint="Hide them behind an arrow" option={bar.collapseTray} />,
+                <SwitchRow title="Hide icons behind an arrow" option={bar.collapseTray} />,
                 <SliderRow title="Icon size" option={itemOption("tray", "size", 16)} min={12} max={28} step={1} format={px} />,
             ]
         case "status":
             return [
                 <PartsRow
                     title="Icons"
-                    hint="Click one to turn it on or off"
                     option={itemOption<string[]>("status", "hidden", [])}
                     parts={STATUS_PARTS.filter((p) => available(p.id))}
                 />,
                 <SwitchRow
                     title="Only when needed"
-                    hint="Show Bluetooth only when connected and sound only when muted"
+                    hint="Bluetooth when connected, sound when muted"
                     option={bar.compactStatus}
                 />,
                 <LinkRow
                     title="Battery"
-                    hint="Colors, percentage and charge line"
                     visible={batteryPresent}
                     onClicked={() => goOn("bar/battery")}
                 />,
@@ -206,7 +204,7 @@ export function ItemScreen({ id }: { id: BarModule }) {
     const click = (title: string, button: "middle" | "right") => (
         <TextRow
             title={title}
-            placeholder="Any command"
+            placeholder="Any command, e.g. firefox"
             option={commandOption(`item:${id}:${button}`)}
             onSaved={(run) => (run ? tellCommand(run, `${title} on “${label}” saved`) : tell(`${title} does the usual again`))}
         />
@@ -216,10 +214,10 @@ export function ItemScreen({ id }: { id: BarModule }) {
             <Section title="Options">{OwnOptions({ id }) as JSX.Element[]}</Section>
             <Section title="Colors">
                 <ColorRow title="Color" option={itemOption(id, "color", "")} />
-                <ColorRow title="Background" hint="Of all items together: “All items” on the Bar page" option={itemOption(id, "background", "")} allowNone />
+                <ColorRow title="Background" hint="For all of them, see Bar > All items" option={itemOption(id, "background", "")} allowNone />
             </Section>
             <Section title="More">
-                <Disclosure title="Extra click actions" hint="Type any command, for example firefox or kitty -e btop">
+                <Disclosure title="Extra click actions">
                     {click("Middle click", "middle")}
                     {click("Right click", "right")}
                 </Disclosure>

@@ -49,7 +49,7 @@ function askSoon() {
             if (files.every((f) => answered.has(keyOf(id, f)))) continue
             if (isOpen()) return setQuestion({ id, files })
             setAnswered(id, files)
-            notify(`“${styleName(id)}” needs files from the web`, "Nothing is downloaded yet. Open Customize > Custom CSS to see what it wants.")
+            notify(`“${styleName(id)}” needs files from the web`, "Nothing is downloaded yet, see Customize > Custom CSS.")
         }
     }, typing ? 4000 : 700)
 }

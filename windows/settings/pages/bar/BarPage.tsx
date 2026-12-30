@@ -23,7 +23,7 @@ export function BarScreen({ id }: { id: string }) {
             <Page
                 title="All items"
                 icon="crop_16_9"
-                hint="Items with a background of their own keep it"
+                hint="Items with their own background keep it"
                 onBack={goBack}
                 end={(<SurfaceButtons ids={["items"]} />) as JSX.Element}
             >
@@ -45,7 +45,7 @@ function BarSection({ edge }: { edge: Edge }) {
 
 export default function BarPage() {
     return (
-        <Page title="Bar" hint="Drag items to where you want them. Click one to customize it.">
+        <Page title="Bar" hint="Drag items to move them. Click one to change it.">
             <box spacing={8} homogeneous>
                 {BAR_LAYOUTS.map((l) => (
                     <button
@@ -68,10 +68,9 @@ export default function BarPage() {
                 <HiddenItems />
             </Section>
             <Section title="On both bars">
-                <LinkRow title="All items" hint="Background, corners and text of all of them" icon="crop_16_9" onClicked={() => goTo("bar/items")} />
+                <LinkRow title="All items" icon="crop_16_9" onClicked={() => goTo("bar/items")} />
                 <LinkRow
                     title="Battery"
-                    hint="Colors, percentage, charge line and filled bar"
                     icon="battery_5_bar"
                     visible={batteryPresent}
                     onClicked={() => goTo("bar/battery")}

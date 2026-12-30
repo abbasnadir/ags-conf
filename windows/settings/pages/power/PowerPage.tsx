@@ -40,16 +40,16 @@ function Idle() {
     // Looked up again every time the switch changes, so it can be installed meanwhile.
     const installed = on(() => currentTool("idle") !== null)
     return (
-        <Section title="When nobody uses the PC" hint="The coffee cup in the sidebar pauses all of this">
+        <Section title="When nobody uses the PC" hint="The coffee cup in the sidebar pauses this">
             <SwitchRow title="Lock and switch off by itself" option={idle.enabled} />
             <Block
-                title="Not working yet: hypridle is missing"
-                hint="Install hypridle or swayidle with your package manager, then turn this off and on again."
+                title="This needs hypridle or swayidle"
+                hint="Install one of them, then turn this off and on again"
                 visible={createComputed(() => on() && !installed())}
             />
             <Block
                 title="Another idle program is already running"
-                hint="Stop your own hypridle or swayidle, or keep using it and turn this off."
+                hint="Stop it, or turn this off"
                 visible={createComputed(() => on() && otherRunning())}
             />
             <SliderRow title="Lock after" option={idle.lock} min={0} max={60} step={1} format={minutes} visible={createComputed(() => on() && canLock())} />
@@ -94,7 +94,7 @@ export default function PowerPage() {
             <Section title="Sleep and buttons">
                 <Block
                     title="Sleep means"
-                    hint="Hibernating saves everything to the disk and uses no power, but takes longer. Try another one if this PC doesn't wake up properly."
+                    hint="Hibernating uses no power, but takes longer. Try another one if this PC doesn't wake up properly."
                     visible={sleepKinds((k) => k.length > 1)}
                 >
                     <Flow items={sleepKinds} perLine={4}>
@@ -111,7 +111,7 @@ export default function PowerPage() {
                 <ButtonRow title="Power button" option={power.powerButton} />
                 <ButtonRow
                     title="Closing the lid"
-                    hint="Nothing happens while another screen is connected"
+                    hint="Not while another screen is connected"
                     option={power.lid}
                     visible={lidSwitch((name) => name !== "")}
                 />
@@ -122,14 +122,14 @@ export default function PowerPage() {
                 <Section title="Logging out">
                     <SwitchRow
                         title="Forget what you copied"
-                        hint="Clears the clipboard history of the launcher, also when the PC restarts or shuts down"
+                        hint="Clears the clipboard history, also when you restart or shut down"
                         option={settings.forgetCopied}
                     />
                 </Section>
             )}
             <Section>
-                <LinkRow title="Lock screen" hint="How it looks, and logging in" icon="lock" onClicked={() => goOn("lock")} />
-                <LinkRow title="Power menu" hint="Its buttons and their look" icon="power_settings_new" onClicked={() => goOn("windows/session")} />
+                <LinkRow title="Lock screen" icon="lock" onClicked={() => goOn("lock")} />
+                <LinkRow title="Power menu" icon="power_settings_new" onClicked={() => goOn("windows/session")} />
             </Section>
         </Page>
     )

@@ -14,19 +14,19 @@ function openFolder(path: string) {
 
 export default function SystemPage() {
     return (
-        <Page title="System" hint="Programs and hardware that the shell works with">
+        <Page title="System">
             <ToCheck />
             <Programs />
             <Hardware />
             <Section title="Your files">
                 <LinkRow
-                    title="Open the folder with all your settings"
-                    hint="Settings, shortcuts, styles and pictures, to share or back up. Delete it while the shell is stopped to get all defaults back."
+                    title="Settings folder"
+                    hint="To share or back up. To get all defaults back, stop the shell and delete it."
                     onClicked={() => openFolder(CONFIG_DIR)}
                 />
                 <LinkRow
-                    title="Open the folder with your chats"
-                    hint="Chats, tasks, web logins, your own commands and what you allowed. Don't share it."
+                    title="Private folder"
+                    hint="Chats, tasks, web logins and your own commands. Don't share it."
                     onClicked={() => openFolder(STATE_DIR)}
                 />
             </Section>

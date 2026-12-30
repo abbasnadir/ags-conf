@@ -71,7 +71,7 @@ export function WebQuestion(_: { $type?: string }) {
                                 </box>
                             </scrolledwindow>
                             <label
-                                label={`From ${[...new Set(asked.files.map((f) => siteOf(sourceOf(f.address))))].join(", ")}. These websites see your IP address. The files stay on this PC and are only downloaded once. They can't run commands, but a style can change how everything looks, and hide things. If it wants more files, you are asked again.`}
+                                label={`From ${[...new Set(asked.files.map((f) => siteOf(sourceOf(f.address))))].join(", ")}. These websites will see your IP address. A style can't run commands, but it can change how everything looks, and hide things.`}
                                 xalign={0}
                                 maxWidthChars={64}
                                 wrap

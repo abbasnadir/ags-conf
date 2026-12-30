@@ -185,7 +185,7 @@ export function SettingsPage() {
                 </box>
                 <label
                     class="ai-settings-hint"
-                    label="API keys are stored in the GNOME keyring, never in plain-text config."
+                    label="API keys are stored in the GNOME keyring"
                     wrap
                     xalign={0}
                 />

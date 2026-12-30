@@ -67,7 +67,7 @@ export function EdgeScreen({ edge }: { edge: Edge }) {
             </Section>
             <SurfaceRows id={edge} />
             <Section>
-                <Row title={`Make the ${edgeName(other).toLowerCase()} look the same`} hint="Shape, sizes and background">
+                <Row title={`Make the ${edgeName(other).toLowerCase()} look the same`}>
                     <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => (copy(edge, other), tell(`The ${edgeName(other).toLowerCase()} looks the same now`))}>
                         <label label="Copy" />
                     </button>

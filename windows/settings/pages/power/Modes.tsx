@@ -37,14 +37,14 @@ export function Modes() {
         </box>
     )
     return (
-        <Section folded title="Gaming and Battery modes" hint="What changes when you pick a mode in the sidebar">
+        <Section folded title="Gaming and Battery modes" hint="What these buttons in the sidebar change">
             <SwitchRow title="Fans at full speed while gaming" option={presets.maxFans} visible={hasFanControl} />
             <SwitchRow title="Switch the power profile" option={presets.changePower} visible={profileChoices.length > 1} />
             <SwitchRow title="Turn off blur, shadows and animations" option={presets.changeEffects} />
             <SwitchRow title="Change the refresh rate" option={presets.changeRefresh} visible={canSwitch} />
             <Disclosure
                 title="Refresh rates"
-                hint="The default is the fastest for gaming and the slowest on battery"
+                hint="By default the fastest for gaming and the slowest on battery"
                 visible={createComputed(() => canSwitch() && presets.changeRefresh())}
             >
                 {picker("Screen", presets.monitor, monitors((m) => m.map((x) => x.name)))}

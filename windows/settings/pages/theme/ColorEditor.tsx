@@ -10,9 +10,9 @@ import { Disclosure } from "../../rows/layout"
 import { theme } from "./Themes"
 
 const HINTS: Partial<Record<Target, string>> = {
-    seed: "The whole palette is generated from this color instead of the wallpaper.",
-    container: "Behind the time and other items in the bar, cards, buttons and answers in the chat.",
-    highlight: "Behind items of the bar while they are open, and your own messages in the chat.",
+    seed: "All other colors are made from this one, not from the wallpaper",
+    container: "Bar items, cards, buttons and answers in the chat",
+    highlight: "Open bar items and your messages in the chat",
 }
 
 type Target = "seed" | ColorRole
@@ -61,7 +61,7 @@ export function ColorEditor() {
     }
 
     return (
-        <Disclosure title="Pick single colors" hint="Accent, background, text and more">
+        <Disclosure title="Pick single colors">
             {TARGETS.map((row) => (
                 <Segmented options={row} value={target} onSelect={setTarget} />
             ))}
@@ -69,7 +69,7 @@ export function ColorEditor() {
                 class="hint"
                 xalign={0}
                 wrap
-                label={target((t) => HINTS[t] ?? "Only changes this color. The rest still comes from the wallpaper or base color.")}
+                label={target((t) => HINTS[t] ?? "Only changes this color")}
             />
             <ColorPicker color={color} onPick={commit}>
                 <button class="pill-button" valign={Gtk.Align.CENTER} sensitive={customized} onClicked={reset}>

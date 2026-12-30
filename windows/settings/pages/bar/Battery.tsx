@@ -47,9 +47,9 @@ export function BatteryScreen() {
             }
         >
             <Section title="Shown as">
-                <SwitchRow title="Icon" hint="One of the status icons" option={icon} />
+                <SwitchRow title="Icon" option={icon} />
                 <SwitchRow title="Percentage" option={shown("percent")} visible={icon.get} />
-                <SwitchRow title="Color the icon" hint="Otherwise it looks like the other status icons" option={colorIcon} visible={icon.get} />
+                <SwitchRow title="Color the icon" option={colorIcon} visible={icon.get} />
                 <SwitchRow title="Line under the icon" option={battery.underline} visible={icon.get} />
                 <SliderRow
                     title="Thickness of the line"
@@ -60,7 +60,7 @@ export function BatteryScreen() {
                     format={px}
                     visible={createComputed(() => icon() && battery.underline())}
                 />
-                <SwitchRow title="Fill the bar up to the charge level" hint="Full width and floating bars only" option={batteryStrip.enabled} />
+                <SwitchRow title="Fill the bar up to the charge level" hint="Not with the Islands shape" option={batteryStrip.enabled} />
                 <SliderRow
                     title="Strength of the fill"
                     option={batteryStrip.strength}
@@ -71,10 +71,10 @@ export function BatteryScreen() {
                     visible={batteryStrip.enabled.get}
                 />
             </Section>
-            <Section title="Colors" hint="Of everything above that is on">
+            <Section title="Colors">
                 <ChoiceRow
                     title="Start with"
-                    hint="Each has its own changes below"
+                    hint="Each keeps its own changes"
                     option={battery.colors}
                     options={[
                         { id: "health", label: "Green, yellow, red" },
@@ -84,11 +84,11 @@ export function BatteryScreen() {
                 <ColorRow title="High" option={picked.good} usualColor={usualColor("good")} />
                 <ColorRow title="Medium" option={picked.mid} usualColor={usualColor("mid")} />
                 <ColorRow title="Low" option={picked.low} usualColor={usualColor("low")} />
-                <ColorRow title="While charging" option={picked.charging} usual="None" hint="The same color for every level" />
-                <ColorRow title="Second color" hint="Makes it a gradient that ends in this color" option={picked.second} usual="None" />
-                <ColorRow title="Used up part" hint="The rest of the line and of the bar" option={picked.empty} />
+                <ColorRow title="While charging" option={picked.charging} usual="None" />
+                <ColorRow title="Second color for a gradient" option={picked.second} usual="None" />
+                <ColorRow title="Used up part" option={picked.empty} />
             </Section>
-            <Section title="Head" hint="The end of the charge">
+            <Section title="End of the charge">
                 <ColorRow title="Color" option={picked.head} usualColor={batterySecondColor} allowNone />
                 <ChoiceRow
                     title="Shape"
@@ -104,7 +104,7 @@ export function BatteryScreen() {
             <Section folded title="When the color changes">
                 <SliderRow title="Medium below" option={battery.medium} min={5} max={95} step={5} format={below} />
                 <SliderRow title="Low below" option={battery.low} min={5} max={95} step={5} format={below} />
-                <SwitchRow title="Color at 100%" hint="Otherwise nothing is colored when the battery is full" option={battery.colorFull} />
+                <SwitchRow title="Color when full" option={battery.colorFull} />
             </Section>
         </Page>
     )

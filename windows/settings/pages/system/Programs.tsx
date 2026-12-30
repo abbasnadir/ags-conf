@@ -85,7 +85,7 @@ export function ToolRow({ id }: { id: ToolId }) {
                     halign={Gtk.Align.START}
                     xalign={0}
                     wrap
-                    label={["Type any command, then press Enter.", info.vars.length > 0 && `Filled in for you: ${info.vars.map((v) => `{${v}}`).join(" ")}`].filter(Boolean).join(" ")}
+                    label={["Type any command, then press Enter.", info.ownHint, info.vars.length > 0 && `Filled in for you: ${info.vars.map((v) => `{${v}}`).join(" ")}`].filter(Boolean).join(" ")}
                 />
             </box>
             {missing.length > 0 && (
@@ -103,7 +103,7 @@ const useful = (id: ToolId) => (id === "gpu" ? canSwitchGpu : id === "brightness
 export function Programs() {
     return (
         <box orientation={Gtk.Orientation.VERTICAL} spacing={18}>
-            <Section title="Programs" hint="The default is the first one that is installed">
+            <Section title="Programs" hint="The default is the first installed one">
                 {EVERYDAY.map((id) => (
                     <ToolRow id={id} />
                 ))}

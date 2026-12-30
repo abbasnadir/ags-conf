@@ -109,7 +109,7 @@ const openFile = (path: string) => {
 function Leftovers() {
     return (
         <box orientation={Gtk.Orientation.VERTICAL} visible={leftovers((l) => l.length > 0)}>
-            <Row title="Switched off, but still in the file" hint="They do nothing. Bring them back, or delete their lines in the file." />
+            <Row title="Switched off, but still in the file" />
             <box orientation={Gtk.Orientation.VERTICAL}>
                 <For each={leftovers}>
                     {(k: HyprKey) => (
@@ -127,7 +127,7 @@ function Leftovers() {
 function InSubmaps() {
     return (
         <box orientation={Gtk.Orientation.VERTICAL} visible={submapKeys((l) => l.length > 0)}>
-            <Row title="Only in a submap" hint="Can only be changed in the file" />
+            <Row title="Only in a submap" hint="Change them in the file" />
             <box orientation={Gtk.Orientation.VERTICAL}>
                 <For each={submapKeys}>
                     {(k: HyprKey) => (
@@ -171,7 +171,7 @@ export default function ShortcutsPage() {
             </Section>
             <Section
                 title="Same keys twice"
-                hint="These are in your hyprland.lua, but the shell already uses their keys"
+                hint="From your hyprland.lua, but the shell already uses their keys"
                 visible={replaced((r) => r.length > 0)}
             >
                 <Rows group={null} />
@@ -184,7 +184,7 @@ export default function ShortcutsPage() {
             </Section>
             <Section>
                 <Disclosure title="hyprland.lua" end={badge(leftovers((l) => (l.length ? `${l.length} switched off` : "")))}>
-                    <Row title="Its shortcuts are in this list too" hint="The file itself is never changed">
+                    <Row title="Open the file" hint="Changes on this page never touch it">
                         {pill("Open", () => openFile(HYPRLAND_CONFIG))}
                     </Row>
                     <Leftovers />

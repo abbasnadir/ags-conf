@@ -32,7 +32,7 @@ export function Hardware() {
     return (
         <Section folded title="Hardware">
             <Disclosure title="What was found"
-                hint="Options that this PC doesn't support are hidden"
+                hint="Options for the rest are hidden"
                 end={(<label class="row-value" label={detectedModel} />) as JSX.Element}>
                 <Found label="Fans" value={fans} />
                 <Found
@@ -52,7 +52,7 @@ export function Hardware() {
                     options={[{ id: "", label: "Default" }, ...backlights.map((b) => ({ id: b, label: b }))]}
                 />
             )}
-            <Disclosure title="Fan control by hand" hint="Only for laptops whose fans aren't found" visible={!hasCoolerControl}>
+            <Disclosure title="Fan control by hand" hint="Only if your fans weren't found" visible={!hasCoolerControl}>
                 <TextRow
                     title="File"
                     width={38}

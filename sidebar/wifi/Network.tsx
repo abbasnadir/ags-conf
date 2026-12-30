@@ -65,7 +65,7 @@ function LoginForm({ user, busy, onLogin }: { user: boolean; busy: Accessor<bool
             {user && (
                 <label
                     class="list-subtitle"
-                    label="Anyone can set up a network with this name to get your password. Your PC notices that when it knows the server, which your school or company can tell you. Without it, only log in where you expect this network."
+                    label="A fake network with this name could get your password. Entering the server, which your school or company can tell you, prevents that."
                     wrap
                     xalign={0}
                 />

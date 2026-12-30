@@ -32,7 +32,7 @@ const used = createComputed(() => canLock() || loginOn())
 function Missing() {
     return (
         <Section visible={canLock((can) => !can)}>
-            <Block title="Locking is off: hyprlock is missing" hint="Install hyprlock with your package manager, and it's on right away." />
+            <Block title="Locking needs hyprlock" hint="Install it with your package manager" />
         </Section>
     )
 }
@@ -50,14 +50,13 @@ function Locking() {
                 visible={hasConfig}
             />
             <SwitchRow
-                title="Unlock with a fingerprint"
-                hint="The password always works too"
+                title="Unlock with a fingerprint too"
                 option={lock.fingerprint}
                 visible={hasFingerprint}
             />
             <ChoiceRow
                 title="Clock and password on"
-                hint="When that screen isn't there, they are on all of them"
+                hint="On all screens while that one isn't connected"
                 option={lock.screen}
                 options={[{ id: "", label: "All screens" }, ...screens]}
                 visible={screens.length > 1}
@@ -75,7 +74,7 @@ function Movement() {
         </button>
     )
     return (
-        <Section title="Animations" hint="How fast they are is in Personalization > Animations">
+        <Section title="Animations" hint="Their speed is in Personalization > Animations">
             <ChoiceRow
                 title="Buttons under the mouse"
                 option={lock.effect}
@@ -97,7 +96,7 @@ function Movement() {
                     { id: "even", label: "Even" },
                 ]}
             />
-            <Row title="Try it here" hint="These buttons do nothing">
+            <Row title="Preview">
                 <box spacing={8} valign={Gtk.Align.CENTER}>
                     {["bedtime", "restart_alt", "power_settings_new"].map(sample)}
                 </box>
@@ -113,9 +112,9 @@ function Background() {
         <Section title="Background">
             <PictureRow title="Picture" image={lock.picture} />
             <SliderRow title="Blur" option={lock.blur} min={0} max={60} step={2} format={(v) => (v ? px(v) : "None")} visible={hasPicture} />
-            <SliderRow title="Darkness" hint="Keeps text readable on bright pictures" option={lock.darkness} min={0} max={0.9} step={0.02} format={percent} />
+            <SliderRow title="Darkness" option={lock.darkness} min={0} max={0.9} step={0.02} format={percent} />
             <ColorRow title="Color" option={lock.color} usualColor={role("surface_dim")} visible={noPicture} />
-            <ColorRow title="Second color" hint="Makes it a gradient" option={lock.color2} usual="None" visible={noPicture} />
+            <ColorRow title="Second color for a gradient" option={lock.color2} usual="None" visible={noPicture} />
         </Section>
     )
 }
@@ -146,12 +145,12 @@ function ClockAndDate() {
                 ]}
                 visible={on}
             />
-            <TextRow title="Font" hint="Name of an installed font" option={lock.clockFont} placeholder="Default" width={24} visible={on} />
+            <TextRow title="Font" hint="Any installed font" option={lock.clockFont} placeholder="Default" width={24} visible={on} />
             <ColorRow title="Color of the clock" option={lock.clockColor} usualColor={lock.textColor.get((c) => c || "#ffffff")} visible={on} />
             <ChipsRow title="Date" option={lock.date} options={DATES.map((f) => ({ id: f, label: (f && formatNow(f)) || "None" }))} />
             <SliderRow title="Size of the date" option={lock.dateSize} min={12} max={48} step={1} format={px} visible={lock.date.get((d) => d !== "")} />
             <TextRow title="Your own text" option={lock.text} placeholder="None" width={30} />
-            <ColorRow title="Color of the text" hint="Date, name and your own text" option={lock.textColor} usualColor={white} />
+            <ColorRow title="Color of the other text" option={lock.textColor} usualColor={white} />
         </Section>
     )
 }
@@ -189,7 +188,7 @@ function You() {
             <SwitchRow title="Your picture" option={lock.avatar} />
             <Row
                 title="Picture"
-                hint={lock.face.get((f) => (f ? f.split("/").pop()! : "The default is the file ~/.face"))}
+                hint={lock.face.get((f) => (f ? f.split("/").pop()! : "From ~/.face"))}
                 visible={lock.avatar.get}
             >
                 {pictureButton("Default", () => lock.face.set(""), lock.face.get((f) => f !== ""))}
@@ -214,20 +213,20 @@ function Parts() {
                     { id: "split", label: "Top and bottom" },
                 ]}
             />
-            <SwitchRow title="Music" hint="While something plays" option={lock.music} />
+            <SwitchRow title="Music that is playing" option={lock.music} />
             <SwitchRow title="Battery and network" option={lock.status} />
             <SwitchRow title="Sleep, restart and shut down" option={lock.power} />
-            <SwitchRow title="Switch session and log out" hint="For another user or desktop" option={lock.session} />
+            <SwitchRow title="Switch session and log out" option={lock.session} />
         </Section>
     )
 }
 
 const LOGIN_HINTS = {
-    missing: "Needs greetd. Install it with your package manager, then open this again.",
-    off: "Looks like this screen, and starts your desktop. Replaces your login manager.",
-    on: "In use. It follows what you change here.",
-    old: "In use, from an older version of the shell. It follows what you change here.",
-    restart: "Restart your PC to finish. Until then there may be no login screen after you log out.",
+    missing: "Needs greetd. Install it, then open this again.",
+    off: "Replaces your login manager",
+    on: "In use",
+    old: "In use, from an older version",
+    restart: "Restart your PC to finish. If you log out before that, there may be no login screen.",
 }
 
 /** Needs the administrator password, so it runs in a terminal where you see what it does. */
@@ -246,12 +245,12 @@ function Login() {
     )
     return (
         <Section title="Login screen">
-            <Row title="Use it to log in too" hint={loginState((s) => (canSetup ? LOGIN_HINTS[s] : "Needs a terminal. Install one, or enter yours in System."))}>
+            <Row title="Use it to log in too" hint={loginState((s) => (canSetup ? LOGIN_HINTS[s] : "Needs a terminal, see System > Programs"))}>
                 {button("Turn on", "install", ["off"])}
                 {button("Update", "install", ["old"])}
                 {button("Turn off", "remove", ["on", "old", "restart"])}
             </Row>
-            <SwitchRow title="Button next to the password" hint="Enter always works" option={lock.button} visible={loginOn} />
+            <SwitchRow title="Button next to the password" option={lock.button} visible={loginOn} />
             <ColorRow
                 title="Color of the button"
                 option={lock.buttonColor}
@@ -272,7 +271,7 @@ export default function LockPage() {
                         <button
                             class="pill-button"
                             valign={Gtk.Align.CENTER}
-                            tooltipText="Any key or moving the mouse closes it for a minute, after that the password"
+                            tooltipText="For a minute, any key or the mouse closes it. Then it needs your password."
                             visible={canLock}
                             onClicked={previewLock}
                         >

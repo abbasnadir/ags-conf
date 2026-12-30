@@ -113,7 +113,8 @@ function Card({ onChoose, onDone }: { onChoose: (code: string) => void; onDone: 
                     <label class="card-title" label={held((h) => (h ? "Choose a name for your style" : "Point at a part"))} xalign={0} />
                     <label
                         class="hint"
-                        label={held((h) => (h ? "It starts a rule for it" : "Click opens things as usual, right click chooses"))}
+                        label="Click works as usual, right click chooses"
+                        visible={held((h) => !h)}
                         xalign={0}
                     />
                 </box>
@@ -126,7 +127,7 @@ function Card({ onChoose, onDone }: { onChoose: (code: string) => void; onDone: 
             </box>
             <With value={content}>
                 {({ part, all }: { part: Found | null; all: boolean }) => {
-                    if (part === "question") return <label label="This asks about your safety, so CSS can't change it." xalign={0} wrap />
+                    if (part === "question") return <label label="CSS can't change questions about your safety" xalign={0} wrap />
                     return part && (all ? <All {...part} onChoose={onChoose} /> : <Short {...part} />)
                 }}
             </With>
