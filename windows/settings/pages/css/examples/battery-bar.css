@@ -1,0 +1,6 @@
+/* The whole bar shows how full your battery is. */
+
+.bar {
+    background-image: linear-gradient(to right,
+        alpha(var(--primary), 0.35) calc(var(--battery) * 1%), transparent 0);
+}

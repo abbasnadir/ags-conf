@@ -5,21 +5,21 @@ import app from "ags/gtk4/app"
 import { Astal, Gdk, Gtk } from "ags/gtk4"
 import AstalMpris from "gi://AstalMpris"
 import { Accessor, createBinding, createComputed, createState, For, onCleanup, With } from "gnim"
-import { hstate } from "../../shared/lib/hyprland"
 import { pictureStyle } from "../../shared/lib/image"
 import { oneLine } from "../../shared/lib/outside-text"
 import { activePlayer } from "../../shared/services/desktop/media"
 import { chooseDesktop, loginState, refreshLoginState } from "../../shared/services/look/login-look"
+import { giveLive, lockUses } from "../../shared/services/look/live-values"
 import { logOut } from "../../shared/services/power/actions"
-import { locked } from "../../shared/services/windows"
 import { animated } from "../../shared/settings/animations"
 import { settings } from "../../shared/settings/options"
 import { Icon } from "../../shared/ui/Icon"
 import { perMonitor } from "../../shared/ui/per-monitor"
 import { findDesktops } from "./desktops"
 import { ActionButton, BottomRow } from "./parts"
-import { ownLook } from "./run"
+import { LockClock } from "./LockClock"
 import { canSwitchUser, goToSession, OtherSession, otherSessions, switchUser } from "./sessions"
+import { hasLockParts } from "./shown"
 
 const { lock } = settings
 
@@ -116,14 +116,6 @@ function createFade(duration: Accessor<number>) {
 /** Has room for the menu from the start. A window that changes its size moves the buttons and forgets the mouse. */
 const HEIGHT = 400
 
-/** Whether the screen is locked and `monitor` is one with the clock and the password */
-export const hasLockParts = (monitor: Gdk.Monitor) =>
-    createComputed(() => {
-        const chosen = lock.screen()
-        const here = !hstate().monitors.some((m) => m.name === chosen) || monitor.get_connector() === chosen
-        return locked() && !ownLook() && here
-    })
-
 function LockBar({ monitor }: { monitor: Gdk.Monitor }) {
     const menu = createFade(animated(180))
     const all = createFade(animated(0))
@@ -140,6 +132,7 @@ function LockBar({ monitor }: { monitor: Gdk.Monitor }) {
             exclusivity={Astal.Exclusivity.IGNORE}
             keymode={Astal.Keymode.NONE}
             anchor={BOTTOM | LEFT | RIGHT}
+            $={(self) => giveLive(self, lockUses)}
             onNotifyVisible={(self) => {
                 menu.set(false)
                 all.set(self.visible)
@@ -176,5 +169,6 @@ function LockBar({ monitor }: { monitor: Gdk.Monitor }) {
 }
 
 export default function LockBars() {
-    perMonitor((monitor) => LockBar({ monitor }))
+    // The buttons last, so that they are above the clock.
+    perMonitor((monitor) => [LockClock({ monitor }), LockBar({ monitor })])
 }

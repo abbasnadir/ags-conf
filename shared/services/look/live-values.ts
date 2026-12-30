@@ -1,13 +1,10 @@
 // Values that change by themselves, such as var(--battery), for custom CSS. Only those that a style uses are read. GTK fills
-// them in, from a tiny style on the widgets that need them, so the styles themselves don't have to be loaded again each time.
-import app from "ags/gtk4/app"
+// them in, from a tiny style on the parts that need them, so the styles themselves don't have to be loaded again each time.
 import { Gtk } from "ags/gtk4"
 import AstalMpris from "gi://AstalMpris"
 import GLib from "gi://GLib"
 import { Accessor, createBinding, createComputed, createExternal, createState, onCleanup } from "gnim"
-import { oneLine } from "../../lib/outside-text"
 import { readText } from "../../lib/util"
-import { shortTime } from "../../settings/clock"
 import { activePlayer } from "../desktop/media"
 import { speakerMuted, speakerVolume } from "../devices/audio"
 import { batteryPercent } from "../devices/battery"
@@ -21,7 +18,7 @@ const every = <T>(seconds: number, read: () => T) =>
         return () => GLib.source_remove(id)
     })
 
-export const now = every(1, () => GLib.DateTime.new_now_local())
+const now = every(1, () => GLib.DateTime.new_now_local())
 
 /** Seconds since four in the morning. Hands go on from there without ever turning back, except at that time. */
 const NIGHT = 4 * 3600
@@ -139,22 +136,50 @@ export function checkLive(css: string, onProblem: (text: string) => void): strin
 
 // --- on the screen ------------------------------------------------------------------------------
 
+const [barUses, setBarUses] = createState<string[]>([])
+const [lockUses, setLockUses] = createState<string[]>([])
+/** What the styles use, for giveLive(): on the lock screen, and in the bars and the sidebar */
+export { barUses, lockUses }
+
+/** Finds out which live values the styles need, and where. */
+export function useLive(css: string) {
+    const bar = new Set<string>()
+    const lock = new Set<string>()
+    for (const [, selectors, body] of css.includes(MARK) ? css.matchAll(/([^{};]*)\{([^{}]*)\}/g) : []) {
+        const used = usedIn(body)
+        // Steps of an animation don't say who uses them.
+        const isStep = !/[.#a-z]/i.test(selectors.replace(/\b(from|to)\b/g, ""))
+        const isLock = /\.lock-/.test(selectors)
+        for (const name of used) {
+            if (isLock || isStep) lock.add(name)
+            if (!isLock || isStep || selectors.split(",").some((s) => !s.includes(".lock-"))) bar.add(name)
+        }
+    }
+    const update = (now: string[], set: (names: string[]) => void, names: Set<string>) => {
+        const next = [...names].sort()
+        if (next.join() !== now.join()) set(next)
+    }
+    update(barUses.peek(), setBarUses, bar)
+    update(lockUses.peek(), setLockUses, lock)
+}
+
 /**
- * Gives live values to widgets and everything inside of them, while one of them can be seen. GTK goes through all of that at
- * every change, so a value should only go where it is used.
+ * Gives live values to a widget and everything inside of it, while it can be seen. GTK goes through all of that at every
+ * change, so don't give a second to something big such as the Customize window.
  */
-function liveScope() {
+export function giveLive(widget: Gtk.Widget, uses: Accessor<string[]>) {
     const provider = new Gtk.CssProvider()
-    let names: string[] = []
-    let mapped = 0
+    widget.get_style_context().add_provider(provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1000)
     let stop: (() => void) | null = null
-    const update = () => {
+    const end = () => {
         stop?.()
         stop = null
-        if (!mapped || !names.length) return
-        const css = createComputed(
-            () => `* { ${names.map((name) => `--${name}${MARK}: ${written(name)};`).join(" ")} }`,
-        )
+    }
+    const update = () => {
+        end()
+        const names = uses.peek()
+        if (!widget.get_mapped() || !names.length) return
+        const css = createComputed(() => `* { ${names.map((name) => `--${name}${MARK}: ${written(name)};`).join(" ")} }`)
         let shown = ""
         const show = () => {
             if (css.peek() === shown) return
@@ -164,94 +189,9 @@ function liveScope() {
         stop = css.subscribe(show)
         show()
     }
-    return {
-        use(all: Iterable<string>) {
-            const next = [...new Set(all)].sort()
-            if (next.join() === names.join()) return
-            names = next
-            update()
-        },
-        add(widget: Gtk.Widget) {
-            widget.get_style_context().add_provider(provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1000)
-            const change = (by: 1 | -1) => {
-                mapped += by
-                if (mapped === (by === 1 ? 1 : 0)) update()
-            }
-            widget.connect("map", () => change(1))
-            widget.connect("unmap", () => change(-1))
-            if (widget.get_mapped()) change(1)
-        },
-    }
+    widget.connect("map", update)
+    widget.connect("unmap", end)
+    onCleanup(uses.subscribe(update))
+    onCleanup(end)
+    update()
 }
-
-/** For rules about the shell itself */
-const everywhere = liveScope()
-let attached = false
-function attachToAll() {
-    if (attached) return
-    attached = true
-    app.get_windows().forEach(everywhere.add)
-    app.connect("window-added", (_, window: Gtk.Window) => everywhere.add(window))
-}
-
-/** What the rules about each widget of a style use, by the name of the widget */
-const [widgetUses, setWidgetUses] = createState<Record<string, string[]>>({})
-
-/** Finds out which live values the styles need, and where. */
-export function useLive(css: string, widgets: string[]) {
-    const own: Record<string, string[]> = {}
-    const rest: string[] = []
-    for (const [, selectors, body] of css.includes(MARK) ? css.matchAll(/([^{};]*)\{([^{}]*)\}/g) : []) {
-        const used = usedIn(body)
-        if (!used.size) continue
-        for (const selector of selectors.split(",")) {
-            const ids: string[] = selector.match(/#[\w-]+/g) ?? []
-            const widget = widgets.find((name) => ids.includes(`#${name}`))
-            if (widget) (own[widget] ??= []).push(...used)
-            else rest.push(...used)
-        }
-    }
-    if (rest.length) attachToAll()
-    everywhere.use(rest)
-    if (JSON.stringify(own) !== JSON.stringify(widgetUses.peek())) setWidgetUses(own)
-}
-
-/** Gives a widget the live values that the rules about it use. */
-export function giveLive(widget: Gtk.Widget, uses: Accessor<string[]>) {
-    const scope = liveScope()
-    scope.add(widget)
-    scope.use(uses.peek())
-    onCleanup(uses.subscribe(() => scope.use(uses.peek())))
-    onCleanup(() => scope.use([]))
-}
-
-export const usesOf = (name: string) => widgetUses((all) => all[name] ?? [])
-
-// --- in a text ----------------------------------------------------------------------------------
-
-const ofSong = (key: "title" | "artist" | "album") => () => {
-    const player = activePlayer()
-    return player ? oneLine(createBinding(player, key)()) : ""
-}
-
-const TEXTS: Record<string, () => string> = {
-    time: () => now().format(shortTime()) ?? "",
-    title: ofSong("title"),
-    artist: ofSong("artist"),
-    album: ofSong("album"),
-}
-
-/** Fills in "[battery]" and "%H:%M" while `isSeen`. `isPrivate` leaves out what you listen to. */
-export function liveText(text: string, isPrivate: Accessor<boolean>, isSeen: Accessor<boolean>): Accessor<string> {
-    let last = ""
-    const filled = () =>
-        text.replace(/%[-_0^#:EO]*[a-zA-Z%]|\[([a-z-]+)\]/g, (all, name?: string) => {
-            if (!name) return now().format(all) ?? all
-            if (Object.hasOwn(TEXTS, name)) return name !== "time" && isPrivate() ? "" : TEXTS[name]()
-            return Object.hasOwn(LIVE, name) ? String(Math.round(valueOf(LIVE[name]))) : all
-        })
-    return createComputed(() => (isSeen() ? (last = filled()) : last))
-}
-
-/** Names that a text can have, for telling about typos */
-export const isLiveText = (name: string) => Object.hasOwn(TEXTS, name) || Object.hasOwn(LIVE, name)

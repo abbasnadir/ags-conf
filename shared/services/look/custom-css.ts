@@ -8,7 +8,6 @@ import GLib from "gi://GLib"
 import PangoCairo from "gi://PangoCairo"
 import { createState } from "gnim"
 import { FontFile, readOwnCss } from "../../lib/own-css"
-import { readWidgets, StyleWidget } from "../../lib/css-widgets"
 import { asking } from "../../lib/questions"
 import { gtkProblem, safeCss, singleColons, withoutUnknownVars } from "../../lib/safe-css"
 import { linkAnswers, readShared, sharedFiles, sharedPath, writeShared } from "../../lib/shared-folder"
@@ -18,7 +17,7 @@ import { settings } from "../../settings/options"
 import { OwnStyle } from "../../settings/schema"
 import { Option } from "../../settings/store"
 import { notify } from "../desktop/notifications"
-import { checkLive, isLiveText, liveVar, samples, useLive, withoutMarks } from "./live-values"
+import { checkLive, liveVar, samples, useLive, withoutMarks } from "./live-values"
 import { cssVars, fillVars } from "./stylesheet"
 
 export type StyleKind = "own" | "shared"
@@ -67,7 +66,7 @@ const write = (id: StyleId, text: string) => (kindOf(id) === "own" ? writeOwn(fi
 const texts = new Map<StyleId, string>()
 /** Edited here, but not written yet */
 const unsaved = new Set<StyleId>()
-const loaded = new Map<StyleId, { provider: Gtk.CssProvider; css: string; widgets: StyleWidget[]; priority: number }>()
+const loaded = new Map<StyleId, { provider: Gtk.CssProvider; css: string; priority: number }>()
 
 /** GTK warns about this after the last line of a rule, but CSS doesn't need it there and the line works. */
 const NO_PROBLEM = "Expected ';' at end of block"
@@ -84,9 +83,10 @@ const [outsideEdit, setOutsideEdit] = createState<{ id: StyleId | "" }>({ id: ""
 /** Changes when a file was edited by another program */
 export { outsideEdit }
 
-const [widgets, setWidgets] = createState<StyleWidget[]>([])
-/** What the styles that are on bring along */
-export { widgets }
+const LOCK_CLOCK = /\.lock-(clock|dial|marks|hour|minute|second|cap|time|date|text)(?![\w-])/
+const [changesLockClock, setChangesLockClock] = createState(false)
+/** Whether a style that is on is about the clock of the lock screen. Then the shell has to draw it, see windows/lock/LockClock.tsx. */
+export { changesLockClock }
 
 /** The styles that are on, as GTK gets them, the ones that win last */
 export const stylesInUse = () =>
@@ -142,25 +142,15 @@ const withNewFonts = (css: string, fonts: FontFile[]) =>
 
 const baseOf = (id: StyleId) => GLib.filename_to_uri(`${STYLE_DIRS.own}/${fileOf(id)}`, null)
 
-function withoutWidgets(text: string, onProblem: (text: string) => void) {
-    const read = readWidgets(text, onProblem)
-    for (const { name, parts } of read.widgets) {
-        for (const [, word] of parts.flatMap((p) => [...(p.text ?? "").matchAll(/\[([a-z-]+)\]/g)])) {
-            if (!isLiveText(word)) onProblem(`@widget ${name}: There is no value called [${word}]`)
-        }
-    }
-    return read
-}
-
 function prepared(id: StyleId, onProblem: (text: string) => void, web: Record<StyleId, WebFile[]>) {
     const fill = (css: string) => fillVars(css, onProblem, liveVar)
-    const { css, widgets } = withoutWidgets(texts.get(id) ?? "", onProblem)
+    const text = texts.get(id) ?? ""
     const checked = (css: string) => checkLive(withoutUnknownVars(css, kindOf(id) === "shared", (name) => liveVar(name) === `var(--${name})`), onProblem)
-    if (kindOf(id) === "shared") return { css: checked(singleColons(safeCss(fill(css), onProblem))), widgets }
-    const style = readOwnCss(css, baseOf(id), fill, onProblem)
+    if (kindOf(id) === "shared") return checked(singleColons(safeCss(fill(text), onProblem)))
+    const style = readOwnCss(text, baseOf(id), fill, onProblem)
     if (style.web.length) web[id] = style.web
     loadFonts(style.fonts, onProblem)
-    return { css: checked(withNewFonts(singleColons(style.css), style.fonts)), widgets }
+    return checked(withNewFonts(singleColons(style.css), style.fonts))
 }
 
 /** Collects what GTK doesn't understand. It only looks at lines with live values once they have one. */
@@ -176,12 +166,10 @@ function mistakes(css: string) {
 
 function load(id: StyleId, priority: number, errors: Record<StyleId, string[]>, web: Record<StyleId, WebFile[]>) {
     const list: string[] = []
-    const made = prepared(id, (problem) => list.push(problem), web)
-    let { css } = made
+    let css = prepared(id, (problem) => list.push(problem), web)
     const display = Gdk.Display.get_default()!
     let entry = loaded.get(id)
     if (entry?.css === css && entry.priority === priority) {
-        entry.widgets = made.widgets
         const all = [...list, ...(problems.peek()[id] ?? []).filter((p) => p.startsWith("Line "))]
         if (all.length) errors[id] = [...new Set(all)]
         return
@@ -206,7 +194,7 @@ function load(id: StyleId, priority: number, errors: Record<StyleId, string[]>, 
         if (entry) Gtk.StyleContext.remove_provider_for_display(display, provider)
         Gtk.StyleContext.add_provider_for_display(display, provider, priority)
     }
-    loaded.set(id, { provider, css, widgets: refused ? [] : made.widgets, priority })
+    loaded.set(id, { provider, css, priority })
 }
 
 const activeStyles = () =>
@@ -224,9 +212,9 @@ function apply() {
     const web: Record<StyleId, WebFile[]> = {}
     // Above the shell's own style, in the order of the lists.
     active.forEach((id, i) => load(id, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1 + i, errors, web))
-    const shown = active.flatMap((id) => loaded.get(id)?.widgets ?? [])
-    useLive([...loaded.values()].map((s) => s.css).join("\n"), shown.map((w) => w.name))
-    if (JSON.stringify(shown) !== JSON.stringify(widgets.peek())) setWidgets(shown)
+    const css = [...loaded.values()].map((s) => s.css).join("\n")
+    useLive(css)
+    setChangesLockClock(LOCK_CLOCK.test(css.replace(/\/\*[^]*?\*\//g, "")))
     if (JSON.stringify(errors) !== JSON.stringify(problems.peek())) setProblems(errors)
     // The question about them is one of those that switch the styles off.
     if (!asking.peek() && JSON.stringify(web) !== JSON.stringify(webFiles.peek())) setWebFiles(web)

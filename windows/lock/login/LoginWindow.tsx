@@ -1,35 +1,15 @@
 // How the login screen looks. It has the options of the lock screen, which shared/services/look/lock-css.ts turns
 // into styles. What hyprlock makes of them is in ../config.ts.
 import { Gtk, Gdk } from "ags/gtk4"
-import GLib from "gi://GLib"
 import { Accessor, createComputed, createState, onCleanup } from "gnim"
 import { isPicture, pictureStyle } from "../../../shared/lib/image"
-import { shortTime } from "../../../shared/settings/clock"
 import { settings } from "../../../shared/settings/options"
 import { Icon } from "../../../shared/ui/Icon"
+import { Clock } from "../Clock"
 import { BottomRow } from "../parts"
 import { checking, Door, entries, message } from "./state"
 
 const { lock } = settings
-
-/** Seconds count too, for a date format or text that has them. */
-function Clock() {
-    const [now, setNow] = createState(GLib.DateTime.new_now_local())
-    const id = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => (setNow(GLib.DateTime.new_now_local()), GLib.SOURCE_CONTINUE))
-    onCleanup(() => GLib.source_remove(id))
-    const time = createComputed(() => {
-        const format = shortTime().replace(" %p", "")
-        return now().format(lock.clockStyle() === "stacked" ? format.replace("%-I", "%I").replace(":", "\n") : format) ?? ""
-    })
-    const date = createComputed(() => (lock.date() && now().format(lock.date())) || "")
-    return (
-        <box orientation={Gtk.Orientation.VERTICAL} halign={Gtk.Align.CENTER}>
-            <label class="lock-time" label={time} justify={Gtk.Justification.CENTER} visible={lock.clock.get} />
-            <label class="lock-date" label={date} visible={date((d) => d !== "")} />
-            <label class="lock-text" label={lock.text.get} visible={lock.text.get((t) => t !== "")} justify={Gtk.Justification.CENTER} wrap />
-        </box>
-    )
-}
 
 function Face({ path }: { path: Accessor<string> }) {
     const has = path(isPicture)

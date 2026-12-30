@@ -3,6 +3,7 @@ import { Gtk } from "ags/gtk4"
 import { settings } from "../shared/settings/options"
 import { animated } from "../shared/settings/animations"
 import { question } from "../shared/services/devices/bluetooth-pairing"
+import { barUses, giveLive } from "../shared/services/look/live-values"
 import { openPopup, popupOpen } from "../shared/services/popups"
 import { Popup } from "../shared/ui/Popup"
 import { Arranged } from "./Arranged"
@@ -59,7 +60,7 @@ export default function Sidebar() {
                 else if (arg === "wifi" || arg === "bluetooth" || arg === "audio") setPage(arg)
             }}
         >
-            <box class="sidebar" orientation={Gtk.Orientation.VERTICAL} widthRequest={settings.sidebar.width.get} vexpand>
+            <box class="sidebar" orientation={Gtk.Orientation.VERTICAL} widthRequest={settings.sidebar.width.get} vexpand $={(self) => giveLive(self, barUses)}>
                 <stack
                     vexpand
                     transitionType={Gtk.StackTransitionType.SLIDE_LEFT_RIGHT}

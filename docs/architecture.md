@@ -9,7 +9,7 @@
 | --- | --- |
 | `bar/` | The bars. One file or folder in `items/` for each item: clock, workspaces, media, tray, status ... |
 | `sidebar/` | The sidebar. One folder for each part: `wifi`, `bluetooth`, `audio`, `performance`, `calendar` ... |
-| `windows/` | Every other window: `overview`, `media`, `notifications`, `osd`, `lock`, `session`, `wallpaper`, `ai`, `settings`, `shortcuts`, `corners`, `widgets` |
+| `windows/` | Every other window: `overview`, `media`, `notifications`, `osd`, `lock`, `session`, `wallpaper`, `ai`, `settings`, `shortcuts`, `corners` |
 | `shared/` | Everything that is used in more than one place |
 | `styles/` | The look, in the same folders as the code. See [styling.md](styling.md) |
 | `commands/` | Answers `ags request ...` |
@@ -80,14 +80,14 @@ may only be called for addresses that the user said yes to. Both end with a chec
 GTK does, and `gtkProblem()` looks at what GTK understood. A pattern (regex) for text from a style may not try the same letters in two
 ways inside of a repeat, or an unfinished style freezes the shell.
 
-Styles can also bring widgets and use live values. `shared/lib/css-widgets.ts` takes `@widget` out of a style before anything else reads it, and
-`windows/widgets/` shows them. `shared/services/look/live-values.ts` has the values: only the ones that a style uses are read, and GTK fills them in from a
-small style on the widgets that need them, while they can be seen. Don't put them on more than that, because GTK goes through everything inside at every
+Styles can use live values, such as `var(--battery)`. `shared/services/look/live-values.ts` has them: only the ones that a style uses are read, and
+`giveLive()` lets GTK fill them in for the bars, the sidebar and the lock screen, while they can be seen. GTK goes through everything inside at every
 change. A live value has a secret ending inside of GTK, so that one style can't change it for the others. `checkLive()` leaves out lines
 that could divide by 0, because GTK crashes when it turns something without an end. A new value needs a line in `LIVE` and in `docs/css.md`.
 What the checks miss is caught by `system/run.sh`, which writes down the time of each crash: after three within an hour, custom CSS is off.
 
-`<For>` can't take anything away from an `<overlay>`, only add to it. See `letGo` in `windows/widgets/Widgets.tsx` for how to do it.
+hyprlock draws the clock of the lock screen, and CSS can't reach it. As soon as a style names a part of it, `windows/lock/config.ts` leaves room and
+`windows/lock/LockClock.tsx` draws it.
 
 Each option checks what it gets, also from themes. Text, numbers and switches are checked by the type of their default. For anything else, give `opt()` a check as its last
 argument: `oneOf("left", "right")` and others from `shared/lib/check.ts`, or a shape in `shared/settings/schema.ts`.

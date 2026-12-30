@@ -240,8 +240,9 @@ window.lock-window {
     }
 }
 
-// Above hyprlock, see windows/lock/LockBar.tsx
-window.lock-bar {
+// Above hyprlock, see windows/lock/LockBar.tsx and LockClock.tsx
+window.lock-bar,
+window.lock-clock-window {
     background-color: transparent;
 }
 

@@ -4,6 +4,7 @@ import app from "ags/gtk4/app"
 import { Gtk, Gdk, Astal } from "ags/gtk4"
 import { createComputed, For, onCleanup } from "gnim"
 import { chargeFillCss } from "../shared/services/look/charge"
+import { barUses, giveLive } from "../shared/services/look/live-values"
 import { togglePopup } from "../shared/services/popups"
 import { BARS, Edge, hasBar, slotModules } from "../shared/settings/bar"
 import { BarModule } from "../shared/settings/bar-layouts"
@@ -53,6 +54,7 @@ export default function Bar({ gdkmonitor, edge }: { gdkmonitor: Gdk.Monitor; edg
             marginLeft={gap}
             marginRight={gap}
             $={(win) => {
+                giveLive(win, barUses)
                 // GTK windows grow with their content, but don't shrink again by themselves.
                 const shrink = () => win.set_default_size(1, 1)
                 for (const o of [height, BARS[edge].padding, style, modules]) onCleanup(o.get.subscribe(shrink))

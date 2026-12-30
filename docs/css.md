@@ -367,11 +367,22 @@ The pages in the sidebar.
 
 ## Lock screen
 
-Only the bottom of it. The rest is `hyprlock`, and changed in Customize > Lock screen, which also has effects and curves. A widget of your
-own can take the place of the clock.
+The picture and the password are `hyprlock`, and changed in Customize > Lock screen, which also has effects and curves. `hyprlock` shows
+the clock too, until a style of yours has one of the clock's names. Then the shell draws it. The login screen doesn't show your styles.
 
 | Selector | What it is |
 | --- | --- |
+| `.lock-clock` | Time, date and text together |
+| `.lock-time` | The time |
+| `.lock-date` | The date |
+| `.lock-text` | Your text below it |
+| `.lock-dial` | Around the time and the hands. Its size is the size of a clock with hands |
+| `.lock-marks` | Behind the time and as big as the dial, for the face of a clock |
+| `.lock-hour` | Hour hand. You can't see the hands until you give them a size and a color |
+| `.lock-minute` | Minute hand |
+| `.lock-second` | Second hand |
+| `.lock-cap` | On top of the hands, in the middle |
+| `.lock-clock-window` | Invisible window around the clock |
 | `.lock-status` | Battery and network |
 | `.lock-bar` | Invisible window around all of it |
 | `.lock-content` | All of it |
@@ -716,7 +727,7 @@ The ones that are used most. All of them are in the GTK documentation at docs.gt
 
 ## Live values
 
-They change by themselves, so a style can draw what your PC is doing, in the bar too. Write them inside of calc(), for example
+They change by themselves, so a style can show what your PC is doing. They work in the bar, the sidebar and the lock screen. Write them inside of calc(), for example
 linear-gradient(to right, var(--primary) calc(var(--battery) * 1%), transparent 0). You can't divide by a live value.
 
 | Value | What it is |
@@ -735,87 +746,25 @@ linear-gradient(to right, var(--primary) calc(var(--battery) * 1%), transparent 
 | `var(--temperature)` | Temperature of the processor in °C, 0 to 100 |
 | `var(--song)` | How much of the song is over, 0 to 100 |
 
-## Your own widgets
+A hand is a thin part that turns around the point in `transform-origin`:
 
-A style can bring its own widget to the desktop or the lock screen. You name its parts, which lie on top of each other, and
-draw them with CSS. Start with one of the examples to see how it works.
-
-| Selector | What it is |
-| --- | --- |
-| `@widget my-widget` | A new widget. Its lines go between the brackets, and its CSS starts with #my-widget |
-| `on: desktop;` | Where you see it: desktop, lock-screen or both with a comma |
-| `at: top right;` | Its place: top, bottom, left, right or center. With clock it takes the place of the clock on the lock screen |
-| `size: 300px 200px;` | Its width and height |
-| `screen: DP-1;` | Only on this screen. Without this line it's on all of them |
-| `parts: back fill, title "%H:%M" top left;` | Its parts from back to front. Each has a name, which is its class, and can have a text and a side. With fill it's as big as the widget |
-| `.style-widget` | All of these widgets |
-| `.style-widget.desktop` | Those on the desktop |
-| `.style-widget.lock-screen` | Those on the lock screen |
-| `.style-widget.playing` | While music plays |
-| `.style-widget.has-song` | While there is a song, also when it's paused |
-| `.style-widget.charging` | While the battery charges |
-| `.style-widget.has-battery` | On a PC with a battery |
-| `.widgets-window` | Invisible window around them |
-
-This is a whole widget:
-
-```
-@widget my-clock {
-    on: desktop;
-    at: top left;
-    size: 200px 80px;
-    parts: back fill, time "%H:%M", line bottom;
-}
-#my-clock .back {
-    border-radius: 20px;
-    background-color: var(--surface);
-}
-#my-clock .time {
-    font-size: 40px;
-    color: var(--primary);
-}
-#my-clock .line {
-    min-width: 200px;
-    min-height: 4px;
-    background-image: linear-gradient(to right, var(--primary) calc(var(--second) * 1.7%), transparent 0);
+```css
+.lock-minute {
+    min-width: 6px;
+    min-height: 122px;
+    margin-bottom: 94px;
+    background-color: var(--primary);
+    transform-origin: 50% 108px;
+    transform: rotate(var(--minute-hand));
 }
 ```
-
-Every part is in the middle of the widget, or at the side you name. Move it with `margin` or `transform: translate(10px, 0px)`. A hand
-is a thin part that turns with `transform: rotate(var(--minute-hand))`, around the point in `transform-origin`.
-
-Nobody can click these widgets, and they can't run anything. Shared styles can have them too. The login screen doesn't show them.
-A style can have 20 widgets with 60 parts each.
-
-## Texts in your own widgets
-
-They go in the quotes after the name of a part. The lock screen only shows the song while Music is on in Customize > Lock screen.
-
-| Value | What it is |
-| --- | --- |
-| `[time]` | Time as your clock shows it |
-| `%H` | Hour. With %I it goes up to 12, and %p says AM or PM |
-| `%M` | Minute |
-| `%S` | Second |
-| `%A` | Day of the week. %a is the short one |
-| `%-d` | Day of the month |
-| `%B` | Month. %b is the short one, %m a number |
-| `%Y` | Year |
-| `%V` | Number of the week |
-| `[battery]` | Any live value works like this, also `[cpu]`, `[memory]`, `[temperature]` or `[volume]` |
-| `[title]` | Title of the song |
-| `[artist]` | Who plays it |
-| `[album]` | Album of the song |
-| `[cover]` | Picture of the album. It goes after the name of a part without quotes |
 
 ## Examples
 
 Customize > Custom CSS has examples that you can add with a click and then change. They are files in
 [`windows/settings/pages/css/examples`](../windows/settings/pages/css/examples):
 
-- **Clock with hands**: an analog clock that takes the place of the clock on the lock screen.
-- **Record player**: a record with the album cover turns on the desktop while music plays.
-- **System rings**: processor, memory and battery as rings.
-- **Time as a poster**: the time and the day in giant letters.
+- **Clock with hands**: hides the time on the lock screen and draws a clock with hands there.
+- **Battery bar**: the whole bar shows how full the battery is.
 - **Bar that fills up**: battery, song and clock in the bar show how full they are.
 - **Neon bar**: a dark bar that glows.
