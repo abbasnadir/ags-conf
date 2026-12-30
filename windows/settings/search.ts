@@ -96,7 +96,8 @@ export function entriesOf(where: Pick<Entry, "path" | "place">, root: Gtk.Widget
         if (isSection || isRow(widget)) {
             const title = titleOf(widget, isSection ? "settings-section-title" : "settings-title")
             if (title) found.push({ ...where, title, section: isSection ? "" : section, words: wordsOf(widget), widget })
-            if (title && (isSection || !section)) section = title
+            // What is folded into a row belongs to it.
+            if (title) section = isSection || !section ? title : `${section} › ${title}`
         }
         for (const c of children(widget)) walk(c, section)
     }

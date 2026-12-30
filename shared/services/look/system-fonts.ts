@@ -16,12 +16,9 @@ const SCHEMA = "org.gnome.desktop.interface"
 const schema = Gio.SettingsSchemaSource.get_default()?.lookup(SCHEMA, true)
 const settings = schema ? new Gio.Settings({ settingsSchema: schema }) : null
 
-/** Has the size at its end, such as "Adwaita Sans 11" */
-const familyOf = (font: string) => Pango.FontDescription.from_string(font).get_family() ?? ""
-
 const FOLDER = `${GLib.get_user_config_dir()}/fontconfig/conf.d`
 
-type Style = { family: string; weight: number; italic: boolean }
+type Style = { family: string; size: number; weight: number; italic: boolean }
 
 /** `stands` are the names that programs use when any font of this kind will do. Null takes the file away. */
 function writeRule(file: string, stands: string[], font: Style | null) {
@@ -56,29 +53,33 @@ function writeRule(file: string, stands: string[], font: Style | null) {
 
 function desktopFont(key: string, file: string, stands: string[]) {
     const has = settings && schema!.has_key(key)
-    const read = (): Style | null => {
-        if (!has || !settings.get_user_value(key)) return null
-        const font = Pango.FontDescription.from_string(settings.get_string(key))
-        return { family: font.get_family() ?? "", weight: font.get_weight(), italic: font.get_style() !== Pango.Style.NORMAL }
+    const styleOf = (text: string): Style => {
+        const font = Pango.FontDescription.from_string(text)
+        return { family: font.get_family() ?? "", size: font.get_size() / Pango.SCALE || 11, weight: font.get_weight(), italic: font.get_style() !== Pango.Style.NORMAL }
     }
-    const usual = has ? familyOf(settings.get_default_value(key)?.get_string()[0] ?? "") : ""
+    const usual = styleOf(has ? (settings.get_default_value(key)?.get_string()[0] ?? "") : "")
+    /** Null when nobody changed it */
+    const read = () => (has && settings.get_user_value(key) ? styleOf(settings.get_string(key)) : null)
     const [style, setStyle] = createState(read(), { equals: (a, b) => JSON.stringify(a) === JSON.stringify(b) })
     if (has) settings.connect(`changed::${key}`, () => setStyle(read()))
 
     /** Null goes back to the default. */
     function save(change: Partial<Style> | null) {
         if (!has) return
-        const next = change && { ...(read() ?? { family: usual, weight: 400, italic: false }), ...change }
+        const next = change && { ...(read() ?? usual), ...change }
         if (next) {
             const font = Pango.FontDescription.from_string(settings.get_string(key))
             font.unset_fields(Pango.FontMask.STRETCH | Pango.FontMask.VARIANT)
             font.set_family(next.family)
+            font.set_size(Math.round(next.size * Pango.SCALE))
             font.set_weight(next.weight as Pango.Weight)
             font.set_style(next.italic ? Pango.Style.ITALIC : Pango.Style.NORMAL)
             settings.set_string(key, font.to_string())
         } else settings.reset(key)
         setStyle(read())
-        if (!writeRule(file, stands, next))
+        // Apps that get their font from there have a size of their own.
+        const isSize = change && Object.keys(change).join() === "size"
+        if (!isSize && !writeRule(file, stands, next))
             notify("Some apps don't get the new font", `The shell can't change ${FOLDER}. Apps that are made with GTK use the font anyway.`)
     }
     function option<T>(of: (style: Style | null) => T, set: (value: T) => void): Option<T> {
@@ -87,6 +88,7 @@ function desktopFont(key: string, file: string, stands: string[]) {
     }
     return {
         family: option((s) => s?.family ?? "", (family) => save(family ? { family } : null)),
+        size: option((s) => (s ?? usual).size, (size) => size !== (style.peek() ?? usual).size && save({ size })),
         weight: option((s) => String(s?.weight ?? ""), (weight) => (weight || style.peek()) && save({ weight: Number(weight) || 400 })),
         italic: option((s) => s?.italic ?? false, (italic) => italic !== (style.peek()?.italic ?? false) && save({ italic })),
         usual,

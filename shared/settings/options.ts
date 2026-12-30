@@ -35,6 +35,7 @@ import { Surface, SurfaceLook } from "./types"
 /** "driver/pwm1_enable" or a file in /sys, see shared/services/devices/fans.ts */
 const fanFile = matching(/^$|^\w+\/pwm\d+_enable$|^\/sys\/(?!.*\.\.)[\w/.:-]+$/)
 
+const fontWeight = matching(/^[1-9]00$/)
 const shortcut = optIn("shortcuts.json")
 const ai = optIn("ai.json")
 
@@ -54,7 +55,7 @@ export const settings = {
         /** empty = the default font */
         font: opt("theme.font", "", line),
         /** of normal text, "" = as designed. What is bolder or lighter changes as much. */
-        fontWeight: opt<string>("theme.fontWeight", "", oneOf("", "100", "200", "300", "400", "500", "600", "700", "800", "900")),
+        fontWeight: opt("theme.fontWeight", "", either(oneOf(""), fontWeight)),
         fontItalic: opt("theme.fontItalic", false),
         fontScale: opt("theme.fontScale", 1, between(0.5, 2)),
         saved: opt("theme.saved", [], savedThemes),
@@ -239,7 +240,7 @@ export const settings = {
         /** stacked = hours above minutes */
         clockStyle: opt("lock.clockStyle", "line", oneOf("line", "stacked")),
         clockSize: opt("lock.clockSize", 112, between(20, 400)),
-        clockWeight: opt("lock.clockWeight", "300", oneOf("200", "300", "500", "800")),
+        clockWeight: opt<string>("lock.clockWeight", "300", fontWeight),
         clockColor: opt("lock.clockColor", "", color),
         /** empty = the font of the shell */
         clockFont: opt("lock.clockFont", "", line),

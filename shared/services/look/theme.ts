@@ -6,7 +6,7 @@ import { applyOverrides, ColorOverrides, ColorRole, contrast, hexToHsl, refine }
 import { currentTool } from "../../lib/tools"
 import { CACHE_DIR, clamp, debounce, ensureDir, exists, readText, sh, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
-import { setGtkMode, writeAppColors } from "./app-colors"
+import { setGtkMode, setGtkTextSize, writeAppColors } from "./app-colors"
 import { addedFonts, USUAL_WEIGHT } from "./fonts"
 import { itemCss } from "./item-css"
 import { lockCss } from "./lock-css"
@@ -45,6 +45,7 @@ function applyCss(colors: Record<string, string>) {
     const vars: Record<string, string> = { ...defaults, ...styleVars() }
     for (const [k, v] of Object.entries(colors)) vars[k.replace(/_/g, "-")] = v
     const scale = settings.theme.fontScale.peek()
+    setGtkTextSize(scale)
     let css = baseCss.replace(/var\(--([\w-]+)\)/g, (m, k: string) => vars[k] ?? m)
     if (scale !== 1) {
         css = css.replace(/font-size:\s*([\d.]+)px/g, (_, px) => `font-size: ${(Number(px) * scale).toFixed(1)}px`)

@@ -49,6 +49,13 @@ export const writeAppColors = debounce(400, (c: Record<string, string>) => {
     }
 })
 
+/** Text without a size of its own follows the font of the system otherwise, which has its own setting. */
+export function setGtkTextSize(scale: number) {
+    const gtk = Gtk.Settings.get_default()
+    const font = `Sans ${(11 * scale).toFixed(1)}`
+    if (gtk && gtk.gtkFontName !== font) gtk.gtkFontName = font
+}
+
 /** Parts without colors of their own follow the system otherwise, and are unreadable when that differs. */
 export function setGtkMode(dark: boolean) {
     const gtk = Gtk.Settings.get_default()

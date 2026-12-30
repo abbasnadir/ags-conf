@@ -139,19 +139,15 @@ function ClockAndDate() {
                 ]}
                 visible={on}
             />
-            <SliderRow title="Size" option={lock.clockSize} min={40} max={260} step={4} format={px} visible={on} />
-            <ChoiceRow
-                title="Thickness"
-                option={lock.clockWeight}
-                options={[
-                    { id: "200", label: "Thin" },
-                    { id: "300", label: "Light" },
-                    { id: "500", label: "Medium" },
-                    { id: "800", label: "Bold" },
-                ]}
+            <FontRow
+                title="Clock font"
+                option={lock.clockFont}
+                usual="Same as the shell"
+                family={createComputed(() => lock.clockFont() || settings.theme.font() || "Google Sans Flex")}
+                size={{ option: lock.clockSize, usual: 112, min: 40, max: 260, step: 4, format: px }}
+                weight={{ option: lock.clockWeight, reset: "300", usual: 300 }}
                 visible={on}
             />
-            <FontRow title="Font" option={lock.clockFont} usual="Default" visible={on} />
             <ColorRow title="Color of the clock" option={lock.clockColor} usualColor={lock.textColor.get((c) => c || "#ffffff")} visible={on} />
             <ChipsRow title="Date" option={lock.date} options={DATES.map((f) => ({ id: f, label: (f && formatNow(f)) || "None" }))} />
             <SliderRow title="Size of the date" option={lock.dateSize} min={12} max={48} step={1} format={px} visible={lock.date.get((d) => d !== "")} />

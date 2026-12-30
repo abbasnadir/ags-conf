@@ -22,6 +22,8 @@ const { corners } = settings
 export const themeScreens = ["wallpaper"]
 export const ThemeScreen = () => <WallpaperScreen />
 
+const points = (v: number) => `${v} pt`
+
 export default function ThemePage() {
     return (
         <Page
@@ -64,28 +66,32 @@ export default function ThemePage() {
             </Section>
             <Section title="Shape and text">
                 <SliderRow title="Roundness" option={theme.roundness} min={0} max={1.4} step={0.05} format={percent} />
-                <SliderRow title="Text size" option={theme.fontScale} min={0.8} max={1.3} step={0.05} format={percent} />
                 <FontRow
                     title="Shell font"
                     option={theme.font}
                     usual="Google Sans Flex"
-                    style={{ weight: theme.fontWeight, italic: theme.fontItalic }}
-                    usualWeight={USUAL_WEIGHT}
+                    size={{ option: theme.fontScale, usual: 1, min: 0.8, max: 1.3, step: 0.05, format: percent }}
+                    weight={{ option: theme.fontWeight, reset: "", usual: USUAL_WEIGHT }}
+                    italic={theme.fontItalic}
                 />
                 <FontRow
                     title="System font"
                     hint="Your other apps use this font, except for those with a font setting of their own. You may have to restart open apps."
                     option={systemFont.family}
-                    style={systemFont}
-                    usual={systemFont.usual}
+                    usual={systemFont.usual.family}
+                    size={{ option: systemFont.size, usual: systemFont.usual.size, min: 6, max: 24, step: 0.5, format: points }}
+                    weight={{ option: systemFont.weight, reset: "", usual: 400 }}
+                    italic={systemFont.italic}
                     visible={systemFont.canSet}
                 />
                 <FontRow
                     title="Terminal font"
-                    hint="Terminals and code need a font where every letter has the same width, so you only see those here."
+                    hint="Terminals and code need a font where every letter has the same width, so you only see those here. Many terminals have their own setting for the size."
                     option={terminalFont.family}
-                    style={terminalFont}
-                    usual={terminalFont.usual}
+                    usual={terminalFont.usual.family}
+                    size={{ option: terminalFont.size, usual: terminalFont.usual.size, min: 6, max: 24, step: 0.5, format: points }}
+                    weight={{ option: terminalFont.weight, reset: "", usual: 400 }}
+                    italic={terminalFont.italic}
                     visible={terminalFont.canSet}
                     even
                 />
