@@ -47,11 +47,9 @@
     background-color: var(--primary);
     background-size: cover;
     background-position: center;
-    animation: record-turns 5s linear infinite;
-    animation-play-state: paused;
 }
 #record-player.playing .cover {
-    animation-play-state: running;
+    animation: record-turns 5s linear infinite;
 }
 @keyframes record-turns {
     to { transform: rotate(360deg); }

@@ -1,12 +1,12 @@
 // A widget that a style brings along: its parts lie on top of each other, and the style draws them.
 import { Gtk } from "ags/gtk4"
 import AstalMpris from "gi://AstalMpris"
-import { Accessor, createBinding, createComputed } from "gnim"
+import { Accessor, createBinding, createComputed, createState } from "gnim"
 import { Side, StyleWidget as Definition, WidgetPart } from "../lib/css-widgets"
 import { pictureStyle } from "../lib/image"
 import { activePlayer } from "../services/desktop/media"
 import { batteryCharging, batteryPresent } from "../services/devices/battery"
-import { liveText } from "../services/look/live-values"
+import { giveLive, liveText, usesOf } from "../services/look/live-values"
 import { settings } from "../settings/options"
 
 const { START, CENTER, END, FILL } = Gtk.Align
@@ -18,7 +18,7 @@ const playing = createComputed(() => {
     return !!player && createBinding(player, "playbackStatus")() === AstalMpris.PlaybackStatus.PLAYING
 })
 
-function Part({ part, isPrivate }: { part: WidgetPart; isPrivate: Accessor<boolean> }) {
+function Part({ part, isPrivate, isSeen }: { part: WidgetPart; isPrivate: Accessor<boolean>; isSeen: Accessor<boolean> }) {
     const place = {
         class: part.name,
         hexpand: true,
@@ -27,7 +27,7 @@ function Part({ part, isPrivate }: { part: WidgetPart; isPrivate: Accessor<boole
         valign: part.fill ? FILL : alignOf(part.sides, "top", "bottom"),
     }
     // Only what others wrote can be too long. GTK also cuts texts that would fit when their letters are further apart.
-    if (part.text !== null) return <label {...place} label={liveText(part.text, isPrivate)} ellipsize={/\[(title|artist|album)\]/.test(part.text) ? 3 : 0} />
+    if (part.text !== null) return <label {...place} label={liveText(part.text, isPrivate, isSeen)} ellipsize={/\[(title|artist|album)\]/.test(part.text) ? 3 : 0} />
     if (!part.cover) return <box {...place} />
     const cover = createComputed(() => {
         const player = isPrivate() ? null : activePlayer()
@@ -36,8 +36,16 @@ function Part({ part, isPrivate }: { part: WidgetPart; isPrivate: Accessor<boole
     return <box {...place} css={cover} />
 }
 
-export function StyleWidget({ widget, where, name = widget.name }: { widget: Definition; where: string; name?: string }) {
-    const { width, height, parts } = widget
+type Props = {
+    widget: Definition
+    where: string
+    /** Live values that its rules use, when it isn't one of the styles that are on */
+    uses?: Accessor<string[]>
+}
+
+export function StyleWidget({ widget, where, uses = usesOf(widget.name) }: Props) {
+    const { name, width, height, parts } = widget
+    const [isSeen, setSeen] = createState(false)
     const isPrivate = createComputed(() => where === "lock-screen" && !settings.lock.music())
     const states = createComputed(() =>
         [
@@ -50,11 +58,21 @@ export function StyleWidget({ widget, where, name = widget.name }: { widget: Def
         ].join(" "),
     )
     return (
-        <overlay name={name} class={states} widthRequest={width} heightRequest={height} halign={CENTER} valign={CENTER}>
+        <overlay
+            name={name}
+            class={states}
+            widthRequest={width}
+            heightRequest={height}
+            halign={CENTER}
+            valign={CENTER}
+            onMap={() => setSeen(true)}
+            onUnmap={() => setSeen(false)}
+            $={(self) => giveLive(self, uses)}
+        >
             <box widthRequest={width} heightRequest={height} />
             {parts.map((part) => (
                 <box $type="overlay" canTarget={false}>
-                    <Part part={part} isPrivate={isPrivate} />
+                    <Part part={part} isPrivate={isPrivate} isSeen={isSeen} />
                 </box>
             ))}
         </overlay>

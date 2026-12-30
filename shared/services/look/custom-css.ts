@@ -18,7 +18,7 @@ import { settings } from "../../settings/options"
 import { OwnStyle } from "../../settings/schema"
 import { Option } from "../../settings/store"
 import { notify } from "../desktop/notifications"
-import { checkLive, isLiveText, liveVar, samples, usedIn, useLive, withoutMarks } from "./live-values"
+import { checkLive, isLiveText, liveVar, samples, useLive, withoutMarks } from "./live-values"
 import { cssVars, fillVars } from "./stylesheet"
 
 export type StyleKind = "own" | "shared"
@@ -218,8 +218,8 @@ function apply() {
     const web: Record<StyleId, WebFile[]> = {}
     // Above the shell's own style, in the order of the lists.
     active.forEach((id, i) => load(id, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1 + i, errors, web))
-    useLive("styles", new Set([...loaded.values()].flatMap((s) => [...usedIn(s.css)])))
     const shown = active.flatMap((id) => loaded.get(id)?.widgets ?? [])
+    useLive([...loaded.values()].map((s) => s.css).join("\n"), shown.map((w) => w.name))
     if (JSON.stringify(shown) !== JSON.stringify(widgets.peek())) setWidgets(shown)
     if (JSON.stringify(errors) !== JSON.stringify(problems.peek())) setProblems(errors)
     // The question about them is one of those that switch the styles off.

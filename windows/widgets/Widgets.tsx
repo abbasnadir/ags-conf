@@ -52,7 +52,8 @@ function WidgetWindow({ monitor, where, allowed }: { monitor: Gdk.Monitor; where
     const { TOP, BOTTOM, LEFT, RIGHT } = Astal.WindowAnchor
     const isLock = where === "lock-screen"
     const screen = monitor.get_connector() ?? ""
-    const mine = widgets((all) => all.filter((w) => w.on.includes(where) && (!w.screen || w.screen === screen)).map((w) => JSON.stringify(w)))
+    // The same widget in two styles is there once.
+    const mine = widgets((all) => [...new Set(all.filter((w) => w.on.includes(where) && (!w.screen || w.screen === screen)).map((w) => JSON.stringify(w)))])
     const [shown, setShown] = createState(false)
     return (
         <window

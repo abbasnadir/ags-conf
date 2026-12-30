@@ -1,11 +1,11 @@
-// The examples, each with a small live picture of what it looks like in the colors that are used now.
+// The examples, each with a small picture of what it looks like in the colors that are used now. It moves under the mouse.
 import { Gdk, Gtk } from "ags/gtk4"
 import Gsk from "gi://Gsk"
 import Graphene from "gi://Graphene"
-import { onCleanup } from "gnim"
+import { Accessor, createState, onCleanup } from "gnim"
 import { readWidgets, StyleWidget as Definition } from "../../../../shared/lib/css-widgets"
 import { addStyle } from "../../../../shared/services/look/custom-css"
-import { liveVar, usedIn, useLive } from "../../../../shared/services/look/live-values"
+import { giveLive, liveValueNow, liveVar, usedIn } from "../../../../shared/services/look/live-values"
 import { cssVars, fillVars } from "../../../../shared/services/look/stylesheet"
 import { Icon } from "../../../../shared/ui/Icon"
 import { StyleWidget } from "../../../../shared/ui/StyleWidget"
@@ -18,7 +18,9 @@ const HEIGHT = 180
 const BARS = { width: 240, height: 112 }
 const none = () => {}
 /** For values that say nothing at the moment, such as those of the battery on a PC without one */
-const SAMPLES: Record<string, string> = { battery: "80", song: "60" }
+const SAMPLES: Record<string, string> = { battery: "80", song: "60", cpu: "35", memory: "60" }
+/** Nothing plays most of the time, and the picture should still show it. */
+const TEXTS: Record<string, string> = { ...SAMPLES, title: "Your song", artist: "Your artist" }
 
 /** What the bar has, for styles that change it */
 function SmallBar() {
@@ -77,20 +79,24 @@ const onlyIn = (css: string, name: string) =>
         /^\s*(@|to\b|from\b|\d)/.test(selector) ? all : `${selector.split(",").map((s) => `\n#${name} ${s.trim()}`).join(",")} {`,
     )
 
-/** Nothing plays most of the time, and the picture should still show it. */
-const withSong = (widget: Definition): Definition => ({
+const withSamples = (widget: Definition): Definition => ({
     ...widget,
-    parts: widget.parts.map((p) => ({ ...p, text: p.text?.replace("[title]", "Your song").replace("[artist]", "Your artist") ?? null })),
+    name: `example-${widget.name}`,
+    parts: widget.parts.map((p) => ({ ...p, text: p.text?.replace(/\[([a-z]+)\]/g, (all, name) => TEXTS[name] ?? all) ?? null })),
 })
 
-function Picture({ example, name }: { example: Example; name: string }) {
+function Picture({ example, name, moves }: { example: Example; name: string; moves: Accessor<boolean> }) {
     const { css, widgets } = readWidgets(example.css, none)
     const provider = new Gtk.CssProvider()
+    const [uses, setUses] = createState<string[]>([])
     const load = () => {
         // The distance to the edge of the screen has no place here.
-        const own = widgets.map((w) => `#${name} #${w.name} { margin: 0; }`).join("\n")
-        const filled = fillVars(`${onlyIn(css, name)}\n${own}`, none, (value) => SAMPLES[value] ?? liveVar(value))
-        useLive(name, usedIn(filled))
+        const own = widgets.map((w) => `#${w.name} { margin: 0; }`).join("\n")
+        // With names of their own, or your styles would change and move the pictures too.
+        const all = widgets.reduce((text, w) => text.replace(new RegExp(`#${w.name}(?![\\w-])`, "g"), `#example-${w.name}`), onlyIn(`${css}\n${own}`, name))
+        const isMoving = moves.peek()
+        const filled = fillVars(isMoving ? all : all.replace(/\banimation\s*:[^;}]*;/g, "animation: none;"), none, (value) => SAMPLES[value] ?? (isMoving ? liveVar(value) : liveValueNow(value)))
+        setUses([...usedIn(filled)])
         provider.load_from_string(filled)
     }
     const display = Gdk.Display.get_default()!
@@ -102,13 +108,13 @@ function Picture({ example, name }: { example: Example; name: string }) {
     const show = () => {
         hide()
         load()
-        const forget = cssVars.subscribe(load)
+        const forget = [cssVars, moves].map((state) => state.subscribe(load))
         // Above your own styles, which can be about the same parts.
         Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 900)
         stop = () => {
-            forget()
+            forget.forEach((f) => f())
             Gtk.StyleContext.remove_provider_for_display(display, provider)
-            useLive(name, new Set())
+            setUses([])
         }
     }
     onCleanup(hide)
@@ -116,7 +122,8 @@ function Picture({ example, name }: { example: Example; name: string }) {
     const [widget] = widgets
     const { width, height } = widget ?? BARS
     const scale = Math.min((WIDTH - 24) / width, (HEIGHT - 20) / height, 1)
-    const child = widget ? StyleWidget({ widget: withSong(widget), where: `${widget.on[0]} has-song playing has-battery` }) : SmallBar()
+    const child = widget ? StyleWidget({ widget: withSamples(widget), where: `${widget.on[0]} has-song playing has-battery`, uses }) : SmallBar()
+    if (!widget) giveLive(child, uses)
     return (
         <box name={name} class="css-example-picture" overflow={Gtk.Overflow.HIDDEN} canTarget={false} onMap={show} onUnmap={hide}>
             <Gtk.Fixed
@@ -134,11 +141,25 @@ function Picture({ example, name }: { example: Example; name: string }) {
     )
 }
 
-export function Examples() {
-    const add = ({ title, css }: Example) => {
-        addStyle(title, css)
-        tell(`“${title}” is one of your styles now`)
+function ExampleButton({ example, name }: { example: Example; name: string }) {
+    const [moves, setMoves] = createState(false)
+    const add = () => {
+        addStyle(example.title, example.css)
+        tell(`“${example.title}” is one of your styles now`)
     }
+    return (
+        <button class="css-example" onClicked={add}>
+            <Gtk.EventControllerMotion onEnter={() => setMoves(true)} onLeave={() => setMoves(false)} />
+            <box orientation={Gtk.Orientation.VERTICAL}>
+                <Picture example={example} name={name} moves={moves} />
+                <label class="settings-title" label={example.title} xalign={0} />
+                <label class="hint" label={example.text} xalign={0} wrap widthChars={10} maxWidthChars={10} />
+            </box>
+        </button>
+    )
+}
+
+export function Examples() {
     const rows = EXAMPLES.flatMap((_, i) => (i % 2 ? [] : [EXAMPLES.slice(i, i + 2)]))
     return (
         <Block>
@@ -146,13 +167,7 @@ export function Examples() {
                 {rows.map((row) => (
                     <box spacing={12} homogeneous>
                         {row.map((example) => (
-                            <button class="css-example" onClicked={() => add(example)}>
-                                <box orientation={Gtk.Orientation.VERTICAL}>
-                                    <Picture example={example} name={`css-example-${EXAMPLES.indexOf(example)}`} />
-                                    <label class="settings-title" label={example.title} xalign={0} />
-                                    <label class="hint" label={example.text} xalign={0} wrap widthChars={10} maxWidthChars={10} />
-                                </box>
-                            </button>
+                            <ExampleButton example={example} name={`css-example-${EXAMPLES.indexOf(example)}`} />
                         ))}
                     </box>
                 ))}

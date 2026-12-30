@@ -82,7 +82,8 @@ ways inside of a repeat, or an unfinished style freezes the shell.
 
 Styles can also bring widgets and use live values. `shared/lib/css-widgets.ts` takes `@widget` out of a style before anything else reads it, and
 `windows/widgets/` shows them. `shared/services/look/live-values.ts` has the values: only the ones that a style uses are read, and GTK fills them in from a
-small style on every window. A live value has a secret ending inside of GTK, so that one style can't change it for the others. `checkLive()` leaves out lines
+small style on the widgets that need them, while they can be seen. Don't put them on more than that, because GTK goes through everything inside at every
+change. A live value has a secret ending inside of GTK, so that one style can't change it for the others. `checkLive()` leaves out lines
 that could divide by 0, because GTK crashes when it turns something without an end. A new value needs a line in `LIVE` and in `docs/css.md`.
 
 Each option checks what it gets, also from themes. Text, numbers and switches are checked by the type of their default. For anything else, give `opt()` a check as its last
