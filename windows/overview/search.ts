@@ -3,9 +3,10 @@ import GLib from "gi://GLib"
 import AstalApps from "gi://AstalApps"
 import { appIcon, desktopIcon } from "../../shared/lib/app-icons"
 import { appBinary, getApps, launchApp } from "../../shared/lib/apps"
-import { dsp, hstate } from "../../shared/lib/hyprland"
+import { dsp, hstate, refOf } from "../../shared/lib/hyprland"
 import { runTool } from "../../shared/lib/tools"
 import { launch, sh, which } from "../../shared/lib/util"
+import { lookOf, workspaceTitle } from "../../shared/services/desktop/workspaces"
 import { settings } from "../../shared/settings/options"
 import { calcResults, looksLikeMath } from "./calculator"
 import { quote, Result } from "./result"
@@ -105,7 +106,7 @@ function windowResults(text: string): Result[] {
         .map((c) => ({
             icon: appIcon(c.class),
             title: c.title || c.class,
-            subtitle: `${c.class} · ${c.workspace.id > 0 ? `Workspace ${c.workspace.id}` : c.workspace.name}`,
+            subtitle: `${c.class} · ${workspaceTitle(refOf(c.workspace), lookOf(refOf(c.workspace)))}`,
             action: "Focus",
             activate: () => dsp.focusWindow(c.address),
         }))

@@ -128,13 +128,22 @@ export async function setRefresh(output: string, speed: "high" | "low", mode: st
 // on relevant socket events. One refresh = 3 IPC round-trips.
 // ---------------------------------------------------------------------------
 
+/** Only numbered ones have an id. The address is what the others were created as, `name` is what they are called now. */
+type WorkspaceInfo = { id?: number; address?: string; name: string }
+
+/** What settings and dispatchers call a workspace: "3", "name:mail" or "special:magic" */
+export function refOf({ id, name, address = name }: WorkspaceInfo): string {
+    if (name.startsWith("special:")) return name
+    return id && id > 0 ? String(id) : `name:${address.replace(/^name:/, "")}`
+}
+
 export interface HClient {
     address: string
     class: string
     title: string
     at: [number, number]
     size: [number, number]
-    workspace: { id: number; name: string }
+    workspace: WorkspaceInfo
     monitor: number
     floating: boolean
     fullscreen: number
@@ -144,9 +153,9 @@ export interface HClient {
     mapped?: boolean
 }
 
-interface HWorkspace {
-    id: number
-    name: string
+interface HWorkspace extends WorkspaceInfo {
+    /** stays without windows */
+    ispersistent?: boolean
     monitor: string
     monitorID: number
     windows: number
@@ -163,8 +172,9 @@ export interface HMonitor {
     transform: number
     reserved: [number, number, number, number]
     focused: boolean
-    activeWorkspace: { id: number; name: string }
-    specialWorkspace: { id: number; name: string }
+    activeWorkspace: WorkspaceInfo
+    /** its name is empty when none is open */
+    specialWorkspace: WorkspaceInfo
 }
 
 export interface HState {

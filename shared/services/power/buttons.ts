@@ -50,7 +50,7 @@ function syncButtons() {
     const add = (option: () => ButtonAction, handles: string, keys: string[], request: string) => {
         if (option() === "system") return
         what.push(handles)
-        for (const k of keys) binds.push(`hl.bind(${luaStr(k)}, hl.dsp.exec_cmd(${luaStr(`ags request button ${request}`)}), { locked = true })`)
+        for (const k of keys) binds.push(`bind(${luaStr(k)}, hl.dsp.exec_cmd(${luaStr(`ags request button ${request}`)}), { locked = true })`)
     }
     add(powerButton.peek, "handle-power-key", ["XF86PowerOff"], "power")
     add(sleepButton.peek, "handle-suspend-key", ["XF86Sleep"], "sleep")
@@ -58,12 +58,13 @@ function syncButtons() {
     if (name) {
         add(lid.peek, "handle-lid-switch", [`switch:on:${name}`], "lid")
         if (lid.peek() !== "system") {
-            binds.push(`hl.bind(${luaStr(`switch:off:${name}`)}, hl.dsp.dpms({ action = "on" }), { locked = true })`)
+            binds.push(`bind(${luaStr(`switch:off:${name}`)}, hl.dsp.dpms({ action = "on" }), { locked = true })`)
         }
     }
     if (!takeOver(what)) binds.length = 0
     evalLua(
         `for _, b in ipairs(ags_power_binds or {}) do pcall(function() b:unbind() end) end ` +
+            `local bind = ags_keys and ags_keys.bind or hl.bind ` +
             `ags_power_binds = { ${binds.join(", ")} }`,
     )
 }

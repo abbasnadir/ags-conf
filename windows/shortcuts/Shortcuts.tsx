@@ -13,6 +13,38 @@ const COLUMNS = 3
 type Line = { label: string; keys: string[] }
 type Card = { title: string; lines: Line[] }
 
+const ARROWS = ["←", "→", "↑", "↓"]
+
+/** Names for both directions */
+const PAIRS: Record<string, string> = {
+    "Focus": "Focus a window",
+    "Go to the next workspace": "Next workspace",
+    "Move the window to the next workspace": "Move the window there",
+}
+
+/** The same with other arrows or keys becomes one line, such as "Focus left" and "Focus right". */
+function merge(lines: Line[]): Line[] {
+    const rows = new Map<string, Line>()
+    for (const { label, keys } of lines) {
+        const last = keys.at(-1)!
+        const isDirection = ARROWS.includes(last) || last.startsWith("Scroll ")
+        const name = isDirection ? label.replace(/ (left|right|up|down)$/, "").replace("previous", "next") : label
+        const at = JSON.stringify([name, keys.slice(0, -1), isDirection && last.split(" ")[0].replace(/^[^S].*/, "arrows")])
+        const row = rows.get(at)
+        if (!row) rows.set(at, { label, keys: [...keys] })
+        else {
+            const all = [...row.keys.at(-1)!.split(" "), last]
+            row.label = PAIRS[name] ?? name
+            row.keys[row.keys.length - 1] = !isDirection
+                ? `${row.keys.at(-1)} / ${last}`
+                : last.startsWith("Scroll ")
+                  ? "Scroll"
+                  : ARROWS.filter((a) => all.includes(a)).join(" ")
+        }
+    }
+    return [...rows.values()]
+}
+
 /** Ten workspaces on the keys 1 to 0 become one line. */
 function shorten(lines: (Line & { id: string })[]): Line[] {
     const rest: Line[] = []
@@ -28,7 +60,7 @@ function shorten(lines: (Line & { id: string })[]): Line[] {
         if (row) row.keys[row.keys.length - 1] = `${row.keys.at(-1)!.split(" ")[0]} – ${keys.at(-1)}`
         else rows.set(start, { label: kind === "go" ? "Go to a workspace" : "Move the window to one", keys: [...keys] })
     }
-    return [...rows.values(), ...rest]
+    return [...rows.values(), ...merge(rest)]
 }
 
 function cards(query: string): Card[] {
@@ -36,6 +68,8 @@ function cards(query: string): Card[] {
     const lines = shortcuts()
         .filter(works)
         .map((s) => ({ id: s.id, group: s.group, label: s.label, text: keysOf(s) }))
+        // The volume and brightness keys say themselves what they do.
+        .filter((s) => words !== "" || !/^XF86(Audio|MonBrightness)\w+$/i.test(s.text))
         .filter((s) => s.text && `${s.label} ${s.group} ${prettyKeys(s.text)}`.toLowerCase().includes(words))
         .map((s) => ({ ...s, keys: keyCaps(s.text) }))
     return GROUPS.map((title) => ({ title, lines: shorten(lines.filter((l) => l.group === title)) })).filter((c) => c.lines.length)

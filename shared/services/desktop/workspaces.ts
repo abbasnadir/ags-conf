@@ -1,7 +1,7 @@
 // Names, icons and looks of workspaces, plus adding and removing magic (special) ones.
-// A workspace is referred to by its number as a string, or by "special:<name>".
-import { createComputed, Accessor } from "gnim"
-import { dsp, HState, hstate } from "../../lib/hyprland"
+// A workspace is referred to by its number as a string, by "name:<name>", or by "special:<name>" for magic ones.
+import { createComputed, createState, Accessor } from "gnim"
+import { dsp, HState, hstate, refOf } from "../../lib/hyprland"
 import { settings } from "../../settings/options"
 import { Option } from "../../settings/store"
 import { SpecialWorkspace, WorkspaceLook } from "../../settings/types"
@@ -21,8 +21,24 @@ export function lookOf(ref: string): WorkspaceLook {
 /** Reactive look of one workspace. */
 export const workspaceLook = (ref: string) => createComputed(() => lookOf(ref))
 
+const isNumber = (ref: string) => /^\d+$/.test(ref)
+
+/** Names given in Hyprland, such as `default_name` for a numbered workspace */
+const [givenNames, setGivenNames] = createState<Record<string, string>>({})
+hstate.subscribe(() => {
+    const plain = (ref: string) => ref.replace(/^name:/, "")
+    const all = hstate.peek().workspaces.map((w) => [refOf(w), w.name] as const)
+    const next = Object.fromEntries(all.filter(([ref, name]) => !isSpecial(ref) && name && name !== plain(ref)))
+    // Windows change all the time, names hardly ever.
+    if (JSON.stringify(next) !== JSON.stringify(givenNames.peek())) setGivenNames(next)
+})
+
+/** What a workspace is called when it has no name in Customize: its number, or its name in Hyprland */
+export const shortName = (ref: string) => givenNames()[ref] ?? ref.replace(/^(name|special):/, "")
+
 export function workspaceTitle(ref: string, look: WorkspaceLook) {
-    return look.label || (isSpecial(ref) ? specialName(ref) : `Workspace ${ref}`)
+    const name = shortName(ref)
+    return look.label || (name === ref ? `Workspace ${ref}` : name)
 }
 
 export function setLook<K extends keyof WorkspaceLook>(ref: string, prop: K, value: WorkspaceLook[K]) {
@@ -50,17 +66,22 @@ export function lookField<K extends keyof WorkspaceLook>(
     return option
 }
 
-/** Numbers of the workspaces that have windows or are on a screen. */
-export function usedWorkspaces(s: HState): number[] {
-    const ids = [...s.clients.map((c) => c.workspace.id), ...s.monitors.map((m) => m.activeWorkspace.id)]
-    return [...new Set(ids)].filter((id) => id > 0).sort((a, b) => a - b)
+/** Without doubles, numbers first and then names */
+export const sorted = (refs: string[]) =>
+    [...new Set(refs)].sort((a, b) => Number(isNumber(b)) - Number(isNumber(a)) || a.localeCompare(b, undefined, { numeric: true }))
+
+/** The workspaces that have windows, are on a screen, or always exist. Magic ones aren't among them. */
+export function usedWorkspaces(s: HState): string[] {
+    const all = [...s.clients.map((c) => c.workspace), ...s.monitors.map((m) => m.activeWorkspace), ...s.workspaces.filter((w) => w.ispersistent)]
+    // A screen that was just plugged in has none yet.
+    return sorted(all.filter((w) => w.name).map(refOf).filter((ref) => !isSpecial(ref)))
 }
 
 /** The first number that isn't taken. */
-export function nextWorkspace(taken: number[]) {
+export function nextWorkspace(taken: string[]): string {
     let id = 1
-    while (taken.includes(id)) id++
-    return id
+    while (taken.includes(String(id))) id++
+    return String(id)
 }
 
 /** Returns the new workspace's reference. */
@@ -74,12 +95,16 @@ export function addSpecial(label: string): string {
     return `special:${name}`
 }
 
+/** Puts a magic workspace that only exists in hyprland.lua into the bar. */
+export const showSpecial = (ref: string) =>
+    specials.set([...specials.peek(), { name: specialName(ref), label: specialName(ref), icon: "auto_awesome" }])
+
 /** Windows that are still inside move to the current workspace, or they'd be out of reach. */
 export async function removeSpecial(ref: string) {
     const { clients, monitors } = hstate.peek()
-    const target = (monitors.find((m) => m.focused) ?? monitors[0])?.activeWorkspace.id
-    if (target !== undefined) {
-        for (const c of clients) if (c.workspace.name === ref) await dsp.moveWindow(c.address, target)
+    const target = (monitors.find((m) => m.focused) ?? monitors[0])?.activeWorkspace
+    if (target) {
+        for (const c of clients) if (c.workspace.name === ref) await dsp.moveWindow(c.address, refOf(target))
     }
     specials.set(specials.peek().filter((w) => `special:${w.name}` !== ref))
 }

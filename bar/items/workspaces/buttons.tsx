@@ -1,9 +1,9 @@
 // Button of one workspace, in the look picked in Customize.
 import { Gtk } from "ags/gtk4"
 import { Accessor, createComputed, With } from "gnim"
-import { dsp, hstate } from "../../../shared/lib/hyprland"
+import { dsp, hstate, refOf } from "../../../shared/lib/hyprland"
 import { ellipsize } from "../../../shared/lib/util"
-import { workspaceLook, workspaceTitle } from "../../../shared/services/desktop/workspaces"
+import { shortName, workspaceLook, workspaceTitle } from "../../../shared/services/desktop/workspaces"
 import { settings } from "../../../shared/settings/options"
 import { WorkspaceLook } from "../../../shared/settings/types"
 import { Icon } from "../../../shared/ui/Icon"
@@ -12,14 +12,14 @@ import { Minimap, monitorFor } from "./Minimap"
 const plural = (n: number) => `${n} window${n === 1 ? "" : "s"}`
 
 /** Icon if there is one, otherwise the name or number. */
-function Badge({ look, fallback, class: cls }: { look: Accessor<WorkspaceLook>; fallback: string; class: string }) {
+function Badge({ look, fallback, class: cls }: { look: Accessor<WorkspaceLook>; fallback: Accessor<string>; class: string }) {
     const css = look((l) => (l.color ? `color: ${l.color};` : ""))
     return (
         <box spacing={3} class={cls} css={css} canTarget={false} halign={Gtk.Align.START} valign={Gtk.Align.CENTER}>
             <box visible={look((l) => !!l.icon)}>
                 <Icon name={look((l) => l.icon ?? "")} size={12} />
             </box>
-            <label visible={look((l) => !l.icon || !!l.label)} label={look((l) => ellipsize(l.label || fallback, 14))} />
+            <label visible={look((l) => !l.icon || !!l.label)} label={createComputed(() => ellipsize(look().label || fallback(), 14))} />
         </box>
     )
 }
@@ -34,15 +34,19 @@ const styleOf = (look: Accessor<WorkspaceLook>) =>
         return own && own !== "default" ? own : settings.bar.workspaceStyle()
     })
 
-export function WorkspaceButton({ id, monitor, height }: { id: number; monitor: string; height: Accessor<number> }) {
-    const active = createComputed(() => monitorFor(hstate().monitors, monitor)?.activeWorkspace.id === id)
-    const count = createComputed(() => hstate().clients.filter((c) => c.workspace.id === id).length)
-    const look = workspaceLook(String(id))
+export function WorkspaceButton({ id, monitor, height }: { id: string; monitor: string; height: Accessor<number> }) {
+    const active = createComputed(() => {
+        const screen = monitorFor(hstate().monitors, monitor)
+        return !!screen && refOf(screen.activeWorkspace) === id
+    })
+    const count = createComputed(() => hstate().clients.filter((c) => refOf(c.workspace) === id).length)
+    const look = workspaceLook(id)
+    const name = createComputed(() => shortName(id))
     const classes = createComputed(() =>
         ["workspace", active() ? "active" : "", count() ? "occupied" : "empty"].join(" "),
     )
     const tooltip = createComputed(() => {
-        const title = workspaceTitle(String(id), look())
+        const title = workspaceTitle(id, look())
         return count() ? `${title} · ${plural(count())}` : title
     })
     // Empty, unfocused workspaces collapse to a numbered pill; the rest show a live minimap.
@@ -56,17 +60,17 @@ export function WorkspaceButton({ id, monitor, height }: { id: number; monitor: 
                         style === "dots" ? (
                             <box class="workspace-dot" valign={Gtk.Align.CENTER} />
                         ) : style === "numbers" ? (
-                            <Badge class="workspace-pill number" look={look} fallback={String(id)} />
+                            <Badge class="workspace-pill number" look={look} fallback={name} />
                         ) : (
                             <box>
                                 <overlay visible={expanded}>
-                                    <Minimap monitor={monitor} height={height} match={(c) => c.workspace.id === id} />
+                                    <Minimap monitor={monitor} height={height} match={(c) => refOf(c.workspace) === id} />
                                     <box $type="overlay" halign={Gtk.Align.START} valign={Gtk.Align.START} canTarget={false}>
-                                        <Badge class="workspace-number" look={look} fallback={String(id)} />
+                                        <Badge class="workspace-number" look={look} fallback={name} />
                                     </box>
                                 </overlay>
                                 <box visible={expanded((e) => !e)}>
-                                    <Badge class="workspace-pill" look={look} fallback={String(id)} />
+                                    <Badge class="workspace-pill" look={look} fallback={name} />
                                 </box>
                             </box>
                         )

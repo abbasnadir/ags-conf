@@ -81,7 +81,9 @@ const workspaceLook = {
     key: keys,
     moveKey: keys,
 }
-export const workspaces = mapOf(matching(/^[1-9]\d{0,5}$/), shape<WorkspaceLook>(workspaceLook))
+/** A numbered workspace, or "name:" and its name. Hyprland allows any text there. */
+export const workspaceRef = matching(/^([1-9]\d{0,5}|name:[^\p{C}]{1,60})$/u)
+export const workspaces = mapOf(workspaceRef, shape<WorkspaceLook>(workspaceLook))
 /** Name of a magic workspace, without "special:" */
 export const magicName = matching(/^[\p{L}\p{N}_.-]{1,60}$/u)
 export const magicWorkspaces = listOf(shape<SpecialWorkspace>({ ...workspaceLook, name: magicName }, ["name"]))

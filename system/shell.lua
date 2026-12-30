@@ -1,6 +1,6 @@
--- AGS shell integration: media keys, layer rules and autostart helpers.
+-- AGS shell integration: shortcuts, layer rules and autostart helpers.
 -- Link it to ~/.config/hypr/ags/shell.lua and add `require("ags.shell")` to the end of hyprland.lua.
--- All other shortcuts are set in the Customize window, which compiles them to ~/.cache/ags-shell/hyprland.lua.
+-- All shortcuts are set in the Customize window, which compiles them to ~/.cache/ags-shell/hyprland.lua.
 
 local config = os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config"
 
@@ -26,6 +26,27 @@ end
 -- Falls back to brightnessctl while the shell isn't running
 local function brightness(direction, step)
 	return hl.dsp.exec_cmd("ags request brightness " .. direction .. " || brightnessctl -q set " .. step .. " || light " .. (direction == "up" and "-A" or "-U") .. " 5")
+end
+
+-- Volume and brightness, which also work on the lock screen and without the shell
+local LEVELS = {
+	["volume up"] = { volume("+"), { locked = true, repeating = true } },
+	["volume down"] = { volume("-"), { locked = true, repeating = true } },
+	["volume mute"] = {
+		hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle || pactl set-sink-mute @DEFAULT_SINK@ toggle"),
+		{ locked = true },
+	},
+	["mic mute"] = {
+		hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle || pactl set-source-mute @DEFAULT_SOURCE@ toggle"),
+		{ locked = true },
+	},
+	["brightness up"] = { brightness("up", "5%+"), { locked = true, repeating = true } },
+	["brightness down"] = { brightness("down", "5%-"), { locked = true, repeating = true } },
+}
+
+-- Also used by hyprland-file.ts, for changes while Hyprland runs
+function ags_level(name)
+	return table.unpack(LEVELS[name] or {})
 end
 
 hl.config({
@@ -93,39 +114,31 @@ local KINDS = {
 	move = function(workspace)
 		return hl.dsp.window.move({ workspace = workspace })
 	end,
+	level = ags_level,
 }
+
+-- Same in shared/services/desktop/hyprland-file.ts: these also work on the lock screen, whatever command is on them.
+local LOCKED = {}
+for name in ("RaiseVolume LowerVolume Mute MicMute Play Pause Stop Next Prev"):gmatch("%a+") do
+	LOCKED["xf86audio" .. name:lower()] = { locked = true, repeating = name:match("Volume$") ~= nil }
+end
+LOCKED.xf86monbrightnessup = { locked = true, repeating = true }
+LOCKED.xf86monbrightnessdown = LOCKED.xf86monbrightnessup
 
 for _, bind in ipairs(type(compiled.binds) == "table" and compiled.binds or {}) do
 	pcall(function()
 		local keys, kind, arg = bind[1], bind[2], bind[3]
 		assert(type(keys) == "string" and (type(arg) == "string" or math.type(arg) == "integer"))
-		local action = KINDS[kind](arg)
+		local action, opts = KINDS[kind](arg)
+		assert(action, "does nothing")
+		opts = opts or kind == "run" and LOCKED[keys:lower()] or nil
 		if ags_keys then
-			ags_keys.own(keys, action)
+			ags_keys.own(keys, action, opts)
 		else
-			rebind(keys, action)
+			rebind(keys, action, opts)
 		end
 	end)
 end
-
---------------------
----- MEDIA KEYS ----
---------------------
-
-rebind("XF86AudioRaiseVolume", volume("+"), { locked = true, repeating = true })
-rebind("XF86AudioLowerVolume", volume("-"), { locked = true, repeating = true })
-rebind(
-	"XF86AudioMute",
-	hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle || pactl set-sink-mute @DEFAULT_SINK@ toggle"),
-	{ locked = true }
-)
-rebind(
-	"XF86AudioMicMute",
-	hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle || pactl set-source-mute @DEFAULT_SOURCE@ toggle"),
-	{ locked = true }
-)
-rebind("XF86MonBrightnessUp", brightness("up", "5%+"), { locked = true, repeating = true })
-rebind("XF86MonBrightnessDown", brightness("down", "5%-"), { locked = true, repeating = true })
 
 ---------------------
 ---- LAYER RULES ----

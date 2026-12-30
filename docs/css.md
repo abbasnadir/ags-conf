@@ -287,6 +287,7 @@ buttons away.
 | `.settings-card` | Card |
 | `.settings-row` | One option |
 | `.settings-title` | Name of an option |
+| `.shortcut-command` | What a shortcut runs, on the Shortcuts page |
 | `.layout-slot` | Place on a bar, on the Bar page |
 | `.layout-chip` | Item in it |
 | `.theme-card` | One theme |

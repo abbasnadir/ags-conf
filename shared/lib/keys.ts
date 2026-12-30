@@ -100,6 +100,7 @@ export function keyCaps(keys: string): string[] {
         .map((part) => {
             const known = NAMES[part.toLowerCase()]
             if (known) return known
+            if (part.length === 1) return part.toUpperCase()
             const name = part.replace(/^XF86/, "").replace(/^Launch(\w+)$/, "Extra key $1").replace(/^code:(\d+)$/, "Key $1")
             return /^(SUPER|CTRL|ALT|SHIFT|TAB|ESCAPE)$/i.test(name) ? name[0].toUpperCase() + name.slice(1).toLowerCase() : name
         })

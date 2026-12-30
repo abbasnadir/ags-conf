@@ -1,14 +1,14 @@
 // Menu with the workspaces that don't fit in the bar.
 import { Gtk } from "ags/gtk4"
-import { Accessor, createState, For } from "gnim"
-import { dsp, hstate } from "../../../shared/lib/hyprland"
+import { Accessor, createComputed, createState, For } from "gnim"
+import { dsp, hstate, refOf } from "../../../shared/lib/hyprland"
 import { ellipsize } from "../../../shared/lib/util"
 import { workspaceLook, workspaceTitle } from "../../../shared/services/desktop/workspaces"
 import { Edge } from "../../../shared/settings/bar"
 import { Icon } from "../../../shared/ui/Icon"
 import { Minimap } from "./Minimap"
 
-export function OverflowMenu({ ids, monitor, edge }: { ids: Accessor<number[]>; monitor: string; edge: Edge }) {
+export function OverflowMenu({ ids, monitor, edge }: { ids: Accessor<string[]>; monitor: string; edge: Edge }) {
     let menu: Gtk.MenuButton
     const [mapHeight] = createState(40)
 
@@ -29,7 +29,7 @@ export function OverflowMenu({ ids, monitor, edge }: { ids: Accessor<number[]>; 
                     <box orientation={Gtk.Orientation.VERTICAL} spacing={2} widthRequest={300}>
                         <For each={ids}>
                             {(id) => {
-                                const windows = hstate((s) => s.clients.filter((c) => c.workspace.id === id))
+                                const windows = hstate((s) => s.clients.filter((c) => refOf(c.workspace) === id))
                                 return (
                                     <button
                                         class="list-item"
@@ -42,12 +42,12 @@ export function OverflowMenu({ ids, monitor, edge }: { ids: Accessor<number[]>; 
                                             <Minimap
                                                 monitor={monitor}
                                                 height={mapHeight}
-                                                match={(c) => c.workspace.id === id}
+                                                match={(c) => refOf(c.workspace) === id}
                                             />
                                             <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER}>
                                                 <label
                                                     class="list-title"
-                                                    label={workspaceLook(String(id))((l) => workspaceTitle(String(id), l))}
+                                                    label={createComputed(() => workspaceTitle(id, workspaceLook(id)()))}
                                                     halign={Gtk.Align.START}
                                                 />
                                                 <label

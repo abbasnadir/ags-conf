@@ -3,7 +3,7 @@ import { Gtk } from "ags/gtk4"
 import { Accessor, createState, onCleanup } from "gnim"
 import { hstate } from "../../../shared/lib/hyprland"
 import { debounce } from "../../../shared/lib/util"
-import { lookOf } from "../../../shared/services/desktop/workspaces"
+import { lookOf, shortName } from "../../../shared/services/desktop/workspaces"
 import { BARS, Edge } from "../../../shared/settings/bar"
 import { settings } from "../../../shared/settings/options"
 
@@ -12,28 +12,30 @@ const GAP = 4
 const MENU = 56
 
 /** Width of a button with the gap after it, about the same as in styles/bar/_workspaces.scss. */
-function buttonWidth(id: number, height: number, ratio: number, empty: boolean) {
-    const { look, label = "", icon } = lookOf(String(id))
+function buttonWidth(id: string, height: number, ratio: number, empty: boolean) {
+    const { look, label: own, icon } = lookOf(id)
+    const name = shortName(id)
+    const label = own || (icon || name === id ? "" : name)
     const style = look && look !== "default" ? look : settings.bar.workspaceStyle()
     if (style === "dots") return 32 + GAP
     if (style === "preview" && !empty) return Math.round(height * ratio) + 6 + GAP
     return Math.max(24, Math.min(label.length, 14) * 7 + (icon ? 21 : 0)) + 6 + GAP
 }
 
-export type Fitting = { first: number[]; second: number[]; menu: number[] }
+export type Fitting = { first: string[]; second: string[]; menu: string[] }
 
 /**
  * Splits workspaces into one row, or two with half the height, and the menu. The ones that come first in
  * `important` stay in the bar.
  */
-export function fit(ids: number[], important: number[], occupied: Set<number>, room: number, heights: [number, number], ratio: number): Fitting {
-    const width = (list: number[], height: number) => list.reduce((sum, id) => sum + buttonWidth(id, height, ratio, !occupied.has(id)), 0)
+export function fit(ids: string[], important: string[], occupied: Set<string>, room: number, heights: [number, number], ratio: number): Fitting {
+    const width = (list: string[], height: number) => list.reduce((sum, id) => sum + buttonWidth(id, height, ratio, !occupied.has(id)), 0)
     if (width(ids, heights[0]) <= room) return { first: ids, second: [], menu: [] }
     const rows = settings.bar.overflow() === "rows" ? 2 : 1
     const height = heights[rows - 1]
     const all = width(ids, height) <= room * rows - (rows - 1) * height * ratio
     const space = (room - (all ? 0 : MENU)) * rows - (rows - 1) * height * ratio
-    const shown: number[] = []
+    const shown: string[] = []
     for (const id of important) if (!shown.length || width([...shown, id], height) <= space) shown.push(id)
     const inBar = ids.filter((id) => shown.includes(id))
     const menu = ids.filter((id) => !shown.includes(id))

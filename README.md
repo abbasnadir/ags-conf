@@ -46,7 +46,7 @@ installed, and Customize > System can pick any of them or your own command:
 
 ## Hyprland
 
-`system/shell.lua` holds the media keys, layer rules and autostart, and loads the shortcuts. Link it:
+`system/shell.lua` holds the layer rules and autostart, and loads the shortcuts, also those for volume and brightness. Link it:
 
 ```sh
 mkdir -p ~/.config/hypr/ags
@@ -68,18 +68,28 @@ require("ags.shell")
 hl.on("hyprland.start", function() hl.exec_cmd(os.getenv("HOME") .. "/.config/ags/system/run.sh") end)
 ```
 
-Your `hyprland.lua` comes first. The shell reads its shortcuts, again after every change of the file, and shows them
-everywhere together with its own. If the file already has a shortcut for something, such as a screenshot or a
-workspace, that is the one you see. A default from the table below is only used when the file doesn't use those keys
-or already do the same.
+The shell reads the shortcuts of your `hyprland.lua` and shows them everywhere together with its own. It does so again as
+soon as you save that file or any other that it loads with `require` or `dofile`, unless `misc.disable_autoreload` is on.
+
+If the file already has a shortcut for something that the shell can do, such as a screenshot or a workspace, that is the
+one you see, instead of the default from the table below. If both use the same keys for different things, the shell wins.
+A notification says so when you save the file, and "Use this one" at the top of Customize > Shortcuts gives the keys
+to your file, for as long as it uses them. The same thing on more than one shortcut is one row with all of its keys.
+
+A shortcut is named after its `description`, if it has one, and otherwise after its command or Lua function:
+`hl.bind("Print", hl.dsp.exec_cmd("grim"), { description = "Screenshot" })`. Those in a submap are listed too, but can only be
+changed in the file.
+When the same keys are in the file more than once, Hyprland does all of it. Each one is listed and says what else its keys do,
+and can be changed or deleted without the others.
 
 The shell never writes to `hyprland.lua`, because one mistake in it can leave you without any shortcuts. What you
 change in Customize is saved with the other settings. From there it is checked and compiled for Hyprland into
 `~/.cache/ags-shell/hyprland.lua`, so shortcuts work before the shell runs. That file holds only data, no code. Editing `hyprland.lua` yourself is fine. Hyprland shows an error at the top of
 the screen when something is wrong with it.
 
-So deleting a shortcut of that file in Customize only switches it off. Customize > Shortcuts > hyprland.lua lists what is
-left of deleted ones, with line numbers, for you to delete there. When you remove a program from the file, also remove
+So deleting or editing a shortcut of that file in Customize only switches it off there. Customize > Shortcuts > hyprland.lua
+lists those, with line numbers, to bring them back or for you to delete in the file. Once a line is gone, what was
+changed about it is forgotten. When you remove a program from the file, also remove
 the shortcuts that use it. Hyprland names their lines if you forget one that is still in use.
 
 | Keys | Action |
@@ -94,9 +104,10 @@ the shortcuts that use it. Hyprland names their lines if you forget one that is 
 | Super+S / Super+A | Magic workspaces (Customize > Workspaces) |
 | Super+W / Super+Shift+W | Wallpaper picker / random wallpaper |
 | Print / Shift+Print | Screenshot region / screen |
+| Volume, mute and brightness keys | What is on them |
 
-Extra keys that only some keyboards have, such as the Copilot key, have no default. Give them something to do with
-Customize > Shortcuts > Add a shortcut.
+Other keys that only some keyboards have, such as the Copilot key, have no default. Give them something to do with
+Customize > Shortcuts.
 
 Everything is also reachable from scripts: `ags request help`.
 
@@ -134,11 +145,13 @@ single option. Until the shell restarts, it opens again where you left it.
   Every background has color, gradient, opacity, picture, corners, border and text color.
 - **Workspaces**: name, icon, color, look and shortcuts of each workspace. The bar shows
   the workspaces in use, as many as there is room for, and the overview always has an empty one. Add, remove and drag
-  magic workspaces.
-- **Shortcuts**: click one and press the new keys, or delete it. "Add a shortcut" gives keys to an app, a command or
-  anything the shell can do. Any command works, and stays on your PC when you share your settings. Extra keys, such as
-  Calculator, work on their own. Letters need Super, Ctrl or Alt, or you couldn't type them anymore. It warns when keys
-  are already used. Everything in `hyprland.lua` is there too.
+  magic workspaces. Workspaces with a shortcut in your `hyprland.lua` are found too, and so are
+  the ones with a name instead of a number (`name:mail`), the ones that always exist (`persistent`), and names from `default_name`.
+- **Shortcuts**: "Your commands" each have a name, a command and its keys, and all three can be changed. Any command works, and
+  stays on your PC when you share your settings. "Built in" is what the shell can do, where you only choose the keys: click
+  them and press the new ones. The button next to the keys opens the command: your own ones can be edited there, and for
+  the built-in ones it shows what they run. Extra keys, such as Calculator, work on their own. Letters need Super, Ctrl or Alt, or you couldn't type them anymore. It warns when keys
+  are already used. The shortcuts in `hyprland.lua` are there too.
 - **Power**: locking, screen off and sleep when nobody uses the PC, what sleep means, what the power button and
   the lid do, and what Gaming and Battery mode change.
 - **System**: which program does each job, and the hardware that was found.
@@ -228,7 +241,7 @@ It follows what you change in Customize: the shell copies the look, the picture 
 | the default of an option | `shared/settings/options.ts` |
 | how something works behind the scenes (network, battery, theme ...) | `shared/services/` |
 | what `ags request ...` can do | `commands/` |
-| media keys, layer rules | `system/shell.lua` |
+| what the volume and brightness keys run, layer rules | `system/shell.lua` |
 
 `bar/`, `sidebar/` and `windows/` only use their own files and `shared/`, so changing one doesn't break another.
 

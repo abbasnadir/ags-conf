@@ -57,6 +57,18 @@ local function call_from(place, fn, ...)
 	return load(code, place.source, "t", { table = table })(fn, table.pack(...))
 end
 
+-- Files that Hyprland doesn't watch. It does so for the config and what that loads with `require`.
+local files = {}
+local raw_dofile = dofile
+if raw_dofile then
+	dofile = function(path, ...)
+		if type(path) == "string" and path:sub(1, 1) == "/" then
+			files[path] = true
+		end
+		return raw_dofile(path, ...)
+	end
+end
+
 -- What each dispatcher was made from, to describe the shortcuts
 local made = setmetatable({}, { __mode = "k" })
 
@@ -83,6 +95,8 @@ watch(hl.dsp, "")
 
 -- Shortcuts of the config, in order: id, keys (as written), now ("" = off), taken (by the shell), place (in the config)
 local list = {}
+-- Shortcuts that only work in a submap. They are shown, but not changed, because their submap decides what they do.
+local inner = {}
 -- Shortcuts of the shell, by canonical keys
 local own = {}
 
@@ -105,15 +119,16 @@ local function apply(entry)
 	return entry.bind
 end
 
-local in_submap = false
+-- Name of the submap that is being defined
+local in_submap = nil
 hl.define_submap = function(name, ...)
 	local args = { ... }
 	for i, arg in ipairs(args) do
 		if type(arg) == "function" then
 			args[i] = function(...)
-				in_submap = true
+				in_submap = name
 				local fine, err = pcall(arg, ...)
-				in_submap = false
+				in_submap = nil
 				if not fine then
 					error(err, 0)
 				end
@@ -123,19 +138,66 @@ hl.define_submap = function(name, ...)
 	return raw_submap(name, table.unpack(args))
 end
 
-hl.bind = function(keys, action, opts)
-	if in_submap or type(keys) ~= "string" then
-		return raw_bind(keys, action, opts)
+-- The text of a Lua function, as it is written in the config
+local function code_of(fn)
+	local info = debug and debug.getinfo(fn, "S")
+	local file = info and info.source:sub(1, 1) == "@" and io.open(info.source:sub(2))
+	if not file then
+		return nil
 	end
-	local id, count = canonical(keys), 1
+	local lines, number = {}, 0
+	for line in file:lines() do
+		number = number + 1
+		if number > info.lastlinedefined or #lines > 100 then
+			break
+		elseif number >= info.linedefined then
+			lines[#lines + 1] = line
+		end
+	end
+	file:close()
+	return table.concat(lines, "\n"):match("function.*end")
+end
+
+-- Always the same text for the same value
+local function flat(value)
+	if type(value) ~= "table" then
+		return tostring(value)
+	end
+	local parts = {}
+	for k, v in pairs(value) do
+		parts[#parts + 1] = tostring(k) .. "=" .. flat(v)
+	end
+	table.sort(parts)
+	return "{" .. table.concat(parts, ",") .. "}"
+end
+
+-- Two shortcuts with the same keys are told apart by what they do. Their order changes when a line is deleted.
+local function twin_id(keys, action)
+	local from = made[action]
+	local text = from and from.name .. flat(from.args) or type(action) == "function" and code_of(action) or ""
+	local hash = 5381
+	for i = 1, #text do
+		hash = (hash * 33 + text:byte(i)) % 4294967296
+	end
+	local id, count = ("%s @%08x"):format(canonical(keys), hash), 1
 	for _, entry in ipairs(list) do
-		if canonical(entry.keys) == canonical(keys) then
+		if entry.twin == id then
 			count = count + 1
 		end
 	end
-	if count > 1 then
-		id = id .. " #" .. count
+	return id, count > 1 and id .. " #" .. count or id
+end
+
+hl.bind = function(keys, action, opts)
+	if in_submap or type(keys) ~= "string" then
+		-- The shell has one of its own, to record keys.
+		if type(keys) == "string" and action ~= nil and not tostring(in_submap):match("^ags%-") then
+			local place = debug and debug.getinfo(2, "Sl") or { source = "", currentline = 0 }
+			inner[#inner + 1] = { id = in_submap .. ": " .. canonical(keys), keys = keys, now = keys, action = action, opts = opts, place = place, submap = in_submap }
+		end
+		return raw_bind(keys, action, opts)
 	end
+	local id, twin = canonical(keys), nil
 	local place = debug and debug.getinfo(2, "Sl") or { source = "", currentline = 0 }
 	if action == nil then
 		-- Deleted or replaced in the Customize window, so it doesn't matter that its command is missing.
@@ -144,7 +206,19 @@ hl.bind = function(keys, action, opts)
 		end
 		return place.currentline > 0 and call_from(place, raw_bind, keys, action, opts) or nil
 	end
-	local entry = { id = id, keys = keys, now = changes[id] or keys, action = action, opts = opts, place = place }
+	for _, other in ipairs(list) do
+		if canonical(other.keys) == canonical(keys) then
+			if not other.twin then
+				other.twin, other.id = twin_id(keys, other.action)
+				if changes[other.id] and changes[other.id] ~= other.now then
+					other.now = changes[other.id]
+					apply(other)
+				end
+			end
+			twin, id = twin_id(keys, action)
+		end
+	end
+	local entry = { id = id, twin = twin, keys = keys, now = changes[id] or keys, action = action, opts = opts, place = place }
 	list[#list + 1] = entry
 	local bind = apply(entry)
 	if not bind then
@@ -182,14 +256,16 @@ local function encode(value, depth)
 	end) .. '"'
 end
 
--- Used by shared/services/desktop/shortcuts.ts and hyprland-keys.ts
+-- Used by shared/services/desktop/shortcuts.ts, hyprland-keys.ts and shared/services/power/buttons.ts
 ags_keys = {
+	-- For the lid and the power button, which are set on the Power page and aren't in the list
+	bind = raw_bind,
 	-- A shortcut of the shell. It wins over the one in the config, which comes back with free().
-	own = function(keys, action)
+	own = function(keys, action, opts)
 		local id = canonical(keys)
 		drop(own[id])
 		pcall(raw_unbind, keys)
-		own[id] = raw_bind(keys, action)
+		own[id] = raw_bind(keys, action, opts)
 		for _, entry in ipairs(list) do
 			if canonical(entry.now) == id then
 				entry.bind, entry.taken = nil, true
@@ -217,8 +293,9 @@ ags_keys = {
 	end,
 	save = function(path)
 		local rows = {}
-		for _, entry in ipairs(list) do
+		local function add(entry)
 			local from = made[entry.action] or { name = "function", args = {} }
+			local label = type(entry.opts) == "table" and (entry.opts.description or entry.opts.desc)
 			rows[#rows + 1] = encode({
 				id = entry.id,
 				keys = entry.keys,
@@ -228,11 +305,24 @@ ags_keys = {
 				arg = from.args[1] == nil and "" or from.args[1],
 				file = entry.place.source:gsub("^@", ""),
 				line = entry.place.currentline,
+				label = type(label) == "string" and label or nil,
+				code = type(entry.action) == "function" and code_of(entry.action) or nil,
+				submap = entry.submap,
 			}, 0)
+		end
+		for _, entry in ipairs(list) do
+			add(entry)
+		end
+		for _, entry in ipairs(inner) do
+			add(entry)
+		end
+		local names = {}
+		for name in pairs(files) do
+			names[#names + 1] = encode(name, 0)
 		end
 		local file = io.open(path, "w")
 		if file then
-			file:write("[" .. table.concat(rows, ",") .. "]")
+			file:write('{"keys":[' .. table.concat(rows, ",") .. '],"files":[' .. table.concat(names, ",") .. "]}")
 			file:close()
 		end
 	end,

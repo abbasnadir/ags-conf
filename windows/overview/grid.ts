@@ -1,7 +1,7 @@
 // Grid with all workspaces.
 import { Gtk } from "ags/gtk4"
 import { HState } from "../../shared/lib/hyprland"
-import { nextWorkspace, usedWorkspaces, workspaceTitle } from "../../shared/services/desktop/workspaces"
+import { nextWorkspace, sorted, usedWorkspaces, workspaceTitle } from "../../shared/services/desktop/workspaces"
 import { settings } from "../../shared/settings/options"
 import { createPreview, monitorArea, Preview } from "./workspace-preview"
 
@@ -52,9 +52,9 @@ export function createGrid(close: () => void) {
 
         const names = settings.workspaces.peek()
         // The ones in use, those with a name, and always an empty one to drag windows to.
-        const named = Object.keys(names).filter((id) => names[id].label).map(Number)
-        const used = [...new Set([...usedWorkspaces(s), ...named])]
-        const ids = [...used, nextWorkspace(used)].sort((a, b) => a - b)
+        const named = Object.keys(names).filter((id) => names[id].label)
+        const used = [...usedWorkspaces(s), ...named]
+        const ids = sorted([...used, nextWorkspace(used)])
         const sws = settings.bar.specialWorkspaces.peek()
 
         const { perRow, w, h } = arrange(area, ids.length, sws.length)
@@ -66,7 +66,7 @@ export function createGrid(close: () => void) {
             specials = new Map()
         }
 
-        const label = (id: number) => workspaceTitle(String(id), names[id] ?? {})
+        const label = (id: string) => workspaceTitle(id, names[id] ?? {})
 
         const key = `${ids.map((id) => `${id}:${label(id)}`).join(",")}|${sws.map((w) => `${w.name}:${w.icon}:${w.label}`).join(",")}`
         if (key !== layoutKey) {

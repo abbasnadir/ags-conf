@@ -1,148 +1,95 @@
-// Customize > Shortcuts: every shortcut that does something, also those in hyprland.lua.
+// Customize > Shortcuts: your own commands with a name and keys, and the keys of everything that is built in.
 import { Gtk } from "ags/gtk4"
-import { createComputed, createState, For, With } from "gnim"
-import { getApps } from "../../../shared/lib/apps"
+import { Accessor, createComputed, createState, For, With } from "gnim"
 import { runTool } from "../../../shared/lib/tools"
 import { prettyKeys } from "../../../shared/lib/keys"
 import { HYPRLAND_CONFIG } from "../../../shared/lib/util"
-import { describeKey, HyprKey, hyprKeys, leftovers } from "../../../shared/services/desktop/hyprland-keys"
+import { bringBack, codeOf, describeKey, HyprKey, hyprKeys, leftovers, submapKeys } from "../../../shared/services/desktop/hyprland-keys"
 import {
-    addCommand,
     deleted,
-    deleteShortcut,
     Group,
-    removeCommand,
+    GROUPS,
+    listOfGroup,
+    replaced,
+    replacedBy,
     resetShortcuts,
     Shortcut,
     shortcuts,
-    works,
 } from "../../../shared/services/desktop/shortcuts"
 import { closePopup, openPopup } from "../../../shared/services/popups"
 import { Icon } from "../../../shared/ui/Icon"
-import { tell, tellCommand } from "../feedback"
+import { tell } from "../feedback"
+import { CommandForm } from "../rows/CommandForm"
 import ShortcutRow from "../rows/ShortcutRow"
-import { Block, Disclosure, Page, Row, Section } from "../rows/layout"
+import { Block, Disclosure, LinkRow, Page, Row, Section } from "../rows/layout"
 
-/** The one that is being added */
-const [adding, setAdding] = createState<Shortcut | null>(null)
+/** The command whose form is open: its id, "new", or "" for none */
+const [editing, setEditing] = createState("")
+const close = () => setEditing("")
 
-const isCommand = (s: Shortcut) => s.id.startsWith("command:")
-/** Your own commands stay in the list without keys, or there would be no way to get rid of them. */
-const listed = (s: Shortcut) => (works(s) || isCommand(s)) && s.id !== adding()?.id
+/** One thing to do, with all of its keys */
+function Item({ all }: { all: Shortcut[] }) {
+    const [shortcut, ...more] = all
+    const open = editing((id) => id === shortcut.id)
+    return (
+        <box orientation={Gtk.Orientation.VERTICAL}>
+            <box orientation={Gtk.Orientation.VERTICAL} visible={open((o) => !o)}>
+                <ShortcutRow
+                    shortcut={() => shortcut}
+                    more={more}
+                    onEdit={shortcut.command === undefined ? undefined : () => setEditing(shortcut.id)}
+                />
+            </box>
+            <With value={open}>{(o) => o && <CommandForm shortcut={shortcut} more={more} onClose={close} />}</With>
+        </box>
+    )
+}
 
-function Rows({ groups }: { groups: Group[] }) {
-    // Rows only change when shortcuts come, go or get another name, not with every new key.
+/** What is built in stays in the list without keys, so that it can always get some. Null for the ones that were replaced. */
+function Rows({ group }: { group: Group | null }) {
+    // Rows only change when shortcuts come, go or are edited, not with every new key.
     const rows = createComputed(() =>
-        shortcuts()
-            .filter((s) => groups.includes(s.group) && listed(s))
-            .map((s) => `${s.id}\n${s.label}`),
+        (group ? listOfGroup(group) : replaced().map((s) => [s])).map((all) => JSON.stringify([all.map((s) => s.id), all[0].label, all[0].command])),
     )
     return (
         <box orientation={Gtk.Orientation.VERTICAL} class="settings-rows">
             <For each={rows}>
-                {(row: string) => {
-                    const id = row.split("\n")[0]
-                    const shortcut = shortcuts.peek().find((s) => s.id === id)!
-                    return <ShortcutRow shortcut={() => shortcut} onDelete={() => (deleteShortcut(shortcut), tell(`“${shortcut.label}” deleted`))} />
-                }}
+                {(row: string) => <Item all={(JSON.parse(row)[0] as string[]).map((id) => shortcuts.peek().find((s) => s.id === id)!)} />}
             </For>
         </box>
     )
 }
 
-type Choice = { label: string; kind: string; pick: () => Shortcut; command?: string }
-
-/** Everything that has no keys yet, apps, and what was typed as a command. */
-function choices(query: string): Choice[] {
-    const text = query.trim()
-    const words = text.toLowerCase().split(/\s+/)
-    const free = shortcuts()
-        .filter((s) => !works(s) && words.every((w) => s.label.toLowerCase().includes(w)))
-        .map((s) => ({ label: s.label, kind: s.group, pick: () => s }))
-    if (!text) return free
-    const apps = getApps()
-        .fuzzy_query(text)
-        .slice(0, 5)
-        .map((app) => ({
-            label: `Open ${app.name}`,
-            kind: "App",
-            pick: () => addCommand(app.executable.replace(/\s*%[a-zA-Z]/g, "").trim(), `Open ${app.name}`),
-        }))
-    return [...free, ...apps, { label: `Run “${text}”`, kind: "New command", pick: () => addCommand(text), command: text }]
-}
-
-function Add() {
-    const [query, setQuery] = createState("")
-    let entry: Gtk.Entry
-    const found = createComputed(() => choices(query()))
-    const pick = (choice: Choice | undefined) => {
-        if (!choice) return
-        setAdding(choice.pick())
-        if (choice.command) tellCommand(choice.command, "New command added. Now press its keys")
-        entry.text = ""
-    }
-    const done = () => {
-        setAdding(null)
-        entry.grab_focus()
-    }
-    const cancel = () => {
-        const s = adding.peek()
-        done()
-        if (s && isCommand(s)) {
-            removeCommand(s)
-            tell("Not added")
-        }
-    }
+function Commands() {
     return (
-        <Section>
-            <Disclosure title="Add a shortcut" hint="For an app, any command, or anything the shell can do" onOpen={() => entry.grab_focus()}>
-                <box visible={adding((a) => a !== null)}>
-                    <With value={adding}>
-                        {(s) => s && <ShortcutRow shortcut={() => s} record onDone={done} onDelete={cancel} />}
-                    </With>
-                </box>
-                <box orientation={Gtk.Orientation.VERTICAL} spacing={8} visible={adding((a) => a === null)}>
-                    <label
-                        class="hint"
-                        label="Pick something below, or type an app or any command, for example: kitty -e btop. Commands stay on this PC and aren't shared with your settings."
-                        xalign={0}
-                        wrap
-                    />
-                    <entry
-                        placeholderText="App, action or your own command"
-                        $={(self) => (entry = self)}
-                        onNotifyText={(self) => setQuery(self.text)}
-                        onActivate={() => pick(found.peek()[0])}
-                    />
-                    <scrolledwindow hscrollbarPolicy={Gtk.PolicyType.NEVER} minContentHeight={200}>
-                        <box orientation={Gtk.Orientation.VERTICAL}>
-                            <For each={found}>
-                                {(c: Choice) => (
-                                    <button class="list-item" onClicked={() => pick(c)}>
-                                        <box spacing={12}>
-                                            <label label={c.label} hexpand xalign={0} ellipsize={3} />
-                                            <label class="hint" label={c.kind} />
-                                        </box>
-                                    </button>
-                                )}
-                            </For>
-                        </box>
-                    </scrolledwindow>
-                </box>
-            </Disclosure>
+        <Section title="Your commands">
+            <Rows group="Your commands" />
+            <box orientation={Gtk.Orientation.VERTICAL}>
+                <With value={editing((id) => id === "new")}>
+                    {(open) =>
+                        open ? (
+                            <CommandForm shortcut={null} onClose={close} />
+                        ) : (
+                            <LinkRow title="Add a command" icon="add" onClicked={() => setEditing("new")} />
+                        )
+                    }
+                </With>
+            </box>
         </Section>
     )
 }
 
+/** On a folded part, so that nobody thinks that what is in there is missing */
+const badge = (text: Accessor<string>) => (<label class="shortcut-badge" label={text} visible={text((t) => t !== "")} valign={Gtk.Align.CENTER} />) as JSX.Element
+
 function Folded({ group }: { group: Group }) {
-    const count = createComputed(() => shortcuts().filter((s) => s.group === group && listed(s)).length)
+    const lent = createComputed(() => {
+        const count = shortcuts().filter((s) => s.group === group && replacedBy(s)?.chosen).length
+        return count ? `${count} replaced by hyprland.lua` : ""
+    })
     return (
-        <Disclosure
-            title={group}
-            visible={count((n) => n > 0)}
-            end={(<label class="row-value" label={count(String)} />) as JSX.Element}
-        >
-            <Rows groups={[group]} />
+        <Disclosure title={group} end={badge(lent)} visible={shortcuts((all) => all.some((s) => s.group === group))}>
+            <Rows group={group} />
         </Disclosure>
     )
 }
@@ -162,11 +109,29 @@ const openFile = (path: string) => {
 function Leftovers() {
     return (
         <box orientation={Gtk.Orientation.VERTICAL} visible={leftovers((l) => l.length > 0)}>
-            <Row title="Deleted here, but still in the file" hint="They do nothing anymore. To clean up, delete these lines yourself." />
+            <Row title="Switched off, but still in the file" hint="They do nothing. Bring them back, or delete their lines in the file." />
             <box orientation={Gtk.Orientation.VERTICAL}>
                 <For each={leftovers}>
                     {(k: HyprKey) => (
                         <Row title={`Line ${k.line}: ${prettyKeys(k.keys)}`} hint={describeKey(k)}>
+                            {pill("Bring back", () => (bringBack(k), tell(`${prettyKeys(k.keys)} is back`)))}
+                            {pill("Open", () => openFile(k.file))}
+                        </Row>
+                    )}
+                </For>
+            </box>
+        </box>
+    )
+}
+
+function InSubmaps() {
+    return (
+        <box orientation={Gtk.Orientation.VERTICAL} visible={submapKeys((l) => l.length > 0)}>
+            <Row title="Only in a submap" hint="Can only be changed in the file" />
+            <box orientation={Gtk.Orientation.VERTICAL}>
+                <For each={submapKeys}>
+                    {(k: HyprKey) => (
+                        <Row title={`${k.submap}: ${prettyKeys(k.keys)}`} hint={`${describeKey(k)}\n${codeOf(k)}`}>
                             {pill("Open", () => openFile(k.file))}
                         </Row>
                     )}
@@ -180,7 +145,7 @@ export default function ShortcutsPage() {
     return (
         <Page
             title="Shortcuts"
-            hint="Click the keys of one, then press the new ones"
+            hint="Click the keys to change them"
             end={
                 (
                     <box spacing={6}>
@@ -204,25 +169,27 @@ export default function ShortcutsPage() {
                     }
                 />
             </Section>
-            <Add />
-            <Section title="The shell">
-                <Rows groups={["Open", "Screenshots", "Personalization", "Power"]} />
+            <Section
+                title="Same keys twice"
+                hint="These are in your hyprland.lua, but the shell already uses their keys"
+                visible={replaced((r) => r.length > 0)}
+            >
+                <Rows group={null} />
             </Section>
-            <Section title="Programs">
-                <Rows groups={["Programs"]} />
-            </Section>
-            <Section title="Windows and media">
-                <Folded group="Workspaces" />
-                <Folded group="Windows" />
-                <Folded group="Sound and brightness" />
+            <Commands />
+            <Section title="Built in">
+                {GROUPS.filter((g) => g !== "Your commands").map((group) => (
+                    <Folded group={group} />
+                ))}
             </Section>
             <Section>
-                <Disclosure title="hyprland.lua" hint="Its shortcuts are in this list too. The file itself is only read, never changed.">
-                    <Row title="Edit it yourself" hint="This list follows when you save the file">
+                <Disclosure title="hyprland.lua" end={badge(leftovers((l) => (l.length ? `${l.length} switched off` : "")))}>
+                    <Row title="Its shortcuts are in this list too" hint="The file itself is never changed">
                         {pill("Open", () => openFile(HYPRLAND_CONFIG))}
                     </Row>
                     <Leftovers />
-                    <Row title="Undo every change made here" hint="Your own commands and the shortcuts of workspaces stay">
+                    <InSubmaps />
+                    <Row title="Undo all changes" hint="Your commands and workspaces stay">
                         {pill("Reset", () => (resetShortcuts(), tell("Every change to shortcuts is undone")))}
                     </Row>
                 </Disclosure>

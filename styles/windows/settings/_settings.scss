@@ -148,6 +148,38 @@
         border-color: c(primary);
         color: c(primary);
     }
+    &.unset {
+        border-color: transparent;
+        color: c(on-surface-variant);
+        font-weight: 400;
+    }
+}
+
+.shortcut-badge {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background-color: ca(primary, 0.14);
+    color: c(primary);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+// What a shortcut runs, below its name
+.shortcut-command {
+    margin: 4px 0 4px 16px;
+    font-family: $font-mono;
+    font-size: 11px;
+    font-weight: 400;
+    color: c(on-surface-variant);
+}
+
+// Buttons that only show while the mouse is on their row
+.on-hover {
+    opacity: 0;
+    .shortcut-item:hover &,
+    &:focus-visible {
+        opacity: 1;
+    }
 }
 
 .icon-choice {

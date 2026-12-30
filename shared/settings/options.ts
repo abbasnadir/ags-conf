@@ -1,6 +1,6 @@
 // Every saved option with its default. The text in quotes is its name in settings.json, so renaming one
 // makes users lose what they set. The last part is what the file may have there, see store.ts.
-import { between, color, either, id, line, listOf, mapOf, matching, oneOf, path, time, webAddress } from "../lib/check"
+import { between, color, either, id, keys, line, listOf, mapOf, matching, oneOf, path, time, webAddress } from "../lib/check"
 import { ownPicture, picture, THEME_WALLPAPERS } from "../lib/pictures"
 import { PICTURES } from "../lib/util"
 import { BAR_LAYOUTS, BarModule } from "./bar-layouts"
@@ -116,6 +116,8 @@ export const settings = {
     shortcuts: opt("shortcuts", {}, shortcutKeys),
     /** changed shortcuts of hyprland.lua, "" = off. See system/before.lua */
     hyprShortcuts: opt<Record<string, string | undefined>>("shortcuts.hyprland", {}, hyprlandKeys),
+    /** keys that do what hyprland.lua says, as long as it uses them, and otherwise what the shell uses them for */
+    hyprKeysFirst: opt("shortcuts.hyprlandFirst", [], listOf(keys)),
     power: {
         /** what "sleep" does */
         sleep: opt("power.sleep", "suspend", oneOf("suspend", "suspend-then-hibernate", "hybrid-sleep", "hibernate")),

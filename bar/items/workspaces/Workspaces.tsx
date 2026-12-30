@@ -1,8 +1,8 @@
 // Workspaces. The bar shows the ones in use, and puts those that don't fit in a menu or a second row.
 import { Gtk } from "ags/gtk4"
 import { createComputed, For } from "gnim"
-import { dsp, hstate } from "../../../shared/lib/hyprland"
-import { nextWorkspace, usedWorkspaces } from "../../../shared/services/desktop/workspaces"
+import { dsp, hstate, refOf } from "../../../shared/lib/hyprland"
+import { nextWorkspace, sorted, usedWorkspaces } from "../../../shared/services/desktop/workspaces"
 import { Edge, groupHeight } from "../../../shared/settings/bar"
 import { settings } from "../../../shared/settings/options"
 import { onScroll } from "../../../shared/ui/gestures"
@@ -20,21 +20,21 @@ export default function Workspaces({ monitor, edge }: { monitor: string; edge: E
 
     const layout = createComputed(() => {
         const s = hstate()
-        const ids = usedWorkspaces(s)
-        const windows = new Set(s.clients.map((c) => c.workspace.id))
+        const used = usedWorkspaces(s)
+        const windows = new Set(s.clients.map((c) => refOf(c.workspace)))
         // Being on an empty one already is enough.
-        if (emptyWorkspaces() === "next" && ids.every((id) => windows.has(id))) ids.push(nextWorkspace(ids))
-        ids.sort((a, b) => a - b)
+        if (emptyWorkspaces() === "next" && used.every((id) => windows.has(id))) used.push(nextWorkspace(used))
+        const ids = sorted(used)
         const screen = monitorFor(s.monitors, monitor)
-        const active = screen?.activeWorkspace.id
+        const active = screen && refOf(screen.activeWorkspace)
         const occupied = new Set(active ? [...windows, active] : windows)
-        const rank = (id: number) => (id === active ? 0 : windows.has(id) ? 1 : 2)
-        const important = [...ids].sort((a, b) => rank(a) - rank(b) || a - b)
+        const rank = (id: string) => (id === active ? 0 : windows.has(id) ? 1 : 2)
+        const important = [...ids].sort((a, b) => rank(a) - rank(b))
         return fit(ids, important, occupied, room(), [oneRow(), halfRow()], screen ? screen.width / screen.height : 16 / 9)
     })
     const twoRows = layout((l) => l.second.length > 0)
     const height = createComputed(() => (twoRows() ? halfRow() : oneRow()))
-    const button = (id: number) => <WorkspaceButton id={id} monitor={monitor} height={height} />
+    const button = (id: string) => <WorkspaceButton id={id} monitor={monitor} height={height} />
     let magic: Gtk.Box
 
     return (

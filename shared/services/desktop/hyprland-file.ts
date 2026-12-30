@@ -9,27 +9,37 @@ import { parseHex } from "../../lib/color"
 import { lua } from "../../lib/hyprland"
 import { sharedPath } from "../../lib/shared-folder"
 import { CACHE_DIR, privateDir, readText, writeText } from "../../lib/util"
-import { magicName } from "../../settings/schema"
+import { magicName, workspaceRef } from "../../settings/schema"
 
 const FILE = `${CACHE_DIR}/hyprland.lua`
 
 type Arg = string | number
-/** What a shortcut does: ask the shell for something, run a command, or go or move a window to a workspace */
-export type Does = { kind: "request" | "run" | "go" | "magic" | "move"; arg: Arg }
+/** What a shortcut does: ask the shell for something, run a command, go or move a window to a workspace, or change volume or brightness */
+export type Does = { kind: "request" | "run" | "go" | "magic" | "move" | "level"; arg: Arg }
 
 const number: Check<Arg> = (v) => (Number.isInteger(v) && (v as number) > 0 ? (v as number) : undefined)
 const special: Check<Arg> = (v) => (typeof v === "string" && v.startsWith("special:") && magicName(v.slice(8)) ? v : undefined)
+
+const named: Check<Arg> = (v) => (typeof v === "string" && v.startsWith("name:") ? workspaceRef(v) : undefined)
 
 /** Has to fit the kinds in system/shell.lua */
 const KINDS: Record<Does["kind"], { check: Check<Arg>; code: (arg: string) => string }> = {
     request: { check: matching(/^[a-z]+(-[a-z]+)*( [a-z]+)*$/), code: (arg) => `hl.dsp.exec_cmd("ags request " .. ${arg})` },
     run: { check: text, code: (arg) => `hl.dsp.exec_cmd(${arg})` },
-    go: { check: number, code: (arg) => `hl.dsp.focus({ workspace = ${arg} })` },
+    go: { check: either(number, named), code: (arg) => `hl.dsp.focus({ workspace = ${arg} })` },
     magic: { check: magicName, code: (arg) => `hl.dsp.workspace.toggle_special(${arg})` },
-    move: { check: either(number, special), code: (arg) => `hl.dsp.window.move({ workspace = ${arg} })` },
+    move: { check: either(either(number, named), special), code: (arg) => `hl.dsp.window.move({ workspace = ${arg} })` },
+    // What it runs is in system/shell.lua, which may not be loaded.
+    level: { check: matching(/^[a-z]+ [a-z]+$/), code: (arg) => `(ags_level or function() end)(${arg})` },
 }
 
+export const codeOfDoes = ({ kind, arg }: Does) => KINDS[kind].code(lua(arg))
+
 export type Bind = { keys: string; line: string; code: string }
+
+/** Same in system/shell.lua: these also work on the lock screen, whatever command is on them. */
+const LOCKED = /^XF86(Audio(RaiseVolume|LowerVolume|Mute|MicMute|Play|Pause|Stop|Next|Prev)|MonBrightness(Up|Down))$/i
+const REPEATING = /Volume$|Brightness/i
 
 /** Null when something about it isn't right. `code` is for changing it while Hyprland runs. */
 export function compileBind(keys: string, { kind, arg }: Does): Bind | null {
@@ -38,7 +48,8 @@ export function compileBind(keys: string, { kind, arg }: Does): Bind | null {
         console.warn("not a usable shortcut:", keys, kind, arg)
         return null
     }
-    return { keys: k, line: `{ ${lua(k)}, "${kind}", ${lua(a)} }`, code: `bind(${lua(k)}, ${KINDS[kind].code(lua(a))})` }
+    const opts = kind === "run" && LOCKED.test(k) ? `, { locked = true, repeating = ${REPEATING.test(k)} }` : ""
+    return { keys: k, line: `{ ${lua(k)}, "${kind}", ${lua(a)} }`, code: `bind(${lua(k)}, ${KINDS[kind].code(lua(a))}${opts})` }
 }
 
 const before = readText(FILE) ?? ""

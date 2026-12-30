@@ -1,9 +1,10 @@
 // The shortcuts in hyprland.lua, which system/before.lua makes visible and changeable.
+import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { createState } from "gnim"
-import { evalLua, luaStr } from "../../lib/hyprland"
+import { evalLua, json, luaStr, reloadConfig } from "../../lib/hyprland"
 import { canonical } from "../../lib/keys"
-import { readText } from "../../lib/util"
+import { debounce, readText } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { removeOldFiles, writeChanges } from "./hyprland-file"
 
@@ -23,11 +24,43 @@ export type HyprKey = {
     /** where it is written */
     file: string
     line: number
+    /** the description it has in the file */
+    label?: string
+    /** text of a Lua function */
+    code?: string
+    /** the one it only works in */
+    submap?: string
 }
 
 /** null when before.lua isn't loaded */
 const [hyprKeys, setHyprKeys] = createState<HyprKey[] | null>(null)
 export { hyprKeys }
+/** Those that only work in a submap, which can't be changed here */
+const [submapKeys, setSubmapKeys] = createState<HyprKey[]>([])
+export { submapKeys }
+
+const reload = debounce(300, async () => {
+    const option = await json<{ bool?: boolean; int?: number }>("getoption misc.disable_autoreload")
+    if (!option?.bool && !option?.int) reloadConfig()
+})
+
+let watched = ""
+let monitors: Gio.FileMonitor[] = []
+
+/** Hyprland reloads by itself when its config changes, but not for files that this loads with `dofile`. */
+function watch(files: string[]) {
+    if (watched === files.sort().join("\n")) return
+    watched = files.join("\n")
+    monitors.forEach((m) => m.cancel())
+    const { CHANGES_DONE_HINT, RENAMED, MOVED_IN } = Gio.FileMonitorEvent
+    monitors = files.map((path) => {
+        const monitor = Gio.File.new_for_path(path).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, null)
+        monitor.connect("changed", (_, _file, _other, event) => {
+            if (event === CHANGES_DONE_HINT || event === RENAMED || event === MOVED_IN) reload()
+        })
+        return monitor
+    })
+}
 
 let loading: Promise<void> = Promise.resolve()
 /** Reads the list again. One after the other, because they share a file. */
@@ -37,7 +70,11 @@ async function readHyprKeys() {
     GLib.unlink(LIST)
     await evalLua(`if ags_keys then ags_keys.save(${luaStr(LIST)}) end`)
     try {
-        setHyprKeys(JSON.parse(readText(LIST) ?? "null"))
+        const all: { keys: HyprKey[]; files: string[] } | null = JSON.parse(readText(LIST) ?? "null")
+        // Nobody can press the lid as a new key, so it doesn't belong in the list.
+        setHyprKeys(all && all.keys.filter((k) => !k.submap && !/^switch:/i.test(k.keys)))
+        setSubmapKeys((all?.keys ?? []).filter((k) => k.submap))
+        watch(all?.files ?? [])
     } catch (e) {
         console.error("shortcut list:", e)
         setHyprKeys(null)
@@ -61,7 +98,6 @@ const NAMES: Record<string, string> = {
     "group.toggle": "Group windows",
     "group.next": "Next window in the group",
     "group.prev": "Previous window in the group",
-    "function": "Own Lua function",
 }
 
 /**
@@ -76,14 +112,35 @@ export function purposeOf({ name, arg }: HyprKey): string {
     return name === "window.move" ? `move ${arg.workspace}` : ""
 }
 
+const luaText = (v: unknown): string =>
+    typeof v === "object" && v !== null
+        ? `{ ${Object.entries(v).map(([k, x]) => `${k} = ${luaText(x)}`).join(", ")} }`
+        : typeof v === "string"
+          ? JSON.stringify(v)
+          : String(v)
+
+/** What it really runs, as it is written in the file */
+export function codeOf({ name, arg, code }: HyprKey): string {
+    if (name.startsWith("exec")) return String(arg)
+    return name === "function" ? (code ?? "Lua code in your hyprland.lua") : `hl.dsp.${name}(${arg === "" ? "" : luaText(arg)})`
+}
+
 function workspaceName(ws: unknown) {
     const text = String(ws)
     const step = text.match(/^[a-z]*([+-])1$/)
     if (step) return step[1] === "+" ? "the next workspace" : "the previous workspace"
-    return text.startsWith("special") ? `magic workspace ${text.slice(8)}`.trim() : `workspace ${text}`
+    return text.startsWith("special") ? `magic workspace ${text.slice(8)}`.trim() : `workspace ${text.replace(/^name:/, "")}`
 }
 
-export function describeKey({ name, arg }: HyprKey): string {
+export function describeKey({ name, arg, label, code = "" }: HyprKey): string {
+    if (label?.trim()) return label.trim()
+    if (name === "function") {
+        const own = code.match(/^function\s+(?:\w+[.:])*(\w+)/)?.[1]
+        const command = code.match(/exec_cmd\(\s*(["'])(.+?)\1/)?.[2]
+        // "take_screenshot" and "takeScreenshot" are both "Take screenshot"
+        if (own) return own.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_+/g, " ").trim().toLowerCase().replace(/^./, (c) => c.toUpperCase())
+        return command ? `Run ${command}` : "Lua function"
+    }
     const options = typeof arg === "object" ? arg : {}
     if (name === "exec_cmd" || name === "exec_raw") {
         const command = String(arg)
@@ -108,13 +165,14 @@ export function describeKey({ name, arg }: HyprKey): string {
     }
     if (name === "workspace.toggle_special") return `Open magic workspace ${arg}`
     if (name === "layout") return `Layout: ${arg}`
+    if (name === "submap") return arg === "reset" ? "Leave the submap" : `Submap ${arg}`
     return NAMES[name] ?? name.replace(/[._]/g, " ")
 }
 
-export function keyGroup(k: HyprKey): "Programs" | "Windows" | "Workspaces" | "Sound and brightness" {
+export function keyGroup(k: HyprKey): "Your commands" | "Windows" | "Workspaces" | "Sound and brightness" {
     if (/^XF86(Audio|MonBrightness)/i.test(k.keys)) return "Sound and brightness"
     if (typeof k.arg === "object" && k.arg.workspace !== undefined) return "Workspaces"
-    if (k.name.startsWith("exec") || k.name === "exit" || k.name === "function") return "Programs"
+    if (k.name.startsWith("exec") || k.name === "exit" || k.name === "function") return "Your commands"
     return k.name.startsWith("workspace") ? "Workspaces" : "Windows"
 }
 
@@ -136,25 +194,52 @@ export async function initHyprKeys() {
     removeOldFiles()
     if (writeChanges(settings.hyprShortcuts.peek())) await setHyprChanges(settings.hyprShortcuts.peek(), {})
     else await loadHyprKeys()
+    await forgetGone()
+}
+
+/** Id without what tells two with the same keys apart */
+const plainId = (id: string) => id.split(" @")[0]
+
+/**
+ * Forgets what was changed about lines that aren't in the file anymore, or the same keys would be off for no visible
+ * reason when somebody writes them there again.
+ */
+async function forgetGone() {
+    const there = new Set(hyprKeys.peek()?.map((k) => plainId(k.id)))
+    const changes = Object.entries(settings.hyprShortcuts.peek())
+    const kept = changes.filter(([id]) => there.has(plainId(id)))
+    if (!there.size || kept.length === changes.length) return
+    // With a mistake in the file, lines can be missing that are still there.
+    const errors = await json<string[]>("configerrors")
+    if (errors && !errors.some(Boolean)) await setHyprChanges(Object.fromEntries(kept))
+}
+
+/** After the file was saved */
+export async function hyprKeysSaved() {
+    await loadHyprKeys()
+    await forgetGone()
 }
 
 /** Sets the keys of a shortcut, "" to switch it off. */
 export function changeHyprKey(id: string, keys: string) {
     const original = hyprKeys.peek()?.find((k) => k.id === id)?.keys
     const { [id]: _, ...rest } = settings.hyprShortcuts.peek()
-    const same = original !== undefined && canonical(original) === canonical(keys)
+    // From before its keys were in the file twice. Without a change of its own, that one would count again.
+    const older = id.includes(" @") && plainId(id) in rest
+    const same = !older && original !== undefined && canonical(original) === canonical(keys)
     return setHyprChanges(same ? rest : { ...rest, [id]: keys })
 }
 
-const usedBy = (keys: string) => {
+/** What hyprland.lua has on these keys, also when the shell replaces it */
+export const usedBy = (keys: string) => {
     const wanted = canonical(keys)
     return (hyprKeys() ?? []).filter((k) => k.now && canonical(k.now) === wanted)
 }
 
-/** Deleted in Customize, but still written in your config. The media keys in system/shell.lua aren't yours to clean up. */
-export const leftovers = hyprKeys((all) =>
-    (all ?? []).filter((k) => k.now === "" && k.line > 0 && !k.file.endsWith("/ags/shell.lua")),
-)
+/** Deleted in Customize, but still written in your config */
+export const leftovers = hyprKeys((all) => (all ?? []).filter((k) => k.now === "" && k.line > 0))
+
+export const bringBack = (k: HyprKey) => changeHyprKey(k.id, k.keys)
 
 /** What hyprland.lua uses these keys for, unless a shortcut of the shell replaces it. */
 export const hyprKeyUser = (keys: string) => usedBy(keys).find((k) => !k.taken) ?? null

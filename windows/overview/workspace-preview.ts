@@ -2,10 +2,10 @@
 import { Gtk, Gdk } from "ags/gtk4"
 import GObject from "gi://GObject"
 import { appIcon, gicon } from "../../shared/lib/app-icons"
-import { dsp, HClient, HMonitor, HState } from "../../shared/lib/hyprland"
+import { dsp, HClient, HMonitor, HState, refOf } from "../../shared/lib/hyprland"
 
 type PreviewTarget =
-    | { kind: "normal"; id: number; label: string }
+    | { kind: "normal"; id: string; label: string }
     | { kind: "special"; name: string; label: string; icon?: string }
 
 export interface Preview {
@@ -50,10 +50,8 @@ export function createPreview(
     onDone: () => void,
 ): Preview {
     const special = target.kind === "special"
-    const full = target.kind === "special" ? `special:${target.name}` : ""
-    const wsRef: number | string = target.kind === "special" ? full : target.id
-    const match = (c: HClient) =>
-        target.kind === "special" ? c.workspace.name === full : c.workspace.id === target.id
+    const wsRef = target.kind === "special" ? `special:${target.name}` : target.id
+    const match = (c: HClient) => refOf(c.workspace) === wsRef
 
     const outer = new Gtk.Box({
         orientation: Gtk.Orientation.VERTICAL,
@@ -80,7 +78,7 @@ export function createPreview(
     const canvas = new Gtk.Box({ cssClasses: ["overview-workspace-canvas"], overflow: Gtk.Overflow.HIDDEN })
     const fixed = new Gtk.Fixed({ widthRequest: width, heightRequest: height, overflow: Gtk.Overflow.HIDDEN })
     const empty = new Gtk.Label({
-        label: icon ?? (target.kind === "special" ? "" : String(target.id)),
+        label: icon ?? (/^\d+$/.test(wsRef) ? wsRef : ""),
         cssClasses: icon ? ["icon", "overview-workspace-empty"] : ["overview-workspace-empty"],
         widthRequest: width,
         heightRequest: height,
@@ -172,7 +170,7 @@ export function createPreview(
     }
 
     function update(s: HState) {
-        const ws = s.workspaces.find((w) => (special ? w.name === full : w.id === wsRef))
+        const ws = s.workspaces.find((w) => refOf(w) === wsRef)
         const mon =
             (ws && s.monitors.find((m) => m.name === ws.monitor)) ??
             s.monitors.find((m) => m.focused) ??
@@ -230,13 +228,9 @@ export function createPreview(
         count.label = `${clients.length}`
         count.visible = clients.length > 0
 
-        const active = special
-            ? s.monitors.some((m) => m.specialWorkspace?.name === full)
-            : s.monitors.some((m) => m.activeWorkspace?.id === wsRef)
-        const focusedMon = s.monitors.find((m) => m.focused)
-        const current = special
-            ? focusedMon?.specialWorkspace?.name === full
-            : focusedMon?.activeWorkspace?.id === wsRef
+        const shows = (m: HMonitor) => (special ? m.specialWorkspace.name === wsRef : refOf(m.activeWorkspace) === wsRef)
+        const active = s.monitors.some(shows)
+        const current = s.monitors.some((m) => m.focused && shows(m))
         outer.cssClasses = [
             "overview-workspace",
             special ? "special" : "normal",
