@@ -1,51 +1,108 @@
 // Custom CSS. Every style is a file with its own provider, which is only touched when that file or the theme changes.
-// They are in ~/.config/ags-shell/css, where you can also edit them yourself.
+// You can also edit them yourself. There are two kinds, each in its own folder:
+// - Your own ones are in ~/.local/state/ags-shell/css and may use everything, see own-css.ts.
+// - Shared ones are in ~/.config/ags-shell/css, which people copy from others, so safe-css.ts goes over them first.
 import { Gtk, Gdk } from "ags/gtk4"
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
+import PangoCairo from "gi://PangoCairo"
 import { createState } from "gnim"
+import { FontFile, readOwnCss } from "../../lib/own-css"
 import { asking } from "../../lib/questions"
-import { safeCss } from "../../lib/safe-css"
+import { safeCss, singleColons } from "../../lib/safe-css"
 import { linkAnswers, readShared, sharedFiles, sharedPath, writeShared } from "../../lib/shared-folder"
-import { CACHE_DIR, CONFIG_DIR, debounce, ensureDir, exists, readText, writeText } from "../../lib/util"
+import { CACHE_DIR, CONFIG_DIR, debounce, ensureDir, exists, privateDir, readText, STATE_DIR, timeout, writeText } from "../../lib/util"
+import { cleanWebFiles, WebFile, webFileChanges } from "../../lib/web-files"
 import { settings } from "../../settings/options"
+import { OwnStyle } from "../../settings/schema"
+import { Option } from "../../settings/store"
 import { notify } from "../desktop/notifications"
 import { cssVars, fillVars } from "./stylesheet"
 
-export const CSS_DIR = `${CONFIG_DIR}/css`
+export type StyleKind = "own" | "shared"
+/** The folder and the file, such as "own/My clock.css" */
+export type StyleId = `${StyleKind}/${string}`
 
-const { enabled, styles } = settings.css
+export const STYLE_DIRS: Record<StyleKind, string> = { own: `${STATE_DIR}/css`, shared: `${CONFIG_DIR}/css` }
+/** The shared ones first, because yours win over them. */
+const KINDS: StyleKind[] = ["shared", "own"]
 
-const texts = new Map<string, string>()
+const { enabled, own, styles } = settings.css
+export const LISTS: Record<StyleKind, Option<OwnStyle[]>> = { own, shared: styles }
+
+export const kindOf = (id: StyleId) => id.slice(0, id.indexOf("/")) as StyleKind
+export const fileOf = (id: StyleId) => id.slice(id.indexOf("/") + 1)
+const idsOf = (kind: StyleKind) => LISTS[kind].peek().map((s): StyleId => `${kind}/${s.file}`)
+
+const MAX_SIZE = 5 * 1024 * 1024
+
+function readOwn(file: string) {
+    try {
+        const info = Gio.File.new_for_path(`${STYLE_DIRS.own}/${file}`).query_info("standard::type,standard::size", 0, null)
+        return info.get_file_type() === Gio.FileType.REGULAR && info.get_size() <= MAX_SIZE ? readText(`${STYLE_DIRS.own}/${file}`) : null
+    } catch {
+        return null
+    }
+}
+
+function ownFiles() {
+    if (!exists(STYLE_DIRS.own)) return []
+    const all = Gio.File.new_for_path(STYLE_DIRS.own).enumerate_children("standard::name", 0, null)
+    const files: string[] = []
+    for (let info = all.next_file(null); info; info = all.next_file(null)) files.push(info.get_name())
+    return files.sort()
+}
+
+function writeOwn(file: string, text: string) {
+    privateDir(STATE_DIR)
+    ensureDir(STYLE_DIRS.own)
+    return writeText(`${STYLE_DIRS.own}/${file}`, text)
+}
+
+const read = (id: StyleId) => (kindOf(id) === "own" ? readOwn(fileOf(id)) : readShared(`css/${fileOf(id)}`))
+const write = (id: StyleId, text: string) => (kindOf(id) === "own" ? writeOwn(fileOf(id), text) : writeShared(`css/${fileOf(id)}`, text))
+
+const texts = new Map<StyleId, string>()
 /** Edited here, but not written yet */
-const unsaved = new Set<string>()
-const loaded = new Map<string, { provider: Gtk.CssProvider; css: string; priority: number }>()
+const unsaved = new Set<StyleId>()
+const loaded = new Map<StyleId, { provider: Gtk.CssProvider; css: string; priority: number }>()
 
 /** GTK warns about this after the last line of a rule, but CSS doesn't need it there and the line works. */
 const NO_PROBLEM = "Expected ';' at end of block"
 
-const [problems, setProblems] = createState<Record<string, string[]>>({})
-/** What GTK didn't understand, by file */
+const [problems, setProblems] = createState<Record<StyleId, string[]>>({})
+/** What GTK didn't understand */
 export { problems }
 
-const [outsideEdit, setOutsideEdit] = createState({ file: "" })
+const [webFiles, setWebFiles] = createState<Record<StyleId, WebFile[]>>({})
+/** What your own styles that are on use from the web, also when it isn't downloaded */
+export { webFiles }
+
+const [outsideEdit, setOutsideEdit] = createState<{ id: StyleId | "" }>({ id: "" })
 /** Changes when a file was edited by another program */
 export { outsideEdit }
 
-export const styleName = (file: string) => file.replace(/\.css$/, "")
-export const styleText = (file: string) => texts.get(file) ?? ""
+export const styleName = (id: StyleId) => fileOf(id).replace(/\.css$/, "")
+export const styleText = (id: StyleId) => texts.get(id) ?? ""
 
 const movesEverything = (css: string) =>
     css.split("}").some((rule) => {
         const [selector, body = ""] = rule.split("{")
         return /(^|[\s,])\*/.test(selector) && /\btransition/.test(body)
     })
-const SLOW: [(css: string) => boolean, string][] = [
+/** `:hover` alone, which is easy to get by accident */
+const picksEverything = (css: string) =>
+    css
+        .replace(/\/\*[^]*?\*\//g, "")
+        .split(/[{}]/)
+        .some((selectors) => selectors.split(",").some((s) => /(^|\s):(hover|active|focus|focus-within|disabled|checked)$/.test(s.trim())))
+const HINTS: [(css: string) => boolean, string][] = [
     [(css) => /\binfinite\b/.test(css), "An endless animation redraws the shell all the time. Fine in a popup, costly in the bar."],
     [(css) => /\bblur\(/.test(css), "blur() is slow on large areas."],
     [movesEverything, "A transition on * animates every widget at once."],
+    [picksEverything, "A state such as :hover without a name right before it is for everything there. Write .clock:hover, without a space."],
 ]
-export const slowParts = (css: string) => SLOW.filter(([isIn]) => isIn(css)).map(([, text]) => text)
+export const hintsFor = (css: string) => HINTS.filter(([isIn]) => isIn(css)).map(([, text]) => text)
 
 /** Exists for some seconds after a style was loaded, and longer only when the shell didn't survive that. */
 const TRYING = `${CACHE_DIR}/trying-css`
@@ -62,119 +119,218 @@ function trying() {
     survived()
 }
 
-function load(file: string, priority: number, errors: Record<string, string[]>) {
+const loadedFonts = new Set<string>()
+
+/** Fonts that were loaded stay until the shell stops. */
+function loadFonts(fonts: FontFile[], onProblem: (text: string) => void) {
+    const map = PangoCairo.FontMap.get_default()
+    for (const { path, family } of fonts) {
+        try {
+            if (!loadedFonts.has(path)) map.add_font_file(path)
+            loadedFonts.add(path)
+            const names = map.list_families().map((f) => f.get_name().toLowerCase())
+            if (family && !names.includes(family.toLowerCase())) onProblem(`The font calls itself something else than “${family}”, so use its own name`)
+        } catch {
+            onProblem(`The font “${family}” can't be loaded`)
+        }
+    }
+}
+
+/** What is on the screen already only changes to a new font when its style says something else than before. */
+const withNewFonts = (css: string, fonts: FontFile[]) =>
+    fonts.length
+        ? css.replace(/((?<![\w-])font(?:-family)?\s*:\s*)([^;{}]+)/gi, (all, name, value: string) =>
+              /^\s*(inherit|initial|unset)\s*$/i.test(value) ? all : `${name}${value.trimEnd()}, "loaded ${loadedFonts.size}"`,
+          )
+        : css
+
+const baseOf = (id: StyleId) => GLib.filename_to_uri(`${STYLE_DIRS.own}/${fileOf(id)}`, null)
+
+function prepared(id: StyleId, onProblem: (text: string) => void, web: Record<StyleId, WebFile[]>) {
+    const fill = (css: string) => fillVars(css, onProblem)
+    const text = texts.get(id) ?? ""
+    if (kindOf(id) === "shared") return singleColons(safeCss(fill(text), onProblem))
+    const style = readOwnCss(text, baseOf(id), fill, onProblem)
+    if (style.web.length) web[id] = style.web
+    loadFonts(style.fonts, onProblem)
+    return withNewFonts(singleColons(style.css), style.fonts)
+}
+
+function load(id: StyleId, priority: number, errors: Record<StyleId, string[]>, web: Record<StyleId, WebFile[]>) {
     const list: string[] = []
-    const filled = fillVars(texts.get(file) ?? "", (problem) => list.push(problem))
-    const css = safeCss(filled, (problem) => list.push(problem))
+    const css = prepared(id, (problem) => list.push(problem), web)
     const display = Gdk.Display.get_default()!
-    let entry = loaded.get(file)
+    let entry = loaded.get(id)
     if (entry?.css === css && entry.priority === priority) {
-        if (problems.peek()[file]) errors[file] = problems.peek()[file]
+        if (problems.peek()[id]) errors[id] = problems.peek()[id]
         return
     }
     const provider = entry?.provider ?? new Gtk.CssProvider()
     if (entry?.css !== css) {
-        const id = provider.connect("parsing-error", (_, section, e) => {
+        const handler = provider.connect("parsing-error", (_, section, e) => {
             if (e.message !== NO_PROBLEM) list.push(`Line ${section.get_start_location().lines + 1}: ${e.message}`)
         })
         provider.load_from_string(css)
-        provider.disconnect(id)
-    } else if (problems.peek()[file]) {
-        list.push(...problems.peek()[file])
+        provider.disconnect(handler)
+    } else if (problems.peek()[id]) {
+        list.push(...problems.peek()[id])
     }
-    if (list.length) errors[file] = [...new Set(list)]
+    if (list.length) errors[id] = [...new Set(list)]
     if (entry?.priority !== priority) {
         if (entry) Gtk.StyleContext.remove_provider_for_display(display, provider)
         Gtk.StyleContext.add_provider_for_display(display, provider, priority)
     }
-    loaded.set(file, { provider, css, priority })
+    loaded.set(id, { provider, css, priority })
 }
 
+const activeStyles = () =>
+    enabled.peek() ? KINDS.flatMap((kind) => LISTS[kind].peek().filter((s) => s.on).map((s): StyleId => `${kind}/${s.file}`)) : []
+
 function apply() {
-    const active = enabled.peek() && !asking.peek() ? styles.peek().filter((s) => s.on).map((s) => s.file) : []
-    for (const [file, { provider }] of loaded) {
-        if (active.includes(file)) continue
+    const active = asking.peek() ? [] : activeStyles()
+    for (const [id, { provider }] of loaded) {
+        if (active.includes(id)) continue
         Gtk.StyleContext.remove_provider_for_display(Gdk.Display.get_default()!, provider)
-        loaded.delete(file)
+        loaded.delete(id)
     }
     if (active.length) trying()
-    const errors: Record<string, string[]> = {}
-    // Above the shell's own style, in the order of the list.
-    active.forEach((file, i) => load(file, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1 + i, errors))
+    const errors: Record<StyleId, string[]> = {}
+    const web: Record<StyleId, WebFile[]> = {}
+    // Above the shell's own style, in the order of the lists.
+    active.forEach((id, i) => load(id, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1 + i, errors, web))
     if (JSON.stringify(errors) !== JSON.stringify(problems.peek())) setProblems(errors)
+    // The question about them is one of those that switch the styles off.
+    if (!asking.peek() && JSON.stringify(web) !== JSON.stringify(webFiles.peek())) setWebFiles(web)
 }
 
 const save = debounce(350, () => {
-    for (const file of unsaved) if (writeShared(`css/${file}`, texts.get(file) ?? "")) unsaved.delete(file)
+    for (const id of unsaved) if (write(id, texts.get(id) ?? "")) unsaved.delete(id)
     apply()
 })
 
-export function setStyleText(file: string, text: string) {
-    if (text === texts.get(file)) return
-    texts.set(file, text)
-    unsaved.add(file)
+export function setStyleText(id: StyleId, text: string) {
+    if (text === texts.get(id)) return
+    texts.set(id, text)
+    unsaved.add(id)
     save()
 }
 
 /** Picks up files that were added, removed or edited by another program. */
-function readFiles() {
+function readFiles(kind: StyleKind) {
     // The link has to be allowed first.
-    if (sharedPath("css") === null) return
-    const files = (sharedFiles("css") ?? []).filter((name) => /^[^.].*\.css$/.test(name))
-    const known = styles.peek()
+    if (kind === "shared" && sharedPath("css") === null) return
+    const all = kind === "own" ? ownFiles() : (sharedFiles("css") ?? [])
+    const files = all.filter((name) => /^[^.].*\.css$/.test(name))
+    const known = LISTS[kind].peek()
     const list = [
-        ...known.filter((s) => files.includes(s.file) || unsaved.has(s.file)),
+        ...known.filter((s) => files.includes(s.file) || unsaved.has(`${kind}/${s.file}`)),
         ...files.filter((f) => !known.some((s) => s.file === f)).map((file) => ({ file, on: true })),
     ]
-    let edited = ""
+    let edited: StyleId | "" = ""
     for (const { file } of list) {
-        if (unsaved.has(file)) continue
-        const text = readShared(`css/${file}`) ?? ""
-        if (text === texts.get(file)?.trim()) continue
-        texts.set(file, text)
-        edited = file
+        const id: StyleId = `${kind}/${file}`
+        if (unsaved.has(id)) continue
+        const text = read(id) ?? ""
+        if (text === texts.get(id)?.trim()) continue
+        texts.set(id, text)
+        edited = id
     }
-    if (JSON.stringify(list) !== JSON.stringify(known)) styles.set(list)
-    if (edited) setOutsideEdit({ file: edited })
-    apply()
+    if (JSON.stringify(list) !== JSON.stringify(known)) LISTS[kind].set(list)
+    if (edited) setOutsideEdit({ id: edited })
 }
 
-/** Returns the name of the new file. */
-export function addStyle(name: string, css = "") {
+function add(kind: StyleKind, name: string, css: string, on: boolean): StyleId {
     const base = name.trim().replace(/[/\\]/g, "-").replace(/^\.+/, "") || "Style"
     let file = `${base}.css`
-    for (let i = 2; exists(`${CSS_DIR}/${file}`); i++) file = `${base} ${i}.css`
-    texts.set(file, css)
-    writeShared(`css/${file}`, css)
-    styles.set([...styles.peek(), { file, on: true }])
-    return file
+    for (let i = 2; exists(`${STYLE_DIRS[kind]}/${file}`); i++) file = `${base} ${i}.css`
+    const id: StyleId = `${kind}/${file}`
+    texts.set(id, css)
+    write(id, css)
+    LISTS[kind].set([...LISTS[kind].peek(), { file, on }])
+    return id
 }
 
-export function removeStyle(file: string) {
-    unsaved.delete(file)
-    const path = sharedPath(`css/${file}`)
+export const addStyle = (name: string, css = "") => add("own", name, css, true)
+
+const copyOf = (id: StyleId): StyleId | null => {
+    const file = own.peek().find((s) => s.file === fileOf(id))?.shared
+    return file && styles.peek().some((s) => s.file === file) ? `shared/${file}` : null
+}
+
+export const isShared = (id: StyleId) => copyOf(id) !== null
+
+/** Puts a copy of your style where it comes along when you share your setup. It's off, because you already use yours. */
+export function shareStyle(id: StyleId): { updated: boolean } {
+    const text = styleText(id)
+    const copy = copyOf(id)
+    if (copy) {
+        setStyleText(copy, text)
+        setOutsideEdit({ id: copy })
+        return { updated: true }
+    }
+    const file = fileOf(add("shared", styleName(id), text, false))
+    own.set(own.peek().map((s) => (s.file === fileOf(id) ? { ...s, shared: file } : s)))
+    return { updated: false }
+}
+
+/** What of a style others don't get, because shared ones can't use it */
+export function onlyForYou(id: StyleId): string[] {
+    const text = styleText(id).replace(/\/\*[^]*?\*\//g, "")
+    return [
+        /@import\b/i.test(text) && "imports",
+        /@font-face\b/i.test(text) && "fonts",
+        /url\(\s*["']?https?:/i.test(text) && "pictures from the web",
+        /url\(\s*["']?(?!https?:|data:|resource:)/i.test(text) && "files from this PC",
+    ].filter((t): t is string => !!t)
+}
+
+/** Copies a shared style to your own ones, and uses that one instead. */
+export function takeStyle(id: StyleId): StyleId {
+    const wasOn = styles.peek().find((s) => s.file === fileOf(id))?.on ?? false
+    setStyleOn(id, false)
+    return add("own", styleName(id), styleText(id), wasOn)
+}
+
+export function removeStyle(id: StyleId) {
+    unsaved.delete(id)
+    const kind = kindOf(id)
+    const path = kind === "own" ? `${STYLE_DIRS.own}/${fileOf(id)}` : sharedPath(`css/${fileOf(id)}`)
     try {
         if (path) Gio.File.new_for_path(path).trash(null)
     } catch {
         GLib.unlink(path!)
     }
-    texts.delete(file)
-    styles.set(styles.peek().filter((s) => s.file !== file))
+    texts.delete(id)
+    LISTS[kind].set(LISTS[kind].peek().filter((s) => s.file !== fileOf(id)))
 }
 
-export function moveStyle(file: string, by: -1 | 1) {
-    const list = [...styles.peek()]
-    const i = list.findIndex((s) => s.file === file)
+export function moveStyle(id: StyleId, by: -1 | 1) {
+    const list = [...LISTS[kindOf(id)].peek()]
+    const i = list.findIndex((s) => s.file === fileOf(id))
     if (i < 0 || !list[i + by]) return
     ;[list[i], list[i + by]] = [list[i + by], list[i]]
-    styles.set(list)
+    LISTS[kindOf(id)].set(list)
 }
 
-export function setStyleOn(file: string, on: boolean) {
-    styles.set(styles.peek().map((s) => (s.file === file ? { ...s, on } : s)))
+export function setStyleOn(id: StyleId, on: boolean) {
+    const list = LISTS[kindOf(id)]
+    list.set(list.peek().map((s) => (s.file === fileOf(id) ? { ...s, on } : s)))
 }
 
-let monitor: Gio.FileMonitor | null = null
+const monitors: Gio.FileMonitor[] = []
+
+function watch(kind: StyleKind) {
+    const monitor = Gio.File.new_for_path(STYLE_DIRS[kind]).monitor_directory(Gio.FileMonitorFlags.NONE, null)
+    monitor.connect("changed", debounce(250, () => (readFiles(kind), apply())))
+    monitors.push(monitor)
+}
+
+/** Also keeps what the styles need that are off. */
+function cleanUp() {
+    const none = () => {}
+    const used = idsOf("own").flatMap((id) => readOwnCss(styleText(id), baseOf(id), (css) => fillVars(css, none), none).web)
+    cleanWebFiles(used.map((f) => f.address))
+}
 
 export function initCss() {
     if (failed >= 2) {
@@ -185,13 +341,13 @@ export function initCss() {
             notify("Custom CSS is off", "The shell stopped twice right after loading your styles. Turn them on again in Customize > Custom CSS.")
         }
     }
-    readFiles()
-    if (sharedPath("css")) ensureDir(CSS_DIR)
-    enabled.get.subscribe(apply)
-    styles.get.subscribe(apply)
-    cssVars.subscribe(apply)
-    asking.subscribe(apply)
-    linkAnswers.subscribe(readFiles)
-    monitor = Gio.File.new_for_path(CSS_DIR).monitor_directory(Gio.FileMonitorFlags.NONE, null)
-    monitor.connect("changed", debounce(250, readFiles))
+    privateDir(STATE_DIR)
+    ensureDir(STYLE_DIRS.own)
+    KINDS.forEach(readFiles)
+    if (sharedPath("css")) ensureDir(STYLE_DIRS.shared)
+    apply()
+    for (const state of [enabled.get, own.get, styles.get, cssVars, asking, webFileChanges]) state.subscribe(apply)
+    linkAnswers.subscribe(() => (readFiles("shared"), apply()))
+    KINDS.forEach(watch)
+    timeout(20_000, cleanUp)
 }

@@ -49,6 +49,12 @@ export const batterySets = shape<Partial<Record<BatterySet, BatteryColors>>>({ h
 /** Styles are files in one folder, so no path */
 export const styles = listOf(shape<{ file: string; on: boolean }>({ file: matching(/^[^/\p{Cc}]{1,200}$/u), on: flag }, ["file", "on"]))
 
+/** `shared` is the file of its copy for others. */
+export type OwnStyle = { file: string; on: boolean; shared?: string }
+export const ownStyles = listOf(
+    shape<OwnStyle>({ file: matching(/^[^/\p{Cc}]{1,200}$/u), on: flag, shared: matching(/^[^/\p{Cc}]{1,200}$/u) }, ["file", "on"]),
+)
+
 const modules = listOf(id) as Check<any>
 export const barLayout = shape<BarLayout>({
     "top-left": modules,

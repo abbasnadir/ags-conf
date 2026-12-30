@@ -15,6 +15,8 @@ import ShortcutsPage from "./pages/ShortcutsPage"
 import WorkspacesPage from "./pages/WorkspacesPage"
 import BarPage, { BarScreen, barScreens } from "./pages/bar/BarPage"
 import CssPage from "./pages/css/CssPage"
+import { refuseWeb } from "./pages/css/web"
+import { WebQuestion } from "./pages/css/WebQuestion"
 import { refreshMonitors } from "./pages/power/Modes"
 import PowerPage from "./pages/power/PowerPage"
 import SidebarPage from "./pages/sidebar/SidebarPage"
@@ -201,7 +203,7 @@ export default function Settings() {
                 setOpened(true)
                 searchField.grab_focus()
             }}
-            onKey={(key) => key === Gdk.KEY_Escape && (endSearch() || goBack())}
+            onKey={(key) => key === Gdk.KEY_Escape && (refuseWeb() || endSearch() || goBack())}
         >
             <overlay>
                 <box
@@ -252,6 +254,7 @@ export default function Settings() {
                         </stack>
                     </box>
                 </box>
+                <WebQuestion $type="overlay" />
                 <Told $type="overlay" />
             </overlay>
         </Popup>

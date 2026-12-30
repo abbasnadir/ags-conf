@@ -1,20 +1,30 @@
 // Text editor for one style.
 import { Gtk } from "ags/gtk4"
-import { createState, onCleanup, createComputed } from "gnim"
+import { createState, onCleanup, createComputed, For } from "gnim"
+import { downloadAll, siteOf, WebFile, webFileProblems, webFileSize } from "../../../../shared/lib/web-files"
 import { timeout } from "../../../../shared/lib/util"
 import {
+    hintsFor,
+    kindOf,
+    LISTS,
+    fileOf,
     outsideEdit,
     problems,
     setStyleText,
-    slowParts,
+    StyleId,
     styleName,
     styleText,
+    webFiles,
 } from "../../../../shared/services/look/custom-css"
 import { settings } from "../../../../shared/settings/options"
+import { Icon } from "../../../../shared/ui/Icon"
+import { tell } from "../../feedback"
 import { goBack } from "../../nav"
-import { Block, Page, Section } from "../../rows/layout"
+import { Block, Page, Row, Section } from "../../rows/layout"
 import { Reference } from "./Reference"
 import { css, selected } from "./state"
+import { askForWeb, forgetWebFile, missing, setTypingAddress } from "./web"
+import { WEB_KINDS } from "./WebQuestion"
 
 /** With line numbers and colors when gtksourceview5 is installed. */
 async function createEditor(): Promise<Gtk.TextView> {
@@ -32,27 +42,96 @@ async function createEditor(): Promise<Gtk.TextView> {
     }
 }
 
-export function Editor({ file }: { file: string }) {
+/** With as many letters as GTK counts, for which an emoji is one and not two. */
+const textIn = (buffer: Gtk.TextBuffer) => buffer.text.replace(/[\u{10000}-\u{10ffff}]/gu, "_")
+
+/** Whether the cursor is in a line with a web address */
+function isOnAddress(buffer: Gtk.TextBuffer) {
+    const before = textIn(buffer).slice(0, buffer.cursorPosition)
+    return /https?:/i.test(before.slice(before.lastIndexOf("\n") + 1))
+}
+
+/** Where a state such as :hover goes: right after the selector of the rule at the cursor. -1 = there is none. */
+export function stateAt(text: string, cursor: number) {
+    // Comments keep their length, so that the places stay right.
+    const code = text.replace(/\/\*[^]*?\*\//g, (c) => " ".repeat(c.length))
+    const before = code.slice(0, cursor)
+    const start = before.lastIndexOf("{")
+    if (start <= before.lastIndexOf("}") && /[\w)\]-]$/.test(before)) return cursor
+    return start < 0 ? -1 : code.slice(0, start).trimEnd().length
+}
+
+/** Files from the web that this style uses. */
+function FromWeb({ id }: { id: StyleId }) {
+    const files = webFiles((all) => all[id] ?? [])
+    const waits = missing((all) => all[id] ?? [])
+    const again = async (file: WebFile) => {
+        await downloadAll([file])
+        const problem = webFileProblems.peek()[file.address]
+        tell(problem ? `Not downloaded: ${problem}` : "Downloaded again", !!problem)
+    }
+    const status = (file: WebFile) =>
+        createComputed(() => {
+            const problem = webFileProblems()[file.address]
+            const isWaiting = waits().some((f) => f.address === file.address)
+            const size = webFileSize(file.address)
+            const state = problem ? `Not downloaded: ${problem}` : isWaiting || size === null ? "Not downloaded" : `${Math.max(1, Math.round(size / 1024))} KB on this PC`
+            return `${WEB_KINDS[file.kind].label} from ${siteOf(file.address)}. ${state}`
+        })
+    return (
+        <Section title="From the web" hint="Downloaded once, when you say yes" visible={files((f) => f.length > 0)}>
+            <box orientation={Gtk.Orientation.VERTICAL}>
+                <For each={files}>
+                    {(file: WebFile) => (
+                        <box class="settings-row" spacing={8}>
+                            <Icon name={WEB_KINDS[file.kind].icon} size={20} class="dim" />
+                            <box orientation={Gtk.Orientation.VERTICAL} hexpand>
+                                <label label={file.address} tooltipText={file.address} xalign={0} ellipsize={2} />
+                                <label class="hint" label={status(file)} xalign={0} wrap />
+                            </box>
+                            <box visible={waits((w) => !w.some((f) => f.address === file.address))} valign={Gtk.Align.CENTER}>
+                                <button class="icon-button small" tooltipText="Download again" onClicked={() => again(file)}>
+                                    <Icon name="refresh" size={18} />
+                                </button>
+                                <button class="icon-button small" tooltipText="Delete from this PC" onClicked={() => forgetWebFile(file)}>
+                                    <Icon name="delete" size={18} />
+                                </button>
+                            </box>
+                        </box>
+                    )}
+                </For>
+            </box>
+            <Row title="Some files aren't downloaded" hint="The style works without them until then" visible={waits((w) => w.length > 0)}>
+                <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => askForWeb(id)}>
+                    <label label="Look at them" />
+                </button>
+            </Row>
+        </Section>
+    )
+}
+
+export function Editor({ id }: { id: StyleId }) {
     let view: Gtk.TextView | null = null
-    const [text, setText] = createState(styleText(file))
+    const [text, setText] = createState(styleText(id))
 
     const showText = () => {
-        if (view && view.buffer.text !== styleText(file)) view.buffer.text = styleText(file)
+        if (view && view.buffer.text !== styleText(id)) view.buffer.text = styleText(id)
     }
-    onCleanup(outsideEdit.subscribe(() => outsideEdit.peek().file === file && showText()))
+    onCleanup(outsideEdit.subscribe(() => outsideEdit.peek().id === id && showText()))
 
     const setup = (scroller: Gtk.ScrolledWindow) => {
         createEditor().then((editor) => {
             // closed again while GtkSource was loading
-            if (selected.peek() !== file) return
+            if (selected.peek() !== id) return
             view = editor
             editor.add_css_class("css-editor")
             editor.monospace = true
             editor.topMargin = editor.bottomMargin = editor.leftMargin = editor.rightMargin = 8
             showText()
             editor.buffer.connect("changed", () => {
+                setTypingAddress(isOnAddress(editor.buffer))
                 setText(editor.buffer.text)
-                setStyleText(file, editor.buffer.text)
+                setStyleText(id, editor.buffer.text)
             })
             scroller.set_child(editor)
         })
@@ -61,6 +140,11 @@ export function Editor({ file }: { file: string }) {
     const pick = (code: string) => {
         if (!view) return
         const { buffer } = view
+        if (code.startsWith(":")) {
+            const at = stateAt(textIn(buffer), buffer.cursorPosition)
+            if (at < 0) return tell("Click an element first, then its state", true)
+            buffer.place_cursor(buffer.get_iter_at_offset(at))
+        }
         const isRule = !/^(var|alpha|mix)\(|^:|;$/.test(code)
         if (isRule) {
             const gap = !buffer.text.trim() ? "" : buffer.text.endsWith("\n") ? "\n" : "\n\n"
@@ -77,13 +161,20 @@ export function Editor({ file }: { file: string }) {
     }
 
     const state = createComputed(() => {
-        const errors = problems()[file] ?? []
-        const slow = slowParts(text())
-        return { errors, slow, off: !css.enabled() || !css.styles().find((s) => s.file === file)?.on }
+        const errors = problems()[id] ?? []
+        const hints = hintsFor(text())
+        return { errors, hints, off: !css.enabled() || !LISTS[kindOf(id)]().find((s) => s.file === fileOf(id))?.on }
     })
 
     return (
-        <Page title={styleName(file)} onBack={goBack}>
+        <Page title={styleName(id)} onBack={goBack}>
+            <label
+                class="hint"
+                xalign={0}
+                wrap
+                visible={kindOf(id) === "shared"}
+                label="A shared style only uses pictures from this PC. “Make it mine” in the list lets it use everything."
+            />
             <Reference onPick={pick} />
             <Section title="Style" hint="Saved and shown while you type">
                 <Block>
@@ -98,13 +189,14 @@ export function Editor({ file }: { file: string }) {
                         class="hint"
                         xalign={0}
                         wrap
-                        visible={state((s) => s.slow.length > 0)}
-                        label={state((s) => s.slow.join("\n"))}
+                        visible={state((s) => s.hints.length > 0)}
+                        label={state((s) => s.hints.join("\n"))}
                     />
                     <label class="hint" xalign={0} visible={state((s) => s.off)} label="This style is switched off." />
                     <scrolledwindow class="css-editor-frame" heightRequest={250} $={setup} />
                 </Block>
             </Section>
+            {kindOf(id) === "own" && <FromWeb id={id} />}
         </Page>
     )
 }

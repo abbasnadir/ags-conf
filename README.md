@@ -155,7 +155,9 @@ single option. Until the shell restarts, it opens again where you left it.
 - **Power**: locking, screen off and sleep when nobody uses the PC, what sleep means, what the power button and
   the lid do, and what Gaming and Battery mode change.
 - **System**: which program does each job, and the hardware that was found.
-- **Custom CSS**: your own styles for any part of the shell, with a searchable list of every class. The
+- **Custom CSS**: your own styles for any part of the shell, with a searchable list of every class. They can use everything,
+  also pictures, fonts and styles from the web, which are only downloaded after you said yes to each address. Styles that you
+  share, or that come with the configuration of somebody else, are apart from them and can't load anything from the web. The
   same list is in [docs/css.md](docs/css.md).
 
 Model thoughts can be turned off in the AI chat's settings, and blur and opacity of the chat are there too.
@@ -205,22 +207,23 @@ It follows what you change in Customize: the shell copies the look, the picture 
 
   | Folder | What is in it | When you delete it |
   | --- | --- | --- |
-  | `~/.config/ags-shell` | All of the configuration: `settings.json` with everything from the Customize window, your styles in `css/`, and copies of the pictures that you use in `pictures/` | Everything is back to default |
-  | `~/.local/state/ags-shell` | What is yours: `ai-chats/`, `tasks.json`, `web/` with the logins of the Web tab, `web-chats.json` with its chatbots, `commands.json` with commands that you typed and their shortcuts, and `allowed.json` with your answers to questions | It is gone, so keep it |
+  | `~/.config/ags-shell` | All of the configuration: `settings.json` with everything from the Customize window, shared styles in `css/`, and copies of the pictures that you use in `pictures/` | Everything is back to default |
+  | `~/.local/state/ags-shell` | What is yours: `ai-chats/`, `tasks.json`, `css/` with your own styles, `css.json` with which of them are on, `css-web/` with what they use from the web, `web/` with the logins of the Web tab, `web-chats.json` with its chatbots, `commands.json` with commands that you typed and their shortcuts, and `allowed.json` with your answers to questions | It is gone, so keep it |
   | `~/.cache/ags-shell` | What the shell can make again: logs, thumbnails, colors, and compiled shortcuts | Nothing is lost |
 
   Run `ags quit` before you delete or replace one of them, or the running shell writes its settings again. Your
-  own shortcuts stay when you delete the configuration. Commands for programs and bar items go to `commands.json.old`.
+  own shortcuts and styles stay when you delete the configuration. Commands for programs and bar items go to `commands.json.old`.
 
   To share your setup, copy `~/.config/ags-shell`. Wallpaper, lock screen picture, backgrounds and those of your saved
-  themes come along, but not your profile picture, fonts, or pictures in custom CSS. For a full backup, copy the second folder too, but don't share that one:
+  themes come along, but not your profile picture, fonts, or pictures in custom CSS. Of your own styles only those come along that you put into the
+  shared ones, with the share button in Customize > Custom CSS. For a full backup, copy the second folder too, but don't share that one:
   whoever has it is logged in as you in the Web tab. Other accounts on the PC can't open it, but programs that run as you can,
   like all of your files. API keys are in the keyring, and networks in NetworkManager.
 - **Folders from others**: put them in the place of `~/.config/ags-shell` while the shell is stopped. Looks and layout are used
   right away. What could do harm waits in Customize > System until you allow it: commands, another web search, instructions for
   the AI, shortcuts for power, changes to your `hyprland.lua` shortcuts, the power button and lid, less locking, other ways to unlock, fan settings,
-  and links to other places on your PC. Until then your own values stay. AI servers ask when you open the chat. Custom CSS is
-  used right away, but is off while the shell asks you something, so that it can't hide or fake the question. The same goes for the Web tab while it shows a site that isn't one of your chatbots. This doesn't protect from
+  and links to other places on your PC. Until then your own values stay. AI servers ask when you open the chat. Its shared styles are
+  used right away, but custom CSS is off while the shell asks you something, so that it can't hide or fake the question. The same goes for the Web tab while it shows a site that isn't one of your chatbots. This doesn't protect from
   programs that already run as you, because those can change the shell itself.
 - **Settings**: `~/.config/ags-shell/settings.json` is only read at the start. Run `ags quit` before you edit it by hand,
   or the running shell overwrites your change. A damaged file is kept as `settings.json.broken` and the last good

@@ -1,8 +1,17 @@
 # Custom CSS
 
-Customize > Custom CSS changes the look of any part of the shell. Each style is a file in
-`~/.config/ags-shell/css`, so you can also edit them in your own editor or share them. Changes show up
-at once, without a restart.
+Customize > Custom CSS changes the look of any part of the shell. Each style is a file, so you can also edit
+them in your own editor. Changes show up at once, without a restart. There are two kinds:
+
+| | Your styles | Shared styles |
+| --- | --- | --- |
+| Folder | `~/.local/state/ags-shell/css` | `~/.config/ags-shell/css` |
+| Who has them | Only you | Everybody who gets your configuration |
+| Pictures from this PC | Yes, also with a short path | Yes, with the full path |
+| `@import`, `@font-face`, the web, `\` | Yes | No |
+
+The share button of a style puts a copy into the shared ones, and later brings that copy up to date. "Make it mine" copies a
+shared one to yours. Your styles win over shared ones. A saved theme remembers which shared styles are on, and leaves yours alone.
 
 A rule is a selector and the things to change:
 
@@ -17,15 +26,26 @@ A rule is a selector and the things to change:
 - `.a .b` is a `.b` somewhere inside an `.a`. `.a.b` has both classes.
 - When two rules set the same thing, the more specific selector wins. With equally specific ones, the
   later style wins. Your styles always win over the ones of the shell, and `!important` doesn't exist.
+- A state such as `:hover` goes right after the name, without a space: `.clock:hover`. With a space it's for everything inside.
 - If a style makes the shell unusable: `ags request css off`, fix it, then `ags request css on`. If the shell stops
   twice right after loading your styles, they are switched off at the next start.
 
 This is GTK CSS, not the CSS of browsers. There is no `display`, `position`, `width`, `height`, `float`
 or `z-index`, and no nesting. Use `min-width`, `min-height`, `margin` and `padding` for sizes.
 
-**Pictures.** `url()` only loads pictures from this PC, with their full path. Web addresses, `@import` and `\`
-outside of quotes are left out, so a style from somebody else can't contact anyone. Pictures of more than 225
-million pixels are left out too, and so is a style with more than 100 brackets inside of each other.
+**Your styles** can load pictures, fonts (`@font-face`) and other styles (`@import`), from this PC or the web. A short path starts at
+the folder of the style: `url("picture.png")`, `url("~/Pictures/picture.png")`. The name in `font-family` has to be the one
+that the font itself has.
+
+What is on the web is never loaded by itself. A pop-up lists every address first, and nothing is downloaded before you say yes.
+It asks again when a downloaded style wants more, or when a website sends the shell to another one. The files are then kept
+in `~/.local/state/ags-shell/css-web`, so the shell doesn't need the web for them anymore. The editor lists them below the
+style, to download them again or delete them. Pictures and fonts can have 30 MB, and styles 5 MB.
+
+**Shared styles** may come from somebody else, so they can't contact anyone. `url()` only loads pictures from this PC, with their
+full path. Web addresses, `@import` and `\` outside of quotes are left out, and so are pictures of more than 225 million pixels.
+
+A style with more than 100 brackets inside of each other isn't used, because GTK would crash.
 
 **Speed.** A style is read once when it changes and costs nothing after that. The exceptions are endless
 animations (`infinite`), which redraw all the time, and `blur()` on large areas. The editor warns about

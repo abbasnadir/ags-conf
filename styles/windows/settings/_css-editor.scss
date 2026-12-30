@@ -29,7 +29,9 @@
     font-size: 12px;
 }
 
-.css-editor gutter {
+.css-editor border,
+.css-editor gutter,
+.css-editor gutterrenderer {
     background-color: transparent;
     color: c(on-surface-variant);
 }
@@ -41,4 +43,13 @@
     background-color: transparent;
     color: c(on-surface);
     caret-color: c(primary);
+}
+
+.web-question-shade {
+    border-radius: $r-lg;
+    background-color: ca(scrim, 0.5);
+}
+
+.web-question-title {
+    font-weight: 700;
 }

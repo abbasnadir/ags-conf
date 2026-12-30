@@ -61,7 +61,7 @@ any state: `settings.bar.height.get` in a widget, `.peek()` to read it once, `.s
 
 Three folders have one job each, so that deleting the first one resets the shell without losing anything else:
 `CONFIG_DIR` (`~/.config/ags-shell`) is for configuration, `STATE_DIR` (`~/.local/state/ags-shell`) for what belongs to the user,
-such as chats and tasks, and `CACHE_DIR` (`~/.cache/ags-shell`) for everything that can be made again. `ownFile()` in `store.ts`
+such as chats, tasks and own styles, and `CACHE_DIR` (`~/.cache/ags-shell`) for everything that can be made again. `ownFile()` in `store.ts`
 keeps something in the second one.
 
 People copy the first one from anybody. An option that could do harm, because it sends something to a website or turns off or
@@ -73,6 +73,10 @@ An option with a picture uses the check `picture` from `shared/lib/pictures.ts`,
 
 Read and write files in `~/.config/ags-shell` only with `shared/lib/shared-folder.ts`, which doesn't follow links. A widget that
 asks whether something is safe gets `$={question}` from `shared/lib/questions.ts`, so that custom CSS can't hide it.
+
+Custom CSS has two ways in: `safe-css.ts` for shared styles, which takes out all that isn't a picture on this PC, and `own-css.ts` for
+the user's own ones, which allows everything but only finds out what they want from the web. `web-files.ts` downloads that, and
+may only be called for addresses that the user said yes to.
 
 Each option checks what it gets, also from themes. Text, numbers and switches are checked by the type of their default. For anything else, give `opt()` a check as its last
 argument: `oneOf("left", "right")` and others from `shared/lib/check.ts`, or a shape in `shared/settings/schema.ts`.

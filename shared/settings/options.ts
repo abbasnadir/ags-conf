@@ -14,6 +14,7 @@ import {
     hyprlandKeys,
     magicWorkspaces,
     overrides,
+    ownStyles,
     panel,
     savedThemes,
     shortcutKeys,
@@ -66,6 +67,9 @@ export const settings = {
     /** see shared/services/look/custom-css.ts */
     css: {
         enabled: opt("css.enabled", true),
+        /** Your own ones, which are never shared */
+        own: ownFile("css.json", [], ownStyles),
+        /** The shared ones, which come along with the configuration */
         styles: opt("css.styles", [], styles),
     },
     wallpaper: {

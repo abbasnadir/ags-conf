@@ -1,10 +1,11 @@
-// Styles may come from other people. CSS can't run anything, but GTK fetches every address in url(),
+// Shared styles may come from other people. CSS can't run anything, but GTK fetches every address in url(),
 // also from the internet, hangs on devices and pipes, and crashes when too many brackets are inside of each other.
+// Your own styles may do more, see own-css.ts.
 import GLib from "gi://GLib"
 import { cssUrl, isPicture, localPath } from "./image"
 import { fits } from "./picture-size"
 
-const STRING = `"(?:\\\\[\\s\\S]|[^"\\\\\\n\\r\\f])*"?|'(?:\\\\[\\s\\S]|[^'\\\\\\n\\r\\f])*'?`
+export const STRING = `"(?:\\\\[\\s\\S]|[^"\\\\\\n\\r\\f])*"?|'(?:\\\\[\\s\\S]|[^'\\\\\\n\\r\\f])*'?`
 const TOKENS = new RegExp(
     [
         "\\/\\*[\\s\\S]*?(?:\\*\\/|$)",
@@ -23,7 +24,7 @@ const TOKENS = new RegExp(
 const CLOSING: Record<string, string> = { "(": ")", "{": "}", "[": "]" }
 const MAX_DEPTH = 100
 
-const unescape = (text: string) =>
+export const unescape = (text: string) =>
     text
         .replace(/\\([0-9a-f]{1,6})\s?/gi, (_, code) => String.fromCodePoint(Math.min(parseInt(code, 16), 0x10ffff)))
         .replace(/\\\r?\n/g, "")
@@ -54,27 +55,33 @@ function allowed(address: string): string | null {
     return isPicture(path) ? cssUrl(path) : null
 }
 
-/**
- * Removes everything that loads something else than a picture from this PC. What is removed always leaves something
- * behind, or the parts around it could become a new address.
- */
-export function safeCss(css: string, onProblem: (text: string) => void): string {
+const PARTS = new RegExp(`/\\*[\\s\\S]*?(?:\\*/|$)|${STRING}|::(?=[a-z])`, "gi")
+/** GTK forgets what is before a double colon, so `.clock::hover` would be everything under the mouse. It only knows single ones. */
+export const singleColons = (css: string) => css.replace(PARTS, (part) => (part === "::" ? ":" : part))
+
+type Rules = {
+    /** What to write instead of an address, null = nothing */
+    load: (address: string) => string | null
+    /** Whether a \ may be outside of quotes */
+    escapes: boolean
+    onImport: string
+    onProblem: (text: string) => void
+}
+
+/** What is removed always leaves something behind, or the parts around it could become a new address. */
+export function filterCss(css: string, { load, escapes, onImport, onProblem }: Rules): string {
     const inside: string[] = []
     let deepest = 0
-    const safe = css.replace(TOKENS, (...args) => {
+    const filtered = css.replace(TOKENS, (...args) => {
         const match = args[0] as string
         const { quoted, plain, broken, imported, escape, open, close } = args.at(-1) as Record<string, string | undefined>
         const address = quoted !== undefined ? unescape(quoted.replace(/^["']|["']$/g, "")) : plain?.trim()
-        if (address !== undefined) {
-            const url = allowed(address)
-            if (!url) onProblem(`Not a picture on this PC, or too big. It needs the full path, like file:///home/you/picture.png: ${address.slice(0, 80)}`)
-            return url ?? "none"
-        }
+        if (address !== undefined) return load(address) ?? "none"
         if (imported) {
-            onProblem("@import isn't supported, add the other file as a style of its own")
+            onProblem(onImport)
             return " "
         }
-        if (escape) {
+        if (escape && !escapes) {
             onProblem("A \\ only works inside quotes")
             return " "
         }
@@ -87,7 +94,21 @@ export function safeCss(css: string, onProblem: (text: string) => void): string 
         else if (close && close === inside.at(-1)) inside.pop()
         return match
     })
-    if (deepest <= MAX_DEPTH) return safe
+    if (deepest <= MAX_DEPTH) return filtered
     onProblem("Too many brackets are inside of each other, or not closed, so this style isn't used")
     return ""
 }
+
+/** Removes everything that loads something else than a picture from this PC. */
+export const safeCss = (css: string, onProblem: (text: string) => void) =>
+    filterCss(css, {
+        load(address) {
+            const url = allowed(address)
+            if (/^https?:/i.test(address)) onProblem(`Only your own styles can use something from the web: ${address.slice(0, 80)}`)
+            else if (!url) onProblem(`Not a picture on this PC, or too big. It needs the full path, like file:///home/you/picture.png: ${address.slice(0, 80)}`)
+            return url
+        },
+        escapes: false,
+        onImport: "@import only works in your own styles",
+        onProblem,
+    })

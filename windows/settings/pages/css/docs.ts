@@ -29,7 +29,7 @@ const { groups, examples } = parseDocs(docs)
 export const EXAMPLES = examples
 
 /** The login screen and safety questions, which custom CSS doesn't reach. */
-const FIXED = /^(lock-|question$|other-site|ai-web-ask$)/
+const FIXED = /^(lock-|question$|other-site|ai-web-ask$|web-question)/
 
 const classesIn = (selector: string) => [...selector.matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1])
 
