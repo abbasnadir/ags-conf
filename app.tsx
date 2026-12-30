@@ -16,6 +16,7 @@ import { initTasks } from "./shared/services/desktop/tasks"
 import { initToCheck } from "./shared/services/desktop/to-check"
 import { initCss } from "./shared/services/look/custom-css"
 import { initFonts } from "./shared/services/look/fonts"
+import { initSystemFonts } from "./shared/services/look/system-fonts"
 import { initHyprlandAnimations } from "./shared/services/look/hyprland-animations"
 import { initLoginLook } from "./shared/services/look/login-look"
 import { initPictures } from "./shared/services/look/pictures"
@@ -44,6 +45,7 @@ function startServices() {
     initAi()
     initTheme(style)
     initFonts()
+    initSystemFonts()
     initCss()
     initHyprlandAnimations()
     restorePreset()

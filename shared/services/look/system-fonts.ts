@@ -6,7 +6,7 @@ import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import Pango from "gi://Pango"
 import { createState } from "gnim"
-import { ensureDir, exists, readText, writeText } from "../../lib/util"
+import { debounce, ensureDir, exists, readText, sh, timeout, writeText } from "../../lib/util"
 import { Option } from "../../settings/store"
 import { notify } from "../desktop/notifications"
 import { ALL_WEIGHTS, nearest, WEIGHTS } from "./fonts"
@@ -19,6 +19,83 @@ const settings = schema ? new Gio.Settings({ settingsSchema: schema }) : null
 const FOLDER = `${GLib.get_user_config_dir()}/fontconfig/conf.d`
 
 type Style = { family: string; size: number; weight: number; italic: boolean }
+
+/** GTK apps that are open look for new fonts and rules when this changes. GNOME has it, but Hyprland alone doesn't. */
+const service = { FontconfigTimestamp: 0 }
+let exported: Gio.DBusExportedObject | null = null
+
+/** Programs look for changes again when the date of a folder that they know is newer. */
+const touch = (folder: string) =>
+    Gio.File.new_for_path(folder).set_attribute_uint64("time::modified", Math.floor(Date.now() / 1000), Gio.FileQueryInfoFlags.NONE, null)
+
+let isKnown = false
+/** Programs that are older than the folder of the rules don't know it, but they do know the one of the fonts. */
+function showFolder() {
+    if (isKnown) return
+    isKnown = true
+    const fonts = `${GLib.get_user_data_dir()}/fonts`
+    try {
+        const created = Gio.File.new_for_path(FOLDER).query_info("time::created", Gio.FileQueryInfoFlags.NONE, null).get_attribute_uint64("time::created")
+        const started = Date.now() / 1000 - Number((readText("/proc/uptime") ?? "").split(" ")[0])
+        // Only then, because fontconfig reads all fonts in there again.
+        if (created > started && exists(fonts)) touch(fonts)
+    } catch (e) {
+        console.warn("folder for fonts:", e)
+    }
+}
+
+/** Early, because apps miss a change that comes together with the service. */
+export function initSystemFonts() {
+    ensureDir(FOLDER)
+    exported = Gio.DBusExportedObject.wrapJSObject(
+        '<node><interface name="org.gtk.Settings"><property name="FontconfigTimestamp" type="x" access="read"/></interface></node>',
+        service,
+    )
+    exported.export(Gio.DBus.session, "/org/gtk/Settings")
+    Gio.bus_own_name_on_connection(Gio.DBus.session, "org.gtk.Settings", Gio.BusNameOwnerFlags.NONE, null, null)
+}
+
+function tellGtkApps() {
+    // In microseconds, but apps only see a change in the seconds.
+    service.FontconfigTimestamp = Math.max(service.FontconfigTimestamp + 1e6, GLib.get_real_time())
+    exported?.emit_property_changed("FontconfigTimestamp", GLib.Variant.new_int64(service.FontconfigTimestamp))
+}
+
+/** While this is on, the size in the settings isn't the real one. */
+let redrawing = false
+
+/** Lists in GTK apps keep the old letters until the size changes, so this makes it a bit bigger for a moment. */
+function redrawGtkApps() {
+    if (redrawing || !settings?.get_user_value("font-name")) return
+    const usual = settings.get_string("font-name")
+    const font = Pango.FontDescription.from_string(usual)
+    font.set_size(font.get_size() + Pango.SCALE / 8)
+    const bigger = font.to_string()
+    redrawing = true
+    settings.set_string("font-name", bigger)
+    timeout(300, () => {
+        if (settings.get_string("font-name") === bigger) settings.set_string("font-name", usual)
+        redrawing = false
+    })
+}
+
+/**
+ * GTK 3 draws its text again before it loads the new fonts, so it needs to be told twice. The second time only counts
+ * when something changed since, in seconds.
+ */
+const tellGtkAppsAgain = debounce(1500, () => {
+    try {
+        touch(FOLDER)
+        tellGtkApps()
+        timeout(300, redrawGtkApps)
+    } catch (e) {
+        console.warn("fonts of open apps:", e)
+    }
+})
+
+const tellKitty = () => sh(["pkill", "-USR1", "-x", "kitty"])
+/** fontconfig only looks for changes every 30 seconds, so kitty can miss the first one. */
+const tellKittyAgain = debounce(31_000, tellKitty)
 
 /** `stands` are the names that programs use when any font of this kind will do. Null takes the file away. */
 function writeRule(file: string, stands: string[], font: Style | null) {
@@ -61,12 +138,24 @@ function desktopFont(key: string, file: string, stands: string[]) {
     /** Null when nobody changed it */
     const read = () => (has && settings.get_user_value(key) ? styleOf(settings.get_string(key)) : null)
     const [style, setStyle] = createState(read(), { equals: (a, b) => JSON.stringify(a) === JSON.stringify(b) })
-    if (has) settings.connect(`changed::${key}`, () => setStyle(read()))
+    if (has) settings.connect(`changed::${key}`, () => !redrawing && setStyle(read()))
 
     /** Null goes back to the default. */
     function save(change: Partial<Style> | null) {
         if (!has) return
-        const next = change && { ...(read() ?? usual), ...change }
+        const next = change && { ...(style.peek() ?? usual), ...change }
+        // Apps that get their font from the rules have a size of their own.
+        if (!change || Object.keys(change).join() !== "size") {
+            if (writeRule(file, stands, next)) {
+                showFolder()
+                tellGtkApps()
+                tellGtkAppsAgain()
+                if (stands.includes("monospace")) {
+                    tellKitty()
+                    tellKittyAgain()
+                }
+            } else notify("Some apps don't get the new font", `The shell can't change ${FOLDER}. Apps that are made with GTK use the font anyway.`)
+        }
         if (next) {
             const font = Pango.FontDescription.from_string(settings.get_string(key))
             font.unset_fields(Pango.FontMask.STRETCH | Pango.FontMask.VARIANT)
@@ -77,10 +166,6 @@ function desktopFont(key: string, file: string, stands: string[]) {
             settings.set_string(key, font.to_string())
         } else settings.reset(key)
         setStyle(read())
-        // Apps that get their font from there have a size of their own.
-        const isSize = change && Object.keys(change).join() === "size"
-        if (!isSize && !writeRule(file, stands, next))
-            notify("Some apps don't get the new font", `The shell can't change ${FOLDER}. Apps that are made with GTK use the font anyway.`)
     }
     function option<T>(of: (style: Style | null) => T, set: (value: T) => void): Option<T> {
         const get = style(of)

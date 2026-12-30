@@ -208,6 +208,7 @@ It follows what you change in Customize: the shell copies the look, the picture 
   The copies don't have the notes that phones hide in photos, such as the place and date. Yours stay as they are.
 - **Fonts**: the system font and the terminal font are not saved with the shell. They are in the settings of the desktop and in
   `~/.config/fontconfig/conf.d/60-ags-shell-*.conf`, which "Default" deletes again. A font that an app chooses itself stays.
+  Open GTK apps and kitty change by themselves, others when they are restarted.
   kitty always takes the regular weight; for another one, set `font_family` in its `kitty.conf`.
 - **Your files**: there are three folders, and each has one job.
 
