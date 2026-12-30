@@ -5,17 +5,19 @@ import { dsp, HState, hstate, refOf } from "../../lib/hyprland"
 import { oneLine } from "../../lib/outside-text"
 import { settings } from "../../settings/options"
 import { Option } from "../../settings/store"
-import { SpecialWorkspace, WorkspaceLook } from "../../settings/types"
+import { SpecialWorkspace, WorkspaceKeys, WorkspaceLook } from "../../settings/types"
 
 const specials = settings.bar.specialWorkspaces
 const isSpecial = (ref: string) => ref.startsWith("special:")
 const specialName = (ref: string) => ref.slice("special:".length)
 
-export function lookOf(ref: string): WorkspaceLook {
+type Look = WorkspaceLook & WorkspaceKeys
+
+export function lookOf(ref: string): Look {
     return (
         (isSpecial(ref)
             ? specials().find((w) => w.name === specialName(ref))
-            : settings.workspaces()[ref]) ?? {}
+            : { ...settings.workspaces()[ref], ...settings.workspaceKeys()[ref] }) ?? {}
     )
 }
 
@@ -42,13 +44,14 @@ export function workspaceTitle(ref: string, look: WorkspaceLook) {
     return look.label || (name === ref ? `Workspace ${ref}` : name)
 }
 
-export function setLook<K extends keyof WorkspaceLook>(ref: string, prop: K, value: WorkspaceLook[K]) {
+export function setLook<K extends keyof Look>(ref: string, prop: K, value: Look[K]) {
     if (isSpecial(ref)) {
         const name = specialName(ref)
         specials.set(specials.peek().map((w) => (w.name === name ? { ...w, [prop]: value } : w)))
     } else {
-        const all = settings.workspaces.peek()
-        settings.workspaces.set({ ...all, [ref]: { ...all[ref], [prop]: value } })
+        const option = (prop === "key" || prop === "moveKey" ? settings.workspaceKeys : settings.workspaces) as Option<Record<string, Look>>
+        const all = option.peek()
+        option.set({ ...all, [ref]: { ...all[ref], [prop]: value } })
     }
 }
 

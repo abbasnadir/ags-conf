@@ -6,7 +6,8 @@
 import GLib from "gi://GLib"
 import { createComputed, createState } from "gnim"
 import { Check, keys, line, listOf, mapOf, matching, shape, text } from "../lib/check"
-import { exists, privateDir, readText, STATE_DIR, writeText } from "../lib/util"
+import { readOwn, writeOwn } from "../lib/own-file"
+import { exists, readText, STATE_DIR, writeText } from "../lib/util"
 import { fileContent, Option, save as saveSettings, startsOver } from "./store"
 
 /** `keys` is only for shortcuts, "" = none yet */
@@ -15,26 +16,21 @@ export type Command = { run: string; label?: string; keys?: string }
 export type FoundCommand = Command & { place: string }
 type Commands = Record<string, Command>
 
-const FILE = `${STATE_DIR}/commands.json`
+const NAME = "commands.json"
+const FILE = `${STATE_DIR}/${NAME}`
 
 const run: Check<string> = (v) => (text(v)?.trim().slice(0, 4000) === text(v)?.trim() ? text(v)?.trim() || undefined : undefined)
 const place = matching(/^(tool:\w{1,40}|item:\w{1,40}:(middle|right)|key:[\w-]{1,60})$/)
 const allCommands = mapOf(place, shape<Command>({ run, label: line, keys }, ["run"]))
 const foundCommands = listOf(shape<FoundCommand>({ place, run, label: line, keys }, ["place", "run"]))
 
-function load(): { commands: Commands; found: FoundCommand[] } {
-    const saved = readText(FILE)
-    try {
-        const { commands, found } = JSON.parse(saved ?? "{}")
-        return { commands: allCommands(commands) ?? {}, found: foundCommands(found) ?? [] }
-    } catch {
-        console.error("commands.json is damaged, kept as commands.json.broken")
-        GLib.rename(FILE, `${FILE}.broken`)
-        return { commands: {}, found: [] }
-    }
+const saved: Check<{ commands: Commands; found: FoundCommand[] }> = (v) => {
+    if (typeof v !== "object" || v === null) return undefined
+    const { commands, found } = v as Record<string, unknown>
+    return { commands: allCommands(commands) ?? {}, found: foundCommands(found) ?? [] }
 }
 
-const start = load()
+const start = readOwn(NAME, saved) ?? { commands: {}, found: [] }
 // Deleting the settings brings back the usual programs and clicks. Your shortcuts aren't settings, so they stay.
 if (startsOver && exists(FILE)) {
     const isShortcut = ([at]: [string, unknown]) => at.startsWith("key:")
@@ -50,8 +46,7 @@ const [found, setFound] = createState(start.found)
 export { found as foundCommands }
 
 function save() {
-    privateDir(STATE_DIR)
-    return writeText(FILE, JSON.stringify({ commands: commands.peek(), found: found.peek() }, null, 2))
+    return writeOwn(NAME, { commands: commands.peek(), found: found.peek() })
 }
 
 /** All of them by their place */

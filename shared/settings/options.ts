@@ -1,5 +1,8 @@
 // Every saved option with its default. The text in quotes is its name in settings.json, so renaming one
 // makes users lose what they set. The last part is what the file may have there, see store.ts.
+//
+// Shortcuts and AI services have files of their own, because they aren't part of how the shell looks: nobody loses them with
+// the settings, or shares them.
 import { between, color, dateFormat, either, id, keys, line, listOf, MANY, mapOf, matching, minutes, note, oneOf, path, time, webAddress } from "../lib/check"
 import { ownPicture, picture, THEME_WALLPAPERS } from "../lib/pictures"
 import { PICTURES } from "../lib/util"
@@ -12,6 +15,7 @@ import {
     buttonAction,
     edges,
     hyprlandKeys,
+    keysOfWorkspaces,
     magicWorkspaces,
     overrides,
     ownStyles,
@@ -25,11 +29,14 @@ import {
     workspaces,
     workspaceStyle,
 } from "./schema"
-import { finishLoading, opt, ownFile } from "./store"
+import { finishLoading, opt, optIn, ownFile } from "./store"
 import { Surface, SurfaceLook } from "./types"
 
 /** "driver/pwm1_enable" or a file in /sys, see shared/services/devices/fans.ts */
 const fanFile = matching(/^$|^\w+\/pwm\d+_enable$|^\/sys\/(?!.*\.\.)[\w/.:-]+$/)
+
+const shortcut = optIn("shortcuts.json")
+const ai = optIn("ai.json")
 
 export const settings = {
     theme: {
@@ -105,7 +112,7 @@ export const settings = {
         items: opt<Partial<Record<BarModule, Record<string, unknown>>>>("bar.items", {}, barItems),
         collapseTray: opt("bar.collapseTray", false),
         compactStatus: opt("bar.compactStatus", false),
-        specialWorkspaces: opt("bar.specialWorkspaces", [
+        specialWorkspaces: shortcut("bar.specialWorkspaces", [
             { name: "magic", icon: "auto_awesome", label: "Magic", key: "SUPER + S", moveKey: "SUPER + SHIFT + S" },
             { name: "chats", icon: "forum", label: "Chats", key: "SUPER + A", moveKey: "SUPER + SHIFT + A" },
         ], magicWorkspaces),
@@ -116,12 +123,13 @@ export const settings = {
     },
     /** by workspace number */
     workspaces: opt("workspaces", {}, workspaces),
+    workspaceKeys: shortcut("workspaces.keys", {}, keysOfWorkspaces),
     /** by action id, see shared/services/desktop/shortcuts.ts */
-    shortcuts: opt("shortcuts", {}, shortcutKeys),
+    shortcuts: shortcut("shortcuts", {}, shortcutKeys),
     /** changed shortcuts of hyprland.lua, "" = off. See system/before.lua */
-    hyprShortcuts: opt<Record<string, string | undefined>>("shortcuts.hyprland", {}, hyprlandKeys),
+    hyprShortcuts: shortcut<Record<string, string | undefined>>("shortcuts.hyprland", {}, hyprlandKeys),
     /** keys that do what hyprland.lua says, as long as it uses them, and otherwise what the shell uses them for */
-    hyprKeysFirst: opt("shortcuts.hyprlandFirst", [], listOf(keys, MANY)),
+    hyprKeysFirst: shortcut("shortcuts.hyprlandFirst", [], listOf(keys, MANY)),
     power: {
         /** what "sleep" does */
         sleep: opt("power.sleep", "suspend", oneOf("suspend", "suspend-then-hibernate", "hybrid-sleep", "hibernate")),
@@ -302,15 +310,15 @@ export const settings = {
     ai: {
         panel: opt("ai.panel", { x: -1, y: -1, width: 460, height: 640, docked: false }, panel),
         tab: opt("ai.tab", "chat", oneOf("chat", "web")),
-        provider: opt("ai.provider", "gemini", id),
-        models: opt<Record<string, string>>(
+        provider: ai("ai.provider", "gemini", id),
+        models: ai<Record<string, string>>(
             "ai.models",
             { gemini: "gemini-2.5-flash", openai: "gpt-4o-mini", ollama: "llama3.2" },
             mapOf(id, line),
         ),
         showThoughts: opt("ai.showThoughts", true),
         /** id of the open chat, empty = a new one. See shared/services/desktop/ai/history.ts */
-        chat: opt("ai.chat", "", matching(/^[\w-]{0,100}$/)),
+        chat: ai("ai.chat", "", matching(/^[\w-]{0,100}$/)),
         look: {
             opacity: opt("ai.look.opacity", 0.97, between(0.2, 1)),
             /** blurs what is behind it */
@@ -320,9 +328,9 @@ export const settings = {
             radius: opt("ai.look.radius", 24, between(0, 60)),
             fontScale: opt("ai.look.fontScale", 1, between(0.5, 2)),
         },
-        openaiBaseUrl: opt("ai.openaiBaseUrl", "https://api.openai.com/v1", webAddress),
-        ollamaUrl: opt("ai.ollamaUrl", "http://localhost:11434", webAddress),
-        systemPrompt: opt(
+        openaiBaseUrl: ai("ai.openaiBaseUrl", "https://api.openai.com/v1", webAddress),
+        ollamaUrl: ai("ai.ollamaUrl", "http://localhost:11434", webAddress),
+        systemPrompt: ai(
             "ai.systemPrompt",
             "You are a helpful assistant inside a Linux desktop shell. Be concise. Use Markdown.",
         ),

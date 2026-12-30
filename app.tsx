@@ -9,6 +9,7 @@ import { handleCommand } from "./commands"
 import { initPairing } from "./shared/services/devices/bluetooth-pairing"
 import { initPortal } from "./shared/services/devices/portal"
 import { initClipboardHistory } from "./shared/services/desktop/clipboard-history"
+import { initFileMistakes } from "./shared/services/desktop/file-mistakes"
 import { initShortcuts } from "./shared/services/desktop/shortcuts"
 import { initTasks } from "./shared/services/desktop/tasks"
 import { initToCheck } from "./shared/services/desktop/to-check"
@@ -45,6 +46,7 @@ function startServices() {
     restorePreset()
     initShortcuts()
     initToCheck()
+    initFileMistakes()
     initTasks()
     initClipboardHistory()
     initPortal()

@@ -62,7 +62,8 @@ any state: `settings.bar.height.get` in a widget, `.peek()` to read it once, `.s
 Three folders have one job each, so that deleting the first one resets the shell without losing anything else:
 `CONFIG_DIR` (`~/.config/ags-shell`) is for configuration, `STATE_DIR` (`~/.local/state/ags-shell`) for what belongs to the user,
 such as chats, tasks and own styles, and `CACHE_DIR` (`~/.cache/ags-shell`) for everything that can be made again. `ownFile()` in `store.ts`
-keeps something in the second one.
+keeps something in the second one, and `optIn("shortcuts.json")` an option that isn't part of how the shell looks. Read and write its
+files with `shared/lib/own-file.ts`, which keeps the last version that works and tells about mistakes from editing by hand.
 
 People copy the first one from anybody. An option that could do harm, because it sends something to a website or turns off or
 unlocks the PC, needs a line in `shared/settings/ask.ts`. Values that you set yourself are remembered in `shared/lib/allowed.ts`,
@@ -102,7 +103,7 @@ Options that several places show or change get one function that all of them use
 
 Shortcuts work the same way: `shared/services/desktop/shortcuts.ts` has one list of all of them, and the Customize
 pages and the list of shortcuts read and change them only with `keysOf()` and `setKeys()`. They are saved in
-`settings.json`, those for own commands in `commands.json` next to the chats, and `hyprland-file.ts` compiles them into the one file that Hyprland loads. It is a table of data, and
+`shortcuts.json`, those for own commands in `commands.json` next to the chats, and `hyprland-file.ts` compiles them into the one file that Hyprland loads. It is a table of data, and
 `system/before.lua` and `system/shell.lua` read it without giving it anything to call. A new kind of shortcut needs an
 entry in `KINDS` in both `hyprland-file.ts` and `system/shell.lua`.
 

@@ -4,14 +4,14 @@
 import GLib from "gi://GLib"
 import { allow, allowed, isUpdate } from "../../../shared/lib/allowed"
 import { Check, line, listOf, shape } from "../../../shared/lib/check"
+import { readOwn, writeOwn } from "../../../shared/lib/own-file"
 import { readShared, sharedPath } from "../../../shared/lib/shared-folder"
-import { debounce, exists, privateDir, readText, STATE_DIR, writeText } from "../../../shared/lib/util"
+import { debounce, exists, privateDir, readText, STATE_DIR } from "../../../shared/lib/util"
 
 /** Logins, cookies and what websites save */
 export const DATA_DIR = `${STATE_DIR}/web`
 export const CACHE_DIR = `${GLib.get_user_cache_dir()}/ags-ai-chat`
 const NAME = "web-chats.json"
-const FILE = `${STATE_DIR}/${NAME}`
 
 /** Where older versions kept the logins */
 const OLD_DIR = `${GLib.get_user_data_dir()}/ags-ai-chat`
@@ -72,7 +72,7 @@ function parse(text: string | null): Partial<Saved> | undefined {
 privateDir(DATA_DIR)
 privateDir(CACHE_DIR)
 
-const own = parse(readText(FILE))
+const own = readOwn(NAME, checked)
 // Older versions had the list in ~/.config/ags-shell. One from somebody else isn't used.
 const old = own ? undefined : ((isUpdate ? parse(readShared(NAME)) : undefined) ?? parse(readText(OLD_FILE)))
 const saved = own ?? old
@@ -91,7 +91,7 @@ export function allowSite(url: string) {
     if (siteOf(url) && !isSiteAllowed(url)) allow({ sites: [...(allowed.peek().sites ?? []), siteOf(url)] })
 }
 
-const write = () => writeText(FILE, JSON.stringify(config, null, 2))
+const write = () => writeOwn(NAME, config)
 export const saveConfig = debounce(200, write)
 
 if (old && write() && isUpdate) {

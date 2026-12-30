@@ -94,11 +94,10 @@ export type WorkspaceLook = {
     icon?: string
     look?: WorkspaceStyle | "default"
     color?: string
-    /** shortcut to open it / to move the focused window there */
-    key?: string
-    moveKey?: string
 }
-export type SpecialWorkspace = WorkspaceLook & { name: string; label: string }
+/** Shortcuts to open it, and to move the focused window there */
+export type WorkspaceKeys = { key?: string; moveKey?: string }
+export type SpecialWorkspace = WorkspaceLook & WorkspaceKeys & { name: string; label: string }
 
 /** "config" leaves it to hyprland.lua */
 export type WorkspaceAnimation = "config" | "slide" | "slidevert" | "glide" | "fade" | "none"

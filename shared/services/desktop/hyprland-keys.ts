@@ -190,7 +190,7 @@ export async function setHyprChanges(all: Changes, before: Changes = settings.hy
     await loadHyprKeys()
 }
 
-/** At the start: settings.json counts, also when it was copied from another PC. */
+/** At the start: shortcuts.json counts, also when it was copied from another PC. */
 export async function initHyprKeys() {
     removeOldFiles()
     if (writeChanges(settings.hyprShortcuts.peek())) await setHyprChanges(settings.hyprShortcuts.peek(), {})

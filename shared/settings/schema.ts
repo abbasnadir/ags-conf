@@ -3,7 +3,7 @@ import { between, Check, color, date, either, flag, id, keys, line, listOf, MANY
 import { ColorOverrides } from "../lib/color"
 import { picture } from "../lib/pictures"
 import { BarLayout } from "./bar-layouts"
-import { BatteryColors, BatterySet, ButtonAction, EdgeValues, SavedTheme, SpecialWorkspace, SurfaceLook, Task, WorkspaceAnimation, WorkspaceLook } from "./types"
+import { BatteryColors, BatterySet, ButtonAction, EdgeValues, SavedTheme, SpecialWorkspace, SurfaceLook, Task, WorkspaceAnimation, WorkspaceKeys, WorkspaceLook } from "./types"
 
 export const barStyle = oneOf("full", "floating", "islands")
 export const buttonAction = oneOf<ButtonAction>("system", "menu", "sleep", "lock", "screen-off", "poweroff", "none")
@@ -85,15 +85,19 @@ const workspaceLook = {
     icon: line,
     look: oneOf("default", "preview", "numbers", "dots"),
     color,
-    key: keys,
-    moveKey: keys,
 }
+const workspaceKeys = { key: keys, moveKey: keys }
 /** A numbered workspace, or "name:" and its name. Hyprland allows any text there. */
 export const workspaceRef = matching(/^([1-9]\d{0,5}|name:[^\p{C}]{1,60})$/u)
-export const workspaces = mapOf(workspaceRef, shape<WorkspaceLook>(workspaceLook), MANY)
+const ownLook: Check<WorkspaceLook> = (v) => {
+    const look = shape<WorkspaceLook>(workspaceLook)(v)
+    return look && Object.keys(look).length ? look : undefined
+}
+export const workspaces = mapOf(workspaceRef, ownLook, MANY)
+export const keysOfWorkspaces = mapOf(workspaceRef, shape<WorkspaceKeys>(workspaceKeys), MANY)
 /** Name of a magic workspace, without "special:" */
 export const magicName = matching(/^[\p{L}\p{N}_.-]{1,60}$/u)
-export const magicWorkspaces = listOf(shape<SpecialWorkspace>({ ...workspaceLook, name: magicName }, ["name"]), MANY)
+export const magicWorkspaces = listOf(shape<SpecialWorkspace>({ ...workspaceLook, ...workspaceKeys, name: magicName }, ["name"]), MANY)
 
 export const shortcutKeys = mapOf(id, keys)
 /** The names are shortcuts as they are in hyprland.lua */

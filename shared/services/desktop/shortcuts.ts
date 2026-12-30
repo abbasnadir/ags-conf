@@ -5,7 +5,7 @@
 // instead of the default. When both use the same keys for different things, the shell wins, and the list says so. The
 // file itself is never written, see hyprland-keys.ts and system/before.lua.
 //
-// Everything that was changed is in settings.json, and own commands with their keys in commands.ts. Both are compiled for Hyprland in
+// Everything that was changed is in shortcuts.json, and own commands with their keys in commands.ts. Both are compiled for Hyprland in
 // hyprland-file.ts, so that shortcuts also work before the shell runs. Defaults only use keys that every
 // keyboard has, and the volume and brightness keys.
 import GLib from "gi://GLib"
@@ -207,7 +207,7 @@ const both = (ref: string) => [workspaceShortcut(ref, "go"), workspaceShortcut(r
 /** Workspaces that have shortcuts already, the ten that keyboards have keys for, and the magic ones */
 function workspaceShortcuts(): Shortcut[] {
     const numbers = Array.from({ length: 10 }, (_, i) => String(i + 1))
-    const more = Object.keys(settings.workspaces()).filter((id) => !numbers.includes(id))
+    const more = Object.keys(settings.workspaceKeys()).filter((id) => !numbers.includes(id))
     return [...numbers, ...more, ...settings.bar.specialWorkspaces().map((w) => `special:${w.name}`)].flatMap(both)
 }
 
@@ -441,7 +441,7 @@ export async function saveCommand(s: Shortcut | null, { label, run, keys }: { la
 // ---------------------------------------------------------------- deleting
 
 /** Everything that was changed about shortcuts */
-const stored = [settings.shortcuts, settings.hyprKeysFirst, settings.workspaces, settings.bar.specialWorkspaces] as Option<unknown>[]
+const stored = [settings.shortcuts, settings.hyprKeysFirst, settings.workspaceKeys, settings.bar.specialWorkspaces] as Option<unknown>[]
 
 const [deleted, setDeleted] = createState<{ label: string; undo: () => void } | null>(null)
 /** What was deleted last, to take it back */
@@ -530,8 +530,8 @@ export async function initShortcuts() {
     sync()
     knownReplaced = new Set(replaced.peek().map((s) => `${s.id} ${replacedBy(s)!.keys}`))
     const queue = debounce(150, sync)
-    const { workspaces, bar } = settings
-    for (const o of [settings.shortcuts.get, hyprKeysFirst.get, savedCommands.get, workspaces.get, bar.specialWorkspaces.get, hyprKeys]) o.subscribe(queue)
+    const { workspaces, workspaceKeys, bar } = settings
+    for (const o of [settings.shortcuts.get, hyprKeysFirst.get, savedCommands.get, workspaces.get, workspaceKeys.get, bar.specialWorkspaces.get, hyprKeys]) o.subscribe(queue)
     // After saving hyprland.lua
     hypr.connect("config-reloaded", () => void hyprKeysSaved().then(tellReplaced))
 }

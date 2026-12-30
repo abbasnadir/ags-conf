@@ -209,12 +209,12 @@ It follows what you change in Customize: the shell copies the look, the picture 
 
   | Folder | What is in it | When you delete it |
   | --- | --- | --- |
-  | `~/.config/ags-shell` | All of the configuration: `settings.json` with everything from the Customize window, shared styles in `css/`, and copies of the pictures that you use in `pictures/` | Everything is back to default |
-  | `~/.local/state/ags-shell` | What is yours: `ai-chats/`, `tasks.json`, `css/` with your own styles, `css.json` with which of them are on, `css-web/` with what they use from the web, `web/` with the logins of the Web tab, `web-chats.json` with its chatbots, `commands.json` with commands that you typed and their shortcuts, and `allowed.json` with your answers to questions | It is gone, so keep it |
+  | `~/.config/ags-shell` | How the shell looks and works: `settings.json` with the options from the Customize window, shared styles in `css/`, and copies of the pictures that you use in `pictures/` | Those options are back to default |
+  | `~/.local/state/ags-shell` | What is yours: `shortcuts.json` with your shortcuts and magic workspaces, `ai.json` with your AI services, models and addresses, `ai-chats/`, `tasks.json`, `css/` with your own styles, `css.json` with which of them are on, `css-web/` with what they use from the web, `web/` with the logins of the Web tab, `web-chats.json` with its chatbots, `commands.json` with commands that you typed and their shortcuts, and `allowed.json` with your answers to questions | It is gone, so keep it |
   | `~/.cache/ags-shell` | What the shell can make again: logs, thumbnails, colors, and compiled shortcuts | Nothing is lost |
 
   Run `ags quit` before you delete or replace one of them, or the running shell writes its settings again. Your
-  own shortcuts and styles stay when you delete the configuration. Commands for programs and bar items go to `commands.json.old`.
+  shortcuts, AI services and own styles stay when you delete the configuration. Commands for programs and bar items go to `commands.json.old`.
 
   To share your setup, copy `~/.config/ags-shell`. Wallpaper, lock screen picture, backgrounds and those of your saved
   themes come along, but not your profile picture, fonts, or pictures in custom CSS. Of your own styles only those come along that you put into the
@@ -227,9 +227,10 @@ It follows what you change in Customize: the shell copies the look, the picture 
   and links to other places on your PC. Until then your own values stay. AI servers ask when you open the chat. Its shared styles are
   used right away, but custom CSS is off while the shell asks you something, so that it can't hide or fake the question. The same goes for the Web tab while it shows a site that isn't one of your chatbots. This doesn't protect from
   programs that already run as you, because those can change the shell itself.
-- **Settings**: `~/.config/ags-shell/settings.json` is only read at the start. Run `ags quit` before you edit it by hand,
-  or the running shell overwrites your change. A damaged file is kept as `settings.json.broken` and the last good
-  one is used.
+- **Editing files by hand**: the shell only reads its files at the start. Run `ags quit` before you edit one,
+  or the running shell overwrites your change. When it can't read a file, it uses the last version that worked. When only some
+  values are wrong, it leaves those out and uses the rest, and numbers that are too big or small become the nearest one that works.
+  Either way it tells you, and keeps your version next to it as `settings.json.broken`, for example.
 - **Dotfiles**: if `~/.config/ags-shell` or a file in it is a link to your own dotfiles, allow it once in Customize > System.
   Links into the Nix store work without asking.
 

@@ -3,6 +3,7 @@ import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { createState } from "gnim"
 import { isUpdate } from "../../../lib/allowed"
+import { addMistake } from "../../../lib/own-file"
 import { linkAnswers, readShared, sharedFiles, sharedPath } from "../../../lib/shared-folder"
 import { debounce, exists, privateDir, readText, STATE_DIR, writeText } from "../../../lib/util"
 
@@ -59,10 +60,14 @@ function parseMessages(data: any): ChatMessage[] {
 
 function read(path: string) {
     try {
-        const data = JSON.parse(readText(path) ?? "{}")
+        const text = readText(path)
+        const data = JSON.parse(text || "{}")
         return { messages: parseMessages(data), updated: Number(data?.updated) || 0 }
     } catch (e) {
         console.error(`ai: could not read ${path}:`, e)
+        // The next message in this chat writes the file again.
+        const copy = `${path}.broken`
+        if (!exists(copy) && writeText(copy, readText(path) ?? "")) addMistake({ file: `ai-chats/${GLib.path_get_basename(path)}` })
         return { messages: [], updated: 0 }
     }
 }
