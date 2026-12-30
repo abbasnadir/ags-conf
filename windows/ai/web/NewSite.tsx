@@ -13,7 +13,7 @@ export function NewSite({ url, onOpen, onRemove }: { url: Accessor<string>; onOp
             <label label={url(siteOf)} xalign={0} wrap wrapMode={Pango.WrapMode.WORD_CHAR} selectable />
             <label
                 class="ai-settings-hint"
-                label="It's new here. Check the address before you log in, because a fake page can look real."
+                label="You haven't opened this website here before. Check the address before you log in, because a fake page can look real."
                 xalign={0}
                 wrap
             />

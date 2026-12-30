@@ -52,7 +52,7 @@ export function Page({
                 {icon && <Icon name={icon} size={22} class="accent" />}
                 <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER} hexpand>
                     <label class="settings-heading" label={title} halign={Gtk.Align.START} />
-                    {hint && <label class="hint" label={hint} halign={Gtk.Align.START} />}
+                    {hint && <label class="hint" label={hint} halign={Gtk.Align.START} xalign={0} wrap />}
                 </box>
                 {end}
             </box>

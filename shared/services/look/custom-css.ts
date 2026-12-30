@@ -114,9 +114,9 @@ function loadFonts(fonts: FontFile[], onProblem: (text: string) => void) {
             if (!loadedFonts.has(path)) map.add_font_file(path)
             loadedFonts.add(path)
             const names = map.list_families().map((f) => f.get_name().toLowerCase())
-            if (family && !names.includes(family.toLowerCase())) onProblem(`The font calls itself something else than “${family}”, so use its own name`)
+            if (family && !names.includes(family.toLowerCase())) onProblem(`This font isn't called “${family}”. Use the name that the font itself has`)
         } catch {
-            onProblem(`The font “${family}” can't be loaded`)
+            onProblem(`The shell can't load your font “${family}”`)
         }
     }
 }
@@ -328,7 +328,7 @@ export function initCss() {
         GLib.unlink(TRYING)
         if (enabled.peek()) {
             enabled.set(false)
-            notify("Custom CSS is off", "The shell stopped twice right after loading your styles. Turn them on again in Customize > Custom CSS.")
+            notify("Custom CSS is off", "The shell stopped twice right after loading your styles. You can turn them on again in Customize > Custom CSS.")
         }
     }
     privateDir(STATE_DIR)

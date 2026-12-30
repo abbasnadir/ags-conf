@@ -18,7 +18,7 @@ export function WallpaperScreen() {
     return (
         <Page title="Wallpaper" icon="wallpaper" onBack={goBack} end={(<SurfaceButtons ids={["wallpaper"]} />) as JSX.Element}>
             <Section title="Picture">
-                <Row title="Current one" hint={wallpaperName}>
+                <Row title="Current wallpaper" hint={wallpaperName}>
                     <box class="wallpaper-preview" valign={Gtk.Align.CENTER} css={current.get((path) => pictureStyle(thumbnail(path)))} />
                     <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => openPopup("wallpaper")}>
                         <label label="Change" />
@@ -41,7 +41,7 @@ export function WallpaperScreen() {
             </Section>
             <Section title="Changing by itself">
                 <ChipsRow
-                    title="Pick another one"
+                    title="Pick another wallpaper"
                     option={every}
                     options={[
                         { id: "never", label: "Never" },

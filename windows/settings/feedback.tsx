@@ -28,7 +28,7 @@ async function missingProgram(command: string) {
 export async function tellCommand(command: string, text: string) {
     tell(text)
     const missing = await missingProgram(command)
-    if (missing) tell(`${text}. But “${missing}” isn't installed, so it does nothing yet`, true)
+    if (missing) tell(`${text}, but it won't work until you install “${missing}”`, true)
 }
 
 export function Told(_: { $type?: string }) {

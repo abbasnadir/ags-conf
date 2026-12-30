@@ -1,10 +1,11 @@
 // Customize > Lock screen, which can also be the login screen.
 import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
-import { createComputed, createState } from "gnim"
+import { createComputed, createState, onCleanup } from "gnim"
 import { hstate } from "../../../shared/lib/hyprland"
 import { currentTool, runTool } from "../../../shared/lib/tools"
 import { exists, shellQuote, which } from "../../../shared/lib/util"
+import { popupOpen } from "../../../shared/services/popups"
 import { LOGIN_SETUP, loginState, refreshLoginState } from "../../../shared/services/look/login-look"
 import { palette } from "../../../shared/services/look/palette"
 import { canLock } from "../../../shared/services/power/can-lock"
@@ -32,7 +33,7 @@ const used = createComputed(() => canLock() || loginOn())
 function Missing() {
     return (
         <Section visible={canLock((can) => !can)}>
-            <Block title="Locking needs hyprlock" hint="Install it with your package manager" />
+            <Block title="You can't lock your screen yet" hint="Install hyprlock with your package manager to turn on locking." />
         </Section>
     )
 }
@@ -45,7 +46,7 @@ function Locking() {
         <Section title="Locking" visible={canLock((can) => can && (hasConfig || hasFingerprint || screens.length > 1))}>
             <SwitchRow
                 title="Use my own hyprlock.conf"
-                hint="Then the options below are only for the login screen"
+                hint="If you turn this on, the options below only change your login screen."
                 option={lock.ownConfig}
                 visible={hasConfig}
             />
@@ -56,7 +57,7 @@ function Locking() {
             />
             <ChoiceRow
                 title="Clock and password on"
-                hint="On all screens while that one isn't connected"
+                hint="You see them on all screens while the one you choose isn't connected."
                 option={lock.screen}
                 options={[{ id: "", label: "All screens" }, ...screens]}
                 visible={screens.length > 1}
@@ -74,7 +75,7 @@ function Movement() {
         </button>
     )
     return (
-        <Section title="Animations" hint="Their speed is in Personalization > Animations">
+        <Section title="Animations" hint="You can change the speed in Personalization > Animations.">
             <ChoiceRow
                 title="Buttons under the mouse"
                 option={lock.effect}
@@ -145,7 +146,7 @@ function ClockAndDate() {
                 ]}
                 visible={on}
             />
-            <TextRow title="Font" hint="Any installed font" option={lock.clockFont} placeholder="Default" width={24} visible={on} />
+            <TextRow title="Font" hint="You can enter the name of any installed font." option={lock.clockFont} placeholder="Default" width={24} visible={on} />
             <ColorRow title="Color of the clock" option={lock.clockColor} usualColor={lock.textColor.get((c) => c || "#ffffff")} visible={on} />
             <ChipsRow title="Date" option={lock.date} options={DATES.map((f) => ({ id: f, label: (f && formatNow(f)) || "None" }))} />
             <SliderRow title="Size of the date" option={lock.dateSize} min={12} max={48} step={1} format={px} visible={lock.date.get((d) => d !== "")} />
@@ -188,7 +189,7 @@ function You() {
             <SwitchRow title="Your picture" option={lock.avatar} />
             <Row
                 title="Picture"
-                hint={lock.face.get((f) => (f ? f.split("/").pop()! : "From ~/.face"))}
+                hint={lock.face.get((f) => (f ? f.split("/").pop()! : "The shell uses ~/.face until you choose a file."))}
                 visible={lock.avatar.get}
             >
                 {pictureButton("Default", () => lock.face.set(""), lock.face.get((f) => f !== ""))}
@@ -222,11 +223,11 @@ function Parts() {
 }
 
 const LOGIN_HINTS = {
-    missing: "Needs greetd. Install it, then open this again.",
-    off: "Replaces your login manager",
-    on: "In use",
-    old: "In use, from an older version",
-    restart: "Restart your PC to finish. If you log out before that, there may be no login screen.",
+    missing: "You need greetd for this. Install it with your package manager, then open this window again.",
+    off: "This replaces your login manager. You can turn it off again at any time.",
+    on: "Your login screen looks like your lock screen.",
+    old: "Your login screen is from an older version of the shell. Update it to get the latest fixes.",
+    restart: "Restart your PC now to finish. If you log out before that, you may not see a login screen.",
 }
 
 /** Needs the administrator password, so it runs in a terminal where you see what it does. */
@@ -237,6 +238,9 @@ function setup(what: "install" | "remove") {
 
 function Login() {
     refreshLoginState()
+    // greetd can be installed meanwhile.
+    const isOpen = popupOpen("settings")
+    onCleanup(isOpen.subscribe(() => isOpen.peek() && refreshLoginState()))
     const canSetup = currentTool("terminal") !== null
     const button = (label: string, what: "install" | "remove", states: string[]) => (
         <button class="pill-button" valign={Gtk.Align.CENTER} visible={loginState((s) => canSetup && states.includes(s))} onClicked={() => setup(what)}>
@@ -245,7 +249,7 @@ function Login() {
     )
     return (
         <Section title="Login screen">
-            <Row title="Use it to log in too" hint={loginState((s) => (canSetup ? LOGIN_HINTS[s] : "Needs a terminal, see System > Programs"))}>
+            <Row title="Use this look for your login screen" hint={loginState((s) => (canSetup ? LOGIN_HINTS[s] : "You need a terminal for this. You can choose one in System > Programs."))}>
                 {button("Turn on", "install", ["off"])}
                 {button("Update", "install", ["old"])}
                 {button("Turn off", "remove", ["on", "old", "restart"])}
@@ -271,7 +275,7 @@ export default function LockPage() {
                         <button
                             class="pill-button"
                             valign={Gtk.Align.CENTER}
-                            tooltipText="For a minute, any key or the mouse closes it. Then it needs your password."
+                            tooltipText="You can close it with any key or the mouse for one minute. After that, you need your password."
                             visible={canLock}
                             onClicked={previewLock}
                         >

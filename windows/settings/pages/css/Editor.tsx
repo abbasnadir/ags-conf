@@ -102,9 +102,9 @@ function FromWeb({ id }: { id: StyleId }) {
                     )}
                 </For>
             </box>
-            <Row title="Some files aren't downloaded" visible={waits((w) => w.length > 0)}>
+            <Row title="You haven't downloaded all files yet" visible={waits((w) => w.length > 0)}>
                 <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => askForWeb(id)}>
-                    <label label="Look at them" />
+                    <label label="Show files" />
                 </button>
             </Row>
         </Section>
@@ -144,7 +144,7 @@ export function Editor({ id }: { id: StyleId }) {
         const { buffer } = view
         if (code.startsWith(":")) {
             const at = stateAt(textIn(buffer), buffer.cursorPosition)
-            if (at < 0) return tell("Click an element first, then its state", true)
+            if (at < 0) return tell("Click a name first, then its state", true)
             buffer.place_cursor(buffer.get_iter_at_offset(at))
         }
         const isRule = !/^(var|alpha|mix)\(|^:|;$/.test(code)
@@ -184,7 +184,7 @@ export function Editor({ id }: { id: StyleId }) {
                 xalign={0}
                 wrap
                 visible={kindOf(id) === "shared"}
-                label="A shared style can't use files or the web. “Make it mine” in the list changes that."
+                label="You can't use files or the web in a shared style. If you need them, go back and click “Make it mine”."
             />
             <Reference
                 onPick={pick}
@@ -195,7 +195,7 @@ export function Editor({ id }: { id: StyleId }) {
                     })
                 }
             />
-            <Section title="Style" hint="Saved while you type">
+            <Section title="Style" hint="Your changes are saved while you type.">
                 <Block>
                     <label
                         class="error-text"
@@ -211,7 +211,7 @@ export function Editor({ id }: { id: StyleId }) {
                         visible={state((s) => s.hints.length > 0)}
                         label={state((s) => s.hints.join("\n"))}
                     />
-                    <label class="hint" xalign={0} visible={state((s) => s.off)} label="This style is switched off" />
+                    <label class="hint" xalign={0} visible={state((s) => s.off)} label="You can't see this style, because it is turned off." />
                     <scrolledwindow class="css-editor-frame" heightRequest={250} $={setup} />
                 </Block>
             </Section>

@@ -24,7 +24,7 @@ export function NewServer() {
             <label label={address((a) => serverOf(a) ?? a)} xalign={0} wrap wrapMode={Pango.WrapMode.WORD_CHAR} selectable />
             <label
                 class="ai-settings-hint"
-                label="It gets this whole chat, and your API key for this service. Only allow it if you know it."
+                label="This server gets your whole chat, and your API key if you saved one. Only allow servers that you trust."
                 xalign={0}
                 wrap
             />

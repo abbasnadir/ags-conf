@@ -52,12 +52,12 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
         starting = true
         const W = await loadWebKit()
         if (!W) {
-            setStatus("WebKit (webkitgtk-6.0) is not installed")
+            setStatus("Install WebKit (webkitgtk-6.0) to use the Web tab.")
             starting = false
             return
         }
         if (!(await canSandbox())) {
-            setStatus("This system blocks the sandbox web pages run in, see docs/troubleshooting.md")
+            setStatus("Your system blocks the sandbox that protects you from web pages. You can find help in docs/troubleshooting.md.")
             starting = false
             return
         }
@@ -161,7 +161,7 @@ export default function WebChat({ active }: { active: Accessor<boolean> }) {
                     <Icon name={address((a) => (isReadable(a) ? "no_encryption" : "public"))} size={14} />
                     <label
                         label={address(domainOf)}
-                        tooltipText={address((a) => (isReadable(a) ? `${a}\nNot encrypted, so others in the network can read and change it` : a))}
+                        tooltipText={address((a) => (isReadable(a) ? `${a}\nThis page isn't encrypted. Others in your network can read and change what you see and type.` : a))}
                         ellipsize={Pango.EllipsizeMode.START}
                         widthChars={1}
                         maxWidthChars={1}

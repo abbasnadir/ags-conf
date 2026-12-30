@@ -26,13 +26,13 @@ export function Hardware() {
     const fans = createComputed(() => {
         if (hasCoolerControl) return `${fanCount || 1}, controlled by CoolerControl`
         if (hasFanControl()) return `${fanCount || 1}, automatic or full speed`
-        if (hardware.fanPath() || detectedFanPath) return `${fanCount || 1}, control needs the udev rule from docs/troubleshooting.md`
+        if (hardware.fanPath() || detectedFanPath) return `${fanCount || 1}, you can control them after adding the udev rule from docs/troubleshooting.md`
         return fanCount ? `${fanCount}, speed can only be read` : "None found"
     })
     return (
         <Section folded title="Hardware">
             <Disclosure title="What was found"
-                hint="Options for the rest are hidden"
+                hint="You only see options that your PC supports."
                 end={(<label class="row-value" label={detectedModel} />) as JSX.Element}>
                 <Found label="Fans" value={fans} />
                 <Found
@@ -47,12 +47,12 @@ export function Hardware() {
             {backlights.length > 1 && (
                 <ChipsRow
                     title="Backlight"
-                    hint="Used after the shell restarts"
+                    hint="Restart the shell to use your choice."
                     option={hardware.backlight}
                     options={[{ id: "", label: "Default" }, ...backlights.map((b) => ({ id: b, label: b }))]}
                 />
             )}
-            <Disclosure title="Fan control by hand" hint="Only if your fans weren't found" visible={!hasCoolerControl}>
+            <Disclosure title="Set up fan control yourself" hint="You only need this if the shell didn't find your fans." visible={!hasCoolerControl}>
                 <TextRow
                     title="File"
                     width={38}

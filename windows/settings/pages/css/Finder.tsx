@@ -51,7 +51,7 @@ function Rules({ values }: { values: Value[] }) {
                         <label
                             class="hint"
                             visible={rule.inherited || !!rule.style}
-                            label={rule.style ? `your style “${ellipsize(styleName(rule.style as StyleId), 24)}”` : "from around it"}
+                            label={rule.style ? `your style “${ellipsize(styleName(rule.style as StyleId), 24)}”` : "inherited"}
                         />
                     </box>
                     {rule.values.map((v) => (
@@ -77,7 +77,7 @@ function Short({ names, values, off }: Shown) {
                 )}
             </box>
             <Rules values={values.slice(0, MOST)} />
-            {rest > 0 && <label class="hint" label={`and ${rest} more, right click to see all`} xalign={0} />}
+            {rest > 0 && <label class="hint" label={`Right-click to see ${rest} more.`} xalign={0} />}
         </box>
     )
 }
@@ -110,10 +110,11 @@ function Card({ onChoose, onDone }: { onChoose: (code: string) => void; onDone: 
         <box class="css-finder" orientation={Gtk.Orientation.VERTICAL} spacing={10} widthRequest={380}>
             <box spacing={8}>
                 <box orientation={Gtk.Orientation.VERTICAL} hexpand>
-                    <label class="card-title" label={held((h) => (h ? "Choose a name for your style" : "Point at a part"))} xalign={0} />
+                    <label class="card-title" label={held((h) => (h ? "Click a name to use it" : "Inspect CSS"))} xalign={0} />
                     <label
                         class="hint"
-                        label="Click works as usual, right click chooses"
+                        label="You can click things as usual. Right-click a part to write a style for it."
+                        wrap
                         visible={held((h) => !h)}
                         xalign={0}
                     />
@@ -127,7 +128,7 @@ function Card({ onChoose, onDone }: { onChoose: (code: string) => void; onDone: 
             </box>
             <With value={content}>
                 {({ part, all }: { part: Found | null; all: boolean }) => {
-                    if (part === "question") return <label label="CSS can't change questions about your safety" xalign={0} wrap />
+                    if (part === "question") return <label label="You can't change this part, because it asks about your safety." xalign={0} wrap />
                     return part && (all ? <All {...part} onChoose={onChoose} /> : <Short {...part} />)
                 }}
             </With>

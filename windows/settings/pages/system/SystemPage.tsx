@@ -21,12 +21,12 @@ export default function SystemPage() {
             <Section title="Your files">
                 <LinkRow
                     title="Settings folder"
-                    hint="To share or back up. To get all defaults back, stop the shell and delete it."
+                    hint="You can share or back up this folder. If you want all defaults back, stop the shell and delete the folder."
                     onClicked={() => openFolder(CONFIG_DIR)}
                 />
                 <LinkRow
                     title="Private folder"
-                    hint="Chats, tasks, web logins and your own commands. Don't share it."
+                    hint="Do not share this folder. It contains your chats, tasks, web logins and commands."
                     onClicked={() => openFolder(STATE_DIR)}
                 />
             </Section>

@@ -15,7 +15,6 @@ function Chip({ id }: { id: BarModule }) {
     return (
         <button
             class="layout-chip"
-            tooltipText="Drag to move, click to customize"
             onClicked={() => goTo(`bar/${id}`)}
             $={(self) => draggable(self, KIND, id)}
         >

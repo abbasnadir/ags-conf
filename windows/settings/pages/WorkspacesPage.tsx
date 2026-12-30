@@ -138,7 +138,7 @@ function Detail() {
                 <ColorRow title="Color" option={own("color", "")} />
                 <ChoiceRow
                     title="Show in the bar as"
-                    hint={bar.workspaceStyle.get((s) => `The default is “${STYLES.find((o) => o.id === s)?.label}”`)}
+                    hint={bar.workspaceStyle.get((s) => `If you choose Default, you see it as “${STYLES.find((o) => o.id === s)?.label}”.`)}
                     option={own("look", "default")}
                     options={[{ id: "default", label: "Default" }, ...STYLES]}
                 />
@@ -151,7 +151,7 @@ function Detail() {
                 <box class="settings-row" spacing={6}>
                     <box orientation={Gtk.Orientation.VERTICAL} hexpand>
                         <label class="settings-title" label="Remove this workspace" halign={Gtk.Align.START} />
-                        <label class="hint" label="Its windows move to the current workspace" halign={Gtk.Align.START} />
+                        <label class="hint" label="Its windows move to your current workspace." halign={Gtk.Align.START} />
                     </box>
                     <button
                         class="pill-button danger"
@@ -173,7 +173,7 @@ function Detail() {
 export default function WorkspacesPage() {
     return (
         <box>
-            <Page title="Workspaces" hint="Click one to change its name, look and shortcuts" visible={selected((s) => s === null)}>
+            <Page title="Workspaces" hint="You can click a workspace to change its name, look and shortcuts." visible={selected((s) => s === null)}>
                 <Section>
                     <Block>
                         <box spacing={6}>
@@ -183,7 +183,7 @@ export default function WorkspacesPage() {
                             <button
                                 class="icon-button"
                                 valign={Gtk.Align.START}
-                                tooltipText="Set up another one"
+                                tooltipText="Add a workspace"
                                 onClicked={() => open(nextWorkspace(ids.peek()))}
                             >
                                 <Icon name="add" size={20} />
@@ -191,7 +191,7 @@ export default function WorkspacesPage() {
                         </box>
                     </Block>
                 </Section>
-                <Section title="Magic workspaces" hint="They open on top of the current workspace. Drag to sort.">
+                <Section title="Magic workspaces" hint="These open on top of your current workspace. You can drag them to sort them.">
                     <box
                         orientation={Gtk.Orientation.VERTICAL}
                         class="settings-rows"

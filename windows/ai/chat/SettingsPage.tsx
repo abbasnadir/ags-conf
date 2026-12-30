@@ -40,7 +40,7 @@ function AddressEntry({ provider }: { provider: keyof typeof DEFAULT_URLS }) {
                 const commit = () => {
                     if (self.text.trim() === baseUrlFor(provider)) return
                     const ok = setBaseUrl(provider, self.text.trim())
-                    setKeyStatus(ok ? "" : "That address can't be used. It has to start with https:// or http://")
+                    setKeyStatus(ok ? "" : "You can't use that address. It has to start with https:// or http://")
                     show()
                 }
                 show()
@@ -146,7 +146,7 @@ function LookCard() {
             <box spacing={12}>
                 <box orientation={Gtk.Orientation.VERTICAL} hexpand>
                     <label class="ai-look-label" label="Blur what's behind the chat" halign={Gtk.Align.START} />
-                    <label class="ai-settings-hint" label="Shows once the chat is see-through" halign={Gtk.Align.START} />
+                    <label class="ai-settings-hint" label="You only see the blur when the opacity is below 100%." halign={Gtk.Align.START} />
                 </box>
                 <switch
                     valign={Gtk.Align.CENTER}
@@ -185,7 +185,7 @@ export function SettingsPage() {
                 </box>
                 <label
                     class="ai-settings-hint"
-                    label="API keys are stored in the GNOME keyring"
+                    label="Your API keys are stored in the GNOME keyring."
                     wrap
                     xalign={0}
                 />
@@ -215,7 +215,7 @@ export function SettingsPage() {
                         <label class="ai-settings-title" label="Show thoughts" halign={Gtk.Align.START} />
                         <label
                             class="ai-settings-hint"
-                            label="For models that share their reasoning"
+                            label="You can only see them if your model shares them."
                             halign={Gtk.Align.START}
                         />
                     </box>

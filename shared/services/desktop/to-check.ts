@@ -11,5 +11,5 @@ const count = createComputed(
 )
 
 export function initToCheck() {
-    if (count.peek()) notify("Settings to check", "Something in your ags-shell folder needs your OK, see Customize > System.")
+    if (count.peek()) notify("Check your settings", "Something in your ags-shell folder needs your OK. Open Customize > System to see it.")
 }

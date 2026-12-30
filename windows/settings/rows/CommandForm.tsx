@@ -51,7 +51,7 @@ export function CommandForm({ shortcut, more = [], onClose }: Props) {
         const [label, run] = [name.text.trim(), command.text.trim()]
         if (!run) {
             command.grab_focus()
-            return tell("Type the command that it should run", true)
+            return tell("Enter the command that you want to run", true)
         }
         const combo = keys.peek()
         onClose()

@@ -22,7 +22,7 @@ function File({ file }: { file: WebFile }) {
     const notes = [
         label,
         source !== file.address && `${siteOf(file.address)} sends you there`,
-        /^http:/i.test(source) && "not encrypted, so it can be changed on the way",
+        /^http:/i.test(source) && "not encrypted, so others in your network can change it",
     ]
     return (
         <box spacing={12}>
@@ -71,7 +71,7 @@ export function WebQuestion(_: { $type?: string }) {
                                 </box>
                             </scrolledwindow>
                             <label
-                                label={`From ${[...new Set(asked.files.map((f) => siteOf(sourceOf(f.address))))].join(", ")}. These websites will see your IP address. A style can't run commands, but it can change how everything looks, and hide things.`}
+                                label={`From ${[...new Set(asked.files.map((f) => siteOf(sourceOf(f.address))))].join(", ")}. These websites will see your IP address. This style can't run commands on your PC, but it can change or hide anything in the shell. Only download files from websites that you trust.`}
                                 xalign={0}
                                 maxWidthChars={64}
                                 wrap

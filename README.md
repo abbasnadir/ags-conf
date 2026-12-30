@@ -155,7 +155,7 @@ single option. Until the shell restarts, it opens again where you left it.
 - **Power**: locking, screen off and sleep when nobody uses the PC, what sleep means, what the power button and
   the lid do, and what Gaming and Battery mode change.
 - **System**: which program does each job, and the hardware that was found.
-- **Custom CSS**: your own styles for any part of the shell, with a searchable list of every class. "Point at a part" shows the
+- **Custom CSS**: your own styles for any part of the shell, with a searchable list of every class. "Inspect CSS" shows the
   name and the CSS of what is under the mouse. Your styles can use everything,
   also pictures, fonts and styles from the web, which are only downloaded after you said yes to each address. Styles that you
   share, or that come with the configuration of somebody else, are apart from them and can't use any files or the web. The

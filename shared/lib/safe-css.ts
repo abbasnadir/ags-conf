@@ -79,7 +79,7 @@ function places() {
 
 /** Anywhere, also in quotes. So it doesn't matter whether quotes and comments are read here like GTK reads them. */
 const LOADS = /url\s*\(|@\s*import/i
-const UNCLEAR = "It names a file in a way that isn't clear, so this style isn't used"
+const UNCLEAR = "This style isn't used, because the shell can't tell which file it names"
 
 type Rules = {
     /** What to write instead of an address, null = nothing */
@@ -97,8 +97,8 @@ export function withAddresses(css: string, { load, onProblem }: Rules): string {
             const url = load(address)
             return (url === null ? "none" : addresses.add(url)) + linesOf(args[0])
         }
-        if (imported) onProblem("This @import can't be read. It needs an address in quotes and a ; at the end")
-        if (broken) onProblem("url() is missing a quote or a bracket")
+        if (imported) onProblem("The shell can't read your @import. Write the address in quotes and a ; at the end")
+        if (broken) onProblem("You forgot a quote or a bracket in url()")
         return imported ? ` ${linesOf(args[0])}` : broken ? "none(" : args[0]
     })
     const rest = addresses.without(filled)
@@ -116,23 +116,23 @@ const ANY_URL = new RegExp(`url\\s*\\((?:\\s*(?:(?<quoted>${STRING})|(?<plain>[^
 export function safeCss(css: string, onProblem: (text: string) => void): string {
     const pictures = places()
     let safe = tidied(css)
-    if (safe.includes("\\")) onProblem("A \\ only works in your own styles")
+    if (safe.includes("\\")) onProblem("You can only use \\ in your own styles")
     safe = safe.replace(/\\/g, " ")
-    if (/@\s*import/i.test(safe)) onProblem("@import only works in your own styles")
+    if (/@\s*import/i.test(safe)) onProblem("You can only use @import in your own styles")
     safe = safe.replace(/@\s*import[^;{}\n]*;?/gi, " ")
     safe = safe.replace(ANY_URL, (...args) => {
         const { quoted, plain } = args.at(-1) as Record<string, string | undefined>
         const address = quoted?.replace(/^["']|["']$/g, "") ?? plain ?? ""
         const picture = /^data:/i.test(address) ? pictureIn(address) : null
         if (!picture) {
-            onProblem(`Shared styles can't use files or the web, only PNG, JPEG, GIF and WebP pictures as data: ${address.slice(0, 60) || "url()"}`)
+            onProblem(`You can't use files or the web in shared styles, only PNG, JPEG, GIF and WebP pictures as data: ${address.slice(0, 60) || "url()"}`)
             return `none${linesOf(args[0])}`
         }
         return pictures.add(picture) + linesOf(args[0])
     })
     // Colors made of other colors can take forever, also with parts in several styles.
     safe = safe.replace(/@define-color\b[^;{}]*?@[^;{}]*;?/gi, (rule) => {
-        onProblem(`A color can't be made of other @colors, use var(--primary) and such: ${rule.slice(0, 60)}`)
+        onProblem(`You can't make a color from other @colors in shared styles. Use var(--primary) and such: ${rule.slice(0, 60)}`)
         return ` ${linesOf(rule)}`
     })
     const rest = pictures.without(safe)
@@ -141,7 +141,7 @@ export function safeCss(css: string, onProblem: (text: string) => void): string 
         return ""
     }
     if (safe.length > MAX_SHARED) {
-        onProblem(`Shared styles can have ${MAX_SHARED / 1024} KB without their pictures, so this style isn't used`)
+        onProblem(`This style isn't used, because shared styles can only have ${MAX_SHARED / 1024} KB without their pictures`)
         return ""
     }
     return pictures.fill(withinLimits(safe, onProblem))
@@ -161,8 +161,8 @@ function withinLimits(css: string, onProblem: (text: string) => void) {
         if (c === "{") longest = Math.max(longest, i - start)
         if (c === "{" || c === "}" || c === "," || c === ";") start = i + 1
     }
-    if (deepest > MAX_DEPTH) onProblem("Too many brackets are inside of each other, or not closed, so this style isn't used")
-    else if (longest > MAX_SELECTOR) onProblem("A selector is much too long, so this style isn't used")
+    if (deepest > MAX_DEPTH) onProblem("This style isn't used, because too many brackets are inside of each other. Check if you closed all of them")
+    else if (longest > MAX_SELECTOR) onProblem("This style isn't used, because one of its selectors is much too long")
     else return css
     return ""
 }
@@ -185,7 +185,7 @@ export function gtkProblem(css: string, isShared: boolean): string {
     const understood = provider.to_string()
     for (const [, address] of understood.matchAll(/url\(\s*["']?([^"')]*)/gi)) {
         const isFine = isShared ? /^data:image\/(png|jpeg|gif|webp);base64,/.test(address) : /^(file:\/\/\/|data:|resource:)/i.test(address)
-        if (address && !isFine) return `GTK would load ${address.slice(0, 80)}, so this style isn't used`
+        if (address && !isFine) return `This style isn't used, because GTK would load ${address.slice(0, 80)}`
     }
     if (!isShared) return ""
     const text = understood.replace(/url\("[^"]*"\)/g, "none")
@@ -196,6 +196,6 @@ export function gtkProblem(css: string, isShared: boolean): string {
             }
         }
     }
-    if ([...text.matchAll(/filter:[^;}]*/g)].some(([part]) => part.split("(").length > 40)) return "It has too many filters on one element, so this style isn't used"
+    if ([...text.matchAll(/filter:[^;}]*/g)].some(([part]) => part.split("(").length > 40)) return "This style isn't used, because one element has too many filters"
     return ""
 }

@@ -24,7 +24,7 @@ export function ChatRow({ chat, onDelete }: { chat: SavedChat; onDelete?: () => 
                 <button
                     class={asking((a) => `icon-button small ${a ? "confirm" : ""}`)}
                     valign={Gtk.Align.CENTER}
-                    tooltipText={asking((a) => (a ? "Click again to delete it for good" : "Delete"))}
+                    tooltipText={asking((a) => (a ? "Click again to delete this chat forever" : "Delete"))}
                     onClicked={() => (asking.peek() ? onDelete() : setAsking(true))}
                     $={(self) => {
                         const motion = new Gtk.EventControllerMotion()
@@ -55,7 +55,7 @@ export function HistoryPage() {
                     </box>
                 </button>
             </box>
-            <label class="ai-settings-hint" label="Saved only on this PC" xalign={0} wrap />
+            <label class="ai-settings-hint" label="Your chats are only saved on this PC." xalign={0} wrap />
             <label class="dim empty-label" label="No chats yet" vexpand visible={chats((c) => c.length === 0)} />
             <scrolledwindow vexpand hscrollbarPolicy={Gtk.PolicyType.NEVER} visible={chats((c) => c.length > 0)}>
                 <box orientation={Gtk.Orientation.VERTICAL} spacing={2}>

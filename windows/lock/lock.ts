@@ -21,7 +21,7 @@ const events = {
     },
     failed() {
         events.gone()
-        notify("The screen is not locked", `hyprlock didn't work, see ${LOG}`)
+        notify("Your screen is not locked", `hyprlock stopped with an error. You can read it in ${LOG}`)
     },
 }
 
@@ -33,7 +33,7 @@ export async function restoreLock() {
 export function lockScreen(options: Pick<Options, "fast" | "preview"> = {}, restore = false) {
     if (hyprlockActive()) return
     if (!checkCanLock()) {
-        notify("The screen is not locked", "Locking needs hyprlock. Install it with your package manager.")
+        notify("Your screen is not locked", "Install hyprlock with your package manager to lock your screen.")
         return
     }
     closeAllPopups()

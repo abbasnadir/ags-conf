@@ -6,11 +6,11 @@ import { PairingQuestion, question } from "../../shared/services/devices/bluetoo
 import { Icon } from "../../shared/ui/Icon"
 
 const TEXTS: Record<PairingQuestion["kind"], { hint: string; yes?: string; no: string }> = {
-    confirm: { hint: "Does it show the same number?", yes: "Yes, pair", no: "No" },
-    show: { hint: "Type this on the device, then press Enter there", no: "Hide" },
-    pin: { hint: "Enter the PIN of the device. Often it's 0000 or 1234, or in its manual.", yes: "Pair", no: "Cancel" },
-    number: { hint: "Enter the number the device shows", yes: "Pair", no: "Cancel" },
-    allow: { hint: "It wants to connect to this PC. Only allow it when you started this.", yes: "Allow", no: "Don't allow" },
+    confirm: { hint: "Does your device show the same number?", yes: "Yes, pair", no: "No" },
+    show: { hint: "Type this on your device, then press Enter there.", no: "Hide" },
+    pin: { hint: "Enter the PIN of your device. You can find it in the manual, or try 0000 or 1234.", yes: "Pair", no: "Cancel" },
+    number: { hint: "Enter the number that your device shows.", yes: "Pair", no: "Cancel" },
+    allow: { hint: "This device wants to connect to your PC. Only allow it if you started this yourself.", yes: "Allow", no: "Don't allow" },
 }
 
 function Card({ q }: { q: PairingQuestion }) {

@@ -69,7 +69,7 @@ function chooseVpn() {
             return // cancelled
         }
         const path = file?.get_path()
-        if (path) notify("VPN", (await importVpn(path)) || "Added. Connect it in Wi-Fi > Saved networks and VPN.")
+        if (path) notify("VPN", (await importVpn(path)) || "Your VPN is added. You can connect it in Wi-Fi > Saved networks and VPN.")
     })
 }
 
@@ -82,8 +82,8 @@ export function SavedPage() {
                 <box orientation={Gtk.Orientation.VERTICAL} spacing={10}>
                     <box class="list-item" spacing={12}>
                         <box orientation={Gtk.Orientation.VERTICAL} hexpand>
-                            <label class="list-title" label="Open sign-in pages" halign={Gtk.Align.START} />
-                            <label class="list-subtitle" label="Of hotels, trains and schools, in your browser" halign={Gtk.Align.START} />
+                            <label class="list-title" label="Open sign-in pages automatically" halign={Gtk.Align.START} />
+                            <label class="list-subtitle" label="You see the sign-in page of a hotel, train or school in your browser." halign={Gtk.Align.START} />
                         </box>
                         <switch
                             valign={Gtk.Align.CENTER}

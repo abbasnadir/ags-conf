@@ -54,7 +54,7 @@ function LoginForm({ user, busy, onLogin }: { user: boolean; busy: Accessor<bool
             {user && <entry placeholderText="Server, e.g. radius.school.edu" $={(self) => (server = self)} onActivate={submit} />}
             {user && (
                 <box spacing={6}>
-                    <label class="list-subtitle" label="Method" hexpand xalign={0} tooltipText="Try the other one when your login doesn't work" />
+                    <label class="list-subtitle" label="Method" hexpand xalign={0} tooltipText="If your login doesn't work, try the other method." />
                     {(["peap", "ttls"] as const).map((id) => (
                         <button class={method((m) => `chip ${m === id ? "active" : ""}`)} onClicked={() => setMethod(id)}>
                             <label label={id.toUpperCase()} />
@@ -65,7 +65,7 @@ function LoginForm({ user, busy, onLogin }: { user: boolean; busy: Accessor<bool
             {user && (
                 <label
                     class="list-subtitle"
-                    label="A fake network with this name could get your password. Entering the server, which your school or company can tell you, prevents that."
+                    label="Someone could steal your password with a fake network of the same name. Enter the server to protect yourself. You can ask your school or company for it."
                     wrap
                     xalign={0}
                 />

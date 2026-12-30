@@ -51,7 +51,7 @@ function replaceMissing() {
     if (copy !== current) return settings.wallpaper.current.set(copy)
     const other = wallpapers.peek()[0]
     if (!other) return
-    notify("Your wallpaper is gone", `${GLib.path_get_basename(current)} was moved or deleted. This is another one.`)
+    notify("Your wallpaper is gone", `${GLib.path_get_basename(current)} was moved or deleted, so you see another one now.`)
     setWallpaper(other)
 }
 

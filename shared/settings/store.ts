@@ -100,7 +100,7 @@ export const save = debounce(300, () => {
     } else if (atStart) writeShared(BACKUP, JSON.stringify(file, forFile, 2))
     atStart = null
     const saved = writeShared(NAME, JSON.stringify(content(), forFile, 2))
-    if (!saved && !saveFailed) notify("Settings can't be saved", "The disk may be full. The last saved settings are kept.")
+    if (!saved && !saveFailed) notify("Your settings can't be saved", "Your disk may be full. Free up some space, or you will lose your latest changes when the shell stops.")
     saveFailed = !saved
 })
 

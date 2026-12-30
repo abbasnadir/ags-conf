@@ -39,9 +39,9 @@ export function initPortal() {
         const connection = client?.get_primary_connection()?.get_uuid() ?? ""
         if (internet !== "portal" || !connection || connection === offered) return
         offered = connection
-        const name = active?.ssid ?? "This network"
-        if (!settings.openPortal.peek()) return notify("Sign in to the network", `${name} needs it. The button is on the Wi-Fi page.`)
-        notify("Sign in to the network", `${name} needs it. Its page opens in your browser.`)
+        const name = active?.ssid ?? "this network"
+        if (!settings.openPortal.peek()) return notify("You need to sign in", `You can open the sign-in page of ${name} on the Wi-Fi page.`)
+        notify("You need to sign in", `The sign-in page of ${name} opens in your browser.`)
         openPortal()
     }
 

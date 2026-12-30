@@ -145,7 +145,7 @@ export function TextField({
                     self.text = option.peek()
                     showButton()
                     if (option.peek() !== before) onSaved(option.peek())
-                    else if (value !== before) tell(typed.trim() ? `“${ellipsize(typed, 60)}” can't be used here` : "This can't be empty", true)
+                    else if (value !== before) tell(typed.trim() ? `You can't use “${ellipsize(typed, 60)}” here` : "You can't leave this empty", true)
                 }
                 self.connect("notify::text", showButton)
                 self.connect("icon-press", commit)

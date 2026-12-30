@@ -107,11 +107,11 @@ export async function nmcli(...args: string[]): Promise<Failure | null> {
     } catch (e) {
         const text = String(e)
         const fail = (message: string, login = false) => ({ message, login })
-        if (/No such file/.test(text)) return fail("nmcli is missing, it belongs to NetworkManager")
-        if (/[Ss]ecrets|802\.1X/.test(text)) return fail("Could not connect. Is the password right?", true)
-        if (/IP configuration/.test(text)) return fail("The network gave no address. It may be full, or the signal too weak.")
-        if (/timeout|timed out/i.test(text)) return fail("The network didn't answer. Try again or go closer.")
-        if (/could not be found|no suitable device/i.test(text)) return fail("The network is out of reach")
+        if (/No such file/.test(text)) return fail("Install NetworkManager to connect. The shell can't find nmcli.")
+        if (/[Ss]ecrets|802\.1X/.test(text)) return fail("Could not connect. Check your password and try again.", true)
+        if (/IP configuration/.test(text)) return fail("This network gave you no address. It may be full, or your signal is too weak.")
+        if (/timeout|timed out/i.test(text)) return fail("This network didn't answer. Move closer and try again.")
+        if (/could not be found|no suitable device/i.test(text)) return fail("You are out of reach of this network")
         return fail(text.match(/Error: (?!Error)(.+)/)?.[1] ?? "Could not connect")
     }
 }

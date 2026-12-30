@@ -40,16 +40,16 @@ function Idle() {
     // Looked up again every time the switch changes, so it can be installed meanwhile.
     const installed = on(() => currentTool("idle") !== null)
     return (
-        <Section title="When nobody uses the PC" hint="The coffee cup in the sidebar pauses this">
-            <SwitchRow title="Lock and switch off by itself" option={idle.enabled} />
+        <Section title="When you are away" hint="You can pause this with the coffee cup in the sidebar.">
+            <SwitchRow title="Lock and sleep automatically" option={idle.enabled} />
             <Block
-                title="This needs hypridle or swayidle"
-                hint="Install one of them, then turn this off and on again"
+                title="Your PC won't lock or sleep automatically yet"
+                hint="Install hypridle or swayidle with your package manager, then turn this switch off and on again."
                 visible={createComputed(() => on() && !installed())}
             />
             <Block
-                title="Another idle program is already running"
-                hint="Stop it, or turn this off"
+                title="The times below don't work yet"
+                hint="You already run hypridle or swayidle yourself. Stop that program, then turn this switch off and on again. If you want to keep it, turn this switch off."
                 visible={createComputed(() => on() && otherRunning())}
             />
             <SliderRow title="Lock after" option={idle.lock} min={0} max={60} step={1} format={minutes} visible={createComputed(() => on() && canLock())} />
@@ -94,7 +94,7 @@ export default function PowerPage() {
             <Section title="Sleep and buttons">
                 <Block
                     title="Sleep means"
-                    hint="Hibernating uses no power, but takes longer. Try another one if this PC doesn't wake up properly."
+                    hint="Your PC may not wake up properly from every kind of sleep. Save your work, then test the one you choose. Hibernating uses no power, but takes longer."
                     visible={sleepKinds((k) => k.length > 1)}
                 >
                     <Flow items={sleepKinds} perLine={4}>
@@ -111,7 +111,7 @@ export default function PowerPage() {
                 <ButtonRow title="Power button" option={power.powerButton} />
                 <ButtonRow
                     title="Closing the lid"
-                    hint="Not while another screen is connected"
+                    hint="Your PC ignores the lid while another screen is connected."
                     option={power.lid}
                     visible={lidSwitch((name) => name !== "")}
                 />
@@ -122,7 +122,7 @@ export default function PowerPage() {
                 <Section title="Logging out">
                     <SwitchRow
                         title="Forget what you copied"
-                        hint="Clears the clipboard history, also when you restart or shut down"
+                        hint="This clears your clipboard history when you log out, restart or shut down."
                         option={settings.forgetCopied}
                     />
                 </Section>

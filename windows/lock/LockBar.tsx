@@ -87,11 +87,11 @@ function Sessions() {
             </box>
             <For each={choices}>
                 {(d: { id: string; name: string }) => (
-                    <ActionButton icon="desktop_windows" label={`Log out and start ${d.name}`} sure="Closes your apps. Click again" busy="Logging out" run={() => leave(d.id)} />
+                    <ActionButton icon="desktop_windows" label={`Log out and start ${d.name}`} sure="Your apps will close. Click again" busy="Logging out" run={() => leave(d.id)} />
                 )}
             </For>
             <box visible={choices((c) => !c.length)}>
-                <ActionButton icon="logout" label="Log out" sure="Closes your apps. Click again" busy="Logging out" run={() => leave()} />
+                <ActionButton icon="logout" label="Log out" sure="Your apps will close. Click again" busy="Logging out" run={() => leave()} />
             </box>
         </box>
     )

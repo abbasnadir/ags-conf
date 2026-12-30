@@ -85,11 +85,11 @@ export function ToolRow({ id }: { id: ToolId }) {
                     halign={Gtk.Align.START}
                     xalign={0}
                     wrap
-                    label={["Type any command, then press Enter.", info.ownHint, info.vars.length > 0 && `Filled in for you: ${info.vars.map((v) => `{${v}}`).join(" ")}`].filter(Boolean).join(" ")}
+                    label={["You can enter any command. Press Enter to save it.", info.ownHint, info.vars.length > 0 && `You can use these placeholders: ${info.vars.map((v) => `{${v}}`).join(" ")}`].filter(Boolean).join(" ")}
                 />
             </box>
             {missing.length > 0 && (
-                <label class="hint" halign={Gtk.Align.START} xalign={0} wrap label={`Install one of these to use it: ${missing.join(", ")}`} />
+                <label class="hint" halign={Gtk.Align.START} xalign={0} wrap label={`You can choose these after you install them: ${missing.join(", ")}`} />
             )}
         </Disclosure>
     )
@@ -103,7 +103,7 @@ const useful = (id: ToolId) => (id === "gpu" ? canSwitchGpu : id === "brightness
 export function Programs() {
     return (
         <box orientation={Gtk.Orientation.VERTICAL} spacing={18}>
-            <Section title="Programs" hint="The default is the first installed one">
+            <Section title="Programs" hint="The shell uses the first installed program until you choose one.">
                 {EVERYDAY.map((id) => (
                     <ToolRow id={id} />
                 ))}

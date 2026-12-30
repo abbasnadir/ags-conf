@@ -75,20 +75,20 @@ export function fillVars(css: string, onProblem: (text: string) => void) {
         let size = filled.length
         const next = filled.replace(/var\(--([\w-]+)\)/g, (m, k: string) => {
             if (!Object.hasOwn(all, k)) {
-                onProblem(`There is no --${k}`)
+                onProblem(`There is no variable called --${k}`)
                 return m
             }
             size += all[k].length
             return size > MAX_FILLED ? "" : all[k]
         })
         if (size > MAX_FILLED) {
-            onProblem("Its variables are too long together, so this style isn't used")
+            onProblem("This style isn't used, because its variables are too long together")
             return ""
         }
         if (next === filled) break
         filled = next
     }
     const circle = [...filled.matchAll(/var\(--([\w-]+)\)/g)].find((m) => Object.hasOwn(all, m[1]))
-    if (circle) onProblem(`--${circle[1]} is made of itself`)
+    if (circle) onProblem(`You use --${circle[1]} inside of itself`)
     return filled
 }

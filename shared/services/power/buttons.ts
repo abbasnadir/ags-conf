@@ -79,7 +79,7 @@ export function pressed(button: string) {
 }
 
 export async function initPower() {
-    onPowerRefused((command) => notify("That didn't work", `The system refused: ${command}`))
+    onPowerRefused((command) => notify("That didn't work", `Your system didn't allow this: ${command}`))
     const { powerButton, sleepButton, lid } = settings.power
     for (const o of [powerButton, sleepButton, lid]) o.get.subscribe(syncButtons)
 

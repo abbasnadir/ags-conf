@@ -78,7 +78,7 @@ export function Composer() {
                 <box hexpand />
                 <button
                     class="icon-button small"
-                    tooltipText="New chat. This one stays in your chats."
+                    tooltipText="New chat"
                     sensitive={empty((e) => !e)}
                     onClicked={newChat}
                 >

@@ -346,7 +346,7 @@ function tellReplaced() {
         if (!knownReplaced.has(`${s.id} ${keys}`))
             notify(
                 `${prettyKeys(keys)} is still “${by}”`,
-                `“${s.label}” in hyprland.lua has the same keys. Choose which one gets them in Customize > Shortcuts.`,
+                `“${s.label}” in your hyprland.lua uses the same keys. You can choose which one gets them in Customize > Shortcuts.`,
                 "input-keyboard-symbolic",
             )
     }
@@ -384,7 +384,7 @@ export async function shortcutUser(keys: string): Promise<string | null> {
         const mods = MODS.filter((m) => b.modmask & MOD_BITS[m])
         return !b.submap && canonical([...mods, b.key || `code:${b.keycode}`].join(" + ")) === wanted
     })
-    return taken ? "your Hyprland config" : null
+    return taken ? "something in your Hyprland config" : null
 }
 
 /** Gives a shortcut other keys, "" for none, and takes them away from what had them. */

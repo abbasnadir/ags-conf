@@ -87,7 +87,7 @@ function CssTile() {
                 <Icon name="code" size={32} class="accent" />
                 <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER}>
                     <label class="home-title" label="Custom CSS" xalign={0} />
-                    <label class="hint" label="For experts" xalign={0} />
+                    <label class="hint" label="Your own styles" xalign={0} />
                 </box>
             </box>
         </button>

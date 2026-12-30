@@ -57,5 +57,5 @@ function undescribed() {
 export function reference(): Group[] {
     const entries = undescribed().map((code) => ({ code, text: "" }))
     if (!entries.length) return groups
-    return [...groups, { title: "Other parts", text: "From the stylesheet of the shell, without a description.", entries }]
+    return [...groups, { title: "Other parts", text: "You can change these too, but they have no description.", entries }]
 }

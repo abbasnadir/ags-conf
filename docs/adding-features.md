@@ -57,7 +57,7 @@ Its own options go into `OPTIONS`, and its background into `BACKGROUNDS`, in `wi
 2. Create it in `createWindows()` in `app.tsx`.
 3. Open it with `togglePopup("name")`, or `ags request toggle name`.
 4. For its own background in Customize, add it to `Surface` in `shared/settings/types.ts` and to `SURFACES` in
-   `shared/settings/surfaces.ts`, and to `WINDOWS` in `windows/settings/pages/windows/screens.tsx`. Its own options go into
+   `shared/settings/surfaces.ts`, and to `windowScreens` in `windows/settings/pages/windows/screens.tsx`. Its own options go into
    `OPTIONS` there.
 
 ## An option
@@ -89,6 +89,18 @@ wallpapers in `assets/wallpapers/` are drawn by `scripts/make-wallpapers.py`, bu
 Name and default model go in `shared/services/desktop/ai/providers.ts`, the request in `stream.ts` and reading the answer in
 `parsers.ts` next to it. Anything that speaks the OpenAI format needs no code: set its address in the chat's settings.
 A service whose address can be changed also belongs in `DEFAULT_URLS`, so that `servers.ts` asks before using another one.
+
+## Its texts
+
+- **Only write what the heading doesn't say.** A clear heading without a text below is best: "GTK Inspector", "Color when full".
+- **Speak to the user, in whole sentences.** Say what they can do and how: "You can copy your style by using the share button."
+  and not "The share button of a style adds a copy."
+- **Name things.** "It", "they", "this one" and "wins" leave open what is meant: "If two styles change the same thing, the shell uses
+  the lower one."
+- **Warn directly.** Say what can happen to them, then what to do: "Restart your PC now to finish. If you log out before that, you may
+  not see a login screen."
+- **Only give steps that work.** Try them first, also "turn this switch off and on again".
+- Buttons with an icon only need their name: "Delete", "Move up".
 
 ## Its look
 

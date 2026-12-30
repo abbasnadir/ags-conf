@@ -71,14 +71,14 @@ export function keyRecorder({ keys: keysNow, mine = "", onKeys }: { keys: Access
             if (!name) return true
             stop()
             const combo = parseKeys([...mods, name].join(" + "))
-            if (!combo) setNotice(`Programs couldn't use “${name.length === 1 ? name.toUpperCase() : prettyKeys(name)}” anymore. Hold Super, Ctrl or Alt with it.`)
+            if (!combo) setNotice(`You couldn't use “${name.length === 1 ? name.toUpperCase() : prettyKeys(name)}” in your programs anymore. Hold Super, Ctrl or Alt with it.`)
             else if (combo === keysNow.peek()) tell(`${prettyKeys(combo)} is already set`)
             else if (combo === mine) accept(combo)
             else {
                 shortcutUser(combo).then((user) => {
                     if (!user && !isEditing(combo)) return accept(combo)
                     setConflict(combo)
-                    setNotice(user ? `${prettyKeys(combo)} is used by ${user}` : `${prettyKeys(combo)} won't do its usual job in programs anymore`)
+                    setNotice(user ? `You already use ${prettyKeys(combo)} for ${user}.` : `If you use ${prettyKeys(combo)} here, it stops working in your programs.`)
                 })
             }
             return true
@@ -86,7 +86,7 @@ export function keyRecorder({ keys: keysNow, mine = "", onKeys }: { keys: Access
         const unsubscribe = popupOpen("settings").subscribe(() => stopCurrent?.())
         const timer = setTimeout(() => {
             stop()
-            setNotice("No key arrived. Some, such as Fn, never reach the PC.")
+            setNotice("Your PC didn't receive a key. You can't use some keys, such as Fn.")
         }, TIMEOUT)
         root.add_controller(keys)
         stopCurrent = stop
@@ -112,7 +112,7 @@ export function keyRecorder({ keys: keysNow, mine = "", onKeys }: { keys: Access
             <button
                 class={state((s) => `shortcut-keys ${s}`)}
                 valign={Gtk.Align.CENTER}
-                tooltipText="Click, then press the keys. Escape cancels."
+                tooltipText="Click here, then press your keys. Press Escape to cancel."
                 onClicked={record}
             >
                 <box halign={Gtk.Align.CENTER}>

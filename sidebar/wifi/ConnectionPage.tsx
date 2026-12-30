@@ -56,7 +56,7 @@ export function ConnectionPage({ uuid }: { uuid: string }) {
     }
     const problemOf = (failed: { message: string } | null) => failed?.message ?? ""
 
-    const saveLogin = () => attempt(() => setLogin(uuid, user?.text.trim() ?? "", password!.text, server?.text.trim() ?? null), "Saved. It counts from the next time you connect.")
+    const saveLogin = () => attempt(() => setLogin(uuid, user?.text.trim() ?? "", password!.text, server?.text.trim() ?? null), "Saved. The shell uses it the next time you connect.")
     const saveAddress = () =>
         attempt(
             async () => {
@@ -132,7 +132,7 @@ export function ConnectionPage({ uuid }: { uuid: string }) {
                             {oldServer !== null && (
                                 <entry
                                     placeholderText="Server, e.g. radius.school.edu"
-                                    tooltipText="Protects your login from fake networks with the same name"
+                                    tooltipText="Enter the server to protect your login from fake networks."
                                     text={oldServer}
                                     $={(self) => (server = self)}
                                 />
@@ -159,7 +159,7 @@ export function ConnectionPage({ uuid }: { uuid: string }) {
                         <box spacing={12}>
                             <box orientation={Gtk.Orientation.VERTICAL} hexpand>
                                 <label class="list-title" label="Automatic address" halign={Gtk.Align.START} />
-                                <label class="list-subtitle" label="Right for almost every network" halign={Gtk.Align.START} />
+                                <label class="list-subtitle" label="Keep this on unless your network needs a fixed address." halign={Gtk.Align.START} />
                             </box>
                             <switch
                                 valign={Gtk.Align.CENTER}

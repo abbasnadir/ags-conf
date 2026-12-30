@@ -54,7 +54,7 @@ const LOCAL = /^http:\/\/(localhost|127\.[\d.]+|10\.[\d.]+|192\.168\.[\d.]+|172\
 function keyHeader(url: string, key: string): Record<string, string> {
     if (!key) return {}
     if (!/^https:\/\//i.test(url) && !LOCAL.test(url)) {
-        throw new Error("This address isn't encrypted, so your API key could be read on the way. Use one that starts with https://")
+        throw new Error("Others could steal your API key, because this address isn't encrypted. Use an address that starts with https://")
     }
     return { Authorization: `Bearer ${key}` }
 }
@@ -64,7 +64,7 @@ function buildRequest(o: StreamOptions): Request {
     const system = o.systemPrompt.trim()
     switch (o.provider) {
         case "gemini": {
-            if (!o.apiKey) throw new Error("No Gemini API key set. Open settings (gear icon) to add one.")
+            if (!o.apiKey) throw new Error("You need a Gemini API key. You can add one in the settings of the chat.")
             const body: Record<string, unknown> = {
                 contents: msgs.map((m) => ({
                     role: m.role === "user" ? "user" : "model",
@@ -231,7 +231,7 @@ export function streamChat(opts: StreamOptions, handlers: StreamHandlers): Gio.C
             const status = message.status_code
             if (status >= 300 && status < 400) {
                 stream.close_async(GLib.PRIORITY_DEFAULT, null, () => {})
-                return finish({ cancelled: false, error: "This server wants to pass your chat on to another address. If you trust it, enter that address in the settings." })
+                return finish({ cancelled: false, error: "Your chat was not sent, because this server wants to pass it on to another address. If you trust that address, enter it in the settings of the chat." })
             }
             if (status < 200 || status >= 300) {
                 readAll(stream, cancellable, (body) => {

@@ -49,7 +49,7 @@ function askSoon() {
             if (files.every((f) => answered.has(keyOf(id, f)))) continue
             if (isOpen()) return setQuestion({ id, files })
             setAnswered(id, files)
-            notify(`“${styleName(id)}” needs files from the web`, "Nothing is downloaded yet, see Customize > Custom CSS.")
+            notify(`“${styleName(id)}” needs files from the web`, "Open Customize > Custom CSS to choose if you want to download them.")
         }
     }, typing ? 4000 : 700)
 }
@@ -88,7 +88,7 @@ export async function allowWeb() {
         askSoon()
     }
     const bad = asked.files.filter((f) => webFileProblems.peek()[f.address]).length
-    if (bad) tell(bad === 1 ? "One file couldn't be downloaded. The style says why" : `${bad} files couldn't be downloaded. The style says why`, true)
+    if (bad) tell(bad === 1 ? "One file couldn't be downloaded. Open the style to see why" : `${bad} files couldn't be downloaded. Open the style to see why`, true)
 }
 
 /** Deletes a file, without asking for it right after that. */

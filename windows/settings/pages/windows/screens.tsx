@@ -72,7 +72,7 @@ function Notifications() {
             />
             <SliderRow
                 title="Stay for"
-                hint="Urgent ones stay until you close them"
+                hint="Urgent notifications stay until you close them."
                 option={notifications.timeout}
                 min={2000}
                 max={20000}
@@ -83,7 +83,7 @@ function Notifications() {
                 <button
                     class="pill-button"
                     valign={Gtk.Align.CENTER}
-                    onClicked={() => notify("This is a notification", "Move the mouse over it and it stays.")}
+                    onClicked={() => notify("This is a notification", "You can keep it open by moving the mouse over it.")}
                 >
                     <label label="Send one" />
                 </button>
@@ -127,7 +127,7 @@ function PowerMenu() {
 
 function AiChat() {
     return (
-        <Section title="Text" hint="More is in the settings of the chat itself">
+        <Section title="Text" hint="You can find more options in the settings of the chat.">
             <SliderRow title="Text size" option={settings.ai.look.fontScale} min={0.8} max={1.5} step={0.05} format={percent} />
         </Section>
     )
@@ -153,7 +153,7 @@ export function WindowScreen({ id }: { id: Surface }) {
         <Page
             title={label}
             icon={icon}
-            hint={id === "all" ? "Changes every window and the sidebar" : undefined}
+            hint={id === "all" ? "Your changes here apply to every window and the sidebar." : undefined}
             onBack={goBack}
             end={(<SurfaceButtons ids={[id, ...parts]} />) as JSX.Element}
         >

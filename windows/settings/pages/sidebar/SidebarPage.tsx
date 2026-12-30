@@ -12,7 +12,7 @@ export default function SidebarPage() {
     return (
         <Page
             title="Sidebar"
-            hint="Drag parts to sort them. Click one to change it."
+            hint="You can drag parts to sort them, or click one to change it."
             end={(<SurfaceButtons ids={["sidebar"]} />) as JSX.Element}
         >
             <Section title="Parts">

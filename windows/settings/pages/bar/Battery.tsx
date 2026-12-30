@@ -60,7 +60,7 @@ export function BatteryScreen() {
                     format={px}
                     visible={createComputed(() => icon() && battery.underline())}
                 />
-                <SwitchRow title="Fill the bar up to the charge level" hint="Not with the Islands shape" option={batteryStrip.enabled} />
+                <SwitchRow title="Fill the bar up to the charge level" hint="You can't see this on a bar with the Islands shape." option={batteryStrip.enabled} />
                 <SliderRow
                     title="Strength of the fill"
                     option={batteryStrip.strength}
@@ -74,7 +74,7 @@ export function BatteryScreen() {
             <Section title="Colors">
                 <ChoiceRow
                     title="Start with"
-                    hint="Each keeps its own changes"
+                    hint="Your color changes below are saved separately for each choice."
                     option={battery.colors}
                     options={[
                         { id: "health", label: "Green, yellow, red" },

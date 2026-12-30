@@ -23,7 +23,7 @@ export function BarScreen({ id }: { id: string }) {
             <Page
                 title="All items"
                 icon="crop_16_9"
-                hint="Items with their own background keep it"
+                hint="This doesn't change items that you gave their own background."
                 onBack={goBack}
                 end={(<SurfaceButtons ids={["items"]} />) as JSX.Element}
             >
@@ -45,7 +45,7 @@ function BarSection({ edge }: { edge: Edge }) {
 
 export default function BarPage() {
     return (
-        <Page title="Bar" hint="Drag items to move them. Click one to change it.">
+        <Page title="Bar" hint="You can drag items to move them, or click one to change it.">
             <box spacing={8} homogeneous>
                 {BAR_LAYOUTS.map((l) => (
                     <button

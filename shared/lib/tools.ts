@@ -34,7 +34,6 @@ const wallpaperDaemon = (bin: string) =>
 const TOOLS = {
     terminal: {
         label: "Terminal",
-        hint: "Opens commands from the launcher",
         vars: ["cmd"],
         choices: [
             choice("kitty", "kitty -e bash -c {cmd}"),
@@ -85,7 +84,7 @@ const TOOLS = {
     },
     palette: {
         label: "Colors from wallpaper",
-        hint: "Built-in is simpler, but needs nothing installed",
+        hint: "You can use “Built-in” without installing anything, but its colors are simpler.",
         fixed: true,
         vars: [],
         choices: [choice("matugen", "matugen"), choice("builtin", "builtin", "Built-in", [])],
@@ -115,7 +114,7 @@ const TOOLS = {
     },
     picker: {
         label: "Color picker",
-        ownHint: "It has to print a hex color.",
+        ownHint: "Your command has to print a hex color.",
         vars: [],
         choices: [
             choice("hyprpicker", "hyprpicker -f hex"),
@@ -129,7 +128,7 @@ const TOOLS = {
     },
     nightlight: {
         label: "Night light",
-        ownHint: "It has to keep running while the night light is on.",
+        ownHint: "Your command has to keep running while the night light is on.",
         vars: ["temp"],
         choices: [
             choice("hyprsunset", "exec hyprsunset -t {temp}"),
@@ -147,7 +146,7 @@ const TOOLS = {
     },
     waves: {
         label: "Music waves",
-        hint: "Only listens while the player is open",
+        hint: "The shell only listens to your music while the player is open.",
         fixed: true,
         vars: ["rate"],
         choices: [
@@ -188,7 +187,7 @@ const TOOLS = {
     },
     idle: {
         label: "Idle detection",
-        hint: "For the times on the Power page",
+        hint: "You can set the times in Power.",
         fixed: true,
         vars: [],
         choices: [choice("hypridle", "hypridle"), choice("swayidle", "swayidle")],

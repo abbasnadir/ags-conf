@@ -20,7 +20,7 @@ export function WebSearch() {
         <Disclosure title="Web search" end={(<label class="row-value" label={engine} />) as JSX.Element}>
             <Chips option={searchUrl} options={ENGINES} />
             <box spacing={12}>
-                <label class="hint" label="Or your own, {query} is what you typed" hexpand halign={Gtk.Align.START} />
+                <label class="hint" label="You can also use your own address. Write {query} where your search goes." hexpand halign={Gtk.Align.START} />
                 <TextField
                     option={searchUrl}
                     width={38}

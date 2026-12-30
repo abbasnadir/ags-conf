@@ -31,7 +31,7 @@ export function IconRow({
                 {[...(allowNone ? [""] : []), ...icons].map(cell)}
             </Gtk.FlowBox>
             <box spacing={12}>
-                <label class="hint" label="Or any name from fonts.google.com/icons" hexpand halign={Gtk.Align.START} />
+                <label class="hint" label="You can also enter any name from fonts.google.com/icons." hexpand halign={Gtk.Align.START} />
                 <TextField
                     option={option}
                     width={18}

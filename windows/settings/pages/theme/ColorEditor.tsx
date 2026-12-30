@@ -10,9 +10,9 @@ import { Disclosure } from "../../rows/layout"
 import { theme } from "./Themes"
 
 const HINTS: Partial<Record<Target, string>> = {
-    seed: "All other colors are made from this one, not from the wallpaper",
-    container: "Bar items, cards, buttons and answers in the chat",
-    highlight: "Open bar items and your messages in the chat",
+    seed: "The shell makes all other colors from this one instead of your wallpaper.",
+    container: "You see this color on bar items, cards, buttons and answers in the chat.",
+    highlight: "You see this color on open bar items and your messages in the chat.",
 }
 
 type Target = "seed" | ColorRole
@@ -69,7 +69,8 @@ export function ColorEditor() {
                 class="hint"
                 xalign={0}
                 wrap
-                label={target((t) => HINTS[t] ?? "Only changes this color")}
+                visible={target((t) => t in HINTS)}
+                label={target((t) => HINTS[t] ?? "")}
             />
             <ColorPicker color={color} onPick={commit}>
                 <button class="pill-button" valign={Gtk.Align.CENTER} sensitive={customized} onClicked={reset}>

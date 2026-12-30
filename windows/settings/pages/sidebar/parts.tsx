@@ -33,7 +33,7 @@ const OPTIONS: Record<string, () => JSX.Element> = {
             </Block>
             <SliderRow
                 title="Warmth of the night light"
-                hint="Lower is warmer"
+                hint="A lower value makes your screen warmer."
                 option={nightLight.temperature}
                 min={2000}
                 max={6000}
@@ -66,7 +66,7 @@ const OPTIONS: Record<string, () => JSX.Element> = {
         <Section title="Calendar and reminders">
             <TextRow
                 title="Remind of tasks without a time at"
-                hint="Empty for no reminder"
+                hint="Leave this empty if you don't want a reminder."
                 width={8}
                 option={tasks.remindAt}
                 parse={(text) => (text.trim() ? parseTime(text) : "")}

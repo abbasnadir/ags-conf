@@ -52,8 +52,8 @@ export function SurfaceRows({ id, name, folded = false }: { id: Surface; name?: 
         <box orientation={Gtk.Orientation.VERTICAL} spacing={18}>
             <Section folded={folded} title={title("background")}>
                 <Block
-                    title="No background with the Islands shape"
-                    hint="Only the items have one, see Bar > All items"
+                    title="This bar has no background"
+                    hint="With the Islands shape, you can change the background of the items in Bar > All items."
                     visible={islands}
                 />
                 <ColorRow title="Color" option={options.color} usualColor={usualColor} />
@@ -69,7 +69,7 @@ export function SurfaceRows({ id, name, folded = false }: { id: Surface; name?: 
                     visible={options.color2.get((c) => c !== "")}
                 />
                 <SliderRow title="Opacity" option={options.opacity} min={isWindow ? 0.3 : 0} max={1} step={0.01} format={percent} />
-                {id === "ai" && <SwitchRow title="Blur what's behind it" hint="Shows below 100% opacity" option={settings.ai.look.blur} />}
+                {id === "ai" && <SwitchRow title="Blur what's behind it" hint="You only see the blur when the opacity is below 100%." option={settings.ai.look.blur} />}
                 <ImageRow title="Picture" options={options} />
             </Section>
             <Section folded title={title("corners, border and text")}>

@@ -71,7 +71,7 @@ function FormatRow({ title, option, formats, codes }: { title: string; option: O
         <Block title={title}>
             <Chips option={option} options={formats.map((f) => ({ id: f, label: formatNow(f) || "None" }))} />
             <box spacing={12}>
-                <label class="hint" hexpand halign={Gtk.Align.START} label={`Or your own: ${codes}`} />
+                <label class="hint" hexpand halign={Gtk.Align.START} label={`You can also write your own: ${codes}`} />
                 <TextField option={option} width={18} parse={(text) => (formatNow(text) === null ? null : text.trim())} />
             </box>
         </Block>
@@ -150,7 +150,7 @@ function OwnOptions({ id }: { id: BarModule }) {
                 />,
                 <SwitchRow
                     title="Only when needed"
-                    hint="Bluetooth when connected, sound when muted"
+                    hint="You only see Bluetooth when it is connected, and sound when it is muted."
                     option={bar.compactStatus}
                 />,
                 <LinkRow
@@ -206,7 +206,7 @@ export function ItemScreen({ id }: { id: BarModule }) {
             title={title}
             placeholder="Any command, e.g. firefox"
             option={commandOption(`item:${id}:${button}`)}
-            onSaved={(run) => (run ? tellCommand(run, `${title} on “${label}” saved`) : tell(`${title} does the usual again`))}
+            onSaved={(run) => (run ? tellCommand(run, `${title} on “${label}” saved`) : tell(`${title} is back to default`))}
         />
     )
     return (
@@ -214,7 +214,7 @@ export function ItemScreen({ id }: { id: BarModule }) {
             <Section title="Options">{OwnOptions({ id }) as JSX.Element[]}</Section>
             <Section title="Colors">
                 <ColorRow title="Color" option={itemOption(id, "color", "")} />
-                <ColorRow title="Background" hint="For all of them, see Bar > All items" option={itemOption(id, "background", "")} allowNone />
+                <ColorRow title="Background" hint="You can change all items at once in Bar > All items." option={itemOption(id, "background", "")} allowNone />
             </Section>
             <Section title="More">
                 <Disclosure title="Extra click actions">

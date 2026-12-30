@@ -95,7 +95,7 @@ export default function PerformanceCard() {
                                 value={powerProfile((p) => p as PowerProfile)}
                                 onSelect={(id) =>
                                     setPowerProfile(id).then((ok) => {
-                                        if (!ok) flash("The system refused to switch the power profile, see docs/troubleshooting.md")
+                                        if (!ok) flash("Your system didn't allow this power profile. You can find help in docs/troubleshooting.md.")
                                     })
                                 }
                             />
@@ -133,7 +133,7 @@ export default function PerformanceCard() {
                                 ]}
                                 value={fanMode}
                                 onSelect={(m) => {
-                                    if (!setFan(m)) flash("The fan mode could not be changed")
+                                    if (!setFan(m)) flash("Your fan mode didn't change. You can find help in docs/troubleshooting.md.")
                                 }}
                             />
                         )}
@@ -144,7 +144,7 @@ export default function PerformanceCard() {
                         spacing={6}
                         visible={createComputed(() => showGpu() && canSwitchGpu())}
                     >
-                        <label class="section-label" label="GPU mode (reboot required)" halign={Gtk.Align.START} />
+                        <label class="section-label" label="GPU mode (needs a restart)" halign={Gtk.Align.START} />
                         <Segmented<GpuMode>
                             options={[
                                 { id: "integrated", label: "Integrated", icon: "battery_saver" },
@@ -160,7 +160,7 @@ export default function PerformanceCard() {
                             pending !== "" && (
                                 <box class="notice" spacing={8}>
                                     <Icon name="restart_alt" size={18} />
-                                    <label label={`Switched to ${pending}. Reboot to apply.`} hexpand halign={Gtk.Align.START} wrap />
+                                    <label label={`Restart your PC to use ${pending}.`} hexpand halign={Gtk.Align.START} wrap />
                                 </box>
                             )
                         }

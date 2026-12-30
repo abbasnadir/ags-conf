@@ -127,7 +127,7 @@ function Leftovers() {
 function InSubmaps() {
     return (
         <box orientation={Gtk.Orientation.VERTICAL} visible={submapKeys((l) => l.length > 0)}>
-            <Row title="Only in a submap" hint="Change them in the file" />
+            <Row title="Shortcuts in submaps" hint="You can only change these in the file." />
             <box orientation={Gtk.Orientation.VERTICAL}>
                 <For each={submapKeys}>
                     {(k: HyprKey) => (
@@ -145,7 +145,7 @@ export default function ShortcutsPage() {
     return (
         <Page
             title="Shortcuts"
-            hint="Click the keys to change them"
+            hint="You can click the keys of a shortcut to change them."
             end={
                 (
                     <box spacing={6}>
@@ -162,16 +162,16 @@ export default function ShortcutsPage() {
         >
             <Section visible={hyprKeys((k) => k === null)}>
                 <Block
-                    title="One line is missing in your hyprland.lua"
+                    title="Your hyprland.lua is missing one line"
                     hint={
-                        "Its shortcuts can't be shown and changed here yet. Link system/before.lua as the README says and " +
-                        'make this the first line:\npcall(require, "ags.before")'
+                        "You can't see or change its shortcuts here yet. Link system/before.lua as described in the README, then " +
+                        'make this the first line of the file:\npcall(require, "ags.before")'
                     }
                 />
             </Section>
             <Section
                 title="Same keys twice"
-                hint="From your hyprland.lua, but the shell already uses their keys"
+                hint="These shortcuts from your hyprland.lua don't work, because the shell uses the same keys. Click “Use this one” to use yours instead."
                 visible={replaced((r) => r.length > 0)}
             >
                 <Rows group={null} />
@@ -184,13 +184,13 @@ export default function ShortcutsPage() {
             </Section>
             <Section>
                 <Disclosure title="hyprland.lua" end={badge(leftovers((l) => (l.length ? `${l.length} switched off` : "")))}>
-                    <Row title="Open the file" hint="Changes on this page never touch it">
+                    <Row title="Open the file" hint="Your changes on this page never edit this file.">
                         {pill("Open", () => openFile(HYPRLAND_CONFIG))}
                     </Row>
                     <Leftovers />
                     <InSubmaps />
-                    <Row title="Undo all changes" hint="Your commands and workspaces stay">
-                        {pill("Reset", () => (resetShortcuts(), tell("Every change to shortcuts is undone")))}
+                    <Row title="Undo all changes" hint="You keep your commands and workspaces.">
+                        {pill("Reset", () => (resetShortcuts(), tell("Your changes to shortcuts are undone")))}
                     </Row>
                 </Disclosure>
             </Section>

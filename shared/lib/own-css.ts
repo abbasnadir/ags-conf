@@ -68,7 +68,7 @@ function resolved(address: string, base: string, onProblem: Found["onProblem"]) 
         }
     }
     if (/^file:/i.test(full) ? !isWeb(base) : isWeb(full)) return full
-    onProblem(`This address can't be loaded: ${address.slice(0, 80)}`)
+    onProblem(`You can't load this address: ${address.slice(0, 80)}`)
     return ""
 }
 
@@ -81,7 +81,7 @@ function fileAt(address: string, kind: WebKind, found: Found): string | null {
     }
     const path = localPath(address)
     if (path && isFile(path)) return path
-    found.onProblem(`There is no such file: ${path ?? address.slice(0, 80)}`)
+    found.onProblem(`This file doesn't exist: ${path ?? address.slice(0, 80)}`)
     return null
 }
 
@@ -100,7 +100,7 @@ function withImports(css: string, base: string, found: Found, open: string[], co
         // A style that brings in itself would never end.
         if (!address || open.includes(address)) return lines
         if (count.left-- <= 0) {
-            found.onProblem(`Only ${MAX_IMPORTS} styles can be imported`)
+            found.onProblem(`You can't import more than ${MAX_IMPORTS} styles`)
             return lines
         }
         const path = fileAt(address, "style", found)
@@ -121,7 +121,7 @@ function withoutFonts(css: string, found: Found) {
         const address = [...body.matchAll(URLS)].map((m) => textOf(m.groups!.quoted, m.groups!.plain)).find((a) => /^(https?|file):/i.test(a))
         const path = address ? fileAt(address, "font", found) : null
         if (path) found.fonts.push({ path, family })
-        else if (!address) found.onProblem("@font-face needs a url() with a font file")
+        else if (!address) found.onProblem("Add a url() with a font file to your @font-face")
         return linesOf(args[0])
     })
 }

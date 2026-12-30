@@ -31,9 +31,9 @@ function Device({ device }: { device: AstalBluetooth.Device }) {
     const [pairing, setPairing] = createState(false)
     const readable = (e: unknown) => {
         const text = String(e).replace(/^.*:\s*/, "")
-        if (/AuthenticationFailed|Authentication Failed/i.test(String(e))) return "The code wasn't right, or the device said no"
+        if (/AuthenticationFailed|Authentication Failed/i.test(String(e))) return "The code was wrong, or the device refused. Try again."
         if (/Rejected|Canceled/i.test(String(e))) return "Cancelled"
-        if (/page-timeout|Page Timeout|Host is down/i.test(String(e))) return "The device doesn't answer. Is it switched on and near?"
+        if (/page-timeout|Page Timeout|Host is down/i.test(String(e))) return "This device doesn't answer. Turn it on and move it closer."
         return text
     }
 
@@ -96,7 +96,7 @@ function Device({ device }: { device: AstalBluetooth.Device }) {
                         <box spacing={4}>
                             <button
                                 class="icon-button"
-                                tooltipText={trusted((t) => (t ? "Untrust" : "Trust (auto-connect)"))}
+                                tooltipText={trusted((t) => (t ? "Don't connect automatically" : "Connect automatically"))}
                                 onClicked={() => device.set_trusted(!device.trusted)}
                             >
                                 <Icon name={trusted((t) => (t ? "verified_user" : "shield"))} size={18} />
@@ -176,7 +176,7 @@ export default function BluetoothPage({ onBack }: { onBack: () => void }) {
                         <box class="list-item" spacing={12} visible={powered}>
                             <box orientation={Gtk.Orientation.VERTICAL} hexpand>
                                 <label class="list-title" label="Visible to other devices" halign={Gtk.Align.START} />
-                                <label class="list-subtitle" label="To pair from your phone, for a few minutes" halign={Gtk.Align.START} />
+                                <label class="list-subtitle" label="You can pair your phone with this PC for a few minutes." halign={Gtk.Align.START} />
                             </box>
                             <switch
                                 valign={Gtk.Align.CENTER}

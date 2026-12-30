@@ -18,10 +18,10 @@ function SignIn() {
             <Icon name="captive_portal" size={22} />
             <box orientation={Gtk.Orientation.VERTICAL} hexpand>
                 <label class="list-title" label="Sign in to get internet" halign={Gtk.Align.START} />
-                <label class="list-subtitle" label="This network has a page for that" halign={Gtk.Align.START} />
+                <label class="list-subtitle" label="This network needs you to sign in on its page." halign={Gtk.Align.START} />
             </box>
             <button class="pill-button primary" valign={Gtk.Align.CENTER} onClicked={() => (closePopup("sidebar"), openPortal())}>
-                <label label="Open it" />
+                <label label="Open page" />
             </button>
         </box>
     )

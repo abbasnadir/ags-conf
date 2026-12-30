@@ -33,13 +33,13 @@ const NAMES: Record<string, string> = {
     "power.powerButton": "Power button",
     "power.sleepButton": "Sleep button",
     "power.lid": "Closing the lid",
-    "idle.enabled": "Locking and sleeping when nobody uses the PC",
+    "idle.enabled": "Locking and sleeping when you are away",
     "idle.lock": "Lock without input",
     "idle.whilePlaying": "Locking and sleeping while music or a video plays",
     "lock.fingerprint": "Unlocking with a fingerprint",
     "lock.ownConfig": "Your own hyprlock.conf for the lock screen",
     shortcuts: "Shortcuts for power",
-    "shortcuts.hyprlandFirst": "Keys where your hyprland.lua wins over the shell",
+    "shortcuts.hyprlandFirst": "Keys that follow your hyprland.lua instead of the shell",
     "shortcuts.hyprland": "Changes to the shortcuts in your hyprland.lua",
     todo: "Tasks",
 }
@@ -91,14 +91,14 @@ const settingQuestion = (key: string, value: unknown): Question => ({
 
 const linkQuestion = (name: string, target: string): Question => ({
     title: `“${sharedName(name)}” is a link to another place`,
-    text: target || "It leads nowhere.",
+    text: target || "This link leads nowhere, so you can remove it.",
     no: ["Remove the link", () => removeLink(name)],
     yes: target ? ["Use it", () => allowLink(name)] : undefined,
 })
 
 const chatQuestion = (count: number): Question => ({
     title: count === 1 ? "An AI chat" : `${count} AI chats`,
-    text: "Only take them over if they are yours.",
+    text: "Only take over these chats if they are yours.",
     no: ["Move to trash", removeFoundChats],
     yes: ["Take over", takeChats],
 })
@@ -114,7 +114,7 @@ const commandQuestion = (c: FoundCommand): Question => ({
     title: `Command: ${commandPlace(c)}`,
     text: c.run,
     no: ["Remove", () => (dismissCommand(c), tell("Command removed"))],
-    yes: ["Allow", () => (allowCommand(c), tell("Allowed. The command works now"))],
+    yes: ["Allow", () => (allowCommand(c), tell("You can use the command now"))],
 })
 
 const questions = createComputed((): Question[] => [
@@ -138,7 +138,7 @@ export function ToCheck() {
         >
             <box orientation={Gtk.Orientation.VERTICAL} class="settings-rows" $={question}>
                 <label
-                    label="These came with your ags-shell folder and aren't used until you allow them. A command can do anything that you can."
+                    label="These came with your ags-shell folder. The shell won't use them until you allow them. Only allow commands that you know, because a command can do anything on your PC that you can."
                     xalign={0}
                     wrap
                 />

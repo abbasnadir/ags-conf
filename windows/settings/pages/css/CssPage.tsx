@@ -41,11 +41,11 @@ function StyleRow({ id }: { id: StyleId }) {
         const { updated } = shareStyle(id)
         const lost = onlyForYou(id)
         const what = updated ? "The shared copy is up to date" : `“${styleName(id)}” is in the shared styles now`
-        tell(lost.length ? `${what}. Others only get this after they make it theirs: ${lost.join(", ")}` : what, lost.length > 0)
+        tell(lost.length ? `${what}. People you share it with can't see these parts until they click “Make it mine”: ${lost.join(", ")}` : what, lost.length > 0)
     }
     const take = () => {
         const taken = takeStyle(id)
-        tell(`“${styleName(taken)}” is yours now. The shared one is switched off`)
+        tell(`“${styleName(taken)}” is one of your own styles now. The shared one is turned off`)
     }
     return (
         <box class="settings-row" spacing={8}>
@@ -58,7 +58,7 @@ function StyleRow({ id }: { id: StyleId }) {
             <button class="disclosure" hexpand onClicked={() => goTo(`css/${id}`)}>
                 <box spacing={10}>
                     <label class="settings-title" label={styleName(id)} hexpand xalign={0} ellipsize={3} marginStart={8} />
-                    <label class="hint" label="Needs files from the web" visible={missing((m) => !!m[id])} />
+                    <label class="hint" label="Files not downloaded" visible={missing((m) => !!m[id])} />
                     <label
                         class="error-text"
                         visible={problems((p) => !!p[id])}
@@ -71,21 +71,21 @@ function StyleRow({ id }: { id: StyleId }) {
             {isOwn ? (
                 <button
                     class="icon-button small"
-                    tooltipText={list.get(() => (isShared(id) ? "Update the shared copy" : "Share a copy"))}
+                    tooltipText={list.get(() => (isShared(id) ? "Update the shared copy" : "Share"))}
                     valign={Gtk.Align.CENTER}
                     onClicked={share}
                 >
                     <Icon name="share" size={18} />
                 </button>
             ) : (
-                <button class="icon-button small" tooltipText="Make it mine, so it can use files and the web" valign={Gtk.Align.CENTER} onClicked={take}>
+                <button class="icon-button small" tooltipText="Make it mine" valign={Gtk.Align.CENTER} onClicked={take}>
                     <Icon name="person_add" size={18} />
                 </button>
             )}
-            <button class="icon-button small" tooltipText="Earlier" valign={Gtk.Align.CENTER} onClicked={() => moveStyle(id, -1)}>
+            <button class="icon-button small" tooltipText="Move up" valign={Gtk.Align.CENTER} onClicked={() => moveStyle(id, -1)}>
                 <Icon name="arrow_upward" size={18} />
             </button>
-            <button class="icon-button small" tooltipText="Later" valign={Gtk.Align.CENTER} onClicked={() => moveStyle(id, 1)}>
+            <button class="icon-button small" tooltipText="Move down" valign={Gtk.Align.CENTER} onClicked={() => moveStyle(id, 1)}>
                 <Icon name="arrow_downward" size={18} />
             </button>
             <button class="icon-button small" tooltipText="Move to trash" valign={Gtk.Align.CENTER} onClicked={() => (removeStyle(id), tell(`“${styleName(id)}” is in the trash`))}>
@@ -140,21 +140,21 @@ export default function CssPage() {
             >
                 <Section
                     title="Your styles"
-                    hint="Only on this PC. They can use files and the web, and the lower one wins"
+                    hint="You can use files and the web in these styles. If two of them change the same thing, the shell uses the lower one."
                 >
                     <StyleList kind="own" />
                     <AddStyle />
                 </Section>
                 <Section
                     title="Shared styles"
-                    hint="Part of a shared setup. They can't use files or the web, and yours win over them"
+                    hint="People you share your settings with get these styles. You can't use files or the web in them. If one of your own styles changes the same thing, the shell uses your own."
                 >
                     <StyleList kind="shared" />
                     <Block visible={css.styles.get((list) => !list.length)}>
-                        <label class="hint" label="None yet. The share button of a style adds a copy." xalign={0} wrap />
+                        <label class="hint" label="You can copy your style here by using the share button." xalign={0} wrap />
                     </Block>
                 </Section>
-                <Section title="Examples" hint="Click one to add it">
+                <Section title="Examples" hint="You can click an example to add it to your styles.">
                     <Block>
                         <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} maxChildrenPerLine={4} columnSpacing={6} rowSpacing={6}>
                             {EXAMPLES.map((e) => (
@@ -168,7 +168,7 @@ export default function CssPage() {
                 <Section title="Tools">
                     <SwitchRow
                         title="Use custom CSS"
-                        hint="If a style hides this window, run: ags request css off"
+                        hint="If a style hides this window, you can turn off custom CSS in a terminal: ags request css off"
                         option={css.enabled}
                     />
                     <Row title="Open the folders">
@@ -186,12 +186,12 @@ export default function CssPage() {
                             ))}
                         </box>
                     </Row>
-                    <Row title="Point at a part" hint="Shows the name and CSS of what is under the mouse">
+                    <Row title="Inspect CSS" hint="You can move the mouse over any part of the shell to see its name and CSS. Right-click a part to write a style for it.">
                         <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={find}>
                             <label label="Start" />
                         </button>
                     </Row>
-                    <Row title="Inspector" hint="For experts. Slow while it's open">
+                    <Row title="GTK Inspector">
                         <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={inspect}>
                             <label label="Open" />
                         </button>

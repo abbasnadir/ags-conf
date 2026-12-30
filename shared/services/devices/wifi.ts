@@ -106,7 +106,7 @@ async function connectWithLogin(ssid: string, login: Login, keyMgmt: string, hid
         const failed = await connectSaved(connection.get_uuid()!)
         // A mistyped password isn't worth keeping. After any other problem it may well be right.
         if (failed?.login && !saved) connection.delete_async(null, null)
-        return failed?.login && login.server ? { ...failed, message: "Could not connect. Are the login and the server right?" } : failed
+        return failed?.login && login.server ? { ...failed, message: "Could not connect. Check your login and the server, then try again." } : failed
     } catch (e) {
         console.error("could not save the network:", e)
         return { message: "NetworkManager didn't accept this network", login: false }
