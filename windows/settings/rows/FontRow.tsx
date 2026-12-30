@@ -1,13 +1,25 @@
-// Row to pick one of the installed fonts, each written in itself.
+// Row to pick one of the installed fonts, each written in itself. Those that can't write their name show other letters.
 import { Gtk } from "ags/gtk4"
-import { createComputed, onCleanup } from "gnim"
+import { createComputed, createState, onCleanup } from "gnim"
 import Pango from "gi://Pango"
 import { timeout } from "../../../shared/lib/util"
-import { findFonts, Font, fonts, isInstalled } from "../../../shared/services/look/fonts"
+import { findFonts, Font, fonts, isEven, isInstalled } from "../../../shared/services/look/fonts"
 import { Option } from "../../../shared/settings/store"
 import { Disclosure, Visible } from "./layout"
 
-function FontList({ option }: { option: Option<string> }) {
+/** For names that their own font can't write. The font of the shell can be a hard to read one. */
+const NEUTRAL = "Google Sans Flex, Adwaita Sans, Noto Sans, sans-serif"
+
+const written = (family: string) => {
+    const look = new Pango.AttrList()
+    look.insert(Pango.attr_family_new(family))
+    return look
+}
+
+function FontList({ option, even }: { option: Option<string>; even: boolean }) {
+    /** Also those that can't write the language of this PC */
+    const [all, setAll] = createState(false)
+    const [hidden, setHidden] = createState(0)
     let search: Gtk.SearchEntry
     let shown: Font[] = []
     const names = new Gtk.StringList()
@@ -15,16 +27,19 @@ function FontList({ option }: { option: Option<string> }) {
 
     const factory = new Gtk.SignalListItemFactory()
     factory.connect("setup", (_, item) => {
-        ;(item as Gtk.ListItem).child = new Gtk.Label({ xalign: 0, ellipsize: Pango.EllipsizeMode.END })
+        const box = new Gtk.Box({ spacing: 16 })
+        box.append(new Gtk.Label({ xalign: 0, hexpand: true, ellipsize: Pango.EllipsizeMode.END }))
+        box.append(new Gtk.Label({ xalign: 1 }))
+        ;(item as Gtk.ListItem).child = box
     })
     factory.connect("bind", (_, object) => {
         const item = object as Gtk.ListItem
-        const label = item.child as Gtk.Label
-        const { name, readable } = shown[item.position]
+        const { name, readable, sample } = shown[item.position]
+        const [label, letters] = [item.child!.get_first_child() as Gtk.Label, item.child!.get_last_child() as Gtk.Label]
         label.label = name
-        const look = new Pango.AttrList()
-        if (readable) look.insert(Pango.attr_family_new(name))
-        label.attributes = look
+        label.attributes = written(readable ? name : NEUTRAL)
+        letters.label = sample
+        letters.attributes = written(name)
     })
 
     const select = () => {
@@ -34,12 +49,16 @@ function FontList({ option }: { option: Option<string> }) {
     }
     const fill = () => {
         const wanted = search.text.trim().toLowerCase()
-        shown = fonts.peek().filter((f) => f.name.toLowerCase().includes(wanted))
+        const fitting = fonts.peek().filter((f) => f.name.toLowerCase().includes(wanted) && (!even || isEven(f)))
+        // Hundreds of fonts for other alphabets would hide the few that somebody looks for.
+        shown = all.peek() || wanted ? fitting : fitting.filter((f) => f.usual || f.name === option.peek())
+        setHidden(fitting.length - shown.length)
         names.splice(0, names.get_n_items(), shown.map((f) => f.name))
         select()
     }
     onCleanup(fonts.subscribe(fill))
     onCleanup(option.get.subscribe(select))
+    onCleanup(all.subscribe(fill))
 
     return (
         <box orientation={Gtk.Orientation.VERTICAL} spacing={8} hexpand>
@@ -64,11 +83,30 @@ function FontList({ option }: { option: Option<string> }) {
                     }}
                 />
             </scrolledwindow>
+            <button class="pill-button" halign={Gtk.Align.START} visible={hidden((n) => n > 0)} onClicked={() => setAll(true)}>
+                <label label={hidden((n) => `Show ${n} fonts for other languages and symbols`)} />
+            </button>
         </box>
     )
 }
 
-export function FontRow({ title, hint, option, usual, visible = true }: { title: string; hint?: string; option: Option<string>; usual: string; visible?: Visible }) {
+export function FontRow({
+    title,
+    hint,
+    option,
+    usual,
+    even = false,
+    visible = true,
+}: {
+    title: string
+    hint?: string
+    option: Option<string>
+    /** Name of the default */
+    usual: string
+    /** Only those where every letter has the same width */
+    even?: boolean
+    visible?: Visible
+}) {
     const value = createComputed(() => {
         fonts()
         const name = option()
@@ -85,7 +123,7 @@ export function FontRow({ title, hint, option, usual, visible = true }: { title:
     return (
         <Disclosure title={title} hint={hint} visible={visible} onOpen={show} end={(<label class="row-value" label={value} ellipsize={Pango.EllipsizeMode.END} $={(self) => self.connect("map", findFonts)} />) as JSX.Element}>
             <box $={(self) => (list = self)}>
-                <FontList option={option} />
+                <FontList option={option} even={even} />
             </box>
         </Disclosure>
     )

@@ -2,7 +2,7 @@
 import { Gtk } from "ags/gtk4"
 import { generating, SCHEMES } from "../../../../shared/services/look/palette"
 import { applyLook, switchMode } from "../../../../shared/services/look/saved-themes"
-import { canSetSystemFont, systemFont, usualSystemFont } from "../../../../shared/services/look/system-font"
+import { systemFont, terminalFont } from "../../../../shared/services/look/system-fonts"
 import { regenerate } from "../../../../shared/services/look/theme"
 import { settings } from "../../../../shared/settings/options"
 import { Segmented } from "../../../../shared/ui/Segmented"
@@ -67,10 +67,18 @@ export default function ThemePage() {
                 <FontRow title="Shell font" option={theme.font} usual="Google Sans Flex" />
                 <FontRow
                     title="System font"
-                    hint="Apps made with GTK, such as many file managers, use this font. Other apps can have a font setting of their own."
-                    option={systemFont}
-                    usual={usualSystemFont}
-                    visible={canSetSystemFont}
+                    hint="Your other apps use this font, except for those with a font setting of their own. You may have to restart open apps."
+                    option={systemFont.option}
+                    usual={systemFont.usual}
+                    visible={systemFont.canSet}
+                />
+                <FontRow
+                    title="Terminal font"
+                    hint="Terminals and code need a font where every letter has the same width, so you only see those here."
+                    option={terminalFont.option}
+                    usual={terminalFont.usual}
+                    visible={terminalFont.canSet}
+                    even
                 />
                 <SwitchRow title="Rounded screen corners" option={corners.enabled} />
                 <SliderRow title="Size of the screen corners" option={corners.radius} min={6} max={40} step={1} format={px} visible={corners.enabled.get} />

@@ -1,15 +1,23 @@
 // The fonts that are installed. A running program only knows those from when it started, so newer ones are given to it here.
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
+import Pango from "gi://Pango"
 import PangoCairo from "gi://PangoCairo"
 import { createState } from "gnim"
 import { debounce, HOME, sh } from "../../lib/util"
 
-/** `readable` ones can write their own name */
-export type Font = { name: string; readable: boolean }
+export type Font = {
+    name: string
+    /** Has the letters A to Z, so it can write its own name */
+    readable: boolean
+    /** Can write the language of this PC */
+    usual: boolean
+    /** Some letters of a font that can't write its name */
+    sample: string
+}
 
 const [fonts, setFonts] = createState<Font[]>([])
-/** Sorted by name, first those with the letters A to Z. Empty until `findFonts` was called. */
+/** Sorted by name. Empty until `findFonts` was called. */
 export { fonts }
 
 const [added, setAdded] = createState(0)
@@ -32,16 +40,49 @@ export const isInstalled = (name: string) => !known.size || !name || known.has(p
 
 const ICONS = /\b(symbols|emoji|icons?)\b/i
 const tried = new Set<string>()
+const LANGUAGES = GLib.get_language_names().map((l) => l.split(/[_.@]/)[0].toLowerCase())
+
+/** The first letters in a list such as "20 5d0-5ea", or signs when there are none */
+function sampleOf(charset: string) {
+    let [letters, signs] = ["", ""]
+    for (const range of charset.split(" ")) {
+        const [from, to = from] = range.split("-").map((n) => parseInt(n, 16))
+        // Accents and drawings of boxes say little about a font.
+        for (let code = Math.max(from, 0x250); code <= Math.min(to, from + 8); code++) {
+            const char = String.fromCodePoint(code)
+            if (/\p{L}/u.test(char) && !/\p{Lm}/u.test(char)) letters += char
+            else if (/[\p{S}\p{Co}]/u.test(char) && signs.length < 12) signs += char
+            if ([...letters].length >= 6) return letters
+        }
+    }
+    return letters || [...signs].slice(0, 6).join("")
+}
+
+/** Fonts for terminals have the same width for every letter. Not all of them say so. */
+const widths = new Map<string, boolean>()
+export function isEven({ name, readable }: Font) {
+    if (!readable) return false
+    if (!widths.has(name)) {
+        const layout = Pango.Layout.new(PangoCairo.FontMap.get_default().create_context())
+        const font = new Pango.FontDescription()
+        font.set_family(name)
+        font.set_size(40 * Pango.SCALE)
+        layout.set_font_description(font)
+        const widthOf = (text: string) => (layout.set_text(text, -1), layout.get_size()[0])
+        widths.set(name, widthOf("iiii") === widthOf("MMMM"))
+    }
+    return widths.get(name)!
+}
 
 export async function findFonts() {
     const map = PangoCairo.FontMap.get_default()
     const names = () => map.list_families().map((f) => f.get_name())
     const loaded = new Set(names().map(plain))
-    const found = new Map<string, boolean>()
-    const all = new Set<string>()
+    const found = new Map<string, Omit<Font, "name">>()
+    const spellings = new Set<string>()
     let news = 0
-    for (const line of (await sh(["fc-list", "-f", "%{file}\t%{family}\t%{lang}\n"])).split("\n")) {
-        const [file, families = "", languages = ""] = line.split("\t")
+    for (const line of (await sh(["fc-list", "-f", "%{file}\t%{family}\t%{lang}\t%{charset}\n"])).split("\n")) {
+        const [file, families = "", languages = "", charset = ""] = line.split("\t")
         const [name, ...others] = families.split(",").filter(Boolean)
         if (!name) continue
         if (!loaded.has(plain(name)) && !tried.has(file)) {
@@ -53,15 +94,18 @@ export async function findFonts() {
                 console.warn(`font ${file}:`, e)
             }
         }
-        for (const n of [name, ...others]) all.add(plain(n))
+        for (const n of [name, ...others]) spellings.add(plain(n))
+        const all = languages.split("|").map((l) => l.split("-")[0])
         // Swahili only needs A to Z, and English also the letters of words such as "café".
-        found.set(name, found.get(name) || (languages.split("|").includes("sw") && !ICONS.test(name)))
+        const readable = all.includes("sw") && !ICONS.test(name)
+        if (found.get(name)?.readable) continue
+        found.set(name, { readable, usual: readable || all.some((l) => l && LANGUAGES.includes(l)), sample: readable ? "" : sampleOf(charset) })
     }
     // Without fc-list, there are only those from the start. Kinds that GTK can't draw aren't in here.
-    const usable = [...new Set(names())].filter((n) => !GENERIC.includes(plain(n)) && (!found.size || all.has(plain(n))))
-    known = new Set([...all, ...usable.map(plain)])
-    const list = usable.map((name) => ({ name, readable: found.get(name) ?? !ICONS.test(name) }))
-    list.sort((a, b) => Number(b.readable) - Number(a.readable) || a.name.localeCompare(b.name))
+    const usable = [...new Set(names())].filter((n) => !GENERIC.includes(plain(n)) && (!found.size || spellings.has(plain(n))))
+    known = new Set([...spellings, ...usable.map(plain)])
+    const list = usable.map((name) => ({ name, ...(found.get(name) ?? { readable: !ICONS.test(name), usual: !ICONS.test(name), sample: "" }) }))
+    list.sort((a, b) => a.name.localeCompare(b.name))
     if (JSON.stringify(list) !== JSON.stringify(fonts.peek())) setFonts(list)
     if (news) setAdded(added.peek() + news)
 }
