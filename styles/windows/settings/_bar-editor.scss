@@ -34,20 +34,6 @@
     }
 }
 
-.slot-choice {
-    @include reset-button;
-    @include state-layer;
-    padding: 7px 10px;
-    border-radius: $r-sm;
-    border: 1px solid c(outline-variant);
-    font-size: 13px;
-    &.active {
-        background-color: c(primary);
-        border-color: c(primary);
-        color: c(on-primary);
-    }
-}
-
 // Where a dragged item would go
 .layout-slot,
 .order-rows,

@@ -2,7 +2,7 @@
 import { Gtk } from "ags/gtk4"
 import { createState } from "gnim"
 import { Block, Section } from "../../rows/layout"
-import { GROUPS } from "./docs"
+import { reference } from "./docs"
 
 export function Reference({ onPick }: { onPick: (code: string) => void }) {
     const [query, setQuery] = createState("")
@@ -16,7 +16,7 @@ export function Reference({ onPick }: { onPick: (code: string) => void }) {
                 />
                 <scrolledwindow class="css-reference" heightRequest={200} hscrollbarPolicy={Gtk.PolicyType.NEVER}>
                     <box orientation={Gtk.Orientation.VERTICAL}>
-                        {GROUPS.map((g) => {
+                        {reference().map((g) => {
                             const all = [g.title, ...g.entries.map((e) => `${e.code} ${e.text}`)].join("\n")
                             return (
                                 <box orientation={Gtk.Orientation.VERTICAL} visible={matches(all)}>

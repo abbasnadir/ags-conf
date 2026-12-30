@@ -31,7 +31,8 @@ million pixels are left out too, and so is a style with more than 100 brackets i
 animations (`infinite`), which redraw all the time, and `blur()` on large areas. The editor warns about
 both.
 
-The tables below are also what the settings window shows.
+The editor shows the tables below, and adds what the stylesheet of the shell has but these tables don't.
+Two things can't be changed: questions about your safety, where custom CSS is off, and the login screen.
 
 ## Bar
 
@@ -45,9 +46,13 @@ The bars and what's in them. Every item has a name that starts with #item-, wher
 | `.bar.full` | Bars with the Full width shape |
 | `.bar.floating` | Bars with the Floating shape |
 | `.bar.islands` | Bars with the Islands shape |
+| `.bar-window` | Invisible window around a bar |
+| `#bar-top-DP-1` | Top bar of one screen, here DP-1. The other one is `#bar-bottom-DP-1` |
 | `.bar-group` | Pill around an item, such as the clock |
 | `.bar-button` | Round button, such as the launcher |
 | `.bar-button.active` | Button whose popup is open |
+| `.bar-group.active` | Pill whose popup is open |
+| `.launcher-button` | Launcher button |
 | `#item-launcher` | Launcher button |
 | `#item-workspaces` | Workspaces |
 | `#item-window` | Title of the focused window |
@@ -58,35 +63,48 @@ The bars and what's in them. Every item has a name that starts with #item-, wher
 | `#item-notifications` | Bell |
 | `#item-ai` | AI chat button |
 | `#item-power` | Power button |
+| `.active-window` | Icon and title of the focused window |
+| `.clock` | Time and date together |
 | `.clock-time` | Time in the clock |
 | `.clock-date` | Date in the clock |
+| `.media-mini` | Pill with the song |
+| `.media-mini-wrap` | Space around it |
 | `.media-mini-art` | Album cover |
 | `.media-mini-state` | Play icon on the cover |
 | `.media-mini-title` | Song title |
+| `.tray` | Pill with the tray icons |
 | `.tray-item` | One tray icon |
 | `.tray-toggle` | Arrow that folds the tray |
+| `.indicators` | Pill with the status icons |
 | `.indicator` | One status icon |
 | `.indicator.accent` | Status icon that is switched on, such as the gaming mode |
 | `.indicator.warn` | Status icon that warns, such as the muted microphone |
 | `.battery-indicator` | Battery icon and number, `.colored` while they have the color of the charge |
 | `.battery-line` | Charge line under the battery icon |
+| `.bell` | Button with the bell |
 | `.badge` | Number on the bell |
 | `.corner-bar` | Rounded corners next to a bar. Its color fills them |
 | `.corner-screen` | Rounded corners of the screen |
+| `.corner` | Both kinds of corners |
+| `.corner-window` | Invisible window around a corner |
 
 ## Workspaces in the bar
 
 | Selector | What it is |
 | --- | --- |
 | `.workspaces` | All of them together |
+| `.workspaces.two-rows` | When there are two rows of them |
 | `.workspace` | One workspace |
 | `.workspace.active` | The one you're on |
 | `.workspace.occupied` | Has windows |
 | `.workspace.empty` | Has no windows |
 | `.workspace.special` | Magic workspace |
+| `.workspace.normal` | All but the magic ones |
 | `.minimap` | Small picture of a workspace |
 | `.minimap-client` | One window in it |
 | `.minimap-client.focused` | The focused window |
+| `.minimap-client.floating` | A floating window |
+| `.minimap-client.top-left` | Window in that corner. Also `.top-right`, `.bottom-left` and `.bottom-right` |
 | `.workspace-number` | Number on the picture |
 | `.workspace-pill` | Number of an empty workspace |
 | `.workspace-pill.number` | Number when shown as numbers |
@@ -106,6 +124,9 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | `.popup-surface` | Background of every popup |
 | `.popup-backdrop` | Area around a popup |
 | `.dim-screen .popup-backdrop` | The same when the screen behind is dimmed |
+| `.popup-window` | Invisible window of every popup |
+| `.popup-left` | Popup at the left edge of the screen |
+| `.popup-right` | Popup at the right edge of the screen |
 | `.popup-title` | Title of a popup |
 | `#sidebar` | Sidebar |
 | `#overview` | Overview and launcher |
@@ -114,12 +135,16 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | `#wallpaper` | Wallpaper picker |
 | `#settings` | This window |
 | `#session` | Power menu |
+| `#ai` | AI chat |
+| `#osd` | Volume and brightness display |
+| `#notification-popups` | Notifications that pop up |
 
 ## Sidebar
 
 | Selector | What it is |
 | --- | --- |
 | `.sidebar` | All of it |
+| `.sidebar-header` | Top row with your name and the buttons |
 | `.sidebar-greeting` | Your name |
 | `.sidebar-uptime` | Time since the start |
 | `.tile` | Wi-Fi and Bluetooth tile |
@@ -128,34 +153,74 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | `.tile-icon` | Icon in a tile |
 | `.tile-title` | Name in a tile |
 | `.tile-subtitle` | Small text in a tile |
+| `.tile-main` | Part of a tile that switches it on and off |
 | `.tile-expand` | Arrow of a tile |
 | `.tile-divider` | Line before the arrow |
+| `.round-toggles` | All small round switches together |
 | `.round-toggle` | Small round switch |
 | `.round-toggle.active` | Round switch that is on |
 | `.sliders` | Card with the volume and brightness sliders |
 | `.slider-row` | One slider with its icon |
 | `.slider-value` | Number next to a slider |
 | `.laptop-card` | Performance card |
+| `.laptop-card .card-header` | Its first row, which folds it |
+| `.laptop-card .card-subtitle` | Its summary while it is folded |
 | `.stats` | Temperatures and fans |
+| `.stat` | One value with its name |
 | `.stat-label` | Name of a value, such as CPU |
 | `.stat-value` | The value |
 | `.sidebar-media` | Music in the sidebar |
 | `.tabs-card` | Card with notifications and calendar |
+| `.tab-bar` | Row with the tabs |
 | `.tab` | One tab |
 | `.tab.active` | The open tab |
+
+## Calendar and tasks
+
+| Selector | What it is |
+| --- | --- |
 | `.calendar` | Calendar |
+| `.calendar-header` | Row with the month and the arrows |
 | `.calendar-title` | Month above it |
 | `.calendar-weekday` | Names of the days |
 | `.calendar-day` | One day |
 | `.calendar-day.today` | Today |
+| `.calendar-day.selected` | The day you clicked |
+| `.calendar-day.other-month` | Days of the month before and after |
 | `.calendar-pick` | A month or year to pick |
+| `.calendar-pick.selected` | The one that is open |
 | `.calendar-dot` | Dot on days with tasks |
+| `.todo` | List of tasks |
 | `.todo-item` | One task |
 | `.todo-item.done` | Finished task |
+| `.todo-item.overdue` | Task that is late |
+| `.task-text` | Text of a task |
+| `.task-due` | When it is due |
+| `.task-add` | Form for a new task |
+| `.task-day` | Chosen day in the form |
+| `.task-time` | Field for the time |
+
+## Wi-Fi, Bluetooth and sound
+
+The pages in the sidebar.
+
+| Selector | What it is |
+| --- | --- |
+| `.sidebar-page` | One of these pages |
+| `.page-header` | Top row with the back button |
+| `.page-title` | Title of the Wi-Fi, Bluetooth and sound pages |
+| `.search-field` | Field for searching networks |
+| `.list-item.ap` | One Wi-Fi network |
+| `.list-item.device` | One Bluetooth device |
+| `.list-item.endpoint` | One speaker or microphone |
+| `.list-item.stream` | An app that plays sound |
+| `.list-item.active` | The one that is connected or used |
+| `.list-row` | Part of a row that you click |
+| `.ap-password` | Password form of a network |
+| `.sign-in` | Hint that the network has a sign-in page |
 | `.pairing` | Question while pairing a Bluetooth device |
 | `.pairing-code` | Number in it |
-| `.sign-in` | Hint that the network has a sign-in page |
-| `.page-title` | Title of the Wi-Fi, Bluetooth and sound pages |
+| `.icon-button.spinning` | Reload button while it searches |
 
 ## Notifications and volume display
 
@@ -164,39 +229,64 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | `.notification` | One notification |
 | `.notification.popup` | Only the ones that pop up |
 | `.notification.critical` | Urgent ones |
+| `.notif-header` | Top row with the app, the time and the close button |
 | `.notif-app` | Name of the app |
 | `.notif-app-icon` | Its icon |
 | `.notif-time` | Time |
 | `.notif-summary` | Title |
 | `.notif-body` | Text |
 | `.notif-image` | Picture |
+| `.notif-content` | Picture and text together |
+| `.notif-actions` | Row with the buttons |
 | `.notif-action` | Button |
 | `.notif-close` | Close button |
+| `.notif-progress` | Line that shows how long it stays |
+| `.notification-popups` | All that pop up together |
+| `.notification-popups-window` | Invisible window around them |
 | `.osd` | Volume and brightness display |
 | `.osd-icon` | Its icon |
 | `.osd-level` | Its bar |
+| `.osd-level.over` | The bar above 100% |
 | `.osd-label` | Its number |
+| `.osd-window` | Invisible window around it |
 
 ## Overview and launcher
 
 | Selector | What it is |
 | --- | --- |
 | `.overview-search` | Search field |
+| `.overview` | All of it |
+| `.overview-search-icon` | Icon in the search field |
 | `.overview-entry` | Text in it |
+| `.overview-stack` | What is below the search field |
 | `.overview-modes .chip` | Buttons under the search field |
+| `.overview-grid` | All workspaces together |
 | `.overview-workspace` | One workspace |
 | `.overview-workspace.current` | The one you're on |
+| `.overview-workspace.active` | Workspaces that are on any screen |
+| `.overview-workspace-header` | Row above its picture |
 | `.overview-workspace-title` | Its name |
+| `.overview-workspace-icon` | Its icon |
+| `.overview-workspace-count` | Number of windows |
 | `.overview-workspace-canvas` | Its picture |
+| `.overview-workspace-empty` | Number or icon in an empty one |
 | `.overview-window` | One window in it |
 | `.overview-window.focused` | The focused window |
+| `.overview-window.floating` | A floating window |
+| `.overview-window.dragging` | Window that you are dragging |
 | `.overview-window-title` | Title of a window |
 | `.overview-specials` | Row with the magic workspaces |
+| `.overview-results-page` | Page with the search results |
+| `.overview-results` | Area that scrolls the results |
+| `.overview-results-list` | The list in it |
 | `.overview-result` | One search result |
 | `.overview-result.active` | The selected one |
 | `.overview-result-icon` | Its icon |
+| `.overview-result-glyph` | Round symbol of results that are not apps |
 | `.overview-result-title` | Its name |
 | `.overview-result-subtitle` | Its small text |
+| `.overview-result-action` | What Enter does |
+| `.overview-no-results` | Text when nothing was found |
 
 ## List of all shortcuts
 
@@ -212,21 +302,35 @@ Every popup is a window with its own name, so #sidebar .card is a card in the si
 | Selector | What it is |
 | --- | --- |
 | `.media-popup` | Music popup |
+| `.media-card` | One player, also in the sidebar |
 | `.media-round` | Round player |
 | `.media-waves` | Waves around its cover, drawn in the accent color |
 | `.media-art` | Album cover |
 | `.media-art.round` | Round album cover |
+| `.media-art-placeholder` | Note when there is no cover |
 | `.media-title` | Song |
 | `.media-artist` | Artist |
+| `.media-time` | Times next to the slider |
 | `.media-play` | Play button |
 | `.media-progress` | Position slider and times |
 | `.media-controls` | Row of buttons |
+| `.media-player` | App that is playing |
+| `.media-player-name` | Its name |
+| `.media-players` | Buttons to change to another player |
+| `.media-app` | App to start when nothing plays |
 | `.wallpaper-thumb` | One wallpaper |
+| `.wallpaper-picker` | All of the wallpaper picker |
+| `.wallpaper-scroll` | Area that scrolls the pictures |
 | `.wallpaper-thumb.active` | The current one |
+| `.wallpaper-image` | Picture of a wallpaper |
+| `.wallpaper-check` | Check mark on the current one |
 | `.session-button` | Button in the power menu |
+| `.session` | All of the power menu |
+| `.session-window` | Invisible window around it |
 | `.session-button.danger` | Restart and shut down |
 | `.session-title` | Its title |
 | `.session-label` | Text under a button |
+| `.session-hint` | Small text below the buttons |
 
 ## Lock screen
 
@@ -235,7 +339,13 @@ Only the bottom of it. The rest is `hyprlock`, and changed in Customize > Lock s
 | Selector | What it is |
 | --- | --- |
 | `.lock-status` | Battery and network |
+| `.lock-bar` | Invisible window around all of it |
+| `.lock-content` | All of it |
+| `.lock-rise` | What comes up when it appears. `.shown` once it is there |
 | `.lock-media` | Music |
+| `.lock-media-art` | Album cover |
+| `.lock-media-title` | Song |
+| `.lock-media-artist` | Artist |
 | `.lock-power` | A button. After a click also `.sure`, `.busy` or `.failed`, and `.on` while its menu is open |
 | `.lock-face` | What is drawn in it. Move or color this one, so that the button stays where it is |
 | `.lock-caption` | Name of the button under the mouse. `.shown` while there is one |
@@ -262,35 +372,169 @@ buttons away.
 | --- | --- |
 | `.ai-panel` | All of it. Its own look settings are in Customize > Windows > AI chat |
 | `.ai-panel.docked` | When it's docked to the side |
+| `.ai-window` | Invisible window around it |
+| `.ai-panel-wrap` | Space around the panel |
+| `.ai-resize-handle` | Edge that you drag to resize it |
 | `.ai-header` | Top row |
+| `.ai-title` | Title |
+| `.ai-title-icon` | Icon next to it |
+| `.ai-icon-16` | Small icons in the chat |
+| `.ai-icon-18` | Bigger icons in the chat |
+| `.ai-tabs .segment` | Chat and Web |
+| `.ai-body` | Everything below the top row |
+| `.ai-native` | The Chat tab |
+| `.ai-messages` | All messages |
+| `.ai-messages-scroll` | Area that scrolls them |
+| `.ai-msg` | One message, yours or an answer |
 | `.ai-msg-user` | Your message |
+| `.ai-user-text` | Text in it |
 | `.ai-msg-assistant` | Answer |
+| `.ai-msg-assistant.streaming` | Answer that is still coming in |
+| `.ai-msg-assistant.error` | Something went wrong |
+| `.ai-error-text` | What went wrong |
+| `.ai-msg-header` | Row above an answer |
+| `.ai-msg-name` | Name of the model |
+| `.ai-msg-action` | Copy button of an answer |
+| `.ai-msg-content` | Text and code of an answer |
 | `.ai-md` | Text of an answer |
+| `.ai-thinking` | “Thinking…” |
 | `.ai-thoughts` | Thoughts of the model |
+| `.ai-thoughts.live` | While it is thinking |
+| `.ai-thoughts-header` | Row that opens them |
+| `.ai-thoughts-title` | Text in that row |
+| `.ai-thoughts-content` | The thoughts themselves |
 | `.ai-code` | Code block |
+| `.ai-code-scroll` | Area that scrolls the code sideways |
+| `.ai-code-header` | Row above the code |
+| `.ai-code-lang` | Its language |
+| `.ai-code-copy` | Its copy button |
 | `.ai-code-text` | Code in it |
 | `.ai-input-box` | Message field |
+| `.ai-composer` | Everything at the bottom |
+| `.ai-input` | Text that you type |
+| `.ai-input-scroll` | Area that scrolls it |
+| `.ai-placeholder` | Text in the empty field |
+| `.ai-composer-bar` | Row below the text |
+| `.ai-provider-button > button` | Button with the model |
+| `.ai-provider-popover > contents` | Its menu |
+| `.ai-provider-option` | One service in the menu |
+| `.ai-provider-option.active` | The chosen one |
 | `.ai-send` | Send button |
+| `.ai-send.stop` | The same button while an answer comes in |
 | `.ai-greeting` | Greeting in an empty chat |
+| `.ai-greeting-sub` | Small text below it |
+| `.ai-empty` | All of the empty chat |
+| `.ai-empty-icon` | Icon above the greeting |
+| `.ai-suggestions` | All suggestions together |
 | `.ai-chip` | Suggestion |
+| `.ai-earlier` | Your last chats |
+| `.ai-link` | Button for all chats |
 | `.ai-chat-row` | Chat in the list of your chats |
+| `.ai-chat-row.active` | The open chat |
+| `.ai-chat-open` | Name of a chat |
+| `.ai-chat-row .confirm` | “Delete?” |
 
-## Settings window
+## AI chat: settings and Web tab
+
+| Selector | What it is |
+| --- | --- |
+| `.ai-settings` | Settings of the chat, and the list of all chats |
+| `.ai-settings-scroll` | Area that scrolls them |
+| `.ai-settings-heading` | Title of the page |
+| `.ai-settings-card` | One card |
+| `.ai-settings-title` | Title of a card |
+| `.ai-field-label` | Name above a field |
+| `.ai-look-label` | Name of a switch or slider |
+| `.ai-entry` | Text field |
+| `.ai-prompt-input` | Field for instructions |
+| `.ai-settings-hint` | Small explanation |
+| `.ai-settings-status` | What happened with the API key |
+| `.ai-web` | All of the Web tab |
+| `.ai-web-toolbar` | Row with the address |
+| `.ai-web-address` | The address |
+| `.ai-laser-track` | Line while a page loads, all of it |
+| `.ai-laser-progress` | The part that is done |
+| `.ai-web-content` | Area of the web page |
+| `.ai-web-scroll` | Area around the page itself |
+| `.ai-web-placeholder` | Text when no page is open |
+| `.ai-web-sidebar` | List of chatbots |
+| `.ai-web-sidebar-title` | Its title |
+| `.ai-web-provider-row` | Row with one chatbot |
+| `.ai-web-provider` | The chatbot in it |
+| `.ai-web-provider.active` | The open one |
+| `.ai-web-favicon` | Its icon |
+| `.ai-web-badge` | Letter when it has no icon |
+| `.ai-web-domain` | Its address |
+| `.ai-web-remove` | Button that removes it |
+| `.ai-web-add` | Form for a new one |
+
+## Customize
 
 | Selector | What it is |
 | --- | --- |
 | `.settings-nav` | List of pages |
+| `.settings` | All of this window |
+| `.settings-top` | Row with the search |
+| `.settings-search` | Search field |
+| `.home-tile` | Square on the first page |
+| `.home-title` | Its name |
+| `.home-hint` | Small text in it |
 | `.settings-tab` | One page in it |
 | `.settings-tab.active` | The open page |
+| `.settings-page` | The open page |
+| `.settings-head` | Row with its title and the back button |
 | `.settings-heading` | Title of a page |
 | `.settings-section-title` | Title of a card |
+| `.settings-section` | Card with its title |
+| `.settings-section-head` | Title and small text of a card |
+| `.section-fold` | Card that can be folded. `.open` while it is open |
 | `.settings-card` | Card |
 | `.settings-row` | One option |
 | `.settings-title` | Name of an option |
+| `.row-value` | Value at the end of a row |
+| `.settings-row.found` | What the search points at |
+| `.changed-dot` | Dot on what was changed |
+| `.disclosure` | Row that opens something |
+| `.disclosure-body` | What it opens |
+| `.settings-rows` | List that can be sorted |
+| `.settings-told` | Line at the bottom that says what was saved. `.bad` when something is wrong |
+| `.compact-choice` | Small choice at the end of a row |
 | `.shortcut-command` | What a shortcut runs, on the Shortcuts page |
+| `.shortcut-item` | One shortcut |
+| `.shortcut-keys` | Its keys. `.active` while it waits for new ones, `.unset` without any |
+| `.shortcut-badge` | Note on a folded group |
+| `.on-hover` | Buttons that only show under the mouse |
 | `.layout-slot` | Place on a bar, on the Bar page |
+| `.layout-slot.hidden-items` | Place for the ones that are not on a bar |
+| `.preset-card` | Ready layout to choose. `.active` is the one in use |
 | `.layout-chip` | Item in it |
+| `.order-rows` | List that you sort by dragging |
+| `.order-row` | One row in it |
+| `.drop-before` | Row that something will be dropped in front of. `.drop-after` is the other side |
+| `.dragging` | What you are dragging |
+| `.icon-choice` | Icon to choose. `.active` is the chosen one |
 | `.theme-card` | One theme |
+| `.theme-card.active` | The one in use |
+| `.theme-picture` | Its picture |
+| `.theme-dots` | Its colors |
+| `.theme-dot` | One color |
+| `.theme-name` | Its name |
+| `.theme-delete` | Its delete button |
+| `.wallpaper-preview` | Small picture of the wallpaper |
+| `.picture-choice` | Picture to choose. `.active` is the chosen one |
+| `.color-dot` | Round button with a color |
+| `.color-picker` | Color picker |
+| `.color-shades` | Its field with all shades |
+| `.color-slider` | Its slider. `.hue` is the one with all colors |
+| `.color-preview` | Color that is chosen in it |
+| `.css-reference` | This list |
+| `.css-group` | Title in it |
+| `.css-group-text` | Small text below that |
+| `.css-entry` | One line in it |
+| `.css-code` | Selector in the line |
+| `.css-editor-frame` | Frame of the editor |
+| `.css-editor` | Text in the editor |
+| `.css-editor gutter` | Its line numbers |
 
 ## Used everywhere
 
@@ -301,9 +545,15 @@ buttons away.
 | `.icon.fill` | Filled icons |
 | `.card` | Card |
 | `.card-title` | Title of a card |
+| `.card-subtitle` | Small text below it |
+| `.card-header` | First row of a card that can be folded |
 | `.icon-button` | Round button with only an icon |
+| `.icon-button.small` | Smaller one |
+| `.icon-button.active` | One that is on |
 | `.pill-button` | Button with text |
 | `.pill-button.primary` | Highlighted one |
+| `.pill-button.danger` | One that deletes something |
+| `.pill-button.wide` | One as wide as its card |
 | `.chip` | Small choice |
 | `.chip.active` | The chosen one |
 | `.segmented` | Row of joined buttons |
@@ -314,14 +564,24 @@ buttons away.
 | `.list-subtitle` | Its small text |
 | `.section-label` | Small heading |
 | `.hint` | Small explanation |
+| `.error-text` | What is wrong |
+| `.empty-label` | Text of an empty list |
+| `.empty-state` | Icon and text of an empty list |
 | `.dim` | Less important text |
 | `.accent` | Text and icons in the accent color |
 | `.warn` | Text and icons in the error color |
 | `.notice` | Message box |
 | `entry` | Text field |
+| `entry > text > placeholder` | Text in an empty field |
+| `selection` | Text that is marked |
 | `scale trough` | Slider, the whole track |
 | `scale highlight` | Slider, the filled part |
 | `scale slider` | Slider, the handle |
+| `levelbar trough` | Bar that shows a level, the whole track |
+| `levelbar block.filled` | The filled part |
+| `levelbar block.low` | The filled part at a low level |
+| `levelbar block.high` | The filled part at a high level |
+| `popover.menu > contents` | Menu of a right click |
 | `switch` | Switch |
 | `switch:checked` | Switch that is on |
 | `switch slider` | Its knob |

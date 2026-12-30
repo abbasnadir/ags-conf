@@ -21,6 +21,9 @@ const texts = new Map<string, string>()
 const unsaved = new Set<string>()
 const loaded = new Map<string, { provider: Gtk.CssProvider; css: string; priority: number }>()
 
+/** GTK warns about this after the last line of a rule, but CSS doesn't need it there and the line works. */
+const NO_PROBLEM = "Expected ';' at end of block"
+
 const [problems, setProblems] = createState<Record<string, string[]>>({})
 /** What GTK didn't understand, by file */
 export { problems }
@@ -72,7 +75,7 @@ function load(file: string, priority: number, errors: Record<string, string[]>) 
     const provider = entry?.provider ?? new Gtk.CssProvider()
     if (entry?.css !== css) {
         const id = provider.connect("parsing-error", (_, section, e) => {
-            list.push(`Line ${section.get_start_location().lines + 1}: ${e.message}`)
+            if (e.message !== NO_PROBLEM) list.push(`Line ${section.get_start_location().lines + 1}: ${e.message}`)
         })
         provider.load_from_string(css)
         provider.disconnect(id)
