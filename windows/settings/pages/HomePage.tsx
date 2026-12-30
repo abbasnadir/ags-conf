@@ -10,6 +10,8 @@ const COLUMNS = 3
 const GAP = 12
 /** Search and margins, which the squares have to leave room for */
 const AROUND = 84
+/** The tile for custom CSS */
+const WIDE_HEIGHT = 60
 
 type TileInfo = { title: string; hint: string; page: PageId; picture: () => JSX.Element }
 
@@ -77,10 +79,25 @@ function Tile({ title, hint, page, picture, size }: TileInfo & { size: Accessor<
     )
 }
 
+/** For experts, so it stays apart from the squares, like in the list of pages. */
+function CssTile() {
+    return (
+        <button class="home-tile" heightRequest={WIDE_HEIGHT} onClicked={() => goOn("css")}>
+            <box spacing={14} halign={Gtk.Align.CENTER}>
+                <Icon name="code" size={32} class="accent" />
+                <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER}>
+                    <label class="home-title" label="Custom CSS" xalign={0} />
+                    <label class="hint" label="Your own styles, for experts" xalign={0} />
+                </box>
+            </box>
+        </button>
+    )
+}
+
 /** `height` is that of the window. All squares fit into it, unless the screen is very small. */
 export default function HomePage({ height }: { height: Accessor<number> }) {
     const rows = Math.ceil(TILES.length / COLUMNS)
-    const size = createComputed(() => Math.max(170, Math.floor((height() - AROUND - GAP * (rows - 1)) / rows)))
+    const size = createComputed(() => Math.max(170, Math.floor((height() - AROUND - WIDE_HEIGHT - GAP * rows) / rows)))
     return (
         <scrolledwindow hexpand vexpand hscrollbarPolicy={Gtk.PolicyType.NEVER}>
             <box orientation={Gtk.Orientation.VERTICAL} spacing={GAP} halign={Gtk.Align.CENTER} valign={Gtk.Align.CENTER}>
@@ -91,6 +108,7 @@ export default function HomePage({ height }: { height: Accessor<number> }) {
                         ))}
                     </box>
                 ))}
+                <CssTile />
             </box>
         </scrolledwindow>
     )

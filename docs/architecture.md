@@ -111,7 +111,8 @@ shape. Something that belongs to two parts gets one screen, and a `LinkRow` on t
 `PAGES` in `Settings.tsx` lists the pages and the names of their screens.
 
 The window starts with `pages/HomePage.tsx`, and later opens where it was left. The home page has one tile per page and
-nothing else, to keep it simple; a new page needs one in `TILES`. `Sketch.tsx` draws the small screens from boxes.
+nothing else, to keep it simple; a new page needs one in `TILES`. Custom CSS has a wide one
+below them. `Sketch.tsx` draws the small screens from boxes.
 
 The search (`search.ts`) reads the labels of all pages and screens, so new rows are found without doing anything. Screens
 are built for a moment to read them.
