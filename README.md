@@ -157,7 +157,7 @@ single option. Until the shell restarts, it opens again where you left it.
 - **System**: which program does each job, and the hardware that was found.
 - **Custom CSS**: your own styles for any part of the shell, with a searchable list of every class. They can use everything,
   also pictures, fonts and styles from the web, which are only downloaded after you said yes to each address. Styles that you
-  share, or that come with the configuration of somebody else, are apart from them and can't load anything from the web. The
+  share, or that come with the configuration of somebody else, are apart from them and can't use any files or the web. The
   same list is in [docs/css.md](docs/css.md).
 
 Model thoughts can be turned off in the AI chat's settings, and blur and opacity of the chat are there too.

@@ -9,7 +9,7 @@ import PangoCairo from "gi://PangoCairo"
 import { createState } from "gnim"
 import { FontFile, readOwnCss } from "../../lib/own-css"
 import { asking } from "../../lib/questions"
-import { safeCss, singleColons } from "../../lib/safe-css"
+import { gtkProblem, safeCss, singleColons } from "../../lib/safe-css"
 import { linkAnswers, readShared, sharedFiles, sharedPath, writeShared } from "../../lib/shared-folder"
 import { CACHE_DIR, CONFIG_DIR, debounce, ensureDir, exists, privateDir, readText, STATE_DIR, timeout, writeText } from "../../lib/util"
 import { cleanWebFiles, WebFile, webFileChanges } from "../../lib/web-files"
@@ -85,25 +85,6 @@ export { outsideEdit }
 export const styleName = (id: StyleId) => fileOf(id).replace(/\.css$/, "")
 export const styleText = (id: StyleId) => texts.get(id) ?? ""
 
-const movesEverything = (css: string) =>
-    css.split("}").some((rule) => {
-        const [selector, body = ""] = rule.split("{")
-        return /(^|[\s,])\*/.test(selector) && /\btransition/.test(body)
-    })
-/** `:hover` alone, which is easy to get by accident */
-const picksEverything = (css: string) =>
-    css
-        .replace(/\/\*[^]*?\*\//g, "")
-        .split(/[{}]/)
-        .some((selectors) => selectors.split(",").some((s) => /(^|\s):(hover|active|focus|focus-within|disabled|checked)$/.test(s.trim())))
-const HINTS: [(css: string) => boolean, string][] = [
-    [(css) => /\binfinite\b/.test(css), "An endless animation redraws the shell all the time. Fine in a popup, costly in the bar."],
-    [(css) => /\bblur\(/.test(css), "blur() is slow on large areas."],
-    [movesEverything, "A transition on * animates every widget at once."],
-    [picksEverything, "A state such as :hover without a name right before it is for everything there. Write .clock:hover, without a space."],
-]
-export const hintsFor = (css: string) => HINTS.filter(([isIn]) => isIn(css)).map(([, text]) => text)
-
 /** Exists for some seconds after a style was loaded, and longer only when the shell didn't survive that. */
 const TRYING = `${CACHE_DIR}/trying-css`
 /** How many times in a row it didn't. Once can also be a PC that was switched off. */
@@ -158,7 +139,7 @@ function prepared(id: StyleId, onProblem: (text: string) => void, web: Record<St
 
 function load(id: StyleId, priority: number, errors: Record<StyleId, string[]>, web: Record<StyleId, WebFile[]>) {
     const list: string[] = []
-    const css = prepared(id, (problem) => list.push(problem), web)
+    let css = prepared(id, (problem) => list.push(problem), web)
     const display = Gdk.Display.get_default()!
     let entry = loaded.get(id)
     if (entry?.css === css && entry.priority === priority) {
@@ -166,6 +147,11 @@ function load(id: StyleId, priority: number, errors: Record<StyleId, string[]>, 
         return
     }
     const provider = entry?.provider ?? new Gtk.CssProvider()
+    const refused = entry?.css !== css && css ? gtkProblem(css, kindOf(id) === "shared") : ""
+    if (refused) {
+        list.push(refused)
+        css = ""
+    }
     if (entry?.css !== css) {
         const handler = provider.connect("parsing-error", (_, section, e) => {
             if (e.message !== NO_PROBLEM) list.push(`Line ${section.get_start_location().lines + 1}: ${e.message}`)

@@ -69,16 +69,26 @@ export function fillVars(css: string, onProblem: (text: string) => void) {
     const own: Record<string, string> = {}
     for (const [, k, v] of css.matchAll(/(?<![\w-])--([\w-]+)\s*:\s*([^;}]+)/g)) own[k] = v.trim()
     const all = { ...cssVars.peek(), ...own }
-    let size = css.length
-    const filled = css.replace(/var\(--([\w-]+)\)/g, (m, k: string) => {
-        if (!Object.hasOwn(all, k)) {
-            onProblem(`There is no --${k}`)
-            return m
+    let filled = css
+    // A variable can be made of others. The ones that go around in circles are never done.
+    for (let pass = 0; pass < 10; pass++) {
+        let size = filled.length
+        const next = filled.replace(/var\(--([\w-]+)\)/g, (m, k: string) => {
+            if (!Object.hasOwn(all, k)) {
+                onProblem(`There is no --${k}`)
+                return m
+            }
+            size += all[k].length
+            return size > MAX_FILLED ? "" : all[k]
+        })
+        if (size > MAX_FILLED) {
+            onProblem("Its variables are too long together, so this style isn't used")
+            return ""
         }
-        size += all[k].length
-        return size > MAX_FILLED ? "" : all[k]
-    })
-    if (size <= MAX_FILLED) return filled
-    onProblem("Its variables are too long together, so this style isn't used")
-    return ""
+        if (next === filled) break
+        filled = next
+    }
+    const circle = [...filled.matchAll(/var\(--([\w-]+)\)/g)].find((m) => Object.hasOwn(all, m[1]))
+    if (circle) onProblem(`--${circle[1]} is made of itself`)
+    return filled
 }

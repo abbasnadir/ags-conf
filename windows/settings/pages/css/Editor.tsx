@@ -4,7 +4,6 @@ import { createState, onCleanup, createComputed, For } from "gnim"
 import { downloadAll, siteOf, WebFile, webFileProblems, webFileSize } from "../../../../shared/lib/web-files"
 import { timeout } from "../../../../shared/lib/util"
 import {
-    hintsFor,
     kindOf,
     LISTS,
     fileOf,
@@ -21,6 +20,7 @@ import { Icon } from "../../../../shared/ui/Icon"
 import { tell } from "../../feedback"
 import { goBack } from "../../nav"
 import { Block, Page, Row, Section } from "../../rows/layout"
+import { hintsFor } from "./hints"
 import { Reference } from "./Reference"
 import { css, selected } from "./state"
 import { askForWeb, forgetWebFile, missing, setTypingAddress } from "./web"
@@ -173,7 +173,7 @@ export function Editor({ id }: { id: StyleId }) {
                 xalign={0}
                 wrap
                 visible={kindOf(id) === "shared"}
-                label="A shared style only uses pictures from this PC. “Make it mine” in the list lets it use everything."
+                label="A shared style can't use any files. “Make it mine” in the list lets it use everything."
             />
             <Reference onPick={pick} />
             <Section title="Style" hint="Saved and shown while you type">

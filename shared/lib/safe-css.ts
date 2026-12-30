@@ -1,8 +1,9 @@
-// Shared styles may come from other people. CSS can't run anything, but GTK fetches every address in url(),
-// also from the internet, hangs on devices and pipes, and crashes when too many brackets are inside of each other.
-// Your own styles may do more, see own-css.ts.
+// Styles can't run anything, but GTK loads every address in url() and @import, also from the internet, and hangs or crashes
+// with some others. Shared styles may come from other people, so they load nothing at all: safeCss() takes out every way
+// to name a file, and the pictures that are left are written into the style itself. Your own ones may do more, see own-css.ts.
+// GTK has the last word: gtkProblem() looks at what it understood before a style is used.
+import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
-import { cssUrl, isPicture, localPath } from "./image"
 import { fits } from "./picture-size"
 
 export const STRING = `"(?:\\\\[\\s\\S]|[^"\\\\\\n\\r\\f])*"?|'(?:\\\\[\\s\\S]|[^'\\\\\\n\\r\\f])*'?`
@@ -14,15 +15,12 @@ const TOKENS = new RegExp(
         "(?<![\\w-])(?<broken>url)\\(",
         "(?<imported>@import)\\b[^;]*;?",
         STRING,
-        "(?<escape>\\\\)",
-        "(?<open>[({[])",
-        "(?<close>[)}\\]])",
     ].join("|"),
     "gi",
 )
 
-const CLOSING: Record<string, string> = { "(": ")", "{": "}", "[": "]" }
 const MAX_DEPTH = 100
+const MAX_SELECTOR = 5000
 
 export const unescape = (text: string) =>
     text
@@ -30,85 +28,174 @@ export const unescape = (text: string) =>
         .replace(/\\\r?\n/g, "")
         .replace(/\\(.)/g, "$1")
 
-/** The picture that is written into an address itself */
-function pictureIn(address: string): Uint8Array | null {
+const PICTURE_STARTS: [RegExp, string][] = [
+    [/^\x89PNG\r\n\x1a\n/, "png"],
+    [/^\xff\xd8\xff/, "jpeg"],
+    [/^GIF8[79]a/, "gif"],
+    [/^RIFF[^]{4}WEBP/, "webp"],
+]
+
+/**
+ * A picture that is written into an address itself, written anew, or null. Drawings (SVG) can name other files, so only
+ * kinds that are nothing but a picture are used.
+ */
+function pictureIn(address: string): string | null {
     const [, base64, content] = address.match(/^data:image\/[^,;]*(?:;(?!base64,)[^,;]*)*(;base64)?,([\s\S]*)$/i) ?? []
     if (!content) return null
     try {
-        const bytes = GLib.uri_unescape_bytes(content, -1, null).toArray()
-        return base64 ? GLib.base64_decode(new TextDecoder().decode(bytes)) : bytes
+        const decoded = GLib.uri_unescape_bytes(content, -1, null).toArray()
+        const bytes = base64 ? GLib.base64_decode(new TextDecoder().decode(decoded)) : decoded
+        const start = String.fromCharCode(...bytes.subarray(0, 12))
+        const kind = PICTURE_STARTS.find(([pattern]) => pattern.test(start))?.[1]
+        return kind && fits(bytes) ? `url("data:image/${kind};base64,${GLib.base64_encode(bytes)}")` : null
     } catch {
         return null
     }
 }
 
-/** Address to load, or null when it isn't a picture on this PC. */
-function allowed(address: string): string | null {
-    if (/^data:/i.test(address)) {
-        const clean = address.replace(/["\\\n\r\f]/g, "")
-        const picture = pictureIn(clean)
-        return picture && fits(picture) ? `url("${clean}")` : null
-    }
-    if (/^resource:\/\/\//i.test(address)) return `url("${address.replace(/["\\\n\r\f]/g, "")}")`
-    if (!/^file:\/\/\//i.test(address)) return null
-    const path = localPath(address)
-    return isPicture(path) ? cssUrl(path) : null
-}
+/** Keeps the lines, so that the numbers of the lines in problems stay right. */
+export const linesOf = (text: string) => text.replace(/[^\n]/g, "")
 
 const PARTS = new RegExp(`/\\*[\\s\\S]*?(?:\\*/|$)|${STRING}|::(?=[a-z])`, "gi")
 /** GTK forgets what is before a double colon, so `.clock::hover` would be everything under the mouse. It only knows single ones. */
 export const singleColons = (css: string) => css.replace(PARTS, (part) => (part === "::" ? ":" : part))
 
+/** Without comments and signs that can't be seen. Every step leaves a space, or the parts around it could become something new. */
+const tidied = (css: string) =>
+    css
+        .replace(/\r\n?|\f/g, "\n")
+        .replace(/[^\P{Cc}\n\t]|\ufeff/gu, " ")
+        .replace(PARTS, (part) => (part.startsWith("/*") ? ` ${linesOf(part)}` : part))
+
+/** Parts that are done. Nothing else can look like their place, because `tidied` leaves no such signs. */
+function places() {
+    const done: string[] = []
+    return {
+        add: (text: string) => `\u0001${done.push(text) - 1}\u0001`,
+        without: (css: string) => css.replace(/\u0001\d+\u0001/g, ""),
+        fill: (css: string) => css.replace(/\u0001(\d+)\u0001/g, (_, i) => done[Number(i)]),
+    }
+}
+
+/** Anywhere, also in quotes. So it doesn't matter whether quotes and comments are read here like GTK reads them. */
+const LOADS = /url\s*\(|@\s*import/i
+const UNCLEAR = "It names a file in a way that isn't clear, so this style isn't used"
+
 type Rules = {
     /** What to write instead of an address, null = nothing */
     load: (address: string) => string | null
-    /** Whether a \ may be outside of quotes */
-    escapes: boolean
-    onImport: string
     onProblem: (text: string) => void
 }
 
-/** What is removed always leaves something behind, or the parts around it could become a new address. */
-export function filterCss(css: string, { load, escapes, onImport, onProblem }: Rules): string {
-    const inside: string[] = []
-    let deepest = 0
-    const filtered = css.replace(TOKENS, (...args) => {
-        const match = args[0] as string
-        const { quoted, plain, broken, imported, escape, open, close } = args.at(-1) as Record<string, string | undefined>
+/** For your own styles: goes through all addresses, and makes sure that there are no others. */
+export function withAddresses(css: string, { load, onProblem }: Rules): string {
+    const addresses = places()
+    const filled = tidied(css).replace(TOKENS, (...args) => {
+        const { quoted, plain, broken, imported } = args.at(-1) as Record<string, string | undefined>
         const address = quoted !== undefined ? unescape(quoted.replace(/^["']|["']$/g, "")) : plain?.trim()
-        if (address !== undefined) return load(address) ?? "none"
-        if (imported) {
-            onProblem(onImport)
-            return " "
+        if (address !== undefined) {
+            const url = load(address)
+            return (url === null ? "none" : addresses.add(url)) + linesOf(args[0])
         }
-        if (escape && !escapes) {
-            onProblem("A \\ only works inside quotes")
-            return " "
-        }
-        if (broken) {
-            onProblem("url() is missing a quote or a bracket")
-            inside.push(")")
-            return "none("
-        }
-        if (open) deepest = Math.max(deepest, inside.push(CLOSING[open]))
-        else if (close && close === inside.at(-1)) inside.pop()
-        return match
+        if (imported) onProblem("This @import can't be read. It needs an address in quotes and a ; at the end")
+        if (broken) onProblem("url() is missing a quote or a bracket")
+        return imported ? ` ${linesOf(args[0])}` : broken ? "none(" : args[0]
     })
-    if (deepest <= MAX_DEPTH) return filtered
-    onProblem("Too many brackets are inside of each other, or not closed, so this style isn't used")
+    const rest = addresses.without(filled)
+    if (LOADS.test(rest) || LOADS.test(unescape(rest))) {
+        onProblem(UNCLEAR)
+        return ""
+    }
+    return addresses.fill(withinLimits(filled, onProblem))
+}
+
+const MAX_SHARED = 300 * 1024
+const ANY_URL = new RegExp(`url\\s*\\((?:\\s*(?:(?<quoted>${STRING})|(?<plain>[^\\s"'()]+))\\s*\\))?`, "gi")
+
+/** Leaves nothing that could load a file, from this PC or the web. */
+export function safeCss(css: string, onProblem: (text: string) => void): string {
+    const pictures = places()
+    let safe = tidied(css)
+    if (safe.includes("\\")) onProblem("A \\ only works in your own styles")
+    safe = safe.replace(/\\/g, " ")
+    if (/@\s*import/i.test(safe)) onProblem("@import only works in your own styles")
+    safe = safe.replace(/@\s*import[^;{}\n]*;?/gi, " ")
+    safe = safe.replace(ANY_URL, (...args) => {
+        const { quoted, plain } = args.at(-1) as Record<string, string | undefined>
+        const address = quoted?.replace(/^["']|["']$/g, "") ?? plain ?? ""
+        const picture = /^data:/i.test(address) ? pictureIn(address) : null
+        if (!picture) {
+            onProblem(`Shared styles can't use files or the web, only PNG, JPEG, GIF and WebP pictures as data: ${address.slice(0, 60) || "url()"}`)
+            return `none${linesOf(args[0])}`
+        }
+        return pictures.add(picture) + linesOf(args[0])
+    })
+    // Colors made of other colors can take forever, also with parts in several styles.
+    safe = safe.replace(/@define-color\b[^;{}]*?@[^;{}]*;?/gi, (rule) => {
+        onProblem(`A color can't be made of other @colors, use var(--primary) and such: ${rule.slice(0, 60)}`)
+        return ` ${linesOf(rule)}`
+    })
+    const rest = pictures.without(safe)
+    if (LOADS.test(rest) || rest.includes("\\")) {
+        onProblem(UNCLEAR)
+        return ""
+    }
+    if (safe.length > MAX_SHARED) {
+        onProblem(`Shared styles can have ${MAX_SHARED / 1024} KB without their pictures, so this style isn't used`)
+        return ""
+    }
+    return pictures.fill(withinLimits(safe, onProblem))
+}
+
+/** Without what GTK crashes with */
+function withinLimits(css: string, onProblem: (text: string) => void) {
+    let depth = 0
+    let deepest = 0
+    let longest = 0
+    let start = 0
+    const text = css.replace(PARTS, (part) => (part === "::" ? part : " ".repeat(part.length)))
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i]
+        if (c === "(" || c === "{" || c === "[") deepest = Math.max(deepest, ++depth)
+        else if (c === ")" || c === "}" || c === "]") depth = Math.max(0, depth - 1)
+        if (c === "{") longest = Math.max(longest, i - start)
+        if (c === "{" || c === "}" || c === "," || c === ";") start = i + 1
+    }
+    if (deepest > MAX_DEPTH) onProblem("Too many brackets are inside of each other, or not closed, so this style isn't used")
+    else if (longest > MAX_SELECTOR) onProblem("A selector is much too long, so this style isn't used")
+    else return css
     return ""
 }
 
-/** Removes everything that loads something else than a picture from this PC. */
-export const safeCss = (css: string, onProblem: (text: string) => void) =>
-    filterCss(css, {
-        load(address) {
-            const url = allowed(address)
-            if (/^https?:/i.test(address)) onProblem(`Only your own styles can use something from the web: ${address.slice(0, 80)}`)
-            else if (!url) onProblem(`Not a picture on this PC, or too big. It needs the full path, like file:///home/you/picture.png: ${address.slice(0, 80)}`)
-            return url
-        },
-        escapes: false,
-        onImport: "@import only works in your own styles",
-        onProblem,
-    })
+/** In pixels, for which GTK needs no time and memory that you would notice */
+const LIMITS: [RegExp, number][] = [
+    [/\bblur\(([^()]|\([^()]*\))*\)|(?:box|text|icon)-shadow:[^;}]*/g, 500],
+    [/font-size:[^;}]*/g, 1000],
+    [/[^]+/g, 10000],
+]
+const LENGTH = /(\d+(?:\.\d+)?(?:e[+-]?\d+)?)(px|pt|pc|in|cm|mm|em|ex|rem)\b/gi
+const IN_PIXELS: Record<string, number> = { px: 1, pt: 1.34, pc: 16, in: 96, cm: 37.8, mm: 3.78, em: 16, ex: 8, rem: 16 }
+
+/** What is wrong with a style after GTK has read it, or "". It writes calc() as its result, and every address as it is. */
+export function gtkProblem(css: string, isShared: boolean): string {
+    const provider = new Gtk.CssProvider()
+    // Without this it writes all mistakes into the log. They are shown when the style is really loaded.
+    provider.connect("parsing-error", () => {})
+    provider.load_from_string(css)
+    const understood = provider.to_string()
+    for (const [, address] of understood.matchAll(/url\(\s*["']?([^"')]*)/gi)) {
+        const isFine = isShared ? /^data:image\/(png|jpeg|gif|webp);base64,/.test(address) : /^(file:\/\/\/|data:|resource:)/i.test(address)
+        if (address && !isFine) return `GTK would load ${address.slice(0, 80)}, so this style isn't used`
+    }
+    if (!isShared) return ""
+    const text = understood.replace(/url\("[^"]*"\)/g, "none")
+    for (const [where, most] of LIMITS) {
+        for (const [part] of text.matchAll(where)) {
+            for (const [all, value, unit] of part.matchAll(LENGTH)) {
+                if (Number(value) * IN_PIXELS[unit.toLowerCase()] > most) return `${all} is more than a shared style may use here, so it isn't used`
+            }
+        }
+    }
+    if ([...text.matchAll(/filter:[^;}]*/g)].some(([part]) => part.split("(").length > 40)) return "It has too many filters on one element, so this style isn't used"
+    return ""
+}

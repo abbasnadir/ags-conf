@@ -4,7 +4,7 @@
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { cssUrl, localPath } from "./image"
-import { filterCss, STRING, unescape } from "./safe-css"
+import { linesOf, STRING, unescape, withAddresses } from "./safe-css"
 import { expandHome, readText } from "./util"
 import { WebFile, WebKind, webFilePath } from "./web-files"
 
@@ -27,14 +27,13 @@ const ADDRESSES = new RegExp(
     `${SKIP})|@import\\s*(?:${URL_PART.replace("<quoted>", "<quoted1>").replace("<plain>", "<plain1>")}|(?<text>"[^"\\n]*"|'[^'\\n]*'))(?<when>[^;{}]*)(?:;|$)|(?<![\\w-])${URL_PART}|(?<other>${STRING})`,
     "gi",
 )
-const FONTS = new RegExp(`${SKIP}|${STRING})|@font-face\\s*\\{(?<body>(?:${STRING}|[^"'}])*)\\}`, "gi")
+/** Its quotes have to be closed. With STRING, which may also end without one, an unfinished rule would take forever. */
+const FONTS = new RegExp(`${SKIP}|${STRING})|@font-face\\s*\\{(?<body>(?:"[^"\\n]*"|'[^'\\n]*'|[^"'{}])*)\\}`, "gi")
 const URLS = new RegExp(URL_PART, "gi")
 
 const isWeb = (address: string) => /^https?:\/\//i.test(address)
 const textOf = (quoted?: string, plain?: string) => (quoted !== undefined ? unescape(quoted.replace(/^["']|["']$/g, "")) : (plain ?? ""))
 const written = (address: string) => `url("${address.replace(/["\\\n\r\f]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`)}")`
-/** What is removed or put in keeps its lines, so that the numbers of the lines in problems stay right. */
-const linesOf = (text: string) => text.replace(/[^\n]/g, "")
 const inOneLine = (css: string) => css.replace(/\\\r?\n/g, "").replace(/[\r\n]+/g, " ")
 
 /** Letters can be written as numbers, and an address that is written like that has to be found too. */
@@ -131,15 +130,15 @@ function withoutFonts(css: string, found: Found) {
 export function readOwnCss(css: string, base: string, fill: (css: string) => string, onProblem: Found["onProblem"]) {
     const found: Found = { web: [], fonts: [], onProblem }
     const filled = withoutFonts(fill(withImports(css, base, found, [base], { left: MAX_IMPORTS })), found)
-    const done = filterCss(filled, {
+    const done = withAddresses(filled, {
         load(address) {
             if (/^(data|resource):/i.test(address)) return written(address)
             const whole = resolved(address, base, onProblem)
-            const path = whole && fileAt(whole, "picture", found)
-            return path ? cssUrl(path) : null
+            // "filters.svg#glow" is one part of a drawing.
+            const [file, part = ""] = whole.split(/(?=#)/)
+            const path = file && fileAt(file, "picture", found)
+            return path ? cssUrl(path).replace(/"\)$/, `${encodeURI(part.replace(/["\\]/g, ""))}")`) : null
         },
-        escapes: true,
-        onImport: "This @import can't be read. It needs an address in quotes and a ; at the end",
         onProblem,
     })
     return { css: done, web: found.web, fonts: found.fonts }

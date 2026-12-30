@@ -141,7 +141,7 @@ export default function CssPage() {
                 </Section>
                 <Section
                     title="Shared styles"
-                    hint="They come along when you share your setup, or came with one. They can't load anything from the web, and yours win over them"
+                    hint="They come along when you share your setup, or came with one. They can't use any files or the web, and yours win over them"
                 >
                     <StyleList kind="shared" />
                     <Block visible={css.styles.get((list) => !list.length)}>

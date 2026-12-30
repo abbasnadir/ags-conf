@@ -7,7 +7,7 @@ them in your own editor. Changes show up at once, without a restart. There are t
 | --- | --- | --- |
 | Folder | `~/.local/state/ags-shell/css` | `~/.config/ags-shell/css` |
 | Who has them | Only you | Everybody who gets your configuration |
-| Pictures from this PC | Yes, also with a short path | Yes, with the full path |
+| Pictures | Yes, also with a short path | Only written into the style |
 | `@import`, `@font-face`, the web, `\` | Yes | No |
 
 The share button of a style puts a copy into the shared ones, and later brings that copy up to date. "Make it mine" copies a
@@ -42,10 +42,17 @@ It asks again when a downloaded style wants more, or when a website sends the sh
 in `~/.local/state/ags-shell/css-web`, so the shell doesn't need the web for them anymore. The editor lists them below the
 style, to download them again or delete them. Pictures and fonts can have 30 MB, and styles 5 MB.
 
-**Shared styles** may come from somebody else, so they can't contact anyone. `url()` only loads pictures from this PC, with their
-full path. Web addresses, `@import` and `\` outside of quotes are left out, and so are pictures of more than 225 million pixels.
+**Shared styles** may come from somebody else, so they can't use any files, from this PC or the web. `url()`, `@import`, `@font-face` and
+`\` are left out in every spelling. Only a picture that is written into the style itself works, as `url("data:image/png;base64,...")`,
+in PNG, JPEG, GIF or WebP. A `@define-color` can't be made of other `@colors`. What would freeze or crash GTK isn't used at all: sizes
+over 10000 pixels, text over 1000, blur and shadows over 500, more than 300 KB without the pictures.
 
-A style with more than 100 brackets inside of each other isn't used, because GTK would crash.
+No style is used that has more than 100 brackets inside of each other or a selector of more than 5000 letters, because GTK would crash.
+
+**What GTK says nothing about.** Mistakes that it understands are shown above the editor with their line. It is silent about some others,
+so the editor has hints for them: names that aren't in the list, a state without a name before it, `@keyframes` and `@colors` that
+don't exist, a `border` without a kind of line, `“curly quotes”`, `//`, a `/*` that is never closed, and names of web pages such as `div`.
+Two colons as in `.clock::hover` would change everything under the mouse, so the shell reads them as one.
 
 **Speed.** A style is read once when it changes and costs nothing after that. The exceptions are endless
 animations (`infinite`), which redraw all the time, and `blur()` on large areas. The editor warns about

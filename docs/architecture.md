@@ -74,9 +74,11 @@ An option with a picture uses the check `picture` from `shared/lib/pictures.ts`,
 Read and write files in `~/.config/ags-shell` only with `shared/lib/shared-folder.ts`, which doesn't follow links. A widget that
 asks whether something is safe gets `$={question}` from `shared/lib/questions.ts`, so that custom CSS can't hide it.
 
-Custom CSS has two ways in: `safe-css.ts` for shared styles, which takes out all that isn't a picture on this PC, and `own-css.ts` for
+Custom CSS has two ways in: `safe-css.ts` for shared styles, which takes out every way to name a file, and `own-css.ts` for
 the user's own ones, which allows everything but only finds out what they want from the web. `web-files.ts` downloads that, and
-may only be called for addresses that the user said yes to.
+may only be called for addresses that the user said yes to. Both end with a check that doesn't depend on reading quotes and comments like
+GTK does, and `gtkProblem()` looks at what GTK understood. A pattern (regex) for text from a style may not try the same letters in two
+ways inside of a repeat, or an unfinished style freezes the shell.
 
 Each option checks what it gets, also from themes. Text, numbers and switches are checked by the type of their default. For anything else, give `opt()` a check as its last
 argument: `oneOf("left", "right")` and others from `shared/lib/check.ts`, or a shape in `shared/settings/schema.ts`.
