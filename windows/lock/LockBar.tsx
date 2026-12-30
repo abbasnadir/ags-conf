@@ -116,17 +116,21 @@ function createFade(duration: Accessor<number>) {
 /** Has room for the menu from the start. A window that changes its size moves the buttons and forgets the mouse. */
 const HEIGHT = 400
 
+/** Whether the screen is locked and `monitor` is one with the clock and the password */
+export const hasLockParts = (monitor: Gdk.Monitor) =>
+    createComputed(() => {
+        const chosen = lock.screen()
+        const here = !hstate().monitors.some((m) => m.name === chosen) || monitor.get_connector() === chosen
+        return locked() && !ownLook() && here
+    })
+
 function LockBar({ monitor }: { monitor: Gdk.Monitor }) {
     const menu = createFade(animated(180))
     const all = createFade(animated(0))
     const { BOTTOM, LEFT, RIGHT } = Astal.WindowAnchor
-    const here = createComputed(() => {
-        const chosen = lock.screen()
-        return !hstate().monitors.some((m) => m.name === chosen) || monitor.get_connector() === chosen
-    })
     return (
         <window
-            visible={createComputed(() => locked() && !ownLook() && here())}
+            visible={hasLockParts(monitor)}
             name={`lock-${monitor.get_connector()}`}
             namespace="ags-lock"
             class="lock-bar"

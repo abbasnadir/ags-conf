@@ -1,0 +1,96 @@
+/* Rings on your desktop fill up with the use of your processor, memory and battery. */
+
+@widget system-rings {
+    on: desktop;
+    at: top right;
+    size: 250px 330px;
+    parts: card fill, cpu top, cpu-in top, memory top, memory-in top, battery top, battery-in top, time "[time]" top,
+        cpu-dot bottom left, cpu-text "CPU [cpu]%" bottom left,
+        memory-dot bottom, memory-text "RAM [memory]%" bottom,
+        battery-dot bottom right, battery-text "[battery]%" bottom right;
+}
+
+/* You can try other colors here. */
+#system-rings {
+    --one: var(--primary);
+    --two: var(--tertiary);
+    --three: #6fdc8c;
+    --back: var(--surface-container);
+    margin: 28px;
+}
+
+#system-rings .card {
+    border-radius: 28px;
+    background-color: var(--back);
+    box-shadow: 0 8px 22px alpha(black, 0.4), inset 0 1px 0 alpha(white, 0.1);
+}
+
+/* Every ring is a round box that is filled up to its value, with a smaller one on top. */
+#system-rings .cpu,
+#system-rings .cpu-in,
+#system-rings .memory,
+#system-rings .memory-in,
+#system-rings .battery,
+#system-rings .battery-in {
+    border-radius: 999px;
+    background-color: var(--back);
+}
+#system-rings .cpu {
+    min-width: 206px;
+    min-height: 206px;
+    margin-top: 22px;
+    background-image: conic-gradient(mix(var(--one), white, 0.35), var(--one) calc(var(--cpu) * 1%), alpha(var(--one), 0.18) 0);
+}
+#system-rings .cpu-in { min-width: 174px; min-height: 174px; margin-top: 38px; }
+#system-rings .memory {
+    min-width: 164px;
+    min-height: 164px;
+    margin-top: 43px;
+    background-image: conic-gradient(mix(var(--two), white, 0.35), var(--two) calc(var(--memory) * 1%), alpha(var(--two), 0.18) 0);
+}
+#system-rings .memory-in { min-width: 132px; min-height: 132px; margin-top: 59px; }
+#system-rings .battery {
+    min-width: 122px;
+    min-height: 122px;
+    margin-top: 64px;
+    background-image: conic-gradient(mix(var(--three), white, 0.35), var(--three) calc(var(--battery) * 1%), alpha(var(--three), 0.18) 0);
+}
+#system-rings .battery-in { min-width: 90px; min-height: 90px; margin-top: 80px; }
+
+#system-rings .time {
+    margin-top: 112px;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--on-surface);
+}
+
+#system-rings .cpu-dot,
+#system-rings .memory-dot,
+#system-rings .battery-dot {
+    min-width: 26px;
+    min-height: 5px;
+    border-radius: 9px;
+    margin-bottom: 52px;
+}
+#system-rings .cpu-dot { margin-left: 32px; background-color: var(--one); }
+#system-rings .memory-dot { background-color: var(--two); }
+#system-rings .battery-dot { margin-right: 32px; background-color: var(--three); }
+
+#system-rings .cpu-text,
+#system-rings .memory-text,
+#system-rings .battery-text {
+    min-width: 74px;
+    margin-bottom: 26px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--on-surface-variant);
+}
+#system-rings .cpu-text { margin-left: 8px; }
+#system-rings .battery-text { margin-right: 8px; }
+
+/* A PC without a battery has two rings. */
+#system-rings:not(.has-battery) .battery,
+#system-rings:not(.has-battery) .battery-dot,
+#system-rings:not(.has-battery) .battery-text {
+    opacity: 0;
+}

@@ -7,6 +7,7 @@ import { parseHex } from "../../shared/lib/color"
 import { hstate } from "../../shared/lib/hyprland"
 import { isPicture, squareImage } from "../../shared/lib/image"
 import { clamp, privateDir, writeText } from "../../shared/lib/util"
+import { widgets as styleWidgets } from "../../shared/services/look/custom-css"
 import { palette } from "../../shared/services/look/palette"
 import { animated, lockCurve } from "../../shared/settings/animations"
 import { shortTime } from "../../shared/settings/clock"
@@ -129,8 +130,11 @@ const ICON_LINE = 1.2
 const FIELD_HEIGHT = 50
 const ICONS = "Material Symbols Rounded"
 
-/** Sizes are in pixels of the screen, so they grow with its scale. */
-function widgets(monitor: string, scale: number, squareFace: string) {
+/** A widget of a style that takes the place of the clock */
+const ownClock = () => styleWidgets.peek().find((w) => w.at === "clock" && w.on.includes("lock-screen"))
+
+/** Sizes are in pixels of the screen, so they grow with its scale. `onClock` gets the place that is left for a clock of your own. */
+function widgets(monitor: string, scale: number, squareFace: string, onClock?: (place: Values) => void) {
     const c = colors()
     const px = (value: number) => Math.round(value * scale)
     /** Pango wants points */
@@ -142,7 +146,10 @@ function widgets(monitor: string, scale: number, squareFace: string) {
         label(name, size, color, { font_family: ICONS, ...values })
 
     const top: Part[] = []
-    if (lock.clock.peek()) {
+    const own = ownClock()
+    if (own) {
+        top.push({ height: own.height, gap: 0, draw: (place) => (onClock?.(place), "") })
+    } else if (lock.clock.peek()) {
         const size = lock.clockSize.peek()
         const stacked = lock.clockStyle.peek() === "stacked"
         top.push({
@@ -163,10 +170,10 @@ function widgets(monitor: string, scale: number, squareFace: string) {
         const text = `cmd[update:20000] date +"$(cat ${FOLDER}/date)"`
         top.push({ height: size * LINE, gap: 0, draw: (place) => label(text, size, rgba(c.text, 0.9), place) })
     }
-    const own = lock.text.peek().trim()
-    if (own) {
-        const height = own.split("\n").length * 16 * LINE
-        top.push({ height, gap: 10, draw: (place) => label(plain(own), 16, rgba(c.text, 0.9), place) })
+    const note = lock.text.peek().trim()
+    if (note) {
+        const height = note.split("\n").length * 16 * LINE
+        top.push({ height, gap: 10, draw: (place) => label(plain(note), 16, rgba(c.text, 0.9), place) })
     }
 
     const bottom: Part[] = []
@@ -254,6 +261,15 @@ function widgets(monitor: string, scale: number, squareFace: string) {
     }
 
     return result
+}
+
+/** Where the middle of a clock of your own is, seen from the middle of the screen: `x` in shares of its width, `y` in pixels */
+export function clockPlace(screenHeight: number) {
+    let place: Values = {}
+    widgets("", 1, "", (p) => (place = p))
+    const [x, y] = String(place.position ?? "0, 0").split(", ").map(parseFloat)
+    const half = (ownClock()?.height ?? 0) / 2
+    return { x: x / 100, y: place.valign === "top" ? half - y - screenHeight / 2 : -y }
 }
 
 /** Moves the place of a box to that of something smaller in the middle of it, or at its bottom. */

@@ -64,8 +64,11 @@ export const [cssVars, setCssVars] = createState<Record<string, string>>({})
 /** More than any style needs, but a long value that is used often could fill the memory. */
 const MAX_FILLED = 10e6
 
-/** Fills in var(--name), also with variables that `css` defines itself. */
-export function fillVars(css: string, onProblem: (text: string) => void) {
+/**
+ * Fills in var(--name), also with variables that `css` defines itself. `live` says what stays for GTK to fill in, such as
+ * --battery.
+ */
+export function fillVars(css: string, onProblem: (text: string) => void, live: (name: string) => string | null = () => null) {
     const own: Record<string, string> = {}
     for (const [, k, v] of css.matchAll(/(?<![\w-])--([\w-]+)\s*:\s*([^;}]+)/g)) own[k] = v.trim()
     const all = { ...cssVars.peek(), ...own }
@@ -75,6 +78,8 @@ export function fillVars(css: string, onProblem: (text: string) => void) {
         let size = filled.length
         const next = filled.replace(/var\(--([\w-]+)\)/g, (m, k: string) => {
             if (!Object.hasOwn(all, k)) {
+                const stays = live(k)
+                if (stays) return stays
                 onProblem(`There is no variable called --${k}`)
                 return m
             }

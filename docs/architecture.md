@@ -9,7 +9,7 @@
 | --- | --- |
 | `bar/` | The bars. One file or folder in `items/` for each item: clock, workspaces, media, tray, status ... |
 | `sidebar/` | The sidebar. One folder for each part: `wifi`, `bluetooth`, `audio`, `performance`, `calendar` ... |
-| `windows/` | Every other window: `overview`, `media`, `notifications`, `osd`, `lock`, `session`, `wallpaper`, `ai`, `settings`, `shortcuts`, `corners` |
+| `windows/` | Every other window: `overview`, `media`, `notifications`, `osd`, `lock`, `session`, `wallpaper`, `ai`, `settings`, `shortcuts`, `corners`, `widgets` |
 | `shared/` | Everything that is used in more than one place |
 | `styles/` | The look, in the same folders as the code. See [styling.md](styling.md) |
 | `commands/` | Answers `ags request ...` |
@@ -79,6 +79,11 @@ the user's own ones, which allows everything but only finds out what they want f
 may only be called for addresses that the user said yes to. Both end with a check that doesn't depend on reading quotes and comments like
 GTK does, and `gtkProblem()` looks at what GTK understood. A pattern (regex) for text from a style may not try the same letters in two
 ways inside of a repeat, or an unfinished style freezes the shell.
+
+Styles can also bring widgets and use live values. `shared/lib/css-widgets.ts` takes `@widget` out of a style before anything else reads it, and
+`windows/widgets/` shows them. `shared/services/look/live-values.ts` has the values: only the ones that a style uses are read, and GTK fills them in from a
+small style on every window. A live value has a secret ending inside of GTK, so that one style can't change it for the others. `checkLive()` leaves out lines
+that could divide by 0, because GTK crashes when it turns something without an end. A new value needs a line in `LIVE` and in `docs/css.md`.
 
 Each option checks what it gets, also from themes. Text, numbers and switches are checked by the type of their default. For anything else, give `opt()` a check as its last
 argument: `oneOf("left", "right")` and others from `shared/lib/check.ts`, or a shape in `shared/settings/schema.ts`.

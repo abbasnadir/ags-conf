@@ -8,6 +8,7 @@ import GLib from "gi://GLib"
 import PangoCairo from "gi://PangoCairo"
 import { createState } from "gnim"
 import { FontFile, readOwnCss } from "../../lib/own-css"
+import { readWidgets, StyleWidget } from "../../lib/css-widgets"
 import { asking } from "../../lib/questions"
 import { gtkProblem, safeCss, singleColons } from "../../lib/safe-css"
 import { linkAnswers, readShared, sharedFiles, sharedPath, writeShared } from "../../lib/shared-folder"
@@ -17,6 +18,7 @@ import { settings } from "../../settings/options"
 import { OwnStyle } from "../../settings/schema"
 import { Option } from "../../settings/store"
 import { notify } from "../desktop/notifications"
+import { checkLive, isLiveText, liveVar, samples, usedIn, useLive, withoutMarks } from "./live-values"
 import { cssVars, fillVars } from "./stylesheet"
 
 export type StyleKind = "own" | "shared"
@@ -65,7 +67,7 @@ const write = (id: StyleId, text: string) => (kindOf(id) === "own" ? writeOwn(fi
 const texts = new Map<StyleId, string>()
 /** Edited here, but not written yet */
 const unsaved = new Set<StyleId>()
-const loaded = new Map<StyleId, { provider: Gtk.CssProvider; css: string; priority: number }>()
+const loaded = new Map<StyleId, { provider: Gtk.CssProvider; css: string; widgets: StyleWidget[]; priority: number }>()
 
 /** GTK warns about this after the last line of a rule, but CSS doesn't need it there and the line works. */
 const NO_PROBLEM = "Expected ';' at end of block"
@@ -82,9 +84,13 @@ const [outsideEdit, setOutsideEdit] = createState<{ id: StyleId | "" }>({ id: ""
 /** Changes when a file was edited by another program */
 export { outsideEdit }
 
+const [widgets, setWidgets] = createState<StyleWidget[]>([])
+/** What the styles that are on bring along */
+export { widgets }
+
 /** The styles that are on, as GTK gets them, the ones that win last */
 export const stylesInUse = () =>
-    [...loaded].sort(([, a], [, b]) => a.priority - b.priority).map(([name, { css }]) => ({ name, css }))
+    [...loaded].sort(([, a], [, b]) => a.priority - b.priority).map(([name, { css }]) => ({ name, css: withoutMarks(css) }))
 
 export const styleName = (id: StyleId) => fileOf(id).replace(/\.css$/, "")
 export const styleText = (id: StyleId) => texts.get(id) ?? ""
@@ -131,35 +137,59 @@ const withNewFonts = (css: string, fonts: FontFile[]) =>
 
 const baseOf = (id: StyleId) => GLib.filename_to_uri(`${STYLE_DIRS.own}/${fileOf(id)}`, null)
 
+function withoutWidgets(text: string, onProblem: (text: string) => void) {
+    const read = readWidgets(text, onProblem)
+    for (const { name, parts } of read.widgets) {
+        for (const [, word] of parts.flatMap((p) => [...(p.text ?? "").matchAll(/\[([a-z-]+)\]/g)])) {
+            if (!isLiveText(word)) onProblem(`@widget ${name}: There is no value called [${word}]`)
+        }
+    }
+    return read
+}
+
 function prepared(id: StyleId, onProblem: (text: string) => void, web: Record<StyleId, WebFile[]>) {
-    const fill = (css: string) => fillVars(css, onProblem)
-    const text = texts.get(id) ?? ""
-    if (kindOf(id) === "shared") return singleColons(safeCss(fill(text), onProblem))
-    const style = readOwnCss(text, baseOf(id), fill, onProblem)
+    const fill = (css: string) => fillVars(css, onProblem, liveVar)
+    const { css, widgets } = withoutWidgets(texts.get(id) ?? "", onProblem)
+    if (kindOf(id) === "shared") return { css: checkLive(singleColons(safeCss(fill(css), onProblem)), onProblem), widgets }
+    const style = readOwnCss(css, baseOf(id), fill, onProblem)
     if (style.web.length) web[id] = style.web
     loadFonts(style.fonts, onProblem)
-    return withNewFonts(singleColons(style.css), style.fonts)
+    return { css: checkLive(withNewFonts(singleColons(style.css), style.fonts), onProblem), widgets }
+}
+
+/** Collects what GTK doesn't understand. It only looks at lines with live values once they have one. */
+function mistakes(css: string) {
+    const list: string[] = []
+    const provider = new Gtk.CssProvider()
+    provider.connect("parsing-error", (_, section, e) => {
+        if (e.message !== NO_PROBLEM) list.push(`Line ${section.get_start_location().lines + 1}: ${e.message}`)
+    })
+    provider.load_from_string(css)
+    return list
 }
 
 function load(id: StyleId, priority: number, errors: Record<StyleId, string[]>, web: Record<StyleId, WebFile[]>) {
     const list: string[] = []
-    let css = prepared(id, (problem) => list.push(problem), web)
+    const made = prepared(id, (problem) => list.push(problem), web)
+    let { css } = made
     const display = Gdk.Display.get_default()!
     let entry = loaded.get(id)
     if (entry?.css === css && entry.priority === priority) {
-        if (problems.peek()[id]) errors[id] = problems.peek()[id]
+        entry.widgets = made.widgets
+        const all = [...list, ...(problems.peek()[id] ?? []).filter((p) => p.startsWith("Line "))]
+        if (all.length) errors[id] = [...new Set(all)]
         return
     }
     const provider = entry?.provider ?? new Gtk.CssProvider()
-    const refused = entry?.css !== css && css ? gtkProblem(css, kindOf(id) === "shared") : ""
+    const refused = entry?.css !== css && css ? samples(css).reduce((found, one) => found || gtkProblem(one, kindOf(id) === "shared"), "") : ""
     if (refused) {
         list.push(refused)
         css = ""
     }
     if (entry?.css !== css) {
-        const handler = provider.connect("parsing-error", (_, section, e) => {
-            if (e.message !== NO_PROBLEM) list.push(`Line ${section.get_start_location().lines + 1}: ${e.message}`)
-        })
+        list.push(...mistakes(samples(css)[0]))
+        // They are in the list already, and GTK would write them into the log.
+        const handler = provider.connect("parsing-error", () => {})
         provider.load_from_string(css)
         provider.disconnect(handler)
     } else if (problems.peek()[id]) {
@@ -170,7 +200,7 @@ function load(id: StyleId, priority: number, errors: Record<StyleId, string[]>, 
         if (entry) Gtk.StyleContext.remove_provider_for_display(display, provider)
         Gtk.StyleContext.add_provider_for_display(display, provider, priority)
     }
-    loaded.set(id, { provider, css, priority })
+    loaded.set(id, { provider, css, widgets: refused ? [] : made.widgets, priority })
 }
 
 const activeStyles = () =>
@@ -188,6 +218,9 @@ function apply() {
     const web: Record<StyleId, WebFile[]> = {}
     // Above the shell's own style, in the order of the lists.
     active.forEach((id, i) => load(id, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1 + i, errors, web))
+    useLive("styles", new Set([...loaded.values()].flatMap((s) => [...usedIn(s.css)])))
+    const shown = active.flatMap((id) => loaded.get(id)?.widgets ?? [])
+    if (JSON.stringify(shown) !== JSON.stringify(widgets.peek())) setWidgets(shown)
     if (JSON.stringify(errors) !== JSON.stringify(problems.peek())) setProblems(errors)
     // The question about them is one of those that switch the styles off.
     if (!asking.peek() && JSON.stringify(web) !== JSON.stringify(webFiles.peek())) setWebFiles(web)
@@ -318,7 +351,7 @@ function watch(kind: StyleKind) {
 /** Also keeps what the styles need that are off. */
 function cleanUp() {
     const none = () => {}
-    const used = idsOf("own").flatMap((id) => readOwnCss(styleText(id), baseOf(id), (css) => fillVars(css, none), none).web)
+    const used = idsOf("own").flatMap((id) => readOwnCss(styleText(id), baseOf(id), (css) => fillVars(css, none, liveVar), none).web)
     cleanWebFiles(used.map((f) => f.address))
 }
 

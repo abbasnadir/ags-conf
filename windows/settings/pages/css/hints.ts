@@ -1,11 +1,14 @@
 // What GTK says nothing about, although it's slow or does something else than it looks like. They are only hints: a style
 // can mean it.
 import { Gtk } from "ags/gtk4"
+import { readWidgets } from "../../../../shared/lib/css-widgets"
 import { baseCss } from "../../../../shared/services/look/stylesheet"
 import { reference } from "./docs"
 
 const STRINGS = /"(?:\\[^]|[^"\\\n])*"?|'(?:\\[^]|[^'\\\n])*'?/g
 const HTML = /^(div|span|p|a|img|input|body|html|ul|ol|li|h[1-6]|table|tr|td|section|header|footer|nav|main)$/
+/** What the widget of a style can have by itself */
+const WIDGET_CLASSES = "style-widget desktop lock-screen has-battery charging has-song playing".split(" ")
 /** Of GTK itself, or only on a widget at times */
 const GTK_CLASSES = "horizontal vertical flat linked background csd solid-csd fullscreen maximized tiled dark light rtl ltr top bottom left right start end undershoot overshoot sourceview".split(" ")
 
@@ -31,6 +34,7 @@ const classesIn = (text: string) => [...text.matchAll(/\.([a-z_][\w-]*)/gi)].map
 function knownClasses() {
     known ??= new Set([
         ...GTK_CLASSES,
+        ...WIDGET_CLASSES,
         ...classesIn(baseCss),
         ...reference().flatMap((g) => g.entries.flatMap((e) => classesIn(`${e.code} ${e.text}`))),
     ])
@@ -69,8 +73,9 @@ const HINTS: ((style: Style, css: string) => string | false)[] = [
     (s) =>
         selectorsOf(s).some((all) => all.split(",").some((one) => /(^|\s):(hover|active|focus|focus-within|disabled|checked)$/i.test(one.trim()))) &&
         "Your state has no name in front of it, so it changes everything. Write them together, such as .clock:hover.",
-    (s) => {
-        const names = selectorsOf(s).flatMap(classesIn).filter((c) => !knownClasses().has(c))
+    (s, css) => {
+        const own = readWidgets(css, () => {}).widgets.flatMap((w) => w.parts.map((p) => p.name))
+        const names = selectorsOf(s).flatMap(classesIn).filter((c) => !knownClasses().has(c) && !own.includes(c))
         return names.length > 0 && `Check these names for typos, because they aren't in the list above: ${list(names.map((n) => `.${n}`))}`
     },
     (s) => {

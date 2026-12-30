@@ -4,6 +4,7 @@ Nothing open. Add new points here.
 
 # Done
 
+- [x] **Widgets in custom CSS**: a style can bring its own widget and draw live values, with six new examples.
 - [x] **Home page in Customize**: nine big tiles, one per page, with a drawing of where it is on the screen.
 - [x] **Wallpaper and lock screen** are no longer under Windows, and "Look" is now "Personalization".
 - [x] **Color picker**: a color field with hue, hex and picking from the screen, everywhere a color can be changed.

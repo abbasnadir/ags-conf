@@ -1,0 +1,43 @@
+/* The items in the bar fill up: the battery with its charge, the song with its progress and the clock with the hour. */
+
+/* The battery is a glass that empties. */
+.indicators .battery-indicator {
+    margin: 4px 0;
+    padding: 0 9px;
+    border-radius: 8px;
+    border: 1px solid alpha(var(--on-surface), 0.35);
+    background-image: linear-gradient(to right,
+        alpha(var(--primary), 0.3), alpha(var(--primary), 0.75) calc(var(--battery) * 1%), transparent 0);
+}
+.indicators .battery-indicator .icon,
+.indicators .battery-indicator label {
+    color: var(--on-surface);
+}
+.indicators .battery-line {
+    opacity: 0;
+}
+
+/* The song fills its pill from left to right. */
+#item-media .bar-group {
+    background-image: linear-gradient(to right,
+        alpha(var(--tertiary), 0.15), alpha(var(--tertiary), 0.5) calc(var(--song) * 1%), transparent 0);
+}
+
+/* A line under the clock grows with the hour, and the time comes first. */
+#item-clock {
+    padding: 0 14px;
+    border-radius: 10px;
+    background-image: linear-gradient(to right,
+        var(--primary), var(--tertiary) calc(var(--minute) * 1.7%), alpha(var(--on-surface), 0.12) 0);
+    background-size: 100% 3px;
+    background-position: bottom;
+    background-repeat: no-repeat;
+}
+#item-clock .clock-time {
+    color: var(--primary);
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+#item-clock .clock-date {
+    color: var(--on-surface);
+}

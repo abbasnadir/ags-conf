@@ -6,6 +6,7 @@ import { hstate } from "../../../shared/lib/hyprland"
 import { currentTool, runTool } from "../../../shared/lib/tools"
 import { exists, shellQuote, which } from "../../../shared/lib/util"
 import { popupOpen } from "../../../shared/services/popups"
+import { widgets } from "../../../shared/services/look/custom-css"
 import { LOGIN_SETUP, loginState, refreshLoginState } from "../../../shared/services/look/login-look"
 import { palette } from "../../../shared/services/look/palette"
 import { canLock } from "../../../shared/services/power/can-lock"
@@ -124,6 +125,9 @@ function ClockAndDate() {
     const on = lock.clock.get
     return (
         <Section title="Clock and text">
+            <Block visible={widgets((all) => all.some((w) => w.at === "clock" && w.on.includes("lock-screen")))}>
+                <label class="hint" xalign={0} wrap label="One of your styles in Custom CSS shows its own clock on the lock screen, so these options only change the clock on the login screen." />
+            </Block>
             <SwitchRow title="Clock" option={lock.clock} />
             <ChoiceRow
                 title="Style"

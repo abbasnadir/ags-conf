@@ -147,7 +147,7 @@ export function Editor({ id }: { id: StyleId }) {
             if (at < 0) return tell("Click a name first, then its state", true)
             buffer.place_cursor(buffer.get_iter_at_offset(at))
         }
-        const isRule = !/^(var|alpha|mix)\(|^:|;$/.test(code)
+        const isRule = !/^(var|alpha|mix)\(|^[:%[]|;$/.test(code)
         if (isRule) {
             const gap = !buffer.text.trim() ? "" : buffer.text.endsWith("\n") ? "\n" : "\n\n"
             buffer.insert(buffer.get_end_iter(), `${gap}${code} {\n    \n}\n`, -1)

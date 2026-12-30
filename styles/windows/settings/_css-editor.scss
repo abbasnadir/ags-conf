@@ -45,6 +45,21 @@
     caret-color: c(primary);
 }
 
+.css-example {
+    @include reset-button;
+    @include state-layer;
+    padding: 10px 10px 14px;
+    border-radius: $r-md;
+    border: 1px solid c(outline-variant);
+    .css-example-picture {
+        margin-bottom: 10px;
+        border-radius: $r-sm;
+        // dark enough for white texts, like most wallpapers
+        background-color: #14161c;
+        background-image: linear-gradient(to bottom right, ca(primary, 0.5), ca(tertiary, 0.2));
+    }
+}
+
 .web-question-shade {
     border-radius: $r-lg;
     background-color: ca(scrim, 0.5);

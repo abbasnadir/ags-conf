@@ -156,7 +156,8 @@ single option. Until the shell restarts, it opens again where you left it.
   the lid do, and what Gaming and Battery mode change.
 - **System**: which program does each job, and the hardware that was found.
 - **Custom CSS**: your own styles for any part of the shell, with a searchable list of every class. "Inspect CSS" shows the
-  name and the CSS of what is under the mouse. Your styles can use everything,
+  name and the CSS of what is under the mouse. A style can also bring its own widget to the desktop or the lock screen, such as a
+  clock with hands, and draw live values such as the battery. Six examples show how. Your styles can use everything,
   also pictures, fonts and styles from the web, which are only downloaded after you said yes to each address. Styles that you
   share, or that come with the configuration of somebody else, are apart from them and can't use any files or the web. The
   same list is in [docs/css.md](docs/css.md).

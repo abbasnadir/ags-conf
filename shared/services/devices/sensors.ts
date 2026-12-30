@@ -27,10 +27,13 @@ export const hasGpuSensor = hasNvidiaSmi || amdGpu !== null
 
 const readNumber = (path: string | null) => (path ? Number(readText(path) ?? 0) : 0)
 
+/** In degrees, 0 without a sensor */
+export const cpuTemperature = () => readNumber(cpuSensor) / 1000
+
 function readSensors(): Sensors {
     return {
         fans: fanInputs.map(readNumber),
-        cpu: readNumber(cpuSensor) / 1000,
+        cpu: cpuTemperature(),
         gpu: !hasNvidiaSmi && amdGpu ? readNumber(`${amdGpu}/temp1_input`) / 1000 : null,
     }
 }

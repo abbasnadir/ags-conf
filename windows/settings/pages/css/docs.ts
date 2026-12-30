@@ -1,4 +1,4 @@
-// Reads the reference and the examples from docs/css.md, and what is missing there from the stylesheet.
+// Reads the reference from docs/css.md, and what is missing there from the stylesheet.
 import docs from "inline:../../../../docs/css.md"
 import { baseCss } from "../../../../shared/services/look/stylesheet"
 
@@ -6,27 +6,23 @@ type Group = { title: string; text: string; entries: { code: string; text: strin
 
 function parseDocs(md: string) {
     const groups: Group[] = []
-    const examples: { title: string; css: string }[] = []
-    let code: string[] | null = null
+    let isCode = false
     for (const line of md.split("\n")) {
         const group = groups[groups.length - 1]
-        if (line.startsWith("```")) {
-            if (code && examples.length) examples[examples.length - 1].css = code.join("\n") + "\n"
-            code = code ? null : []
-        } else if (code) code.push(line)
-        else if (line.startsWith("### ")) examples.push({ title: line.slice(4), css: "" })
+        if (line.startsWith("```")) isCode = !isCode
+        else if (isCode) continue
         else if (line.startsWith("## ")) groups.push({ title: line.slice(3), text: "", entries: [] })
         else if (group) {
             const row = line.match(/^\| `(.+?)` \| (.+) \|$/)
             if (row) group.entries.push({ code: row[1], text: row[2] })
-            else if (line && !line.startsWith("|")) group.text += `${line} `
+            // What comes after the table is for reading in the file.
+            else if (line && !line.startsWith("|") && !group.entries.length) group.text += `${line} `
         }
     }
-    return { groups: groups.filter((g) => g.entries.length), examples }
+    return groups.filter((g) => g.entries.length)
 }
 
-const { groups, examples } = parseDocs(docs)
-export const EXAMPLES = examples
+const groups = parseDocs(docs)
 
 /** The login screen and safety questions, which custom CSS doesn't reach. */
 const FIXED = /^(lock-|question$|other-site|ai-web-ask$|web-question)/

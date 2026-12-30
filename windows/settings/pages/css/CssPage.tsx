@@ -28,7 +28,7 @@ import { goTo } from "../../nav"
 import { SwitchRow } from "../../rows/controls"
 import { Block, Page, Row, Section } from "../../rows/layout"
 import { Editor } from "./Editor"
-import { EXAMPLES } from "./docs"
+import { Examples } from "./Examples"
 import { findFromSettings } from "./Finder"
 import { css, selected, setChosen } from "./state"
 import { missing } from "./web"
@@ -155,15 +155,7 @@ export default function CssPage() {
                     </Block>
                 </Section>
                 <Section title="Examples" hint="You can click an example to add it to your styles.">
-                    <Block>
-                        <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} maxChildrenPerLine={4} columnSpacing={6} rowSpacing={6}>
-                            {EXAMPLES.map((e) => (
-                                <button class="chip" tooltipText={e.css.trim()} onClicked={() => (addStyle(e.title, e.css), tell(`“${e.title}” added to your styles`))}>
-                                    <label label={e.title} />
-                                </button>
-                            ))}
-                        </Gtk.FlowBox>
-                    </Block>
+                    <Examples />
                 </Section>
                 <Section title="Tools">
                     <SwitchRow

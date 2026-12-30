@@ -35,6 +35,7 @@ import Session from "./windows/session/Session"
 import Settings from "./windows/settings/Settings"
 import Shortcuts from "./windows/shortcuts/Shortcuts"
 import WallpaperPicker from "./windows/wallpaper/WallpaperPicker"
+import Widgets from "./windows/widgets/Widgets"
 
 function startServices() {
     initLock()
@@ -74,6 +75,8 @@ function createWindows() {
     Overview()
     Settings()
     Shortcuts()
+    // Before the buttons of the lock screen, which are above them.
+    Widgets()
     LockBars()
 }
 

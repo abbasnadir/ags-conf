@@ -187,8 +187,10 @@ export function gtkProblem(css: string, isShared: boolean): string {
         const isFine = isShared ? /^data:image\/(png|jpeg|gif|webp);base64,/.test(address) : /^(file:\/\/\/|data:|resource:)/i.test(address)
         if (address && !isFine) return `This style isn't used, because GTK would load ${address.slice(0, 80)}`
     }
-    if (!isShared) return ""
     const text = understood.replace(/url\("[^"]*"\)/g, "none")
+    // GTK crashes when it has to turn something by a number without an end, such as one that was divided by 0.
+    if (/\b(rotate|skew|matrix)\w*\([^;}]*\b(infinite|nan)\b/i.test(text)) return "This style isn't used, because something in it turns without an end. Check if you divide by 0"
+    if (!isShared) return ""
     for (const [where, most] of LIMITS) {
         for (const [part] of text.matchAll(where)) {
             for (const [all, value, unit] of part.matchAll(LENGTH)) {

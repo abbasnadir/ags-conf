@@ -1,0 +1,56 @@
+/* The time and the day are written on your desktop like on a poster. */
+
+/* Write %I instead of %H for 12 hours. */
+@widget poster {
+    on: desktop;
+    at: bottom left;
+    size: 560px 330px;
+    parts: hours "%H" top left, minutes "%M" top left, stripe top left, day "%A" bottom left, date "%-d %B" bottom left, week "Week %V" bottom left;
+}
+
+#poster {
+    margin: 36px;
+}
+#poster .hours,
+#poster .minutes {
+    font-size: 210px;
+    font-weight: 900;
+    letter-spacing: -10px;
+    margin-top: -40px;
+}
+#poster .hours {
+    color: var(--primary);
+    text-shadow: 0 6px 18px alpha(black, 0.35);
+}
+#poster .minutes {
+    margin-left: 262px;
+    color: white;
+    text-shadow: 0 6px 18px alpha(black, 0.35);
+}
+/* It gets longer with every minute of the hour. */
+#poster .stripe {
+    min-width: 520px;
+    min-height: 6px;
+    margin: 218px 0 0 12px;
+    border-radius: 9px;
+    background-image: linear-gradient(to right, var(--primary), var(--tertiary) calc(var(--minute) * 1.7%), alpha(white, 0.25) 0);
+}
+#poster .day {
+    margin: 0 0 40px 10px;
+    font-size: 44px;
+    font-weight: 800;
+    color: white;
+    text-shadow: 0 2px 10px alpha(black, 0.6);
+}
+#poster .date,
+#poster .week {
+    margin: 0 0 12px 12px;
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    color: alpha(white, 0.85);
+    text-shadow: 0 1px 6px alpha(black, 0.7);
+}
+#poster .week {
+    margin-left: 400px;
+}
