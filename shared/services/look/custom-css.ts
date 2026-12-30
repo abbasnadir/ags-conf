@@ -82,6 +82,10 @@ const [outsideEdit, setOutsideEdit] = createState<{ id: StyleId | "" }>({ id: ""
 /** Changes when a file was edited by another program */
 export { outsideEdit }
 
+/** The styles that are on, as GTK gets them, the ones that win last */
+export const stylesInUse = () =>
+    [...loaded].sort(([, a], [, b]) => a.priority - b.priority).map(([name, { css }]) => ({ name, css }))
+
 export const styleName = (id: StyleId) => fileOf(id).replace(/\.css$/, "")
 export const styleText = (id: StyleId) => texts.get(id) ?? ""
 

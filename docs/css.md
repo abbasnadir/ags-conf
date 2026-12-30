@@ -30,6 +30,10 @@ A rule is a selector and the things to change:
 - If a style makes the shell unusable: `ags request css off`, fix it, then `ags request css on`. If the shell stops
   twice right after loading your styles, they are switched off at the next start.
 
+**Finding a name.** "Point at it" in the editor, or "Point at a part" on the page, puts a line around what is under the mouse, and a card
+shows its name, its CSS and the rule each value comes from. Clicks still work, so you can open a popup and look inside. A right click
+holds the part: choose one of its names, and the editor starts a rule for it.
+
 This is GTK CSS, not the CSS of browsers. There is no `display`, `position`, `width`, `height`, `float`
 or `z-index`, and no nesting. Use `min-width`, `min-height`, `margin` and `padding` for sizes.
 

@@ -4,16 +4,27 @@ import { createState } from "gnim"
 import { Block, Section } from "../../rows/layout"
 import { reference } from "./docs"
 
-export function Reference({ onPick }: { onPick: (code: string) => void }) {
+export function Reference({ onPick, onFind }: { onPick: (code: string) => void; onFind: () => void }) {
     const [query, setQuery] = createState("")
     const matches = (text: string) => query((q) => text.toLowerCase().includes(q))
     return (
         <Section title="What you can change" hint="Click a line to add it to your style below">
             <Block>
-                <entry
-                    placeholderText="Search, e.g. clock, hover or color"
-                    onNotifyText={(self) => setQuery(self.text.trim().toLowerCase())}
-                />
+                <box spacing={8}>
+                    <entry
+                        hexpand
+                        placeholderText="Search, e.g. clock, hover or color"
+                        onNotifyText={(self) => setQuery(self.text.trim().toLowerCase())}
+                    />
+                    <button
+                        class="pill-button"
+                        valign={Gtk.Align.CENTER}
+                        tooltipText="Shows the name and the CSS of what is under the mouse"
+                        onClicked={onFind}
+                    >
+                        <label label="Point at it" />
+                    </button>
+                </box>
                 <scrolledwindow class="css-reference" heightRequest={200} hscrollbarPolicy={Gtk.PolicyType.NEVER}>
                     <box orientation={Gtk.Orientation.VERTICAL}>
                         {reference().map((g) => {

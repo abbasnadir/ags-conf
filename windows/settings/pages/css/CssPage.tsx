@@ -29,7 +29,8 @@ import { SwitchRow } from "../../rows/controls"
 import { Block, Page, Row, Section } from "../../rows/layout"
 import { Editor } from "./Editor"
 import { EXAMPLES } from "./docs"
-import { css, selected } from "./state"
+import { findFromSettings } from "./Finder"
+import { css, selected, setChosen } from "./state"
 import { missing } from "./web"
 
 function StyleRow({ id }: { id: StyleId }) {
@@ -125,6 +126,12 @@ export default function CssPage() {
         closePopup("settings")
         timeout(300, () => Gtk.Window.set_interactive_debugging(true))
     }
+    const find = () =>
+        findFromSettings((code) => {
+            const id = addStyle(code.replace(/^[#.]/, "").replace(/[#.>\s]+/g, " "))
+            setChosen({ id, code })
+            return `css/${id}`
+        })
     return (
         <box>
             <Page
@@ -180,7 +187,12 @@ export default function CssPage() {
                             ))}
                         </box>
                     </Row>
-                    <Row title="Inspector" hint="Click any part of the shell to see its classes. Slow while it is open">
+                    <Row title="Point at a part" hint="Shows the name and the CSS of what is under the mouse. A right click starts a style for it">
+                        <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={find}>
+                            <label label="Start" />
+                        </button>
+                    </Row>
+                    <Row title="Inspector" hint="Everything that GTK knows, for experts. Slow while it is open">
                         <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={inspect}>
                             <label label="Open" />
                         </button>

@@ -20,9 +20,10 @@ import { Icon } from "../../../../shared/ui/Icon"
 import { tell } from "../../feedback"
 import { goBack } from "../../nav"
 import { Block, Page, Row, Section } from "../../rows/layout"
+import { findFromSettings } from "./Finder"
 import { hintsFor } from "./hints"
 import { Reference } from "./Reference"
-import { css, selected } from "./state"
+import { chosen, css, selected, setChosen } from "./state"
 import { askForWeb, forgetWebFile, missing, setTypingAddress } from "./web"
 import { WEB_KINDS } from "./WebQuestion"
 
@@ -134,6 +135,7 @@ export function Editor({ id }: { id: StyleId }) {
                 setStyleText(id, editor.buffer.text)
             })
             scroller.set_child(editor)
+            takeChosen()
         })
     }
 
@@ -160,6 +162,15 @@ export function Editor({ id }: { id: StyleId }) {
         timeout(50, () => target.scroll_to_mark(buffer.get_insert(), 0.05, false, 0, 0))
     }
 
+    // Something was chosen on the screen for this style.
+    const takeChosen = () => {
+        const asked = chosen.peek()
+        if (!view || asked?.id !== id) return
+        setChosen(null)
+        pick(asked.code)
+    }
+    onCleanup(chosen.subscribe(takeChosen))
+
     const state = createComputed(() => {
         const errors = problems()[id] ?? []
         const hints = hintsFor(text())
@@ -175,7 +186,15 @@ export function Editor({ id }: { id: StyleId }) {
                 visible={kindOf(id) === "shared"}
                 label="A shared style can't use any files. “Make it mine” in the list lets it use everything."
             />
-            <Reference onPick={pick} />
+            <Reference
+                onPick={pick}
+                onFind={() =>
+                    findFromSettings((code) => {
+                        setChosen({ id, code })
+                        return `css/${id}`
+                    })
+                }
+            />
             <Section title="Style" hint="Saved and shown while you type">
                 <Block>
                     <label

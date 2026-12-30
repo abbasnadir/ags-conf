@@ -71,6 +71,9 @@ function applyCss(colors: Record<string, string>) {
     setCssVars(vars)
 }
 
+/** The whole stylesheet of the shell, with its colors and sizes filled in */
+export const shellCss = () => currentCss
+
 /** The hand-picked colors that are in use, which depends on the mode */
 export const shownOverrides = createComputed(() => colorsFor(settings.theme.overrides(), settings.theme.mode()))
 

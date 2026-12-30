@@ -16,7 +16,8 @@ There are two ways:
 | `styles/sidebar/` | One file per part of the sidebar |
 | `styles/windows/` | One file or folder per window |
 
-To find the file of something you see, open Customize > Custom CSS > Inspector, click it, and search `styles/` for its class.
+To find the file of something you see, open Customize > Custom CSS > Point at a part, move the mouse over it, and search `styles/`
+for the class on the card.
 
 ## Rules
 
