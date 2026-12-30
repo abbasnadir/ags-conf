@@ -44,7 +44,8 @@ that the font itself has.
 What is on the web is never loaded by itself. A pop-up lists every address first, and nothing is downloaded before you say yes.
 It asks again when a downloaded style wants more, or when a website sends the shell to another one. The files are then kept
 in `~/.local/state/ags-shell/css-web`, so the shell doesn't need the web for them anymore. The editor lists them below the
-style, to download them again or delete them. Pictures and fonts can have 30 MB, and styles 5 MB.
+style, to download them again or delete them. After you change an address, the old file is under "Files that you no longer use" until
+you delete it or the shell starts again. Pictures and fonts can have 30 MB, and styles 5 MB.
 
 **Shared styles** may come from somebody else, so they can't use any files, from this PC or the web. `url()`, `@import`, `@font-face` and
 `\` are left out in every spelling. Only a picture that is written into the style itself works, as `url("data:image/png;base64,...")`,

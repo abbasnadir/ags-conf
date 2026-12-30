@@ -124,10 +124,14 @@ function checkContent(kind: WebKind, bytes: Uint8Array) {
     if (kind === "style" && /^\s*<(!doctype|html)/i.test(new TextDecoder().decode(bytes.subarray(0, 200)))) throw new Error("it is a page and not a style")
 }
 
+/** Names of files that are on their way */
+const loading = new Set<string>()
+
 /** Only call this for an address that you said yes to. */
 async function download({ address, kind }: WebFile) {
     const path = webFilePath(address)
     const part = `${path}.part`
+    loading.add(GLib.path_get_basename(part))
     const { [address]: _, ...others } = failed.peek()
     setFailed(others)
     try {
@@ -148,6 +152,8 @@ async function download({ address, kind }: WebFile) {
     } catch (e) {
         GLib.unlink(part)
         setFailed({ ...failed.peek(), [address]: e instanceof GLib.Error || e instanceof Error ? e.message : String(e) })
+    } finally {
+        loading.delete(GLib.path_get_basename(part))
     }
 }
 
@@ -165,12 +171,23 @@ export function deleteWebFile(address: string) {
     setChanges(changes.peek() + 1)
 }
 
-/** Deletes what no style uses anymore. */
-export function cleanWebFiles(used: string[]) {
-    if (!exists(DIR)) return
+/** What was downloaded, but isn't one of these addresses, and its size. Only the file names are known, not where it was from. */
+export function otherWebFiles(used: string[]) {
+    const names: string[] = []
+    let size = 0
+    if (!exists(DIR)) return { names, size }
     const keep = new Set(used.map((address) => GLib.path_get_basename(webFilePath(address))))
-    const all = Gio.File.new_for_path(DIR).enumerate_children("standard::name", Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null)
+    const all = Gio.File.new_for_path(DIR).enumerate_children("standard::name,standard::size", Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null)
     for (let info = all.next_file(null); info; info = all.next_file(null)) {
-        if (!keep.has(info.get_name())) GLib.unlink(`${DIR}/${info.get_name()}`)
+        if (keep.has(info.get_name()) || loading.has(info.get_name())) continue
+        names.push(info.get_name())
+        size += info.get_size()
     }
+    return { names: names.sort(), size }
+}
+
+export function deleteOtherWebFiles(used: string[]) {
+    const { names } = otherWebFiles(used)
+    for (const name of names) GLib.unlink(`${DIR}/${name}`)
+    if (names.length) setChanges(changes.peek() + 1)
 }

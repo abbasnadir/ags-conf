@@ -12,7 +12,7 @@ import { asking } from "../../lib/questions"
 import { gtkProblem, safeCss, singleColons, withoutUnknownVars } from "../../lib/safe-css"
 import { linkAnswers, readShared, sharedFiles, sharedPath, writeShared } from "../../lib/shared-folder"
 import { CACHE_DIR, CONFIG_DIR, debounce, ensureDir, exists, privateDir, readText, STATE_DIR, timeout, writeText } from "../../lib/util"
-import { cleanWebFiles, WebFile, webFileChanges } from "../../lib/web-files"
+import { deleteOtherWebFiles, otherWebFiles, WebFile, webFileChanges } from "../../lib/web-files"
 import { settings } from "../../settings/options"
 import { OwnStyle } from "../../settings/schema"
 import { Option } from "../../settings/store"
@@ -78,6 +78,14 @@ export { problems }
 const [webFiles, setWebFiles] = createState<Record<StyleId, WebFile[]>>({})
 /** What your own styles that are on use from the web, also when it isn't downloaded */
 export { webFiles }
+
+const [allWebFiles, setAllWebFiles] = createState<Record<StyleId, WebFile[]>>({})
+/** The same for all of your own styles, also those that are off */
+export { allWebFiles }
+
+const [unusedWebFiles, setUnusedWebFiles] = createState<{ names: string[]; size: number }>({ names: [], size: 0 })
+/** What was downloaded for an address that no style has anymore */
+export { unusedWebFiles }
 
 const [outsideEdit, setOutsideEdit] = createState<{ id: StyleId | "" }>({ id: "" })
 /** Changes when a file was edited by another program */
@@ -218,7 +226,22 @@ function apply() {
     if (JSON.stringify(errors) !== JSON.stringify(problems.peek())) setProblems(errors)
     // The question about them is one of those that switch the styles off.
     if (!asking.peek() && JSON.stringify(web) !== JSON.stringify(webFiles.peek())) setWebFiles(web)
+    const all = Object.fromEntries(idsOf("own").map((id) => [id, web[id] ?? (active.includes(id) ? [] : webFilesOf(id))]))
+    if (JSON.stringify(all) !== JSON.stringify(allWebFiles.peek())) setAllWebFiles(all)
+    const unused = otherWebFiles(usedAddresses())
+    if (JSON.stringify(unused) !== JSON.stringify(unusedWebFiles.peek())) setUnusedWebFiles(unused)
 }
+
+function webFilesOf(id: StyleId) {
+    const none = () => {}
+    return readOwnCss(styleText(id), baseOf(id), (css) => fillVars(css, none, liveVar), none).web
+}
+
+const usedAddresses = () =>
+    Object.values(allWebFiles.peek())
+        .flat()
+        .map((f) => f.address)
+export const deleteUnusedWebFiles = () => deleteOtherWebFiles(usedAddresses())
 
 function saveNow() {
     for (const id of unsaved) if (write(id, texts.get(id) ?? "")) unsaved.delete(id)
@@ -345,13 +368,6 @@ function watch(kind: StyleKind) {
     monitors.push(monitor)
 }
 
-/** Also keeps what the styles need that are off. */
-function cleanUp() {
-    const none = () => {}
-    const used = idsOf("own").flatMap((id) => readOwnCss(styleText(id), baseOf(id), (css) => fillVars(css, none, liveVar), none).web)
-    cleanWebFiles(used.map((f) => f.address))
-}
-
 export function initCss() {
     const often = crashedOften()
     if (failed >= 2 || often) {
@@ -372,5 +388,5 @@ export function initCss() {
     for (const state of [enabled.get, own.get, styles.get, cssVars, asking, webFileChanges]) state.subscribe(apply)
     linkAnswers.subscribe(() => (readFiles("shared"), apply()))
     KINDS.forEach(watch)
-    timeout(20_000, cleanUp)
+    timeout(20_000, deleteUnusedWebFiles)
 }

@@ -1,6 +1,6 @@
 // Asks before anything is downloaded that your own styles use from the web.
 import { createComputed, createState } from "gnim"
-import { StyleId, styleName, webFiles } from "../../../../shared/services/look/custom-css"
+import { allWebFiles, deleteUnusedWebFiles, StyleId, styleName, webFiles } from "../../../../shared/services/look/custom-css"
 import { notify } from "../../../../shared/services/desktop/notifications"
 import { popupOpen } from "../../../../shared/services/popups"
 import { deleteWebFile, downloadAll, isMissing, movedTo, WebFile, webFileChanges, webFileProblems } from "../../../../shared/lib/web-files"
@@ -55,8 +55,14 @@ function askSoon() {
     }, Math.max(0, readyAt - Date.now()))
 }
 
-export function initWebQuestion() {
+/** Only what is missing right now counts as answered. */
+function forgetAnswers() {
+    answered.clear()
     for (const [id, files] of Object.entries(missing.peek())) setAnswered(id as StyleId, files)
+}
+
+export function initWebQuestion() {
+    forgetAnswers()
     missing.subscribe(askSoon)
     popupOpen("settings").subscribe(() => popupOpen("settings").peek() || refuseWeb())
 }
@@ -94,6 +100,12 @@ export async function allowWeb() {
 
 /** Deletes a file, without asking for it right after that. */
 export function forgetWebFile(file: WebFile) {
-    for (const id of Object.keys(webFiles.peek())) setAnswered(id as StyleId, [file])
+    for (const id of Object.keys(allWebFiles.peek())) setAnswered(id as StyleId, [file])
     deleteWebFile(file.address)
+}
+
+/** Deletes what no style uses. A style that gets one of these addresses again has to ask again. */
+export function deleteUnused() {
+    deleteUnusedWebFiles()
+    forgetAnswers()
 }

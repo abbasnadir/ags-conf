@@ -27,7 +27,7 @@ import { tell } from "../../feedback"
 import { goTo } from "../../nav"
 import { SwitchRow } from "../../rows/controls"
 import { Block, Page, Row, Section } from "../../rows/layout"
-import { Editor } from "./Editor"
+import { Editor, UnusedFiles } from "./Editor"
 import { Examples } from "./Examples"
 import { findFromSettings } from "./Finder"
 import { css, selected, setChosen } from "./state"
@@ -144,6 +144,7 @@ export default function CssPage() {
                 >
                     <StyleList kind="own" />
                     <AddStyle />
+                    <UnusedFiles />
                 </Section>
                 <Section
                     title="Shared styles"
