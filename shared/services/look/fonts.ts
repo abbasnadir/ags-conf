@@ -12,8 +12,43 @@ export type Font = {
     readable: boolean
     /** Can write the language of this PC */
     usual: boolean
+    /** From 100 to 900, sorted */
+    weights: number[]
     /** Some letters of a font that can't write its name */
     sample: string
+}
+
+/** Of nearly all text in styles/ */
+export const USUAL_WEIGHT = 500
+
+/** Name of each weight, and its number in fontconfig */
+export const WEIGHTS: Record<number, { label: string; fc: number }> = {
+    100: { label: "Thin", fc: 0 },
+    200: { label: "Extra light", fc: 40 },
+    300: { label: "Light", fc: 50 },
+    400: { label: "Regular", fc: 80 },
+    500: { label: "Medium", fc: 100 },
+    600: { label: "Semi-bold", fc: 180 },
+    700: { label: "Bold", fc: 200 },
+    800: { label: "Extra bold", fc: 205 },
+    900: { label: "Black", fc: 210 },
+}
+export const ALL_WEIGHTS = Object.keys(WEIGHTS).map(Number)
+
+/** The one that a program takes when the font doesn't have this weight */
+export const nearest = (weights: number[], wanted: number) => weights.reduce((a, b) => (Math.abs(b - wanted) < Math.abs(a - wanted) ? b : a))
+
+/** Those of a font. With only one weight, programs make bold letters themselves. */
+export function weightsOf(name: string) {
+    const weights = fonts().find((f) => plain(f.name) === plain(name))?.weights ?? [400]
+    return weights.length === 1 && weights[0] < 600 ? [...weights, 700] : weights
+}
+
+/** "80" is one weight, and "[0 210]" everything in between. */
+function weightsIn(text: string) {
+    const [from, to = from] = (text.match(/[\d.]+/g) ?? ["80"]).map(Number)
+    const inside = ALL_WEIGHTS.filter((w) => WEIGHTS[w].fc >= from && WEIGHTS[w].fc <= to)
+    return inside.length ? inside : [ALL_WEIGHTS.reduce((a, b) => (Math.abs(WEIGHTS[b].fc - from) < Math.abs(WEIGHTS[a].fc - from) ? b : a))]
 }
 
 const [fonts, setFonts] = createState<Font[]>([])
@@ -81,8 +116,8 @@ export async function findFonts() {
     const found = new Map<string, Omit<Font, "name">>()
     const spellings = new Set<string>()
     let news = 0
-    for (const line of (await sh(["fc-list", "-f", "%{file}\t%{family}\t%{lang}\t%{charset}\n"])).split("\n")) {
-        const [file, families = "", languages = "", charset = ""] = line.split("\t")
+    for (const line of (await sh(["fc-list", "-f", "%{file}\t%{family}\t%{lang}\t%{weight}\t%{charset}\n"])).split("\n")) {
+        const [file, families = "", languages = "", weight = "", charset = ""] = line.split("\t")
         const [name, ...others] = families.split(",").filter(Boolean)
         if (!name) continue
         if (!loaded.has(plain(name)) && !tried.has(file)) {
@@ -98,13 +133,15 @@ export async function findFonts() {
         const all = languages.split("|").map((l) => l.split("-")[0])
         // Swahili only needs A to Z, and English also the letters of words such as "café".
         const readable = all.includes("sw") && !ICONS.test(name)
-        if (found.get(name)?.readable) continue
-        found.set(name, { readable, usual: readable || all.some((l) => l && LANGUAGES.includes(l)), sample: readable ? "" : sampleOf(charset) })
+        const before = found.get(name)
+        const weights = [...new Set([...(before?.weights ?? []), ...weightsIn(weight)])].sort((a, b) => a - b)
+        if (before?.readable) before.weights = weights
+        else found.set(name, { weights, readable, usual: readable || all.some((l) => l && LANGUAGES.includes(l)), sample: readable ? "" : sampleOf(charset) })
     }
     // Without fc-list, there are only those from the start. Kinds that GTK can't draw aren't in here.
     const usable = [...new Set(names())].filter((n) => !GENERIC.includes(plain(n)) && (!found.size || spellings.has(plain(n))))
     known = new Set([...spellings, ...usable.map(plain)])
-    const list = usable.map((name) => ({ name, ...(found.get(name) ?? { readable: !ICONS.test(name), usual: !ICONS.test(name), sample: "" }) }))
+    const list = usable.map((name) => ({ name, ...(found.get(name) ?? { readable: !ICONS.test(name), usual: !ICONS.test(name), weights: [400], sample: "" }) }))
     list.sort((a, b) => a.name.localeCompare(b.name))
     if (JSON.stringify(list) !== JSON.stringify(fonts.peek())) setFonts(list)
     if (news) setAdded(added.peek() + news)

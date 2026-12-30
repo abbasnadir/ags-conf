@@ -1,5 +1,6 @@
 // Customize > Personalization.
 import { Gtk } from "ags/gtk4"
+import { USUAL_WEIGHT } from "../../../../shared/services/look/fonts"
 import { generating, SCHEMES } from "../../../../shared/services/look/palette"
 import { applyLook, switchMode } from "../../../../shared/services/look/saved-themes"
 import { systemFont, terminalFont } from "../../../../shared/services/look/system-fonts"
@@ -64,18 +65,26 @@ export default function ThemePage() {
             <Section title="Shape and text">
                 <SliderRow title="Roundness" option={theme.roundness} min={0} max={1.4} step={0.05} format={percent} />
                 <SliderRow title="Text size" option={theme.fontScale} min={0.8} max={1.3} step={0.05} format={percent} />
-                <FontRow title="Shell font" option={theme.font} usual="Google Sans Flex" />
+                <FontRow
+                    title="Shell font"
+                    option={theme.font}
+                    usual="Google Sans Flex"
+                    style={{ weight: theme.fontWeight, italic: theme.fontItalic }}
+                    usualWeight={USUAL_WEIGHT}
+                />
                 <FontRow
                     title="System font"
                     hint="Your other apps use this font, except for those with a font setting of their own. You may have to restart open apps."
-                    option={systemFont.option}
+                    option={systemFont.family}
+                    style={systemFont}
                     usual={systemFont.usual}
                     visible={systemFont.canSet}
                 />
                 <FontRow
                     title="Terminal font"
                     hint="Terminals and code need a font where every letter has the same width, so you only see those here."
-                    option={terminalFont.option}
+                    option={terminalFont.family}
+                    style={terminalFont}
                     usual={terminalFont.usual}
                     visible={terminalFont.canSet}
                     even
@@ -97,6 +106,8 @@ export default function ThemePage() {
                         "theme.barOpacity": 0.4,
                         "theme.panelOpacity": 0.97,
                         "theme.font": "",
+                        "theme.fontWeight": "",
+                        "theme.fontItalic": false,
                         "theme.fontScale": 1,
                         "theme.pictures": {},
                         "ai.look.background": "",

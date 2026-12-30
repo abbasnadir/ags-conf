@@ -4,7 +4,7 @@ Nothing open. Add new points here.
 
 # Done
 
-- [x] **Fonts from a list**, each written in itself, also for other apps and terminals.
+- [x] **Fonts from a list**, each written in itself, also for other apps and terminals, with its weights and italics.
 - [x] **Sharing shortcuts**: a switch in Customize > Shortcuts, and whoever gets them chooses "Use these" or "Keep mine".
 - [x] **Live values in custom CSS**: a style can draw the battery, the song and others, and replace the clock on the lock screen.
 - [x] **Home page in Customize**: nine big tiles, one per page, with a drawing of where it is on the screen.

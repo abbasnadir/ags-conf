@@ -24,7 +24,7 @@ export async function refreshLoginState() {
 }
 
 /** Nothing else leaves your folder, because everybody on this PC can read the copy. */
-const COPIED = /^(lock\.|theme\.(mode|source|seed|scheme|overrides|roundness|font|fontScale)$|animations\.speed$)/
+const COPIED = /^(lock\.|theme\.(mode|source|seed|scheme|overrides|roundness|font|fontScale|fontWeight|fontItalic)$|animations\.speed$)/
 
 /** Selects a desktop for the next login. The login screen can't be written to in any other way. */
 export const chooseDesktop = (desktop: string) =>

@@ -3,11 +3,13 @@
 // can choose may get in there as it is: use plain() for text, and a file for everything that changes.
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
+import Pango from "gi://Pango"
 import { createState } from "gnim"
 import { parseHex } from "../../shared/lib/color"
 import { hstate } from "../../shared/lib/hyprland"
 import { isPicture, squareImage } from "../../shared/lib/image"
 import { clamp, privateDir, readText, writeText } from "../../shared/lib/util"
+import { USUAL_WEIGHT } from "../../shared/services/look/fonts"
 import { palette } from "../../shared/services/look/palette"
 import { animated, lockCurve } from "../../shared/settings/animations"
 import { shortTime } from "../../shared/settings/clock"
@@ -146,13 +148,28 @@ export function readClockRoom() {
     setClockRoom(line ? Number(line.slice(ROOM.length)) || null : null)
 }
 
+/** The name of a font with its weight, 0 = the usual one */
+function styled(family: string, weight: number, isItalic: boolean) {
+    if (!weight && !isItalic) return family
+    const font = new Pango.FontDescription()
+    font.set_family(family)
+    if (weight) font.set_weight(weight)
+    if (isItalic) font.set_style(Pango.Style.ITALIC)
+    return font.to_string()
+}
+
+/** hyprlock cuts off what leans out of its text, so slanted letters need some room on both sides. */
+const roomy = (text: string) => (settings.theme.fontItalic.peek() ? text.replace(/^.*$/gm, "\u2009$&\u2009") : text)
+
 /** Sizes are in pixels of the screen, so they grow with its scale. `onClock` gets the place that is left for `ownHeight`. */
 function widgets(monitor: string, scale: number, squareFace: string, ownHeight: number | null, onClock?: (place: Values) => void) {
     const c = colors()
     const px = (value: number) => Math.round(value * scale)
     /** Pango wants points */
     const pt = (value: number) => Math.max(1, Math.round(value * scale * 0.75))
-    const font = fontName(settings.theme.font.peek()) || "Google Sans Flex"
+    const family = fontName(settings.theme.font.peek()) || "Google Sans Flex"
+    const [weight, isItalic] = [Number(settings.theme.fontWeight.peek()), settings.theme.fontItalic.peek()]
+    const font = styled(family, weight, isItalic)
     const label = (text: string, size: number, color: string, values: Values) =>
         block("label", { monitor, text, font_size: pt(size), font_family: font, color, text_align: "center", zindex: 2, ...values })
     const icon = (name: string, size: number, color: string, values: Values) =>
@@ -169,7 +186,8 @@ function widgets(monitor: string, scale: number, squareFace: string, ownHeight: 
             gap: 0,
             draw: (place) =>
                 label(`cmd[update:1000] date +"$(cat ${FOLDER}/time)"`, size, rgba(c.clock), {
-                    font_family: fontName(lock.clockFont.peek()) || font,
+                    // Its weight is in the text, see writeFormats.
+                    font_family: styled(fontName(lock.clockFont.peek()) || family, 0, isItalic),
                     shadow_passes: 2,
                     shadow_size: 6,
                     shadow_color: rgba("#000000", 0.5),
@@ -185,7 +203,7 @@ function widgets(monitor: string, scale: number, squareFace: string, ownHeight: 
     const own = lock.text.peek().trim()
     if (isUsual && own) {
         const height = own.split("\n").length * 16 * LINE
-        top.push({ height, gap: 10, draw: (place) => label(plain(own), 16, rgba(c.text, 0.9), place) })
+        top.push({ height, gap: 10, draw: (place) => label(roomy(plain(own)), 16, rgba(c.text, 0.9), place) })
     }
 
     const bottom: Part[] = []
@@ -206,7 +224,7 @@ function widgets(monitor: string, scale: number, squareFace: string, ownHeight: 
         })
     }
     if (lock.userName.peek()) {
-        const name = `<span weight="600">${plain(realName())}</span>`
+        const name = `<span weight="${clamp(600 + (weight ? weight - USUAL_WEIGHT : 0), 100, 900)}">${roomy(plain(realName()))}</span>`
         bottom.push({ height: 18 * LINE, gap: 10, draw: (place) => label(name, 18, rgba(c.text), place) })
     }
     bottom.push({ height: FIELD_HEIGHT, gap: 10, draw: field })
@@ -232,7 +250,7 @@ function widgets(monitor: string, scale: number, squareFace: string, ownHeight: 
             dots_size: 0.26,
             dots_spacing: 0.35,
             fade_on_empty: false,
-            placeholder_text: plain(lock.prompt.peek() || "Password"),
+            placeholder_text: roomy(plain(lock.prompt.peek() || "Password")),
             check_text: "Checking…",
             // Also says how long you have to wait after too many wrong ones.
             fail_text: "$FAIL",
@@ -323,8 +341,8 @@ function writeFormats() {
     const weight = Number(lock.clockWeight.peek())
     // `date` gets these as text, and Pango reads what comes out.
     const shown = stacked ? time.replace("%-I", "%I").replace(":", "\n") : time
-    writeText(`${FOLDER}/time`, `<span weight="${weight}"${stacked ? ' line_height="0.8"' : ""}>${shown}</span>`)
-    writeText(`${FOLDER}/date`, lock.date.peek().replace(/&/g, "&amp;").replace(/</g, "&lt;"))
+    writeText(`${FOLDER}/time`, `<span weight="${weight}"${stacked ? ' line_height="0.8"' : ""}>${roomy(shown)}</span>`)
+    writeText(`${FOLDER}/date`, roomy(lock.date.peek().replace(/&/g, "&amp;").replace(/</g, "&lt;")))
 }
 
 function save(config: string) {

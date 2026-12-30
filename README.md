@@ -123,7 +123,7 @@ It starts with a tile for each page, with a small drawing of where on the screen
 single option. Until the shell restarts, it opens again where you left it.
 
 - **Personalization**: the whole shell. Ready-made themes, each in dark and light with matching wallpapers, your own
-  saved themes, single colors (also of the boxes behind things, and of what is open), roundness, the font of the shell, of other apps and of terminals, screen corners, and animations of the shell and of windows.
+  saved themes, single colors (also of the boxes behind things, and of what is open), roundness, the font, weight and italics of the shell, of other apps and of terminals, screen corners, and animations of the shell and of windows.
   - **Wallpaper**: the picture, how it fills the screen, its folder, and a new one every hour or day.
 - **Lock screen**: picture, blur and darkness, place, clock, date, your own text and picture, the password field, and
   which parts are shown. "Show it" opens it, and any key closes it.
@@ -205,6 +205,9 @@ It follows what you change in Customize: the shell copies the look, the picture 
 - **Wallpapers**: add, rename, edit or delete pictures while the shell runs, it follows. Pictures that you use
   are copied to `~/.config/ags-shell/pictures`, so deleting one doesn't leave you with a black screen.
   The copies don't have the notes that phones hide in photos, such as the place and date. Yours stay as they are.
+- **Fonts**: the system font and the terminal font are not saved with the shell. They are in the settings of the desktop and in
+  `~/.config/fontconfig/conf.d/60-ags-shell-*.conf`, which "Default" deletes again. A font that an app chooses itself stays.
+  kitty always takes the regular weight; for another one, set `font_family` in its `kitty.conf`.
 - **Your files**: there are three folders, and each has one job.
 
   | Folder | What is in it | When you delete it |

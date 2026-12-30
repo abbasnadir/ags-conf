@@ -4,10 +4,10 @@ import { createComputed } from "gnim"
 import { IS_LOGIN } from "../../lib/allowed"
 import { applyOverrides, ColorOverrides, ColorRole, contrast, hexToHsl, refine } from "../../lib/color"
 import { currentTool } from "../../lib/tools"
-import { CACHE_DIR, debounce, ensureDir, exists, readText, sh, writeText } from "../../lib/util"
+import { CACHE_DIR, clamp, debounce, ensureDir, exists, readText, sh, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { setGtkMode, writeAppColors } from "./app-colors"
-import { addedFonts } from "./fonts"
+import { addedFonts, USUAL_WEIGHT } from "./fonts"
 import { itemCss } from "./item-css"
 import { lockCss } from "./lock-css"
 import {
@@ -49,6 +49,15 @@ function applyCss(colors: Record<string, string>) {
     if (scale !== 1) {
         css = css.replace(/font-size:\s*([\d.]+)px/g, (_, px) => `font-size: ${(Number(px) * scale).toFixed(1)}px`)
     }
+    const weight = Number(settings.theme.fontWeight.peek()) || USUAL_WEIGHT
+    const change = weight - USUAL_WEIGHT
+    if (change) {
+        css = css.replace(/font-weight:\s*(\d+)/g, (_, w) => `font-weight: ${clamp(Number(w) + change, 100, 900)}`)
+        css += `\nwindow, popover, tooltip { font-weight: ${clamp(400 + change, 100, 900)}; }\n`
+        // GTK makes these bold itself.
+        css += `button { font-weight: ${clamp(700 + change, 100, 900)}; }\n`
+    }
+    if (settings.theme.fontItalic.peek()) css += "\nwindow, popover, tooltip { font-style: italic; }\n.icon { font-style: normal; }\n"
     const aiScale = settings.ai.look.fontScale.peek()
     if (aiScale !== 1) {
         css = css.replace(/([^{}]*\.ai-[^{}]*\{)([^{}]*)/g, (_, selector, rules: string) =>
@@ -173,6 +182,8 @@ export function initTheme(css: string) {
         settings.theme.barOpacity,
         settings.theme.panelOpacity,
         settings.theme.font,
+        settings.theme.fontWeight,
+        settings.theme.fontItalic,
         settings.theme.fontScale,
         settings.bar.height,
         settings.bar.padding,

@@ -1,11 +1,12 @@
 // Row to pick one of the installed fonts, each written in itself. Those that can't write their name show other letters.
 import { Gtk } from "ags/gtk4"
-import { createComputed, createState, onCleanup } from "gnim"
+import { Accessor, createComputed, createState, onCleanup } from "gnim"
 import Pango from "gi://Pango"
 import { timeout } from "../../../shared/lib/util"
-import { findFonts, Font, fonts, isEven, isInstalled } from "../../../shared/services/look/fonts"
+import { ALL_WEIGHTS, findFonts, Font, fonts, isEven, isInstalled, nearest, WEIGHTS, weightsOf } from "../../../shared/services/look/fonts"
 import { Option } from "../../../shared/settings/store"
-import { Disclosure, Visible } from "./layout"
+import { SwitchRow } from "./controls"
+import { Disclosure, Row, Visible } from "./layout"
 
 /** For names that their own font can't write. The font of the shell can be a hard to read one. */
 const NEUTRAL = "Google Sans Flex, Adwaita Sans, Noto Sans, sans-serif"
@@ -16,7 +17,37 @@ const written = (family: string) => {
     return look
 }
 
-function FontList({ option, even }: { option: Option<string>; even: boolean }) {
+type Style = { weight: Option<string>; italic: Option<boolean> }
+
+/** Only the weights that the font has */
+function StyleRows({ family, weight, italic, usualWeight }: Style & { family: Accessor<string>; usualWeight: number }) {
+    const weights = createComputed(() => weightsOf(family()))
+    const active = createComputed(() => nearest(weights(), Number(weight()) || usualWeight))
+    return (
+        <box orientation={Gtk.Orientation.VERTICAL}>
+            <Row title="Weight" visible={weights((all) => all.length > 1)}>
+                <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} maxChildrenPerLine={weights((all) => all.length)} columnSpacing={6} rowSpacing={6} halign={Gtk.Align.END}>
+                    {ALL_WEIGHTS.map((w) => (
+                        <Gtk.FlowBoxChild visible={weights((all) => all.includes(w))} focusable={false}>
+                            <button class={active((a) => `chip ${a === w ? "active" : ""}`)} onClicked={() => weight.set(String(w))}>
+                                <label label={WEIGHTS[w].label} />
+                            </button>
+                        </Gtk.FlowBoxChild>
+                    ))}
+                </Gtk.FlowBox>
+            </Row>
+            <SwitchRow title="Italic" option={italic} />
+        </box>
+    )
+}
+
+function FontList({ option, even, style }: { option: Option<string>; even: boolean; style?: Style }) {
+    const isChanged = createComputed(() => option() !== "" || !!style?.weight() || !!style?.italic())
+    const reset = () => {
+        option.set("")
+        style?.weight.set("")
+        style?.italic.set(false)
+    }
     /** Also those that can't write the language of this PC */
     const [all, setAll] = createState(false)
     const [hidden, setHidden] = createState(0)
@@ -64,7 +95,7 @@ function FontList({ option, even }: { option: Option<string>; even: boolean }) {
         <box orientation={Gtk.Orientation.VERTICAL} spacing={8} hexpand>
             <box spacing={8}>
                 <Gtk.SearchEntry $={(self) => (search = self)} hexpand placeholderText="Search" onSearchChanged={fill} />
-                <button class="pill-button" valign={Gtk.Align.CENTER} visible={option.get((name) => name !== "")} onClicked={() => option.set("")}>
+                <button class="pill-button" valign={Gtk.Align.CENTER} visible={isChanged} onClicked={reset}>
                     <label label="Default" />
                 </button>
             </box>
@@ -96,6 +127,8 @@ export function FontRow({
     option,
     usual,
     even = false,
+    style,
+    usualWeight = 400,
     visible = true,
 }: {
     title: string
@@ -105,6 +138,9 @@ export function FontRow({
     usual: string
     /** Only those where every letter has the same width */
     even?: boolean
+    /** For fonts whose weight can be changed too */
+    style?: Style
+    usualWeight?: number
     visible?: Visible
 }) {
     const value = createComputed(() => {
@@ -122,8 +158,9 @@ export function FontRow({
         })
     return (
         <Disclosure title={title} hint={hint} visible={visible} onOpen={show} end={(<label class="row-value" label={value} ellipsize={Pango.EllipsizeMode.END} $={(self) => self.connect("map", findFonts)} />) as JSX.Element}>
-            <box $={(self) => (list = self)}>
-                <FontList option={option} even={even} />
+            <box orientation={Gtk.Orientation.VERTICAL} spacing={10} $={(self) => (list = self)}>
+                <FontList option={option} even={even} style={style} />
+                {style && <StyleRows {...style} family={option.get((name) => name || usual)} usualWeight={usualWeight} />}
             </box>
         </Disclosure>
     )

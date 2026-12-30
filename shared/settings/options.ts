@@ -53,6 +53,9 @@ export const settings = {
         panelOpacity: opt("theme.panelOpacity", 0.97, between(0, 1)),
         /** empty = the default font */
         font: opt("theme.font", "", line),
+        /** of normal text, "" = as designed. What is bolder or lighter changes as much. */
+        fontWeight: opt<string>("theme.fontWeight", "", oneOf("", "100", "200", "300", "400", "500", "600", "700", "800", "900")),
+        fontItalic: opt("theme.fontItalic", false),
         fontScale: opt("theme.fontScale", 1, between(0.5, 2)),
         saved: opt("theme.saved", [], savedThemes),
         /** ready-made themes also change the wallpaper */
