@@ -4,6 +4,7 @@ import { animated, lockCurve } from "../../settings/animations"
 import { edgeOptions } from "../../settings/bar"
 import { settings } from "../../settings/options"
 import { BarEdge } from "../../settings/types"
+import { fontFamily } from "./fonts"
 
 // GTK's CSS variables don't resolve reliably across layer-shell windows (and never inside
 // gradients), so the stylesheet is compiled with var(--name) placeholders and the palette
@@ -54,8 +55,8 @@ export function styleVars() {
     vars["r-workspace"] = `${xs && xs + 2}px`
     vars["r-minimap-window"] = `${Math.max(0, xs - 1)}px`
     vars["r-overview-window"] = `${Math.max(0, parseFloat(vars["r-md"]) - 4)}px`
-    const font = t.font.peek().replace(/["\\;{}]/g, "").trim()
-    if (font) vars.font = `"${font}", ${defaults.font}`
+    const font = fontFamily(t.font.peek())
+    if (font) vars.font = `${font}, ${defaults.font}`
     return vars
 }
 

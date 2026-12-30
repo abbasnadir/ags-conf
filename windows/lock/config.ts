@@ -34,7 +34,7 @@ const block = (name: string, values: Values) =>
 /** Letters and numbers stay, everything else becomes its number. Two # are one, because one starts a comment. */
 const plain = (text: string) => text.replace(/[^\p{L}\p{N} ]/gu, (c) => `&##${c.codePointAt(0)};`)
 
-const fontName = (name: string) => name.replace(/[^\p{L}\p{N} -]/gu, "").trim()
+const fontName = (name: string) => name.replace(/[^\p{L}\p{N} ._+&-]/gu, "").trim()
 
 function rgba(color: string, opacity = 1) {
     const alpha = Math.round(clamp(opacity, 0, 1) * 255)

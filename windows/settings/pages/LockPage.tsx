@@ -17,6 +17,7 @@ import { resetOptions } from "../../../shared/settings/store"
 import { Icon } from "../../../shared/ui/Icon"
 import { tell } from "../feedback"
 import { ColorRow } from "../rows/ColorRow"
+import { FontRow } from "../rows/FontRow"
 import { choosePicture, PictureRow } from "../rows/ImageRow"
 import { ChipsRow, ChoiceRow, percent, px, SliderRow, SwitchRow, TextRow } from "../rows/controls"
 import { Block, Page, Row, Section } from "../rows/layout"
@@ -150,7 +151,7 @@ function ClockAndDate() {
                 ]}
                 visible={on}
             />
-            <TextRow title="Font" hint="You can enter the name of any installed font." option={lock.clockFont} placeholder="Default" width={24} visible={on} />
+            <FontRow title="Font" option={lock.clockFont} usual="Default" visible={on} />
             <ColorRow title="Color of the clock" option={lock.clockColor} usualColor={lock.textColor.get((c) => c || "#ffffff")} visible={on} />
             <ChipsRow title="Date" option={lock.date} options={DATES.map((f) => ({ id: f, label: (f && formatNow(f)) || "None" }))} />
             <SliderRow title="Size of the date" option={lock.dateSize} min={12} max={48} step={1} format={px} visible={lock.date.get((d) => d !== "")} />

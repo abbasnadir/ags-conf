@@ -7,6 +7,7 @@ import { currentTool } from "../../lib/tools"
 import { CACHE_DIR, debounce, ensureDir, exists, readText, sh, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { setGtkMode, writeAppColors } from "./app-colors"
+import { addedFonts } from "./fonts"
 import { itemCss } from "./item-css"
 import { lockCss } from "./lock-css"
 import {
@@ -33,6 +34,7 @@ let data = parsePalette(saved)
 let madeFrom: string | undefined = data && JSON.parse(saved!).from
 
 function source() {
+    addedFonts.subscribe(refreshStyle)
     const { source, seed, scheme } = settings.theme
     return `${scheme.peek()} ${source.peek() === "color" ? seed.peek() : settings.wallpaper.current.peek()}`
 }

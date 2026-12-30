@@ -194,6 +194,26 @@
     }
 }
 
+.font-list {
+    listview {
+        background-color: transparent;
+        color: c(on-surface);
+    }
+    row {
+        min-height: 36px;
+        padding: 0 12px;
+        border-radius: $r-sm;
+        font-size: 16px;
+        &:hover {
+            background-color: ca(on-surface, 0.08);
+        }
+        &:selected {
+            background-color: c(secondary-container);
+            color: c(on-secondary-container);
+        }
+    }
+}
+
 .settings .slider-value {
     font-size: 12px;
     color: c(on-surface-variant);

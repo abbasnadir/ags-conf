@@ -1,6 +1,7 @@
 // Turns the options of the lock screen into styles for the login screen and the buttons. What is always the same is in styles/windows/_lock.scss.
 import { contrast, parseHex } from "../../lib/color"
 import { settings } from "../../settings/options"
+import { fontFamily } from "./fonts"
 import { palette } from "./palette"
 
 const FIELDS = {
@@ -51,7 +52,7 @@ export function lockCss() {
 
     const text = own(l.textColor.peek())
     const clock = own(l.clockColor.peek()) ?? text
-    const font = l.clockFont.peek().replace(/["\\;{}]/g, "").trim()
+    const font = fontFamily(l.clockFont.peek())
     const button = own(l.buttonColor.peek()) ?? colors.primary ?? "#8ab4f8"
     const onButton = contrast("#ffffff", button) > contrast("#101010", button) ? "#ffffff" : "#101010"
     const field = `alpha(${own(l.fieldColor.peek()) ?? colors.surface_container_high ?? "#202020"}, ${Number(l.fieldOpacity.peek())})`
@@ -67,7 +68,7 @@ export function lockCss() {
             ".lock-time",
             `font-size: ${px(l.clockSize.peek())}; font-weight: ${Number(l.clockWeight.peek())}; line-height: ${l.clockStyle.peek() === "stacked" ? 0.8 : 1};`,
             clock && `color: ${clock};`,
-            font && `font-family: "${font}";`,
+            font && `font-family: ${font};`,
         ),
         rule(".lock-date", `font-size: ${px(l.dateSize.peek())};`),
         rule(".lock-avatar, .lock-avatar .lock-avatar-img", `min-width: ${size}; min-height: ${size};`),

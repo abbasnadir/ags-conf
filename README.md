@@ -123,7 +123,7 @@ It starts with a tile for each page, with a small drawing of where on the screen
 single option. Until the shell restarts, it opens again where you left it.
 
 - **Personalization**: the whole shell. Ready-made themes, each in dark and light with matching wallpapers, your own
-  saved themes, single colors (also of the boxes behind things, and of what is open), roundness, font, screen corners, and animations of the shell and of windows.
+  saved themes, single colors (also of the boxes behind things, and of what is open), roundness, the font of the shell and of other apps, screen corners, and animations of the shell and of windows.
   - **Wallpaper**: the picture, how it fills the screen, its folder, and a new one every hour or day.
 - **Lock screen**: picture, blur and darkness, place, clock, date, your own text and picture, the password field, and
   which parts are shown. "Show it" opens it, and any key closes it.

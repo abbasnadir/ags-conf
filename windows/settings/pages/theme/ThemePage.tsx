@@ -2,12 +2,14 @@
 import { Gtk } from "ags/gtk4"
 import { generating, SCHEMES } from "../../../../shared/services/look/palette"
 import { applyLook, switchMode } from "../../../../shared/services/look/saved-themes"
+import { canSetSystemFont, systemFont, usualSystemFont } from "../../../../shared/services/look/system-font"
 import { regenerate } from "../../../../shared/services/look/theme"
 import { settings } from "../../../../shared/settings/options"
 import { Segmented } from "../../../../shared/ui/Segmented"
 import { goOn, goTo } from "../../nav"
+import { FontRow } from "../../rows/FontRow"
 import { UndoButton } from "../../rows/UndoButton"
-import { percent, px, SliderRow, SwitchRow, TextRow } from "../../rows/controls"
+import { percent, px, SliderRow, SwitchRow } from "../../rows/controls"
 import { LinkRow, Page, Row, Section } from "../../rows/layout"
 import { Animations } from "./Animations"
 import { ColorEditor } from "./ColorEditor"
@@ -62,7 +64,14 @@ export default function ThemePage() {
             <Section title="Shape and text">
                 <SliderRow title="Roundness" option={theme.roundness} min={0} max={1.4} step={0.05} format={percent} />
                 <SliderRow title="Text size" option={theme.fontScale} min={0.8} max={1.3} step={0.05} format={percent} />
-                <TextRow title="Font" hint="You can enter the name of any installed font." option={theme.font} placeholder="Google Sans Flex" width={24} />
+                <FontRow title="Shell font" option={theme.font} usual="Google Sans Flex" />
+                <FontRow
+                    title="System font"
+                    hint="Apps made with GTK, such as many file managers, use this font. Other apps can have a font setting of their own."
+                    option={systemFont}
+                    usual={usualSystemFont}
+                    visible={canSetSystemFont}
+                />
                 <SwitchRow title="Rounded screen corners" option={corners.enabled} />
                 <SliderRow title="Size of the screen corners" option={corners.radius} min={6} max={40} step={1} format={px} visible={corners.enabled.get} />
             </Section>
