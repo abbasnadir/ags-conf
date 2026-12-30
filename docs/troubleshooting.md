@@ -35,8 +35,21 @@ one it is.
 
 The rule used to be called `90-ags-hp-controls.rules`. An installed one keeps working.
 
-To try changes without touching fans, power profile, refresh rate, brightness or GPU mode, start it
+To try changes without touching fans, power profile, refresh rate, brightness, GPU mode or the login screen, start it
 with `AGS_SHELL_SAFE=1 system/run.sh`.
+
+## Other programs that do the same
+
+The shell replaces some programs that you may start in `hyprland.lua`. Take them out there, or you have both:
+
+| Program | What happens |
+| --- | --- |
+| Waybar and other bars | Both bars are shown, below each other |
+| Dunst, Mako, SwayNC | The shell stops them when it starts, because only one program can show notifications |
+| `hypridle`, `swayidle` | Yours keeps running. "Lock and sleep automatically" in Customize > Power only works after you stop it |
+| `hyprsunset`, `wlsunset`, `gammastep` | Night light stops yours when you switch it on or off |
+| `awww`, `swww`, `hyprpaper`, `swaybg` | The shell uses one of them for the wallpaper, see Customize > System > Programs. A second one can cover it |
+| `cliphist` | The shell starts it for the clipboard history. Your own line for it isn't needed |
 
 ## Web tab on Ubuntu
 

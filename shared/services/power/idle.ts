@@ -64,7 +64,7 @@ const sync = debounce(300, async () => {
     if (!program || !wanted) return
 
     // The old one needs a moment to be gone.
-    const others = await sh(["bash", "-c", "sleep 0.3; pgrep -x 'hypridle|swayidle' || true"])
+    const others = await sh(["bash", "-c", "sleep 0.3; pgrep -u $UID -x 'hypridle|swayidle' || true"])
     if (current !== wanted) return
     setOtherRunning(others.trim() !== "")
     if (others.trim()) {

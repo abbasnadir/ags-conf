@@ -27,7 +27,7 @@ interface Tool {
 const choice = (id: string, run: string, label = id, bins = [id]): Choice => ({ id, label, bins, run })
 
 const wallpaperDaemon = (bin: string) =>
-    `pgrep -x ${bin}-daemon >/dev/null || setsid -f ${bin}-daemon >/dev/null 2>&1; ` +
+    `pgrep -u $UID -x ${bin}-daemon >/dev/null || setsid -f ${bin}-daemon >/dev/null 2>&1; ` +
     `for i in $(seq 30); do ${bin} query >/dev/null 2>&1 && break; sleep 0.1; done; ` +
     `${bin} img {file} --transition-type {transition} --transition-duration 1.2 --transition-fps 60 --transition-pos top-right --resize {resize}`
 
@@ -75,7 +75,7 @@ const TOOLS = {
             choice("swww", wallpaperDaemon("swww"), "swww", ["swww", "swww-daemon"]),
             choice(
                 "hyprpaper",
-                "pgrep -x hyprpaper >/dev/null || { setsid -f hyprpaper >/dev/null 2>&1; sleep 1; }; " +
+                "pgrep -u $UID -x hyprpaper >/dev/null || { setsid -f hyprpaper >/dev/null 2>&1; sleep 1; }; " +
                     // Version 0.8 replaced "reload" with "wallpaper".
                     "hyprctl hyprpaper reload ,{file} | grep -qx ok || hyprctl hyprpaper wallpaper ,{file},{cover}",
             ),
