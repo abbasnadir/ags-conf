@@ -36,22 +36,23 @@ const setAnswered = (id: StyleId, files: WebFile[]) => files.forEach((f) => answ
 const isOpen = () => popupOpen("settings").peek() && page.peek() === "css"
 
 let timer: ReturnType<typeof setTimeout> | null = null
-let typing = false
-/** While an address is typed, a pause is no reason to ask about the half of it. */
-export const setTypingAddress = (value: boolean) => (typing = value)
+let readyAt = 0
+/** Holds the question back for some milliseconds while somebody types, or it would be about the half of an address. */
+export const waitToAsk = (ms: number) => (readyAt = Date.now() + ms)
 
 function askSoon() {
     if (timer) clearTimeout(timer)
     timer = setTimeout(() => {
         timer = null
         if (question.peek()) return
+        if (readyAt > Date.now()) return askSoon()
         for (const [id, files] of Object.entries(missing.peek()) as [StyleId, WebFile[]][]) {
             if (files.every((f) => answered.has(keyOf(id, f)))) continue
             if (isOpen()) return setQuestion({ id, files })
             setAnswered(id, files)
             notify(`“${styleName(id)}” needs files from the web`, "Open Customize > Custom CSS to choose if you want to download them.")
         }
-    }, typing ? 4000 : 700)
+    }, Math.max(0, readyAt - Date.now()))
 }
 
 export function initWebQuestion() {

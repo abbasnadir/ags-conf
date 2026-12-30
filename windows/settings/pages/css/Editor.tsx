@@ -24,7 +24,7 @@ import { findFromSettings } from "./Finder"
 import { hintsFor } from "./hints"
 import { Reference } from "./Reference"
 import { chosen, css, selected, setChosen } from "./state"
-import { askForWeb, forgetWebFile, missing, setTypingAddress } from "./web"
+import { askForWeb, forgetWebFile, missing, waitToAsk } from "./web"
 import { WEB_KINDS } from "./WebQuestion"
 
 /** With line numbers and colors when gtksourceview5 is installed. */
@@ -46,10 +46,10 @@ async function createEditor(): Promise<Gtk.TextView> {
 /** With as many letters as GTK counts, for which an emoji is one and not two. */
 const textIn = (buffer: Gtk.TextBuffer) => buffer.text.replace(/[\u{10000}-\u{10ffff}]/gu, "_")
 
-/** Whether the cursor is in a line with a web address */
-function isOnAddress(buffer: Gtk.TextBuffer) {
+/** Whether the cursor is in a web address, which may not be finished */
+function isInAddress(buffer: Gtk.TextBuffer) {
     const before = textIn(buffer).slice(0, buffer.cursorPosition)
-    return /https?:/i.test(before.slice(before.lastIndexOf("\n") + 1))
+    return /https?:[^\s"')]*$/i.test(before.slice(before.lastIndexOf("\n") + 1))
 }
 
 /** Where a state such as :hover goes: right after the selector of the rule at the cursor. -1 = there is none. */
@@ -129,10 +129,14 @@ export function Editor({ id }: { id: StyleId }) {
             editor.monospace = true
             editor.topMargin = editor.bottomMargin = editor.leftMargin = editor.rightMargin = 8
             showText()
+            // Several letters at once were pasted or dropped, so they are finished.
+            let typing = true
+            editor.buffer.connect("insert-text", (_, __, added: string) => void (typing = [...added].length < 2))
             editor.buffer.connect("changed", () => {
-                setTypingAddress(isOnAddress(editor.buffer))
+                waitToAsk(!typing ? 0 : isInAddress(editor.buffer) ? 2500 : 700)
                 setText(editor.buffer.text)
-                setStyleText(id, editor.buffer.text)
+                setStyleText(id, editor.buffer.text, typing)
+                typing = true
             })
             scroller.set_child(editor)
             takeChosen()

@@ -220,16 +220,19 @@ function apply() {
     if (!asking.peek() && JSON.stringify(web) !== JSON.stringify(webFiles.peek())) setWebFiles(web)
 }
 
-const save = debounce(350, () => {
+function saveNow() {
     for (const id of unsaved) if (write(id, texts.get(id) ?? "")) unsaved.delete(id)
     apply()
-})
+}
+const save = debounce(350, saveNow)
 
-export function setStyleText(id: StyleId, text: string) {
+/** `typing` false = it's finished, so there is nothing to wait for */
+export function setStyleText(id: StyleId, text: string, typing = true) {
     if (text === texts.get(id)) return
     texts.set(id, text)
     unsaved.add(id)
-    save()
+    if (typing) save()
+    else saveNow()
 }
 
 /** Picks up files that were added, removed or edited by another program. */
