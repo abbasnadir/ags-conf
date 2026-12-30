@@ -25,7 +25,7 @@ A rule is a selector and the things to change:
 - `.name` picks everything with that class, `#name` one single widget, `button` a type of widget.
 - `.a .b` is a `.b` somewhere inside an `.a`. `.a.b` has both classes.
 - When two rules set the same thing, the more specific selector wins. With equally specific ones, the
-  later style wins. Your styles always win over the ones of the shell, and `!important` doesn't exist.
+  later style wins. Your styles always win over the ones of the shell and of its themes, and `!important` doesn't exist.
 - A state such as `:hover` goes right after the name, without a space: `.clock:hover`. With a space it's for everything inside.
 - If a style makes the shell unusable: `ags request css off`, fix it, then `ags request css on`. If the shell stops
   twice right after loading your styles, or three times within an hour, they are switched off at the next start.
@@ -121,6 +121,28 @@ The bars and what's in them. Every item has a name that starts with #item-, wher
 | `.corner-screen` | Rounded corners of the screen |
 | `.corner` | Both kinds of corners |
 | `.corner-window` | Invisible window around a corner |
+
+## Next to the bars
+
+Room for pictures next to a bar, such as plants that hang from it. It's empty until a style uses one of these names, and clicks go
+through it. Give a part a size with min-width and min-height, and a picture with background. The Forest and Panda themes are made with them.
+
+| Selector | What it is |
+| --- | --- |
+| `.decor` | Everything next to a bar. `.decor.top` hangs below the top bar, `.decor.bottom` stands on the bottom bar |
+| `.decor.full` | Next to a bar with this shape. Also `.floating` and `.islands` |
+| `.decor-strip` | Strip along the bar. Windows start after it |
+| `.decor-over` | Strip after that one. It lies over windows |
+| `.decor-front` | Layer with all parts. A negative margin at the side of the bar brings them in front of the bar |
+| `.decor-parts` | Row with all parts, inside of that layer |
+| `.decor-left` | Six parts at the left. Also `.decor-center` and `.decor-right` |
+| `.decor-part` | One part, `.part-1` to `.part-6` |
+| `.decor-shape` | The picture of a part |
+| `.decor-drop` | A small thing at the end of a part, such as a leaf that falls |
+| `.decor-part.touched` | Part under the mouse. If a style uses this, the part should move away or fade |
+| `.touched.from-left` | The mouse came from the left. Also `.from-right` |
+| `.decor.over-windows` | While windows are open on the workspace |
+| `.decor.shaken` | For a moment after you went to another workspace |
 
 ## Workspaces in the bar
 
@@ -739,7 +761,7 @@ linear-gradient(to right, var(--primary) calc(var(--battery) * 1%), transparent 
 | `var(--hour)` | Hour, 0 to 23 |
 | `var(--minute)` | Minute, 0 to 59 |
 | `var(--second)` | Second, 0 to 59 |
-| `var(--battery)` | Charge, 0 to 100 |
+| `var(--battery)` | Charge, 0 to 100. Always 100 without a battery |
 | `var(--volume)` | Volume, 0 to 100. Muted is 0 |
 | `var(--brightness)` | Brightness of the screen, 0 to 100 |
 | `var(--cpu)` | Use of the processor, 0 to 100 |

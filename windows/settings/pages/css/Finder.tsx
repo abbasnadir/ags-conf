@@ -51,7 +51,7 @@ function Rules({ values }: { values: Value[] }) {
                         <label
                             class="hint"
                             visible={rule.inherited || !!rule.style}
-                            label={rule.style ? `your style “${ellipsize(styleName(rule.style as StyleId), 24)}”` : "inherited"}
+                            label={rule.style.startsWith("theme/") ? "your theme" : rule.style ? `your style “${ellipsize(styleName(rule.style as StyleId), 24)}”` : "inherited"}
                         />
                     </box>
                     {rule.values.map((v) => (

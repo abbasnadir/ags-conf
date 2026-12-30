@@ -1,0 +1,301 @@
+/* The Forest theme: an old, dark pine forest. Moss and algae grow over the bars, vines and shrubs hang from the top one, and
+   the bottom one is the forest floor. Shrubs and ferns draw back from the mouse, vines swing, and mushrooms light up. Dead
+   twigs reach into the windows of the shell. The pictures are made by scripts/make-forest.py, twice as big as they are
+   shown. attribution.txt says whose photos they are made of. */
+
+/* --- bars: dark green, a bit see-through, with moss that is thick at their edge */
+
+.bar.top,
+.bar.bottom {
+    background-size: 1024px 60px;
+    background-repeat: repeat-x;
+}
+.bar.top {
+    background-color: alpha(alpha(#142a18, var(--bar-alpha-top)), 0.72);
+    background-image: url("moss-top.png");
+    background-position: 0 100%;
+}
+.bar.bottom {
+    background-color: alpha(alpha(#142a18, var(--bar-alpha-bottom)), 0.72);
+    background-image: url("moss-bottom.png");
+    background-position: 0 0;
+}
+.bar.islands {
+    background: none;
+}
+/* The bars are dark in the light version too. */
+.bar .workspace-icon,
+.bar .active-window,
+.bar .bar-button {
+    color: #dfe6d6;
+}
+
+.decor-over {
+    background-repeat: repeat-x;
+}
+.decor.top .decor-over {
+    min-height: 26px;
+    background-image: url("edge-top.png");
+    background-size: 1024px 26px;
+}
+.decor.bottom .decor-over {
+    min-height: 15px;
+    background-image: url("edge-bottom.png");
+    background-size: 1024px 15px;
+}
+.decor.islands .decor-over {
+    min-height: 0;
+    background: none;
+}
+
+/* --- the clock: a wet stone with time that glows like foxfire */
+
+.clock {
+    background: url("stone.png") 0 50% / 320px 80px repeat;
+    border: 1px solid alpha(#9fd67a, 0.22);
+    padding: 0 16px;
+    box-shadow: inset 0 0 10px alpha(black, 0.8), 0 0 10px alpha(#8fe05f, 0.18);
+    transition: box-shadow 400ms;
+}
+.clock:hover {
+    background: url("stone.png") 0 50% / 320px 80px repeat;
+    box-shadow: inset 0 0 10px alpha(black, 0.8), 0 0 14px alpha(#8fe05f, 0.45);
+}
+.clock .clock-time {
+    color: #d3f7b0;
+    text-shadow: 0 0 4px alpha(#a4f06a, 0.85), 0 0 12px alpha(#7fd648, 0.7);
+}
+.clock .clock-date {
+    color: #a9bf95;
+}
+
+/* --- plants */
+
+.decor.top .decor-front {
+    margin-top: -60px;
+}
+/* Without a bar below them, they stand on the edge of the screen. */
+.decor.bottom.islands .decor-front {
+    margin-bottom: calc(-8px - var(--bar-group-bottom));
+}
+.decor.top .decor-parts {
+    padding: 56px 0 26px;
+}
+.decor-shape {
+    background-size: 100% auto;
+    background-repeat: no-repeat;
+    background-position: 0 0;
+    transform-origin: 50% 0;
+    transition: background-position 700ms cubic-bezier(0.3, 0.9, 0.4, 1);
+}
+.touched .decor-shape {
+    transition: background-position 350ms cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+
+/* Vines swing. */
+.decor.top .decor-left .part-2.touched.from-left .decor-shape,
+.decor.top .decor-left .part-3.touched.from-left .decor-shape,
+.decor.top .decor-right .part-1.touched.from-left .decor-shape,
+.decor.top .decor-right .part-3.touched.from-left .decor-shape {
+    animation: swing-left 2200ms ease-in-out;
+}
+.decor.top .decor-left .part-2.touched.from-right .decor-shape,
+.decor.top .decor-left .part-3.touched.from-right .decor-shape,
+.decor.top .decor-right .part-1.touched.from-right .decor-shape,
+.decor.top .decor-right .part-3.touched.from-right .decor-shape {
+    animation: swing-right 2200ms ease-in-out;
+}
+@keyframes swing-left {
+    18% { transform: rotate(-9deg); }
+    42% { transform: rotate(6deg); }
+    64% { transform: rotate(-3deg); }
+    84% { transform: rotate(1deg); }
+}
+@keyframes swing-right {
+    18% { transform: rotate(9deg); }
+    42% { transform: rotate(-6deg); }
+    64% { transform: rotate(3deg); }
+    84% { transform: rotate(-1deg); }
+}
+
+.decor.top .decor-left .part-1 {
+    margin: 0 0 0 -14px;
+}
+.decor.top .decor-left .part-1 .decor-shape {
+    min-width: 165px;
+    min-height: 95px;
+    background-image: url("shrub-1.png");
+}
+.decor.top .decor-left .part-2 {
+    margin: 0 0 0 -34px;
+}
+.decor.top .decor-left .part-2 .decor-shape {
+    min-width: 88px;
+    min-height: 210px;
+    background-image: url("vine-1.png");
+}
+.decor.top .decor-left .part-3 {
+    margin: 0 0 0 26px;
+}
+.decor.top .decor-left .part-3 .decor-shape {
+    min-width: 78px;
+    min-height: 135px;
+    background-image: url("vine-2.png");
+}
+.decor.top .decor-right .part-1 .decor-shape {
+    min-width: 81px;
+    min-height: 170px;
+    background-image: url("vine-4.png");
+}
+.decor.top .decor-right .part-2 {
+    margin: 0 0 0 12px;
+}
+.decor.top .decor-right .part-2 .decor-shape {
+    min-width: 210px;
+    min-height: 115px;
+    background-image: url("shrub-2.png");
+}
+.decor.top .decor-right .part-3 {
+    margin: 0 0 0 -46px;
+}
+.decor.top .decor-right .part-3 .decor-shape {
+    min-width: 91px;
+    min-height: 280px;
+    background-image: url("vine-3.png");
+}
+
+.decor.bottom .decor-left .part-1 {
+    margin: 0 0 0 -24px;
+}
+.decor.bottom .decor-left .part-1 .decor-shape {
+    min-width: 190px;
+    min-height: 105px;
+    background-image: url("fern-small.png");
+}
+.decor.bottom .decor-left .part-2 {
+    margin: 0 0 0 -34px;
+}
+.decor.bottom .decor-left .part-2 .decor-shape {
+    min-width: 97px;
+    min-height: 85px;
+    background-image: url("mushrooms-1.png");
+}
+.decor.bottom .decor-left .part-3 {
+    margin: 0 0 0 -18px;
+}
+.decor.bottom .decor-left .part-3 .decor-shape {
+    min-width: 150px;
+    min-height: 85px;
+    background-image: url("shrub-3.png");
+}
+.decor.bottom .decor-right .part-1 .decor-shape {
+    min-width: 165px;
+    min-height: 65px;
+    background-image: url("clover.png");
+}
+.decor.bottom .decor-right .part-2 {
+    margin: 0 0 0 -8px;
+}
+.decor.bottom .decor-right .part-2 .decor-shape {
+    min-width: 99px;
+    min-height: 105px;
+    background-image: url("mushrooms-2.png");
+}
+.decor.bottom .decor-right .part-3 {
+    margin: 0 -70px 0 -66px;
+}
+.decor.bottom .decor-right .part-3 .decor-shape {
+    min-width: 310px;
+    min-height: 165px;
+    background-image: url("fern-big.png");
+}
+
+/* Shrubs, ferns and clover draw back into the moss, far from the mouse and halfway while there are windows. */
+.decor.bottom.over-windows .part-2 .decor-shape {
+    background-position: 0 50px;
+}
+.decor.top.over-windows .decor-left .part-1 .decor-shape {
+    background-position: 0 -48px;
+}
+.decor.top.over-windows .decor-left .part-2 .decor-shape {
+    background-position: 0 -130px;
+}
+.decor.top.over-windows .decor-left .part-3 .decor-shape {
+    background-position: 0 -84px;
+}
+.decor.top.over-windows .decor-right .part-1 .decor-shape {
+    background-position: 0 -105px;
+}
+.decor.top.over-windows .decor-right .part-2 .decor-shape {
+    background-position: 0 -58px;
+}
+.decor.top.over-windows .decor-right .part-3 .decor-shape {
+    background-position: 0 -174px;
+}
+.decor.bottom.over-windows .decor-left .part-1 .decor-shape {
+    background-position: 0 52px;
+}
+.decor.bottom.over-windows .decor-left .part-3 .decor-shape {
+    background-position: 0 42px;
+}
+.decor.bottom.over-windows .decor-right .part-1 .decor-shape {
+    background-position: 0 32px;
+}
+.decor.bottom.over-windows .decor-right .part-3 .decor-shape {
+    background-position: 0 82px;
+}
+.decor.top .decor-left .part-1.touched .decor-shape {
+    background-position: 0 -76px;
+}
+.decor.top .decor-right .part-2.touched .decor-shape {
+    background-position: 0 -92px;
+}
+.decor.bottom .decor-left .part-1.touched .decor-shape {
+    background-position: 0 84px;
+}
+.decor.bottom .decor-left .part-3.touched .decor-shape {
+    background-position: 0 68px;
+}
+.decor.bottom .decor-right .part-1.touched .decor-shape {
+    background-position: 0 52px;
+}
+.decor.bottom .decor-right .part-3.touched .decor-shape {
+    background-position: 0 132px;
+}
+
+/* Mushrooms light up. */
+.decor.bottom .part-2 .decor-shape {
+    transition: background-position 700ms, filter 500ms;
+}
+.decor.bottom .decor-left .part-2.touched .decor-shape,
+.decor.bottom .decor-right .part-2.touched .decor-shape {
+    filter: brightness(1.45) drop-shadow(0 0 7px alpha(#b6f58a, 0.75));
+}
+
+/* Autumn comes below a third of the battery. */
+.decor {
+    filter: sepia(calc(max(0, 33 - var(--battery)) * 2%));
+}
+
+/* --- twigs in the windows of the shell */
+
+.popup-surface {
+    background-repeat: no-repeat;
+    background-position: 100% 0;
+}
+#sidebar .popup-surface,
+#media .popup-surface {
+    background-image: url("twig-3.png");
+    background-size: 180px auto;
+}
+#overview .popup-surface,
+#shortcuts .popup-surface,
+#ai .popup-surface {
+    background-image: url("twig-1.png");
+    background-size: 290px auto;
+}
+#settings .popup-surface,
+#wallpaper .popup-surface {
+    background-image: url("twig-2.png");
+    background-size: 240px auto;
+}

@@ -23,7 +23,9 @@ export function currentLook(): Look {
 
 /** Without everything that its options wouldn't take. Also reads themes that were saved by older versions. */
 export function savedLook(t: SavedTheme): Look {
-    const look = t.look ?? Object.fromEntries(Object.entries(t.values ?? {}).map(([k, v]) => [`theme.${k}`, v]))
+    const saved = t.look ?? Object.fromEntries(Object.entries(t.values ?? {}).map(([k, v]) => [`theme.${k}`, v]))
+    // Older versions had no themes with a style.
+    const look: Look = { "theme.style": "", ...saved }
     return Object.fromEntries(
         Object.entries(look).flatMap(([k, v]) => {
             const value = isLook(k) ? checkedValue(k, v) : undefined

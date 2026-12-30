@@ -2,7 +2,7 @@
 // the rules are compared with the widget here.
 import { Gtk } from "ags/gtk4"
 import { stylesInUse } from "../../../../shared/services/look/custom-css"
-import { shellCss } from "../../../../shared/services/look/theme"
+import { optionsCss, shellCss } from "../../../../shared/services/look/theme"
 import { reference } from "./docs"
 
 type Compound = { type: string; id: string; classes: string[]; not: Compound[]; places: string[]; states: string[] }
@@ -172,23 +172,28 @@ function rulesIn(css: string): Rule[] {
     return rules
 }
 
-/** Rules of each stylesheet, which are only read again when it changes */
-const read = new Map<string, { css: string; rules: Rule[] }>()
-function rulesOf(name: string, css: string) {
-    const known = read.get(name)
+/** Rules of each stylesheet by its place, which are only read again when it changes */
+const read = new Map<number, { css: string; rules: Rule[] }>()
+function rulesOf(place: number, css: string) {
+    const known = read.get(place)
     if (known?.css === css) return known.rules
     const rules = rulesIn(css)
-    read.set(name, { css, rules })
+    read.set(place, { css, rules })
     return rules
 }
 
-const sheets = () => [{ name: "", css: shellCss() }, ...stylesInUse()]
+/** The ones that win last */
+const sheets = () => {
+    const styles = stylesInUse()
+    const isTheme = (s: { name: string }) => s.name.startsWith("theme/")
+    return [{ name: "", css: shellCss() }, ...styles.filter(isTheme), { name: "", css: optionsCss() }, ...styles.filter((s) => !isTheme(s))]
+}
 
 /** The values that win, for each state */
 function valuesOf(w: Gtk.Widget) {
     const won = new Map<string, Value>()
-    for (const { name: style, css } of sheets()) {
-        const hits = rulesOf(style, css).flatMap(({ selectors, body }) => {
+    for (const [place, { name: style, css }] of sheets().entries()) {
+        const hits = rulesOf(place, css).flatMap(({ selectors, body }) => {
             const best = selectors.filter((s) => isMatch(w, s.steps)).sort((a, b) => b.weight - a.weight)
             // Each state is a case of its own.
             return best.filter((s, i) => best.findIndex((b) => b.states === s.states) === i).map((s) => ({ s, body }))

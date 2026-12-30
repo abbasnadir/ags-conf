@@ -14,6 +14,7 @@
 | `styles/` | The look, in the same folders as the code. See [styling.md](styling.md) |
 | `commands/` | Answers `ags request ...` |
 | `system/` | Files for Hyprland and udev, and the script that runs the shell |
+| `assets/` | Wallpapers and the pictures of the ready-made themes |
 | `scripts/` | Tools for working on the shell. It doesn't need them to run |
 
 Inside `shared/`:
@@ -172,4 +173,4 @@ tail -f ~/.cache/ags-shell/ags.log            # errors
 npx -p typescript@5 tsc --noEmit --skipLibCheck -p . | grep -v /usr/share/ags   # check the types
 ```
 
-`AGS_SHELL_SAFE=1 system/run.sh` leaves fans, power profile, refresh rate, brightness and GPU mode alone.
+`AGS_SHELL_SAFE=1 system/run.sh` leaves fans, power profile, refresh rate, brightness, GPU mode and the login screen alone.

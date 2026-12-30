@@ -21,11 +21,13 @@ import {
 } from "./palette"
 import { colorsFor } from "./ready-themes"
 import { baseCss, defaults, loadStylesheet, setCssVars, styleVars } from "./stylesheet"
-import { surfaceCss } from "./surface-css"
+import { cornerCss, surfaceCss } from "./surface-css"
 
 const PALETTE_JSON = `${CACHE_DIR}/palette.json`
 
-let provider: Gtk.CssProvider | null = null
+/** Loaded one after another. The style of a theme lies between them, see custom-css.ts. */
+export const OPTIONS_PRIORITY = Gtk.STYLE_PROVIDER_PRIORITY_USER + 2
+const providers: Record<number, { provider: Gtk.CssProvider; css: string }> = {}
 
 const saved = readText(PALETTE_JSON)
 let data = parsePalette(saved)
@@ -39,7 +41,22 @@ function source() {
     return `${scheme.peek()} ${source.peek() === "color" ? seed.peek() : settings.wallpaper.current.peek()}`
 }
 
-let currentCss = ""
+/** Changes nothing on the screen if it's the same as before */
+function loadCss(css: string, priority: number) {
+    const before = providers[priority]
+    if ((before?.css ?? "") === css) return false
+    const display = Gdk.Display.get_default()!
+    const provider = new Gtk.CssProvider()
+    provider.connect("parsing-error", (_, section, e) => {
+        const loc = section.get_start_location()
+        console.error(`style ${loc.lines + 1}:${loc.line_chars}:`, e.message)
+    })
+    provider.load_from_string(css)
+    Gtk.StyleContext.add_provider_for_display(display, provider, priority)
+    if (before) Gtk.StyleContext.remove_provider_for_display(display, before.provider)
+    providers[priority] = { provider, css }
+    return true
+}
 
 function applyCss(colors: Record<string, string>) {
     const vars: Record<string, string> = { ...defaults, ...styleVars() }
@@ -66,25 +83,18 @@ function applyCss(colors: Record<string, string>) {
         )
         css += `\n.ai-panel label:not(.icon), .ai-panel textview { font-size: ${aiScale}em; }\n`
     }
-    css += `\n${surfaceCss()}\n${itemCss()}\n${lockCss()}\n`
-    if (css === currentCss) return
-    currentCss = css
-
-    const display = Gdk.Display.get_default()!
-    const next = new Gtk.CssProvider()
-    next.connect("parsing-error", (_, section, e) => {
-        const loc = section.get_start_location()
-        console.error(`style ${loc.lines + 1}:${loc.line_chars}:`, e.message)
-    })
-    next.load_from_string(css)
-    Gtk.StyleContext.add_provider_for_display(display, next, Gtk.STYLE_PROVIDER_PRIORITY_USER)
-    if (provider) Gtk.StyleContext.remove_provider_for_display(display, provider)
-    provider = next
-    setCssVars(vars)
+    css += `\n${cornerCss()}\n`
+    // What somebody picked in Customize also wins over the style of a theme.
+    const picked = `\n${surfaceCss()}\n${itemCss()}\n${lockCss()}\n`
+    const hasStyle = settings.theme.style.peek() !== ""
+    const changed = [loadCss(hasStyle ? css : css + picked, Gtk.STYLE_PROVIDER_PRIORITY_USER), loadCss(hasStyle ? picked : "", OPTIONS_PRIORITY)]
+    if (changed.includes(true)) setCssVars(vars)
 }
 
 /** The whole stylesheet of the shell, with its colors and sizes filled in */
-export const shellCss = () => currentCss
+export const shellCss = () => providers[Gtk.STYLE_PROVIDER_PRIORITY_USER]?.css ?? ""
+/** What was picked in Customize, while the theme has a style of its own. Otherwise it's in shellCss(). */
+export const optionsCss = () => providers[OPTIONS_PRIORITY]?.css ?? ""
 
 /** The hand-picked colors that are in use, which depends on the mode */
 export const shownOverrides = createComputed(() => colorsFor(settings.theme.overrides(), settings.theme.mode()))
@@ -179,6 +189,7 @@ export function setMode(mode: "dark" | "light") {
 export function initTheme(css: string) {
     loadStylesheet(css)
     for (const o of [
+        settings.theme.style,
         settings.theme.roundness,
         settings.theme.barOpacity,
         settings.theme.panelOpacity,

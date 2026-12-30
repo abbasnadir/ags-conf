@@ -92,7 +92,9 @@ function rulesOf(id: Surface): string[] {
         if (changed.has("padding") && selector.endsWith(".popup-surface")) body.push(`padding: ${options.padding()}px;`)
         if (BACKGROUND.some((key) => changed.has(key))) {
             const { color, layers } = background(id, role, active)
-            body.push(`background-color: ${color};`, layers.length ? layersCss(layers) : "")
+            // A picked color takes the place of the picture that a theme has there.
+            const none = settings.theme.style.peek() && changed.has("color") ? "background-image: none;" : ""
+            body.push(`background-color: ${color};`, layers.length ? layersCss(layers) : none)
         }
         const text = active ? null : textColor(id)
         if (text) {
@@ -118,5 +120,5 @@ function cornerRules(edge: BarEdge): string[] {
     })
 }
 
-export const surfaceCss = () =>
-    [...SURFACES.flatMap((s) => rulesOf(s.id)), ...cornerRules("top"), ...cornerRules("bottom")].join("\n")
+export const cornerCss = () => [...cornerRules("top"), ...cornerRules("bottom")].join("\n")
+export const surfaceCss = () => SURFACES.flatMap((s) => rulesOf(s.id)).join("\n")

@@ -7,7 +7,7 @@ import { Accessor, createBinding, createComputed, createExternal, createState, o
 import { readText } from "../../lib/util"
 import { activePlayer } from "../desktop/media"
 import { speakerMuted, speakerVolume } from "../devices/audio"
-import { batteryPercent } from "../devices/battery"
+import { batteryPercent, batteryPresent } from "../devices/battery"
 import { brightness } from "../devices/brightness"
 import { cpuTemperature } from "../devices/sensors"
 
@@ -66,7 +66,8 @@ const LIVE: Record<string, Live> = {
     "hour": { get: () => now().get_hour(), most: 23 },
     "minute": { get: () => now().get_minute(), most: 59 },
     "second": { get: () => now().get_second(), most: 59 },
-    "battery": percent(() => batteryPercent() * 100),
+    // So a style that warns of a low battery stays calm on a PC without one.
+    "battery": percent(() => (batteryPresent() ? batteryPercent() * 100 : 100)),
     "volume": percent(() => (speakerMuted() ? 0 : speakerVolume() * 100)),
     "brightness": percent(() => brightness() * 100),
     "cpu": percent(cpu),

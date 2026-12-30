@@ -1,6 +1,7 @@
 // Custom CSS. Every style is a file with its own provider, which is only touched when that file or the theme changes.
-// You can also edit them yourself. There are two kinds, each in its own folder:
+// You can also edit them yourself. There are three kinds:
 // - Your own ones are in ~/.local/state/ags-shell/css and may use everything, see own-css.ts.
+// - Those of the ready-made themes come with the shell, and all others win over them.
 // - Shared ones are in ~/.config/ags-shell/css, which people copy from others, so safe-css.ts goes over them first.
 import { Gtk, Gdk } from "ags/gtk4"
 import Gio from "gi://Gio"
@@ -11,13 +12,16 @@ import { FontFile, readOwnCss } from "../../lib/own-css"
 import { asking } from "../../lib/questions"
 import { gtkProblem, safeCss, singleColons, withoutUnknownVars } from "../../lib/safe-css"
 import { linkAnswers, readShared, sharedFiles, sharedPath, writeShared } from "../../lib/shared-folder"
+import { themeStyle } from "../../lib/pictures"
 import { CACHE_DIR, CONFIG_DIR, debounce, ensureDir, exists, privateDir, readText, STATE_DIR, timeout, writeText } from "../../lib/util"
 import { deleteOtherWebFiles, otherWebFiles, WebFile, webFileChanges } from "../../lib/web-files"
+import { animated } from "../../settings/animations"
 import { settings } from "../../settings/options"
 import { OwnStyle } from "../../settings/schema"
 import { Option } from "../../settings/store"
 import { notify } from "../desktop/notifications"
 import { checkLive, liveVar, samples, useLive, withoutMarks } from "./live-values"
+import { OPTIONS_PRIORITY } from "./theme"
 import { cssVars, fillVars } from "./stylesheet"
 
 export type StyleKind = "own" | "shared"
@@ -96,6 +100,11 @@ const [changesLockClock, setChangesLockClock] = createState(false)
 /** Whether a style that is on is about the clock of the lock screen. Then the shell has to draw it, see windows/lock/LockClock.tsx. */
 export { changesLockClock }
 
+type DecorUse = { used: boolean; touch: boolean; css: string }
+const [decor, setDecor] = createState<DecorUse>({ used: false, touch: false, css: "" }, { equals: (a, b) => a.used === b.used && a.css === b.css })
+/** Whether styles that are on put something next to the bars and move it away from the mouse, see bar/Decor.tsx */
+export { decor }
+
 /** The styles that are on, as GTK gets them, the ones that win last */
 export const stylesInUse = () =>
     [...loaded].sort(([, a], [, b]) => a.priority - b.priority).map(([name, { css }]) => ({ name, css: withoutMarks(css) }))
@@ -148,11 +157,16 @@ const withNewFonts = (css: string, fonts: FontFile[]) =>
           )
         : css
 
-const baseOf = (id: StyleId) => GLib.filename_to_uri(`${STYLE_DIRS.own}/${fileOf(id)}`, null)
+const THEME = "theme/"
+const THEME_PRIORITY = Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
+const isTheme = (id: string) => id.startsWith(THEME)
+const baseOf = (id: StyleId) => GLib.filename_to_uri(isTheme(id) ? themeStyle(fileOf(id)) : `${STYLE_DIRS.own}/${fileOf(id)}`, null)
 
 function prepared(id: StyleId, onProblem: (text: string) => void, web: Record<StyleId, WebFile[]>) {
     const fill = (css: string) => fillVars(css, onProblem, liveVar)
-    const text = texts.get(id) ?? ""
+    // Themes follow the speed of the animations in Customize. Other styles decide themselves.
+    const themeText = () => readText(themeStyle(fileOf(id)))?.replace(/\b(\d+)ms\b/g, (_, ms) => `${animated(Number(ms)).peek()}ms`)
+    const text = (isTheme(id) ? themeText() : texts.get(id)) ?? ""
     const checked = (css: string) => checkLive(withoutUnknownVars(css, kindOf(id) === "shared", (name) => liveVar(name) === `var(--${name})`), onProblem)
     if (kindOf(id) === "shared") return checked(singleColons(safeCss(fill(text), onProblem)))
     const style = readOwnCss(text, baseOf(id), fill, onProblem)
@@ -205,8 +219,10 @@ function load(id: StyleId, priority: number, errors: Record<StyleId, string[]>, 
     loaded.set(id, { provider, css, priority })
 }
 
-const activeStyles = () =>
-    enabled.peek() ? KINDS.flatMap((kind) => LISTS[kind].peek().filter((s) => s.on).map((s): StyleId => `${kind}/${s.file}`)) : []
+const activeStyles = (): StyleId[] => [
+    ...(settings.theme.style.peek() ? [`${THEME}${settings.theme.style.peek()}` as StyleId] : []),
+    ...(enabled.peek() ? KINDS.flatMap((kind) => LISTS[kind].peek().filter((s) => s.on).map((s): StyleId => `${kind}/${s.file}`)) : []),
+]
 
 function apply() {
     const active = asking.peek() ? [] : activeStyles()
@@ -219,10 +235,14 @@ function apply() {
     const errors: Record<StyleId, string[]> = {}
     const web: Record<StyleId, WebFile[]> = {}
     // Above the shell's own style, in the order of the lists.
-    active.forEach((id, i) => load(id, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1 + i, errors, web))
+    active.forEach((id, i) => load(id, isTheme(id) ? THEME_PRIORITY : OPTIONS_PRIORITY + 1 + i, errors, web))
     const css = [...loaded.values()].map((s) => s.css).join("\n")
     useLive(css)
     setChangesLockClock(LOCK_CLOCK.test(css.replace(/\/\*[^]*?\*\//g, "")))
+    const plain = css.replace(/\/\*[^]*?\*\//g, "")
+    const used = /\.decor(?![\w])/.test(plain)
+    setDecor({ used, touch: used && /\.touched\b/.test(plain), css: used ? plain : "" })
+    for (const id of Object.keys(errors).filter(isTheme)) console.error(`${id}:`, errors[id as StyleId].join("\n"))
     if (JSON.stringify(errors) !== JSON.stringify(problems.peek())) setProblems(errors)
     // The question about them is one of those that switch the styles off.
     if (!asking.peek() && JSON.stringify(web) !== JSON.stringify(webFiles.peek())) setWebFiles(web)
@@ -374,10 +394,13 @@ export function initCss() {
         failed = 0
         GLib.unlink(TRYING)
         GLib.unlink(CRASHES)
-        if (enabled.peek()) {
+        const hadTheme = settings.theme.style.peek() !== ""
+        if (enabled.peek() || hadTheme) {
             enabled.set(false)
+            settings.theme.style.set("")
             const why = often ? `The shell stopped ${MAX_CRASHES} times within an hour, and one of your styles could be the reason.` : "The shell stopped twice right after loading your styles."
-            notify("Custom CSS is off", `${why} You can turn them on again in Customize > Custom CSS.`)
+            const theme = hadTheme ? " The pictures of your theme are off too, until you pick the theme again." : ""
+            notify("Custom CSS is off", `${why} You can turn them on again in Customize > Custom CSS.${theme}`)
         }
     }
     privateDir(STATE_DIR)
@@ -385,7 +408,7 @@ export function initCss() {
     KINDS.forEach(readFiles)
     if (sharedPath("css")) ensureDir(STYLE_DIRS.shared)
     apply()
-    for (const state of [enabled.get, own.get, styles.get, cssVars, asking, webFileChanges]) state.subscribe(apply)
+    for (const state of [settings.theme.style.get, enabled.get, own.get, styles.get, cssVars, asking, webFileChanges]) state.subscribe(apply)
     linkAnswers.subscribe(() => (readFiles("shared"), apply()))
     KINDS.forEach(watch)
     timeout(20_000, deleteUnusedWebFiles)

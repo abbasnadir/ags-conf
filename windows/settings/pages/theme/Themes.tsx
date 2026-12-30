@@ -27,9 +27,12 @@ interface Theme {
 const COLORS = "theme.overrides"
 const WALLPAPER = "wallpaper.current"
 
-const FROM_WALLPAPER: Look = { "theme.source": "wallpaper", [COLORS]: {} }
+const FROM_WALLPAPER: Look = { "theme.source": "wallpaper", "theme.style": "", [COLORS]: {} }
 
-const readyLook = ({ colors, wallpaper }: ThemeVersion): Look => ({
+const readyLook = ({ colors, wallpaper }: ThemeVersion, style = ""): Look => ({
+    "theme.style": style,
+    // Pictures and colors for single parts would hide those of the theme.
+    ...(style ? { "theme.pictures": {} } : {}),
     "theme.source": "color",
     "theme.seed": colors.primary,
     [COLORS]: colors,
@@ -103,8 +106,8 @@ export function Themes() {
                             {READY_THEMES.map((t) => (
                                 <ThemeCard
                                     name={t.name}
-                                    look={readyLook(t[mode])}
-                                    isActive={() => theme.source() === "color" && readyTheme(theme.overrides()) === t}
+                                    look={readyLook(t[mode], t.style)}
+                                    isActive={() => theme.source() === "color" && theme.style() === (t.style ?? "") && readyTheme(theme.overrides()) === t}
                                 />
                             ))}
                         </Gtk.FlowBox>

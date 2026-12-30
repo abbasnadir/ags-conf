@@ -9,6 +9,7 @@ import { togglePopup } from "../shared/services/popups"
 import { BARS, Edge, hasBar, slotModules } from "../shared/settings/bar"
 import { BarModule } from "../shared/settings/bar-layouts"
 import { settings } from "../shared/settings/options"
+import { Decor } from "./Decor"
 import { createItem } from "./items"
 
 /** Right-click on an empty part of the bar opens the editor. */
@@ -38,6 +39,14 @@ export default function Bar({ gdkmonitor, edge }: { gdkmonitor: Gdk.Monitor; edg
         </box>
     )
 
+    const bar = (
+        <centerbox hexpand class={style.get((s) => `bar ${edge} ${s}`)} heightRequest={height.get} css={chargeFillCss(edge)} $={openEditorOnRightClick}>
+            {slot("left")}
+            {slot("center")}
+            {slot("right")}
+        </centerbox>
+    ) as Gtk.Widget
+
     return (
         <window
             visible={hasBar(edge)}
@@ -60,11 +69,13 @@ export default function Bar({ gdkmonitor, edge }: { gdkmonitor: Gdk.Monitor; edg
                 for (const o of [height, BARS[edge].padding, style, modules]) onCleanup(o.get.subscribe(shrink))
             }}
         >
-            <centerbox class={style.get((s) => `bar ${edge} ${s}`)} heightRequest={height.get} css={chargeFillCss(edge)} $={openEditorOnRightClick}>
-                {slot("left")}
-                {slot("center")}
-                {slot("right")}
-            </centerbox>
+            <Gtk.Grid
+                $={(self) => {
+                    // The last one is drawn in front, so plants can lie over the bar at both edges.
+                    self.attach(bar, 0, edge === "top" ? 0 : 1, 1, 1)
+                    self.attach((<Decor edge={edge} monitor={monitor} bar={bar} />) as Gtk.Widget, 0, edge === "top" ? 1 : 0, 1, 1)
+                }}
+            />
         </window>
     )
 }

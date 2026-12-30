@@ -1,10 +1,11 @@
 // Ready-made themes. Each has a dark and a light version, and the mode decides which one is used.
 import { ColorOverrides, ColorRole, hexToHsl, invertOverrides } from "../../lib/color"
-import { THEME_WALLPAPERS } from "../../lib/pictures"
+import { THEME_STYLES, THEME_WALLPAPERS } from "../../lib/pictures"
 
 type Mode = "dark" | "light"
 export type ThemeVersion = { colors: Required<Omit<ColorOverrides, "container" | "highlight">>; wallpaper: string }
-export type ReadyTheme = { name: string } & Record<Mode, ThemeVersion>
+/** `style` is a folder in assets/themes with more than colors: a style and its pictures. */
+export type ReadyTheme = { name: string; style?: (typeof THEME_STYLES)[number] } & Record<Mode, ThemeVersion>
 
 function version(wallpaper: string, primary: string, secondary: string, tertiary: string, surface: string, on_surface: string): ThemeVersion {
     return { colors: { primary, secondary, tertiary, surface, on_surface }, wallpaper: `${THEME_WALLPAPERS}/${wallpaper}.jpg` }
@@ -12,6 +13,18 @@ function version(wallpaper: string, primary: string, secondary: string, tertiary
 
 /** Wallpaper, accent, selected, second accent, background, text */
 export const READY_THEMES: ReadyTheme[] = [
+    {
+        name: "Forest",
+        style: "forest",
+        dark: version("forest", "#a3c585", "#6f8a5c", "#8fb5a4", "#0f1a12", "#dfe6d6"),
+        light: version("forest-light", "#4c6242", "#7f9070", "#3d6a66", "#f1f3ea", "#29302a"),
+    },
+    {
+        name: "Panda",
+        style: "panda",
+        dark: version("panda", "#aed67c", "#7f9f5c", "#f0a8b4", "#27402f", "#f3f7ec"),
+        light: version("panda-light", "#4b7528", "#7c9a58", "#c4526e", "#fbfcf5", "#20251d"),
+    },
     {
         name: "Midnight",
         dark: version("midnight", "#8fb0ff", "#8b93c9", "#c3a6f5", "#0f1220", "#e3e6f5"),

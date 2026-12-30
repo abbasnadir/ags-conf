@@ -9,6 +9,10 @@ import { exists, expandHome, HOME } from "./util"
 /** Wallpapers that belong to the ready-made themes */
 export const THEME_WALLPAPERS = `${SRC}/assets/wallpapers`
 
+/** Folders with the style and the pictures of those that are more than colors */
+export const THEME_STYLES = ["forest", "panda"] as const
+export const themeStyle = (name: string) => `${SRC}/assets/themes/${name}/style.css`
+
 /** In ~/.config/ags-shell */
 export const PICTURE_FOLDER = "pictures"
 

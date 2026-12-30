@@ -122,8 +122,8 @@ button in the sidebar. Changes apply at once and are saved in `~/.config/ags-she
 It starts with a tile for each page, with a small drawing of where on the screen it is. The search at the top finds every
 single option. Until the shell restarts, it opens again where you left it.
 
-- **Personalization**: the whole shell. Ready-made themes, each in dark and light with matching wallpapers, your own
-  saved themes, single colors (also of the boxes behind things, and of what is open), roundness, screen corners, one font
+- **Personalization**: the whole shell. Ready-made themes, each in dark and light with matching wallpapers (Forest also has
+  mossy bars with vines, ferns and mushrooms, and Panda bars of bamboo, pandas and a clock with ears), your own saved themes, single colors (also of the boxes behind things, and of what is open), roundness, screen corners, one font
   each for the shell, other apps and terminals with its size, weight and italics, and animations of the shell and of windows.
   - **Wallpaper**: the picture, how it fills the screen, its folder, and a new one every hour or day.
 - **Lock screen**: picture, blur and darkness, place, clock, date, your own text and picture, the password field, and
@@ -261,3 +261,21 @@ It follows what you change in Customize: the shell copies the look, the picture 
 - [docs/adding-features.md](docs/adding-features.md): add a bar item, a sidebar part, a window, an option or a command
 - [docs/styling.md](docs/styling.md): change the look
 - [docs/css.md](docs/css.md): every class and color
+
+## Credits
+
+The pictures of the Forest and Panda themes are made from photos of other people. These want to be named, and the themes cut and
+recolor their photos:
+
+- Panda: [A Happy Panda](https://commons.wikimedia.org/wiki/File:A_Happy_Panda.jpg) by Ashley98lee,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and
+  [Giant panda on a white background](https://commons.wikimedia.org/wiki/File:Giant_panda_on_a_white_background.png) by Harald and
+  [Kyoto](https://commons.wikimedia.org/wiki/File:Kyoto_%2853854318461%29.jpg) by David Lee, both
+  [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+- Forest: [Bleeding Fairy Helmet](https://commons.wikimedia.org/wiki/File:Bleeding_Fairy_Helmet_-_Flickr_-_treegrow.jpg) by Katja
+  Schulz, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), and
+  [Group of Mycena inclinata fungi](https://commons.wikimedia.org/wiki/File:Group_of_Mycena_inclinata_fungi.jpg) by Albarubescens,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+All others are CC0. Everybody is listed in [`assets/themes/forest/attribution.txt`](assets/themes/forest/attribution.txt) and
+[`assets/themes/panda/attribution.txt`](assets/themes/panda/attribution.txt).
