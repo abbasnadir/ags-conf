@@ -16,9 +16,11 @@ import {
     Shortcut,
     shortcuts,
 } from "../../../shared/services/desktop/shortcuts"
+import { askAgain, newShortcuts, otherShortcuts, setSharing, sharing } from "../../../shared/services/desktop/shared-shortcuts"
 import { closePopup, openPopup } from "../../../shared/services/popups"
 import { Icon } from "../../../shared/ui/Icon"
 import { tell } from "../feedback"
+import { goOn } from "../nav"
 import { CommandForm } from "../rows/CommandForm"
 import ShortcutRow from "../rows/ShortcutRow"
 import { Block, Disclosure, LinkRow, Page, Row, Section } from "../rows/layout"
@@ -141,6 +143,38 @@ function InSubmaps() {
     )
 }
 
+function Sharing() {
+    const change = (self: Gtk.Switch) => {
+        if (self.active === sharing.peek()) return
+        if (!setSharing(self.active)) tell("The shell can't write to your settings folder", true)
+        self.active = sharing.peek()
+    }
+    return (
+        <Section title="Sharing">
+            <Row
+                title="Your settings folder has other shortcuts"
+                hint="They came from somebody else or another PC. You can look at them before you choose which ones to use."
+                visible={otherShortcuts((o) => o !== null)}
+            >
+                {pill("Show", () => {
+                    if (!newShortcuts.peek()) askAgain()
+                    goOn("system")
+                })}
+            </Row>
+            <Row
+                title="Share my shortcuts"
+                hint={newShortcuts((n) =>
+                    n
+                        ? "Choose first if you want to use the shortcuts that are in your settings folder."
+                        : "People you share your settings folder with can choose to use your keys for the shell, such as those for the sidebar and screenshots. Your commands and all other shortcuts are never shared.",
+                )}
+            >
+                <switch valign={Gtk.Align.CENTER} sensitive={newShortcuts((n) => n === null)} active={sharing} onNotifyActive={change} />
+            </Row>
+        </Section>
+    )
+}
+
 export default function ShortcutsPage() {
     return (
         <Page
@@ -182,6 +216,7 @@ export default function ShortcutsPage() {
                     <Folded group={group} />
                 ))}
             </Section>
+            <Sharing />
             <Section>
                 <Disclosure title="hyprland.lua" end={badge(leftovers((l) => (l.length ? `${l.length} switched off` : "")))}>
                     <Row title="Open the file" hint="Your changes on this page never edit this file.">

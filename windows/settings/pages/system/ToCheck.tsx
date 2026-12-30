@@ -9,9 +9,8 @@ import { allowLink, foundLinks, removeLink, sharedName } from "../../../../share
 import { TOOL_IDS, ToolId, toolInfo } from "../../../../shared/lib/tools"
 import { foundChats, removeFoundChats, takeChats } from "../../../../shared/services/desktop/ai/history"
 import { isInFile, setHyprChanges } from "../../../../shared/services/desktop/hyprland-keys"
-import { actionShortcut } from "../../../../shared/services/desktop/shortcuts"
+import { answerShortcuts, describeShortcuts, newShortcuts, takeShortcuts } from "../../../../shared/services/desktop/shared-shortcuts"
 import { addTasks } from "../../../../shared/services/desktop/tasks"
-import { POWER_SHORTCUTS } from "../../../../shared/settings/ask"
 import { MODULE_INFO } from "../../../../shared/settings/bar"
 import { BarModule } from "../../../../shared/settings/bar-layouts"
 import { allowCommand, dismissCommand, FoundCommand, foundCommands } from "../../../../shared/settings/commands"
@@ -22,7 +21,7 @@ import { ellipsize } from "../../../../shared/lib/util"
 import { tell } from "../../feedback"
 import { Block, Section } from "../../rows/layout"
 
-type Question = { title: string; text: string; no: [string, () => void]; yes?: [string, () => void] }
+type Question = { title: string; text: string | string[]; no: [string, () => void]; yes?: [string, () => void] }
 
 const NAMES: Record<string, string> = {
     "launcher.searchUrl": "Web search, gets what you search for",
@@ -38,17 +37,9 @@ const NAMES: Record<string, string> = {
     "idle.whilePlaying": "Locking and sleeping while music or a video plays",
     "lock.fingerprint": "Unlocking with a fingerprint",
     "lock.ownConfig": "Your own hyprlock.conf for the lock screen",
-    shortcuts: "Shortcuts for power",
     "shortcuts.hyprlandFirst": "Keys that follow your hyprland.lua instead of the shell",
     "shortcuts.hyprland": "Changes to the shortcuts in your hyprland.lua",
     todo: "Tasks",
-}
-
-function shortcutChanges(keys: Record<string, string | undefined>) {
-    const own = settings.shortcuts.peek()
-    return POWER_SHORTCUTS.filter((id) => keys[id] !== own[id])
-        .map((id) => `${actionShortcut(id).label}: ${(keys[id] ?? actionShortcut(id).fallback) || "no keys"}`)
-        .join(", ")
 }
 
 /** Says how many there are, so that nothing can hide behind a long list. */
@@ -60,7 +51,6 @@ function listed(all: string[], most: number, separator = ", ") {
 const ON_OFF = ["idle.enabled", "idle.whilePlaying", "lock.fingerprint", "lock.ownConfig"]
 
 function describe(key: string, value: any): string {
-    if (key === "shortcuts") return shortcutChanges(value)
     if (key === "shortcuts.hyprland") {
         const [here, others] = [true, false].map((inFile) => Object.entries(value).filter(([id]) => isInFile(id) === inFile))
         const changes = here.map(([id, keys]) => `${prettyKeys(id.split(" @")[0])}: ${keys ? prettyKeys(String(keys)) : "off"}`)
@@ -87,6 +77,18 @@ const settingQuestion = (key: string, value: unknown): Question => ({
     text: describe(key, value),
     no: ["Keep mine", () => answer(key, false)],
     yes: ["Use this", () => use(key)],
+})
+
+function useShortcuts(keys: unknown, answered: () => void) {
+    answered()
+    takeShortcuts(keys).then(() => tell("You use these shortcuts now. You can undo this in Customize > Shortcuts"))
+}
+
+const shortcutQuestion = (keys: unknown, answered: () => void): Question => ({
+    title: "Shortcuts",
+    text: describeShortcuts(keys),
+    no: ["Keep mine", answered],
+    yes: ["Use these", () => useShortcuts(keys, answered)],
 })
 
 const linkQuestion = (name: string, target: string): Question => ({
@@ -119,7 +121,10 @@ const commandQuestion = (c: FoundCommand): Question => ({
 
 const questions = createComputed((): Question[] => [
     ...Object.entries(foundLinks()).map(([name, target]) => linkQuestion(name, target)),
-    ...Object.entries(waiting()).map(([key, value]) => settingQuestion(key, value)),
+    ...(newShortcuts() ? [shortcutQuestion(newShortcuts(), answerShortcuts)] : []),
+    ...Object.entries(waiting()).map(([key, value]) =>
+        key === "shortcuts" ? shortcutQuestion(value, () => answer(key, false)) : settingQuestion(key, value),
+    ),
     ...foundCommands().map(commandQuestion),
     ...(foundChats() ? [chatQuestion(foundChats())] : []),
 ])
@@ -145,7 +150,7 @@ export function ToCheck() {
                 <For each={questions}>
                     {(q: Question) => (
                         <Block title={visible(q.title)}>
-                            <label label={visible(q.text)} xalign={0} wrap wrapMode={Pango.WrapMode.WORD_CHAR} />
+                            <label label={[q.text].flat().map(visible).join("\n")} xalign={0} wrap wrapMode={Pango.WrapMode.WORD_CHAR} />
                             <box spacing={6} halign={Gtk.Align.END}>
                                 {pill(q.no)}
                                 {q.yes && pill(q.yes)}

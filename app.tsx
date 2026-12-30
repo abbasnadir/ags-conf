@@ -10,6 +10,7 @@ import { initPairing } from "./shared/services/devices/bluetooth-pairing"
 import { initPortal } from "./shared/services/devices/portal"
 import { initClipboardHistory } from "./shared/services/desktop/clipboard-history"
 import { initFileMistakes } from "./shared/services/desktop/file-mistakes"
+import { initSharedShortcuts } from "./shared/services/desktop/shared-shortcuts"
 import { initShortcuts } from "./shared/services/desktop/shortcuts"
 import { initTasks } from "./shared/services/desktop/tasks"
 import { initToCheck } from "./shared/services/desktop/to-check"
@@ -45,7 +46,8 @@ function startServices() {
     initHyprlandAnimations()
     restorePreset()
     initShortcuts()
-    initToCheck()
+        .then(initSharedShortcuts)
+        .finally(initToCheck)
     initFileMistakes()
     initTasks()
     initClipboardHistory()

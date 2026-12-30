@@ -107,6 +107,9 @@ pages and the list of shortcuts read and change them only with `keysOf()` and `s
 `system/before.lua` and `system/shell.lua` read it without giving it anything to call. A new kind of shortcut needs an
 entry in `KINDS` in both `hyprland-file.ts` and `system/shell.lua`.
 
+`shared-shortcuts.ts` next to it shares a copy of them in `~/.config/ags-shell/shortcuts.json`. `allowed.json` has what this PC
+wrote there last, so a file from somebody else is recognized: it is never overwritten or used without asking.
+
 Backgrounds are described in `shared/settings/surfaces.ts` and turned into styles in
 `shared/services/look/surface-css.ts`. Their rows are always the same, `<SurfaceRows id="sidebar" />` puts them on a screen.
 

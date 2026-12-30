@@ -21,7 +21,7 @@ export default function SystemPage() {
             <Section title="Your files">
                 <LinkRow
                     title="Settings folder"
-                    hint="You can share or back up this folder. It has your look, layout and other options. If you want their defaults back, stop the shell and delete the folder. Your shortcuts and AI services stay."
+                    hint="You can share or back up this folder. It has your look, layout and other options. If you want their defaults back, stop the shell and delete the folder. Your own shortcuts and AI services stay."
                     onClicked={() => openFolder(CONFIG_DIR)}
                 />
                 <LinkRow

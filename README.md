@@ -209,7 +209,7 @@ It follows what you change in Customize: the shell copies the look, the picture 
 
   | Folder | What is in it | When you delete it |
   | --- | --- | --- |
-  | `~/.config/ags-shell` | How the shell looks and works: `settings.json` with the options from the Customize window, shared styles in `css/`, and copies of the pictures that you use in `pictures/` | Those options are back to default |
+  | `~/.config/ags-shell` | How the shell looks and works: `settings.json` with the options from the Customize window, shared styles in `css/`, `shortcuts.json` with a copy of your shortcuts if you share them, and copies of the pictures that you use in `pictures/` | Those options are back to default |
   | `~/.local/state/ags-shell` | What is yours: `shortcuts.json` with your shortcuts and magic workspaces, `ai.json` with your AI services, models and addresses, `ai-chats/`, `tasks.json`, `css/` with your own styles, `css.json` with which of them are on, `css-web/` with what they use from the web, `web/` with the logins of the Web tab, `web-chats.json` with its chatbots, `commands.json` with commands that you typed and their shortcuts, and `allowed.json` with your answers to questions | It is gone, so keep it |
   | `~/.cache/ags-shell` | What the shell can make again: logs, thumbnails, colors, and compiled shortcuts | Nothing is lost |
 
@@ -218,13 +218,14 @@ It follows what you change in Customize: the shell copies the look, the picture 
 
   To share your setup, copy `~/.config/ags-shell`. Wallpaper, lock screen picture, backgrounds and those of your saved
   themes come along, but not your profile picture, fonts, or pictures in custom CSS. Of your own styles only those come along that you put into the
-  shared ones, with the share button in Customize > Custom CSS. For a full backup, copy the second folder too, but don't share that one:
+  shared ones, with the share button in Customize > Custom CSS. Your shortcuts only come along after you turn on "Share my shortcuts" in
+  Customize > Shortcuts, and only those for what the shell can do itself, never your commands. For a full backup, copy the second folder too, but don't share that one:
   whoever has it is logged in as you in the Web tab. Other accounts on the PC can't open it, but programs that run as you can,
   like all of your files. API keys are in the keyring, and networks in NetworkManager.
 - **Folders from others**: put them in the place of `~/.config/ags-shell` while the shell is stopped. Looks and layout are used
   right away. What could do harm waits in Customize > System until you allow it: commands, another web search, instructions for
-  the AI, shortcuts for power, changes to your `hyprland.lua` shortcuts, the power button and lid, less locking, other ways to unlock, fan settings,
-  and links to other places on your PC. Until then your own values stay. AI servers ask when you open the chat. Its shared styles are
+  the AI, shortcuts, changes to your `hyprland.lua` shortcuts, the power button and lid, less locking, other ways to unlock, fan settings,
+  and links to other places on your PC. Until then your own values stay. For shortcuts it lists each one, and which of yours would lose its keys. AI servers ask when you open the chat. Its shared styles are
   used right away, but custom CSS is off while the shell asks you something, so that it can't hide or fake the question. The same goes for the Web tab while it shows a site that isn't one of your chatbots. This doesn't protect from
   programs that already run as you, because those can change the shell itself.
 - **Editing files by hand**: the shell only reads its files at the start. Run `ags quit` before you edit one,

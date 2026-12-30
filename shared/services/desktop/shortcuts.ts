@@ -120,7 +120,8 @@ const ACTIONS: Action[] = [
     { id: "poweroff", group: "Power", label: "Shut down", keys: "", request: "power poweroff", more: true, tool: "power", program: () => program("power", { action: "poweroff" }) },
 ]
 
-const actions = ACTIONS.map(
+/** What the shell can do itself, without workspaces and commands */
+export const builtIn = ACTIONS.map(
     ({ id, group, label, keys, request, more, tool, program, level }): Shortcut => ({
         id,
         group,
@@ -140,7 +141,7 @@ const actions = ACTIONS.map(
 )
 
 /** A shortcut of the shell itself, by its id in ACTIONS. */
-export const actionShortcut = (id: string) => actions.find((a) => a.id === id)!
+export const actionShortcut = (id: string) => builtIn.find((a) => a.id === id)!
 
 // ---------------------------------------------------------------- your own commands, workspaces
 
@@ -212,7 +213,7 @@ function workspaceShortcuts(): Shortcut[] {
 }
 
 /** What the shell can bind itself */
-const shellShortcuts = createComputed(() => [...actions, ...commandShortcuts(), ...workspaceShortcuts()])
+const shellShortcuts = createComputed(() => [...builtIn, ...commandShortcuts(), ...workspaceShortcuts()])
 
 // ---------------------------------------------------------------- everything together
 
@@ -295,9 +296,12 @@ const byKeys = createComputed(() => {
     return all
 })
 
+/** Everything that these keys do right now */
+export const usersOf = (keys: string) => byKeys().get(canonical(keys)) ?? []
+
 /** Names of what else the same keys do. Hyprland runs all of them. */
 export const twins = (s: Shortcut) =>
-    (works(s) ? (byKeys().get(canonical(keysOf(s))) ?? []) : [])
+    (works(s) ? usersOf(keysOf(s)) : [])
         .filter((other) => other.id !== s.id && (!s.purpose || other.purpose !== s.purpose))
         .map((other) => other.label)
 
@@ -314,7 +318,7 @@ const shellUsers = createComputed(() => {
 })
 const shellUser = (keys: string) => shellUsers().get(canonical(keys))
 // They are asked for every shortcut, and only kept while somebody listens.
-for (const list of [entries, givenAway, shellUsers]) list.subscribe(() => {})
+for (const list of [entries, givenAway, shellUsers, byKeys]) list.subscribe(() => {})
 
 /** Workspaces that have a shortcut, also in hyprland.lua: numbers, and "name:" or "special:" with a name */
 export const workspacesWithKeys = createComputed(() => {
@@ -447,11 +451,11 @@ const [deleted, setDeleted] = createState<{ label: string; undo: () => void } | 
 /** What was deleted last, to take it back */
 export { deleted }
 
-function undoable(label: string, change: () => unknown) {
+export function undoable<T>(label: string, change: () => T): T {
     const before = stored.map((o) => o.peek())
     const commandsBefore = savedCommands.peek()
     const hyprBefore = settings.hyprShortcuts.peek()
-    change()
+    const result = change()
     const undo = () => {
         savedCommands.set(commandsBefore)
         stored.forEach((o, i) => o.set(before[i]))
@@ -459,6 +463,7 @@ function undoable(label: string, change: () => unknown) {
         setDeleted(null)
     }
     setDeleted({ label, undo })
+    return result
 }
 
 /** Deletes a command, or takes the keys away from what is built in. hyprland.lua keeps its line, but it does nothing anymore. */

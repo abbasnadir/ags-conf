@@ -14,7 +14,7 @@ import { shortPath } from "../lib/pictures"
 import { linkAnswers, readShared, sharedPath, writeShared } from "../lib/shared-folder"
 import { CACHE_DIR, debounce, exists, STATE_DIR, writeText } from "../lib/util"
 import { notify } from "../services/desktop/notifications"
-import { ASKS, LOCKING, SITE, withPower } from "./ask"
+import { ASKS, LOCKING, SITE } from "./ask"
 
 const NAME = "settings.json"
 /** The same as the last version that works, in case somebody damages the file */
@@ -183,7 +183,7 @@ function startValue<T>(key: string, fallback: T, check: Check<T>): T {
         return value
     }
     waitFor(key, value)
-    return key === "shortcuts" ? (withPower(value as {}, mine as {}) as T) : mine
+    return mine
 }
 
 /** The same for an option with a file of its own. Older versions had it in settings.json too. */
@@ -226,7 +226,7 @@ export function opt<T>(key: string, fallback: T, check: Check<T> = like(fallback
         chosen.add(key)
         if (home) unsaved.add(home)
         else if (ASKS[key]) remember(key, checked)
-        // The other shortcuts can change while those for power still wait.
+        // Changing one of yours doesn't say anything about those of somebody else.
         if (key !== "shortcuts") stopWaiting(key)
         save()
     }
@@ -250,7 +250,7 @@ export function answer(key: string, use: boolean) {
     stopWaiting(key)
     if (!option) return save()
     const mine = option.peek()
-    option.set(!use ? mine : key === "shortcuts" ? withPower(mine, value as {}) : value)
+    option.set(use ? value : mine)
 }
 
 /** Has to run when all options are there. */

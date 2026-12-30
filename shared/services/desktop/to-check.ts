@@ -5,9 +5,10 @@ import { foundCommands } from "../../settings/commands"
 import { waiting } from "../../settings/store"
 import { foundChats } from "./ai/history"
 import { notify } from "./notifications"
+import { newShortcuts } from "./shared-shortcuts"
 
 const count = createComputed(
-    () => Object.keys(foundLinks()).length + Object.keys(waiting()).length + foundCommands().length + (foundChats() ? 1 : 0),
+    () => Object.keys(foundLinks()).length + Object.keys(waiting()).length + foundCommands().length + (foundChats() ? 1 : 0) + (newShortcuts() ? 1 : 0),
 )
 
 export function initToCheck() {
