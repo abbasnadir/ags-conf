@@ -5,6 +5,7 @@ import { notify } from "../../shared/services/desktop/notifications"
 import { closeAllPopups } from "../../shared/services/popups"
 import { checkCanLock } from "../../shared/services/power/can-lock"
 import { setLocked } from "../../shared/services/windows"
+import { readClockRoom } from "./config"
 import { hyprlockActive, hyprlockLocks, LOG, Options, startHyprlock } from "./run"
 
 // Marks that the screen is locked, so a restart after a crash locks it again.
@@ -12,6 +13,7 @@ const LOCK_FLAG = `${GLib.get_user_runtime_dir()}/ags-shell.locked`
 
 const events = {
     covered() {
+        readClockRoom()
         setLocked(true)
         writeText(LOCK_FLAG, "")
     },

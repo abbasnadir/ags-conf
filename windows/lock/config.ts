@@ -3,10 +3,11 @@
 // can choose may get in there as it is: use plain() for text, and a file for everything that changes.
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
+import { createState } from "gnim"
 import { parseHex } from "../../shared/lib/color"
 import { hstate } from "../../shared/lib/hyprland"
 import { isPicture, squareImage } from "../../shared/lib/image"
-import { clamp, privateDir, writeText } from "../../shared/lib/util"
+import { clamp, privateDir, readText, writeText } from "../../shared/lib/util"
 import { palette } from "../../shared/services/look/palette"
 import { animated, lockCurve } from "../../shared/settings/animations"
 import { shortTime } from "../../shared/settings/clock"
@@ -133,8 +134,20 @@ const ICONS = "Material Symbols Rounded"
 let ownClock: () => number | null = () => null
 export const setOwnClock = (height: () => number | null) => void (ownClock = height)
 
+const ROOM = "# Room for the clock of the shell: "
+const [clockRoom, setClockRoom] = createState<number | null>(null)
+/**
+ * The height that the config has left for that clock, or null when hyprlock draws one. It comes from the config, because
+ * hyprlock can be older than the shell, and the styles can be others by now.
+ */
+export { clockRoom }
+export function readClockRoom() {
+    const line = readText(CONFIG)?.split("\n").find((l) => l.startsWith(ROOM))
+    setClockRoom(line ? Number(line.slice(ROOM.length)) || null : null)
+}
+
 /** Sizes are in pixels of the screen, so they grow with its scale. `onClock` gets the place that is left for `ownHeight`. */
-function widgets(monitor: string, scale: number, squareFace: string, ownHeight = ownClock(), onClock?: (place: Values) => void) {
+function widgets(monitor: string, scale: number, squareFace: string, ownHeight: number | null, onClock?: (place: Values) => void) {
     const c = colors()
     const px = (value: number) => Math.round(value * scale)
     /** Pango wants points */
@@ -316,6 +329,7 @@ function writeFormats() {
 
 function save(config: string) {
     if (!writeText(CONFIG, config)) throw new Error(`${CONFIG} can't be written`)
+    readClockRoom()
 }
 
 /** Only a password field, for when the other one doesn't work. */
@@ -335,6 +349,7 @@ export function writeConfig() {
     const squareFace = isPicture(picture) ? link(squareImage(picture, 440), "face") : ""
     const shown = screens()
     written = shown.map((s) => s.name)
-    const parts = [...general(), ...shown.flatMap((s) => widgets(s.name, s.scale, squareFace))]
+    const height = ownClock()
+    const parts = [...general(), height ? `${ROOM}${height}\n` : "", ...shown.flatMap((s) => widgets(s.name, s.scale, squareFace, height))]
     save(parts.join("\n"))
 }

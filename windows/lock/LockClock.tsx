@@ -8,7 +8,7 @@ import { giveLive, lockUses } from "../../shared/services/look/live-values"
 import { locked } from "../../shared/services/windows"
 import { clickThrough } from "../../shared/ui/Popup"
 import { Clock } from "./Clock"
-import { clockPlace, setOwnClock } from "./config"
+import { clockPlace, clockRoom, setOwnClock } from "./config"
 import { hasLockParts } from "./shown"
 
 /** A margin on one side moves what is centered by half of it. */
@@ -36,14 +36,15 @@ export function LockClock({ monitor }: { monitor: Gdk.Monitor }) {
     const [shown, setShown] = createState(false)
     // Worked out anew each time, because the options of the lock screen move it.
     const place = createComputed(() => {
-        if (!locked() || !changesLockClock()) return { x: moved(0), y: moved(0) }
+        const room = clockRoom()
+        if (!locked() || !room) return { x: moved(0), y: moved(0) }
         const { width, height } = monitor.get_geometry()
-        const { x, y } = clockPlace(height, heightNow())
+        const { x, y } = clockPlace(height, room)
         return { x: moved(x * width), y: moved(y) }
     })
     return (
         <window
-            visible={createComputed(() => isHere() && changesLockClock())}
+            visible={createComputed(() => isHere() && clockRoom() !== null)}
             name={`lock-clock-${monitor.get_connector()}`}
             namespace="ags-lock"
             class="lock-clock-window"
