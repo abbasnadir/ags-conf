@@ -3,7 +3,7 @@ import { execAsync } from "ags/process"
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 
-/** Set AGS_SHELL_SAFE=1 to try things without changing fans, power, screen modes or brightness. */
+/** Set AGS_SHELL_SAFE=1 to try things without changing fans, power, screen modes, brightness or the login screen. */
 export const SAFE_MODE = GLib.getenv("AGS_SHELL_SAFE") === "1"
 
 export const HOME = GLib.get_home_dir()

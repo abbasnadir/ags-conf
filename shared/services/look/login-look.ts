@@ -5,14 +5,14 @@ import { createState } from "gnim"
 import { copyWithoutNotes } from "../../lib/clean-picture"
 import { hstate, json } from "../../lib/hyprland"
 import { isPicture } from "../../lib/image"
-import { CACHE_DIR, debounce, HOME, isWritable, sh, writeText } from "../../lib/util"
+import { CACHE_DIR, debounce, HOME, isWritable, SAFE_MODE, sh, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { options } from "../../settings/store"
 import { palette } from "./palette"
 
 export const LOGIN_SETUP = `${SRC}/system/login/setup.sh`
 const FOLDER = "/var/lib/ags-login/look"
-const inUse = () => isWritable(FOLDER)
+const inUse = () => !SAFE_MODE && isWritable(FOLDER)
 
 /** `restart` is when greetd has to start again before it can show the login screen */
 type LoginState = "missing" | "off" | "on" | "old" | "restart"

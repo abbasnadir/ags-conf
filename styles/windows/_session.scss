@@ -12,7 +12,8 @@ window.popup-window.session-window .popup-surface {
     .session-title {
         font-size: 28px;
         font-weight: 300;
-        color: c(on-surface);
+        // The screen behind it is darkened, also in light mode.
+        color: white;
     }
     .session-button {
         @include reset-button;
@@ -36,9 +37,10 @@ window.popup-window.session-window .popup-surface {
     }
     .session-label {
         font-weight: 500;
+        color: white;
     }
     .session-hint {
         font-size: 12px;
-        color: c(on-surface-variant);
+        color: rgba(255, 255, 255, 0.75);
     }
 }
