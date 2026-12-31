@@ -59,6 +59,8 @@ export const settings = {
         fontScale: opt("theme.fontScale", 1, between(0.5, 2)),
         /** A ready-made theme with pictures, a folder in assets/themes, or "themes/" and the name of your own one. "" = only colors */
         style: opt<string>("theme.style", "", either(oneOf(""), either(readyStyle, folderStyle))),
+        /** The theme that you picked last, see themeInUse in shared/services/look/saved-themes.ts */
+        selected: opt("theme.selected", "", line),
         /** ready-made themes also change the wallpaper */
         withWallpaper: opt("theme.withWallpaper", true),
         /** also writes kitty/hyprland color files */

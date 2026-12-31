@@ -1,5 +1,7 @@
 // A look is everything that decides how the shell looks. Themes are looks, and applying one can be undone.
-import { createState } from "gnim"
+import { createComputed, createState } from "gnim"
+import { ColorOverrides } from "../../lib/color"
+import { THEME_FOLDER } from "../../lib/pictures"
 import { savedCommands } from "../../settings/commands"
 import { settings } from "../../settings/options"
 import { checkedValue, options } from "../../settings/store"
@@ -14,7 +16,7 @@ const WALLPAPER = "wallpaper.current"
 const STYLES = "css.styles"
 const STYLE = "theme.style"
 const EXTRA = [WALLPAPER, STYLES, "css.enabled", "workspaces"]
-const NOT_LOOK = ["theme.withWallpaper", "theme.applyToApps", "bar.specialWorkspaces", "lock.face", "lock.text", "lock.prompt", "lock.fingerprint", "lock.ownConfig"]
+const NOT_LOOK = ["theme.selected", "theme.withWallpaper", "theme.applyToApps", "bar.specialWorkspaces", "lock.face", "lock.text", "lock.prompt", "lock.fingerprint", "lock.ownConfig"]
 
 const isLook = (key: string) =>
     EXTRA.includes(key) || (/^(theme|bar|battery|batteryStrip|corners|sidebar|media|lock|ai\.look)\b/.test(key) && !NOT_LOOK.includes(key))
@@ -49,22 +51,31 @@ export function folderLook(theme: FolderTheme, useFiles: boolean): Look {
     return checkedLook(look)
 }
 
-/** Whether one of your themes is in use. Right after saving it, its pictures are still the ones that it was made of. */
-export function isCurrentTheme(theme: FolderTheme) {
-    const style = settings.theme.style()
-    if (style.includes("/") && style !== styleOf(theme)) return false
-    const plain = (key: string, value: unknown) => JSON.stringify(withPictures({ [key]: value }, (p) => (p.includes("/") ? "a picture" : p)))
-    return Object.entries(theme.look).every(([k, v]) => {
-        const value = [WALLPAPER, STYLES, STYLE].includes(k) || !options.has(k) ? undefined : checkedValue(k, v)
-        return value === undefined || plain(k, options.get(k)!()) === plain(k, value)
-    })
-}
+/** The names of ready-made themes are what theme.selected says for them. This is the one with the colors of the wallpaper. */
+export const FROM_WALLPAPER = "From wallpaper"
+export const selectedName = (theme: { name: string }) => `${THEME_FOLDER}/${theme.name}`
 
-/** Whether the shell looks like this now. The wallpaper may differ. */
-export const isCurrentLook = (look: Look) =>
-    Object.entries(look).every(
-        ([k, v]) => k === WALLPAPER || k === STYLES || !options.has(k) || JSON.stringify(options.get(k)!()) === JSON.stringify(v),
-    )
+/**
+ * What theme.selected would say for the theme that is in use, "" for none. A saved theme can have the same colors as the one that
+ * it was made of, so the one that you picked counts. Without one, the style decides.
+ */
+export const themeInUse = createComputed(() => {
+    const { source, overrides, style, selected } = settings.theme
+    const [colors, isPicked] = [overrides(), source() === "color"]
+    const fits = ({ look, versions }: FolderTheme) =>
+        look["theme.source"] === source() &&
+        [look["theme.overrides"] ?? {}, versions?.dark.colors, versions?.light.colors].some((c) => c && sameColors(c as ColorOverrides, colors))
+    const ready = isPicked ? readyTheme(colors) : undefined
+    const isPlain = !isPicked && !Object.keys(colors).length
+    const usual = ready?.name ?? (isPlain ? FROM_WALLPAPER : "")
+    const own = folderThemes().filter(fits)
+
+    const picked = own.find((t) => selectedName(t) === selected())
+    if (picked && (!style().includes("/") || style() === styleOf(picked))) return selected()
+    const styled = own.find((t) => styleOf(t) && styleOf(t) === style())
+    if (styled) return selectedName(styled)
+    return style() === (ready?.style ?? "") ? usual : ""
+})
 
 function apply(look: Look) {
     for (const [key, value] of Object.entries(look)) {
@@ -103,7 +114,7 @@ export function switchMode(mode: "dark" | "light") {
 export const toggleMode = () => switchMode(settings.theme.mode.peek() === "dark" ? "light" : "dark")
 
 /** What a theme can change besides the look */
-type Rest = { styles: ReturnType<typeof settings.css.own.peek>; commands: ReturnType<typeof savedCommands.peek> }
+type Rest = { styles: ReturnType<typeof settings.css.own.peek>; commands: ReturnType<typeof savedCommands.peek>; selected: string }
 const [undoStack, setUndoStack] = createState<{ name: string; before: Look; rest: Rest }[]>([])
 /** Name of the theme that undo takes back, or "" */
 export const undoName = undoStack((s) => s.at(-1)?.name ?? "")
@@ -111,12 +122,14 @@ export const undoName = undoStack((s) => s.at(-1)?.name ?? "")
 const isOfItem = (place: string) => place.startsWith("item:")
 
 function remember(name: string) {
-    const rest = { styles: settings.css.own.peek(), commands: savedCommands.peek() }
+    const rest = { styles: settings.css.own.peek(), commands: savedCommands.peek(), selected: settings.theme.selected.peek() }
     setUndoStack([...undoStack.peek(), { name, before: currentLook(), rest }].slice(-10))
 }
 
-export function applyLook(name: string, look: Look) {
+/** `selected` is only for a whole theme, and what theme.selected says then. */
+export function applyLook(name: string, look: Look, selected?: string) {
     remember(name)
+    if (selected) settings.theme.selected.set(selected)
     apply(look)
 }
 
@@ -127,6 +140,7 @@ export function applyLook(name: string, look: Look) {
 export function applyTheme(theme: FolderTheme, use: { files: boolean; commands: boolean }, isRest = false) {
     if (use.files) loadThemeFonts(theme)
     if (!isRest) remember(theme.name)
+    settings.theme.selected.set(selectedName(theme))
     apply(folderLook(theme, use.files))
     if (use.commands) {
         const commands = Object.entries(theme.commands ?? {}).filter(([place]) => isOfItem(place))
@@ -143,6 +157,7 @@ export function undoLook() {
     const last = undoStack.peek().at(-1)
     if (!last) return false
     setUndoStack(undoStack.peek().slice(0, -1))
+    settings.theme.selected.set(last.rest.selected)
     apply(last.before)
     const { own } = settings.css
     const wasOn = (file: string) => last.rest.styles.find((s) => s.file === file)?.on

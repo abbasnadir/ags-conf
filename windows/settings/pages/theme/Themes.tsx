@@ -4,8 +4,8 @@ import { createComputed, createState, With } from "gnim"
 import { allowed } from "../../../../shared/lib/allowed"
 import { ColorOverrides } from "../../../../shared/lib/color"
 import { pictureStyle, thumbnail } from "../../../../shared/lib/image"
-import { READY_THEMES, readyTheme, ThemeVersion } from "../../../../shared/services/look/ready-themes"
-import { applyLook, folderLook, isCurrentLook, isCurrentTheme } from "../../../../shared/services/look/saved-themes"
+import { READY_THEMES, ThemeVersion } from "../../../../shared/services/look/ready-themes"
+import { applyLook, folderLook, FROM_WALLPAPER, selectedName, themeInUse } from "../../../../shared/services/look/saved-themes"
 import { itemCommands } from "../../../../shared/services/look/theme-files"
 import { FolderTheme, folderThemes, isAllowed, refreshThemes } from "../../../../shared/services/look/theme-folders"
 import { popupOpen } from "../../../../shared/services/popups"
@@ -25,8 +25,6 @@ export const { theme } = settings
 interface Theme {
     name: string
     look: Look
-    /** Whether it is in use, when that is more than having the same values */
-    isActive?: () => boolean
     /** Yours have more than a look, and buttons */
     own?: FolderTheme
 }
@@ -34,7 +32,7 @@ interface Theme {
 const COLORS = "theme.overrides"
 const WALLPAPER = "wallpaper.current"
 
-const FROM_WALLPAPER: Look = { "theme.source": "wallpaper", "theme.style": "", [COLORS]: {} }
+const WALLPAPER_COLORS: Look = { "theme.source": "wallpaper", "theme.style": "", [COLORS]: {} }
 
 const readyLook = ({ colors, wallpaper }: ThemeVersion, style: string): Look => ({
     "theme.style": style,
@@ -46,13 +44,13 @@ const readyLook = ({ colors, wallpaper }: ThemeVersion, style: string): Look => 
     [WALLPAPER]: wallpaper,
 })
 
-function ThemeCard({ name, look, isActive = () => isCurrentLook(look), own }: Theme) {
+function ThemeCard({ name, look, own }: Theme) {
     const c = (look[COLORS] ?? {}) as ColorOverrides
-    const active = createComputed(isActive)
+    const id = own ? selectedName(own) : name
     const apply = () => {
         if (own) return useTheme(own)
         const { [WALLPAPER]: wallpaper, ...rest } = look
-        applyLook(name, theme.withWallpaper.peek() && wallpaper ? look : rest)
+        applyLook(name, theme.withWallpaper.peek() && wallpaper ? look : rest, id)
     }
     const image = (path: string) => (path ? pictureStyle(thumbnail(path)) : "")
     const picture = look[WALLPAPER]
@@ -62,8 +60,8 @@ function ThemeCard({ name, look, isActive = () => isCurrentLook(look), own }: Th
           : ""
     const colors = [c.surface, c.primary, c.secondary, c.tertiary].filter(Boolean)
     return (
-        <button class={active((a) => `theme-card ${a ? "active" : ""}`)} onClicked={apply}>
-            <overlay>
+        <overlay>
+            <button class={themeInUse((t) => `theme-card ${t === id ? "active" : ""}`)} onClicked={apply}>
                 <box orientation={Gtk.Orientation.VERTICAL}>
                     <box
                         class="theme-picture"
@@ -78,18 +76,19 @@ function ThemeCard({ name, look, isActive = () => isCurrentLook(look), own }: Th
                     </box>
                     <label class="theme-name" label={name} ellipsize={3} />
                 </box>
-                {own && (
-                    <box $type="overlay" halign={Gtk.Align.END} valign={Gtk.Align.START}>
-                        <button class="theme-button" tooltipText={`Share ${name}`} onClicked={() => void shareTheme(own)}>
-                            <Icon name="share" size={14} />
-                        </button>
-                        <button class="theme-button" tooltipText={`Delete ${name}`} onClicked={() => void removeTheme(own)}>
-                            <Icon name="close" size={14} />
-                        </button>
-                    </box>
-                )}
-            </overlay>
-        </button>
+            </button>
+            {/* Not inside of the card: a button takes every click in it for itself. */}
+            {own && (
+                <box $type="overlay" halign={Gtk.Align.END} valign={Gtk.Align.START}>
+                    <button class="theme-button" tooltipText={`Share ${name}`} onClicked={() => void shareTheme(own)}>
+                        <Icon name="share" size={14} />
+                    </button>
+                    <button class="theme-button" tooltipText={`Delete ${name}`} onClicked={() => void removeTheme(own)}>
+                        <Icon name="close" size={14} />
+                    </button>
+                </box>
+            )}
+        </overlay>
     )
 }
 
@@ -115,13 +114,9 @@ export function Themes() {
                 <With value={theme.mode.get}>
                     {(mode) => (
                         <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} minChildrenPerLine={4} maxChildrenPerLine={4} homogeneous hexpand columnSpacing={10} rowSpacing={10}>
-                            <ThemeCard name="From wallpaper" look={FROM_WALLPAPER} />
+                            <ThemeCard name={FROM_WALLPAPER} look={WALLPAPER_COLORS} />
                             {READY_THEMES.map((t) => (
-                                <ThemeCard
-                                    name={t.name}
-                                    look={readyLook(t[mode], t.style)}
-                                    isActive={() => theme.source() === "color" && theme.style() === t.style && readyTheme(theme.overrides()) === t}
-                                />
+                                <ThemeCard name={t.name} look={readyLook(t[mode], t.style)} />
                             ))}
                         </Gtk.FlowBox>
                     )}
@@ -132,7 +127,7 @@ export function Themes() {
                 <Flow items={ownThemes} minPerLine={4} perLine={4} spacing={10}>
                     {(item) => {
                         const { theme: own, useFiles } = JSON.parse(item) as { theme: FolderTheme; useFiles: boolean }
-                        return <ThemeCard name={own.name} look={folderLook(own, useFiles)} isActive={() => isCurrentTheme(own)} own={own} />
+                        return <ThemeCard name={own.name} look={folderLook(own, useFiles)} own={own} />
                     }}
                 </Flow>
             </Block>

@@ -115,6 +115,7 @@ export default function ThemePage() {
                         "theme.fontWeight": "",
                         "theme.fontItalic": false,
                         "theme.fontScale": 1,
+                        "theme.style": "",
                         "theme.pictures": {},
                         "ai.look.background": "",
                         "ai.look.opacity": 0.97,

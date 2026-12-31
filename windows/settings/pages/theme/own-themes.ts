@@ -2,9 +2,10 @@
 import { Gtk } from "ags/gtk4"
 import Gio from "gi://Gio"
 import { createState } from "gnim"
-import { applyTheme } from "../../../../shared/services/look/saved-themes"
+import { applyTheme, selectedName } from "../../../../shared/services/look/saved-themes"
 import { deleteTheme, ENDING, exportTheme, importTheme, saveTheme, ThemeError } from "../../../../shared/services/look/theme-files"
 import { allowTheme, FolderTheme, hasAllowedCommands, isAllowed, isHarmless } from "../../../../shared/services/look/theme-folders"
+import { settings } from "../../../../shared/settings/options"
 import { closePopup, openPopup, popupOpen } from "../../../../shared/services/popups"
 import { tell } from "../../feedback"
 import { currentPlace, goTo } from "../../nav"
@@ -46,6 +47,8 @@ export function refuseTheme() {
 export async function saveCurrent(name: string, withCommands: boolean) {
     try {
         const { theme, problems } = await saveTheme(name, withCommands)
+        // It's what is on the screen.
+        settings.theme.selected.set(selectedName(theme))
         if (!problems.length) return tell(`“${theme.name}” saved in your themes`)
         const more = problems.length > 1 ? ` There are ${problems.length - 1} more like this.` : ""
         console.warn(`theme ${theme.name}:\n${problems.join("\n")}`)
