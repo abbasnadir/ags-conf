@@ -8,7 +8,8 @@ import { Option } from "../../settings/store"
 import { BatteryColors, BatterySet } from "../../settings/types"
 import { palette } from "../look/palette"
 
-export const battery = AstalBattery.get_default()
+// Without UPower there is none. An empty one says that no battery is there.
+export const battery = AstalBattery.get_default() ?? new AstalBattery.Device()
 
 export const batteryPresent = createBinding(battery, "isPresent")
 export const batteryPercent = createBinding(battery, "percentage")
