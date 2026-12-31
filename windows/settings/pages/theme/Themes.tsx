@@ -4,8 +4,9 @@ import { createComputed, createState, With } from "gnim"
 import { allowed } from "../../../../shared/lib/allowed"
 import { ColorOverrides } from "../../../../shared/lib/color"
 import { pictureStyle, thumbnail } from "../../../../shared/lib/image"
-import { READY_THEMES, ThemeVersion } from "../../../../shared/services/look/ready-themes"
+import { READY_THEMES, readyLook, ReadyTheme } from "../../../../shared/services/look/ready-themes"
 import { applyLook, folderLook, FROM_WALLPAPER, selectedName, themeInUse } from "../../../../shared/services/look/saved-themes"
+import { hasOwnStyles } from "../../../../shared/services/look/custom-css"
 import { itemCommands } from "../../../../shared/services/look/theme-files"
 import { FolderTheme, folderThemes, isAllowed, refreshThemes } from "../../../../shared/services/look/theme-folders"
 import { popupOpen } from "../../../../shared/services/popups"
@@ -16,7 +17,8 @@ import { Flow } from "../../../../shared/ui/Flow"
 import { Icon } from "../../../../shared/ui/Icon"
 import { SwitchRow } from "../../rows/controls"
 import { Block, Row, Section } from "../../rows/layout"
-import { addTheme, removeTheme, saveCurrent, shareTheme, useTheme } from "./own-themes"
+import { showStyles } from "../css/ThemeStyles"
+import { addTheme, removeTheme, saveCurrent, shareTheme, useReadyTheme, useTheme } from "./own-themes"
 
 export const { theme } = settings
 
@@ -25,7 +27,8 @@ export const { theme } = settings
 interface Theme {
     name: string
     look: Look
-    /** Yours have more than a look, and buttons */
+    ready?: ReadyTheme
+    /** Yours have buttons too */
     own?: FolderTheme
 }
 
@@ -34,23 +37,13 @@ const WALLPAPER = "wallpaper.current"
 
 const WALLPAPER_COLORS: Look = { "theme.source": "wallpaper", "theme.style": "", [COLORS]: {} }
 
-const readyLook = ({ colors, wallpaper }: ThemeVersion, style: string): Look => ({
-    "theme.style": style,
-    // Pictures and colors for single parts would hide those of the theme.
-    ...(style ? { "theme.pictures": {} } : {}),
-    "theme.source": "color",
-    "theme.seed": colors.primary,
-    [COLORS]: colors,
-    [WALLPAPER]: wallpaper,
-})
-
-function ThemeCard({ name, look, own }: Theme) {
+function ThemeCard({ name, look, ready, own }: Theme) {
     const c = (look[COLORS] ?? {}) as ColorOverrides
     const id = own ? selectedName(own) : name
     const apply = () => {
-        if (own) return useTheme(own)
-        const { [WALLPAPER]: wallpaper, ...rest } = look
-        applyLook(name, theme.withWallpaper.peek() && wallpaper ? look : rest, id)
+        if (own) useTheme(own)
+        else if (ready) useReadyTheme(ready)
+        else applyLook(name, look, id)
     }
     const image = (path: string) => (path ? pictureStyle(thumbnail(path)) : "")
     const picture = look[WALLPAPER]
@@ -80,7 +73,10 @@ function ThemeCard({ name, look, own }: Theme) {
             {/* Not inside of the card: a button takes every click in it for itself. */}
             {own && (
                 <box $type="overlay" halign={Gtk.Align.END} valign={Gtk.Align.START}>
-                    <button class="theme-button" tooltipText={`Share ${name}`} onClicked={() => void shareTheme(own)}>
+                    <button class="theme-button" tooltipText={`CSS of ${name}`} onClicked={() => showStyles(id)}>
+                        <Icon name="code" size={14} />
+                    </button>
+                    <button class="theme-button" tooltipText={`Share ${name}`} onClicked={() => shareTheme(own)}>
                         <Icon name="share" size={14} />
                     </button>
                     <button class="theme-button" tooltipText={`Delete ${name}`} onClicked={() => void removeTheme(own)}>
@@ -104,9 +100,10 @@ export function Themes() {
         const name = entry.text.trim()
         if (!name) return entry.grab_focus()
         entry.text = ""
-        void saveCurrent(name, withCommands.peek())
+        void saveCurrent(name, withCommands.peek(), withYours.peek())
     }
     const [withCommands, setWithCommands] = createState(false)
+    const [withYours, setWithYours] = createState(false)
     popupOpen("settings").subscribe(() => popupOpen("settings").peek() && refreshThemes())
     return (
         <Section title="Themes" hint="You can use every theme in dark or light. Choose the mode below.">
@@ -116,7 +113,7 @@ export function Themes() {
                         <Gtk.FlowBox selectionMode={Gtk.SelectionMode.NONE} minChildrenPerLine={4} maxChildrenPerLine={4} homogeneous hexpand columnSpacing={10} rowSpacing={10}>
                             <ThemeCard name={FROM_WALLPAPER} look={WALLPAPER_COLORS} />
                             {READY_THEMES.map((t) => (
-                                <ThemeCard name={t.name} look={readyLook(t[mode], t.style)} />
+                                <ThemeCard name={t.name} look={readyLook(t, t[mode])} ready={t} />
                             ))}
                         </Gtk.FlowBox>
                     )}
@@ -136,11 +133,18 @@ export function Themes() {
                     <label label="Choose a file…" />
                 </button>
             </Row>
-            <Row title="Save the current look" hint="Your theme gets colors, bars, lock screen, and copies of all pictures, styles and fonts that you use now.">
+            <Row title="Save the current look" hint="Your theme gets the colors, bars and lock screen, and copies of the pictures, fonts and CSS of the theme that you use now.">
                 <entry widthChars={20} valign={Gtk.Align.CENTER} placeholderText="Name" $={(self) => (entry = self)} onActivate={save} />
                 <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={save}>
                     <label label="Save" />
                 </button>
+            </Row>
+            <Row
+                title="Save your CSS for all themes too"
+                hint="You see it with every theme anyway, but others only get it if it is in your theme."
+                visible={hasOwnStyles}
+            >
+                <switch valign={Gtk.Align.CENTER} onNotifyActive={(self) => setWithYours(self.active)} />
             </Row>
             <Row
                 title="Save the commands of bar items too"

@@ -9,6 +9,7 @@ import { Icon } from "../../shared/ui/Icon"
 import { Lazy, Popup } from "../../shared/ui/Popup"
 import { Told } from "./feedback"
 import { detailOf, goBack, goTo, page, PageId } from "./nav"
+import { closeOffer, Offered } from "./Offer"
 import HomePage from "./pages/HomePage"
 import LockPage from "./pages/LockPage"
 import ShortcutsPage from "./pages/ShortcutsPage"
@@ -205,7 +206,7 @@ export default function Settings() {
                 setOpened(true)
                 searchField.grab_focus()
             }}
-            onKey={(key) => key === Gdk.KEY_Escape && (refuseWeb() || refuseTheme() || endSearch() || goBack())}
+            onKey={(key) => key === Gdk.KEY_Escape && (refuseWeb() || refuseTheme() || closeOffer() || endSearch() || goBack())}
         >
             <overlay>
                 <box
@@ -256,6 +257,7 @@ export default function Settings() {
                         </stack>
                     </box>
                 </box>
+                <Offered $type="overlay" />
                 <WebQuestion $type="overlay" />
                 <ThemeQuestion $type="overlay" />
                 <Told $type="overlay" />

@@ -93,6 +93,7 @@
 }
 .settings-card > .settings-row:last-child,
 .settings-card > box:last-child > .settings-row:last-child,
+.settings-card > box:last-child > box:last-child > .settings-row:last-child,
 .disclosure-body .settings-row {
     border-bottom: none;
 }

@@ -128,9 +128,9 @@ function withoutFonts(css: string, found: Found) {
 
 /**
  * The style without imports and fonts, and with other addresses, so that it works in the folder of a theme. `take` gets the path of
- * everything that it uses, and says what to write instead.
+ * everything that it uses, and says what to write instead. Null leaves it out.
  */
-export function packCss(css: string, base: string, take: (path: string, kind: "picture" | "font") => string, onProblem: Found["onProblem"]) {
+export function packCss(css: string, base: string, take: (path: string, kind: "picture" | "font") => string | null, onProblem: Found["onProblem"]) {
     const found: Found = { web: [], fonts: [], onProblem }
     const whole = withoutFonts(withImports(css, base, found, [base], { left: MAX_IMPORTS }), found)
     for (const { path } of found.fonts) take(path, "font")
@@ -140,7 +140,8 @@ export function packCss(css: string, base: string, take: (path: string, kind: "p
         const address = textOf(quoted, plain)
         if (/^(data|resource):/i.test(address)) return args[0]
         const path = fileAt(address.replace(/#.*$/s, ""), "picture", found)
-        return path ? written(take(path, "picture")) : "none"
+        const place = path ? take(path, "picture") : null
+        return place === null ? "none" : written(place)
     })
     for (const { address } of found.web) if (!isFile(webFilePath(address))) onProblem(`This isn't downloaded: ${address.slice(0, 80)}`)
     return packed

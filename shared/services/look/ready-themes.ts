@@ -10,11 +10,12 @@ import { parseJson } from "../../lib/own-file"
 import { readyFolders, readyStyle, READY_THEME_FOLDER } from "../../lib/pictures"
 import { readText } from "../../lib/util"
 import { overrides } from "../../settings/schema"
+import { Look } from "../../settings/types"
 
 type Mode = "dark" | "light"
 export type ThemeVersion = { colors: ColorOverrides; wallpaper: string }
-/** `style` is the name of its folder when it has a style.css, or else "". */
-export type ReadyTheme = { name: string; style: string } & Record<Mode, ThemeVersion>
+/** `folder` is its name in assets/themes, and `style` the same when it has a style.css, or else "". */
+export type ReadyTheme = { name: string; folder: string; style: string } & Record<Mode, ThemeVersion>
 
 const version = shape<ThemeVersion>({ colors: overrides, wallpaper: matching(/^pictures\/[^/]+$/) }, ["colors", "wallpaper"])
 const checkData = shape<{ name: string; order: number; versions: Record<Mode, ThemeVersion> }>(
@@ -31,13 +32,24 @@ function read(folder: string) {
     }
     const at = (v: ThemeVersion) => ({ ...v, wallpaper: `${path}/${v.wallpaper}` })
     const { dark, light } = data.versions
-    return [{ order: data.order, theme: { name: data.name, style: readyStyle(folder) ?? "", dark: at(dark), light: at(light) } }]
+    return [{ order: data.order, theme: { name: data.name, folder, style: readyStyle(folder) ?? "", dark: at(dark), light: at(light) } }]
 }
 
 export const READY_THEMES: ReadyTheme[] = readyFolders()
     .flatMap(read)
     .sort((a, b) => a.order - b.order)
     .map((t) => t.theme)
+
+/** What it changes in one mode */
+export const readyLook = ({ style }: ReadyTheme, { colors, wallpaper }: ThemeVersion): Look => ({
+    "theme.style": style,
+    // Pictures and colors for single parts would hide those of the theme.
+    ...(style ? { "theme.pictures": {} } : {}),
+    "theme.source": "color",
+    "theme.seed": colors.primary,
+    "theme.overrides": colors,
+    "wallpaper.current": wallpaper,
+})
 
 export const READY_WALLPAPERS = READY_THEMES.flatMap((t) => [t.dark.wallpaper, t.light.wallpaper])
 

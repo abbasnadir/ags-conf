@@ -2,7 +2,7 @@
 //
 //   theme.json        colors and layout, the wallpapers for dark and light, and commands of bar items if you wanted them in there
 //   style.css         the style that it is built on. What you pick in Customize wins over it
-//   css/              custom CSS, which wins over everything, in the order of the names
+//   css/              custom CSS, which wins over that too, in the order of the names. Only your styles for all themes win over it
 //   pictures/ fonts/  what the others use, by names such as "pictures/panda.jpg"
 //   attribution.txt   who made the pictures
 //
@@ -23,6 +23,7 @@ import { overrides } from "../../settings/schema"
 import { Look, SurfaceLook } from "../../settings/types"
 
 type Mode = "dark" | "light"
+/** The wallpaper is "" in themes that were shared without files. */
 export type Version = { colors: ColorOverrides; wallpaper: string }
 export type ThemeData = {
     look: Look
@@ -54,7 +55,8 @@ export function isThemeFile(file: string) {
 
 const anything: Check<any> = (v) => v ?? undefined
 const pictureName: Check<string> = (v) => (typeof v === "string" && v.startsWith("pictures/") && isThemeFile(v) ? v : undefined)
-const version = shape<Version>({ colors: overrides, wallpaper: pictureName }, ["colors", "wallpaper"])
+const maybePicture: Check<string> = (v) => (v === "" ? "" : pictureName(v))
+const version = shape<Version>({ colors: overrides, wallpaper: maybePicture }, ["colors", "wallpaper"])
 /** Its look is checked by the options when the theme is used, see saved-themes.ts. */
 const checkData = shape<ThemeData>(
     {
@@ -89,6 +91,11 @@ const stateOf = (theme: FolderTheme) =>
     filesOf(theme)
         .map(({ file, path }) => `${file} ${path && fileState(path)}`)
         .join("\n")
+
+/** What a style is called: without its number, which only keeps the order */
+export const cssLabel = (file: string) => GLib.path_get_basename(file).replace(/\.css$/i, "").replace(/^\d+ (?=.)/, "")
+export const cssFile = (number: number, label: string) =>
+    `css/${String(number).padStart(2, "0")} ${label.replace(/[^\p{L}\p{N} ._-]/gu, "-").slice(0, 60).trim() || "Style"}.css`
 
 const [folderThemes, setFolderThemes] = createState<FolderTheme[]>([], { equals: (a, b) => JSON.stringify(a) === JSON.stringify(b) })
 /** Sorted by name */
@@ -128,22 +135,27 @@ function watch() {
 
 // ---------------------------------------------------------------- what you allowed
 
-/** By the name of the theme, for as long as its files have the same size and time */
+/** By path, for as long as the file has the same size and time */
 const sums = new Map<string, { state: string; sum: string }>()
 
-/** Of all its files with their names */
-function sumOf(theme: FolderTheme) {
-    const state = stateOf(theme)
-    const known = sums.get(theme.name)
+function fileSum(path: string) {
+    const state = fileState(path)
+    const known = sums.get(path)
     if (known?.state === state) return known.sum
-    const parts = filesOf(theme).map(({ file, path }) => {
-        const bytes = path && GLib.MappedFile.new(path, false).get_bytes()
-        return `${file} ${bytes ? GLib.compute_checksum_for_bytes(GLib.ChecksumType.SHA256, bytes) : ""}`
-    })
-    const sum = GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256, parts.join("\n"), -1)!
-    sums.set(theme.name, { state, sum })
+    const sum = GLib.compute_checksum_for_bytes(GLib.ChecksumType.SHA256, GLib.MappedFile.new(path, false).get_bytes())!
+    sums.set(path, { state, sum })
     return sum
 }
+
+/** Of all its files with their names */
+const sumOf = (theme: FolderTheme) =>
+    GLib.compute_checksum_for_string(
+        GLib.ChecksumType.SHA256,
+        filesOf(theme)
+            .map(({ file, path }) => `${file} ${path ? fileSum(path) : ""}`)
+            .join("\n"),
+        -1,
+    )!
 
 /** Whether you allowed everything in it, as it is now */
 export const isAllowed = (theme: FolderTheme) => allowed.peek().themes?.[theme.name]?.sum === sumOf(theme)
@@ -159,13 +171,35 @@ export function forgetTheme(name: string) {
     allow({ themes: rest })
 }
 
+/** Whether you can change its files here. Before that, somebody else's have to be allowed. */
+export const canEdit = (theme: FolderTheme) => isAllowed(theme) || isHarmless(theme)
+
+/**
+ * Changes files of a theme. It stays allowed, because the change is yours. What another program changed in the meantime isn't,
+ * so then nothing happens. Returns the theme with its new files.
+ */
+export function changeTheme(name: string, change: (folder: string) => void) {
+    const [before, folder] = [read(name), sharedPath(`${THEME_FOLDER}/${name}`)]
+    if (!before || !folder || !canEdit(before)) return null
+    const commands = hasAllowedCommands(before)
+    try {
+        change(folder)
+    } finally {
+        const now = read(name)
+        if (now) allowTheme(now, commands)
+        refreshThemes()
+    }
+    return themeCalled(name) ?? null
+}
+
 // ---------------------------------------------------------------- its files
 
 export function themePicture(theme: FolderTheme, file: unknown): string | null {
     const path = typeof file === "string" && theme.pictures.includes(file) ? pathOf(theme.name, file) : null
     return path && isPicture(path) ? path : null
 }
-export const themeFont = (theme: FolderTheme, file: string) => pathOf(theme.name, file)
+/** Where a file of it is, null when there is none */
+export const themeFile = (theme: FolderTheme, file: string) => pathOf(theme.name, file)
 export const themeCss = (theme: FolderTheme, file: string) => readShared(at(theme.name, file)) ?? ""
 
 /** For safeCss(): styles name pictures as seen from their own place. Anything else is refused. */

@@ -6,16 +6,15 @@ import { savedCommands } from "../../settings/commands"
 import { settings } from "../../settings/options"
 import { checkedValue, options } from "../../settings/store"
 import { Look } from "../../settings/types"
-import { loadThemeFonts, switchStylesOff } from "./custom-css"
+import { loadThemeFonts } from "./custom-css"
 import { readyTheme, sameColors } from "./ready-themes"
 import { regenerate, setMode } from "./theme"
 import { FolderTheme, folderThemes, styleOf, themePicture, withPictures } from "./theme-folders"
 import { setWallpaper } from "./wallpaper"
 
 const WALLPAPER = "wallpaper.current"
-const STYLES = "css.styles"
 const STYLE = "theme.style"
-const EXTRA = [WALLPAPER, STYLES, "css.enabled", "workspaces"]
+const EXTRA = [WALLPAPER, "css.enabled", "workspaces"]
 const NOT_LOOK = ["theme.selected", "theme.withWallpaper", "theme.applyToApps", "bar.specialWorkspaces", "lock.face", "lock.text", "lock.prompt", "lock.fingerprint", "lock.ownConfig"]
 
 const isLook = (key: string) =>
@@ -45,7 +44,6 @@ export function folderLook(theme: FolderTheme, useFiles: boolean): Look {
     const isNone = (picture: string) => picture === "" || picture === "wallpaper"
     const look = withPictures(theme.look, (p) => (isNone(p) ? p : ((useFiles && themePicture(theme, p)) || "")))
     for (const key of [WALLPAPER, "lock.picture"]) if (!look[key] && theme.look[key]) delete look[key]
-    delete look[STYLES]
     delete look["css.enabled"]
     look[STYLE] = useFiles ? styleOf(theme) : ""
     return checkedLook(look)
@@ -80,15 +78,7 @@ export const themeInUse = createComputed(() => {
 function apply(look: Look) {
     for (const [key, value] of Object.entries(look)) {
         if (!isLook(key) || key === WALLPAPER) continue
-        if (key === STYLES) {
-            // Styles that were added since then stay in the list, switched off.
-            const saved = value as { file: string; on: boolean }[]
-            const now = settings.css.styles.peek()
-            settings.css.styles.set([
-                ...saved.filter((s) => now.some((n) => n.file === s.file)),
-                ...now.filter((n) => !saved.some((s) => s.file === n.file)).map((n) => ({ ...n, on: false })),
-            ])
-        } else if (JSON.stringify(options.get(key)?.peek()) !== JSON.stringify(value)) options.get(key)?.set(copy(value))
+        if (JSON.stringify(options.get(key)?.peek()) !== JSON.stringify(value)) options.get(key)?.set(copy(value))
     }
     setMode(settings.theme.mode.peek())
     const wallpaper = look[WALLPAPER] as string | undefined
@@ -103,7 +93,12 @@ export function switchMode(mode: "dark" | "light") {
     const { overrides, withWallpaper } = settings.theme
     const wallpaper = settings.wallpaper.current.peek()
     const theme = readyTheme(overrides.peek())
-    const own = folderThemes.peek().find((t) => t.versions && themePicture(t, t.versions[before].wallpaper) === wallpaper)
+    const isIt = (t: FolderTheme) => {
+        const version = t.versions?.[before]
+        // Without a wallpaper only the colors can say which one it is.
+        return version && (version.wallpaper ? themePicture(t, version.wallpaper) === wallpaper : sameColors(overrides.peek(), version.colors))
+    }
+    const own = folderThemes.peek().find(isIt)
     if (own?.versions && sameColors(overrides.peek(), own.versions[before].colors)) overrides.set(own.versions[mode].colors)
     setMode(mode)
     if (theme && withWallpaper.peek() && wallpaper === theme[before].wallpaper) setWallpaper(theme[mode].wallpaper)
@@ -114,7 +109,7 @@ export function switchMode(mode: "dark" | "light") {
 export const toggleMode = () => switchMode(settings.theme.mode.peek() === "dark" ? "light" : "dark")
 
 /** What a theme can change besides the look */
-type Rest = { styles: ReturnType<typeof settings.css.own.peek>; commands: ReturnType<typeof savedCommands.peek>; selected: string }
+type Rest = { commands: ReturnType<typeof savedCommands.peek>; selected: string }
 const [undoStack, setUndoStack] = createState<{ name: string; before: Look; rest: Rest }[]>([])
 /** Name of the theme that undo takes back, or "" */
 export const undoName = undoStack((s) => s.at(-1)?.name ?? "")
@@ -122,7 +117,7 @@ export const undoName = undoStack((s) => s.at(-1)?.name ?? "")
 const isOfItem = (place: string) => place.startsWith("item:")
 
 function remember(name: string) {
-    const rest = { styles: settings.css.own.peek(), commands: savedCommands.peek(), selected: settings.theme.selected.peek() }
+    const rest = { commands: savedCommands.peek(), selected: settings.theme.selected.peek() }
     setUndoStack([...undoStack.peek(), { name, before: currentLook(), rest }].slice(-10))
 }
 
@@ -135,7 +130,7 @@ export function applyLook(name: string, look: Look, selected?: string) {
 
 /**
  * Only call this with files and commands that the user allowed. With `isRest`, its colors are already in use, and undo takes back
- * both at once. Returns whether it switched off styles of the user.
+ * both at once.
  */
 export function applyTheme(theme: FolderTheme, use: { files: boolean; commands: boolean }, isRest = false) {
     if (use.files) loadThemeFonts(theme)
@@ -146,11 +141,7 @@ export function applyTheme(theme: FolderTheme, use: { files: boolean; commands: 
         const commands = Object.entries(theme.commands ?? {}).filter(([place]) => isOfItem(place))
         savedCommands.set({ ...savedCommands.peek(), ...Object.fromEntries(commands.map(([place, run]) => [place, { run }])) })
     }
-    if (!use.files) return false
-    // Last, so that there is no moment without any.
-    const wereOn = switchStylesOff()
-    if (theme.css.length) settings.css.enabled.set(true)
-    return wereOn
+    if (use.files && theme.css.length) settings.css.enabled.set(true)
 }
 
 export function undoLook() {
@@ -159,9 +150,6 @@ export function undoLook() {
     setUndoStack(undoStack.peek().slice(0, -1))
     settings.theme.selected.set(last.rest.selected)
     apply(last.before)
-    const { own } = settings.css
-    const wasOn = (file: string) => last.rest.styles.find((s) => s.file === file)?.on
-    own.set(own.peek().map((s) => ({ ...s, on: wasOn(s.file) ?? s.on })))
     const items = (all: Rest["commands"], wanted: boolean) => Object.entries(all).filter(([place]) => isOfItem(place) === wanted)
     const commands = Object.fromEntries([...items(savedCommands.peek(), false), ...items(last.rest.commands, true)])
     if (JSON.stringify(commands) !== JSON.stringify(savedCommands.peek())) savedCommands.set(commands)

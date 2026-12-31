@@ -1,6 +1,6 @@
 // Styles can't run anything, but GTK loads every address in url() and @import, also from the internet, and hangs or crashes
-// with some others. Shared styles may come from other people, so they load nothing at all: safeCss() takes out every way
-// to name a file, and the pictures that are left are written into the style itself. Your own ones may do more, see own-css.ts.
+// with some others. Styles of themes may come from other people, so they only load pictures of their theme: safeCss() takes
+// out every other way to name a file, and pictures can also be written into the style itself. Your own ones may do more, see own-css.ts.
 // GTK has the last word: gtkProblem() looks at what it understood before a style is used.
 import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
@@ -119,9 +119,9 @@ const ANY_URL = new RegExp(`url\\s*\\((?:\\s*(?:(?<quoted>${STRING})|(?<plain>[^
 export function safeCss(css: string, onProblem: (text: string) => void, load?: Rules["load"]): string {
     const pictures = places()
     let safe = tidied(css)
-    if (safe.includes("\\")) onProblem("You can only use \\ in your own styles")
+    if (safe.includes("\\")) onProblem("You can only use \\ in styles for all themes")
     safe = safe.replace(/\\/g, " ")
-    if (/@\s*import/i.test(safe)) onProblem("You can only use @import in your own styles")
+    if (/@\s*import/i.test(safe)) onProblem("You can only use @import in styles for all themes")
     safe = safe.replace(/@\s*import[^;{}\n]*;?/gi, " ")
     safe = safe.replace(ANY_URL, (...args) => {
         const { quoted, plain } = args.at(-1) as Record<string, string | undefined>
@@ -129,15 +129,14 @@ export function safeCss(css: string, onProblem: (text: string) => void, load?: R
         const picture = /^data:/i.test(address) ? pictureIn(address) : (load?.(address) ?? null)
         if (!picture) {
             const what = address.slice(0, 60) || "url()"
-            if (load) onProblem(`A theme can only use PNG, JPEG, GIF and WebP pictures from its own folder: ${what}`)
-            else onProblem(`You can't use files or the web in shared styles, only PNG, JPEG, GIF and WebP pictures as data: ${what}`)
+            onProblem(`A theme can only use PNG, JPEG, GIF and WebP pictures from its own folder: ${what}`)
             return `none${linesOf(args[0])}`
         }
         return pictures.add(picture) + linesOf(args[0])
     })
     // Colors made of other colors can take forever, also with parts in several styles.
     safe = safe.replace(/@define-color\b[^;{}]*?@[^;{}]*;?/gi, (rule) => {
-        onProblem(`You can't make a color from other @colors in shared styles. Use var(--primary) and such: ${rule.slice(0, 60)}`)
+        onProblem(`You can't make a color from other @colors in styles of a theme. Use var(--primary) and such: ${rule.slice(0, 60)}`)
         return ` ${linesOf(rule)}`
     })
     const rest = pictures.without(safe)
@@ -146,7 +145,7 @@ export function safeCss(css: string, onProblem: (text: string) => void, load?: R
         return ""
     }
     if (safe.length > MAX_SHARED) {
-        onProblem(`This style isn't used, because shared styles can only have ${MAX_SHARED / 1024} KB without their pictures`)
+        onProblem(`This style isn't used, because styles of a theme can only have ${MAX_SHARED / 1024} KB without their pictures`)
         return ""
     }
     return pictures.fill(withinLimits(safe, onProblem))
@@ -229,7 +228,7 @@ export function gtkProblem(css: string, isShared: boolean, files: string[] = [])
     for (const [where, most] of LIMITS) {
         for (const [part] of text.matchAll(where)) {
             for (const [all, value, unit] of part.matchAll(LENGTH)) {
-                if (Number(value) * IN_PIXELS[unit.toLowerCase()] > most) return `${all} is more than a shared style may use here, so it isn't used`
+                if (Number(value) * IN_PIXELS[unit.toLowerCase()] > most) return `${all} is more than a style of a theme may use here, so it isn't used`
             }
         }
     }

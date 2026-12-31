@@ -131,7 +131,7 @@ function ExampleButton({ example, name }: { example: Example; name: string }) {
     const [moves, setMoves] = createState(false)
     const add = () => {
         addStyle(example.title, example.css)
-        tell(`“${example.title}” is one of your styles now`)
+        tell(`“${example.title}” is on for all themes now`)
     }
     return (
         <button class="css-example" onClicked={add}>

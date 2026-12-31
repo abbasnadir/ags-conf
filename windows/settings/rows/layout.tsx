@@ -98,7 +98,7 @@ export function Section({
     children,
 }: {
     title?: string
-    hint?: string
+    hint?: Text
     folded?: boolean
     visible?: Visible
     children?: Child | Child[]

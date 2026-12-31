@@ -191,11 +191,13 @@ single option. Until the shell restarts, it opens again where you left it.
 - **Power**: locking, screen off and sleep when nobody uses the PC, what sleep means, what the power button and
   the lid do, and what Gaming and Battery mode change.
 - **System**: which program does each job, and the hardware that was found.
-- **Custom CSS**: your own styles for any part of the shell, with a searchable list of every class. "Inspect CSS" shows the
+- **Custom CSS**: your own styles for any part of the shell, with a searchable list of every class. A style is on with all themes, or
+  belongs to one theme. You can look at the CSS of the ready-made themes, make your own copy of them to change it, and copy
+  styles from one theme to another. "Inspect CSS" shows the
   name and the CSS of what is under the mouse. A style can also replace the
-  clock on the lock screen and draw live values such as the battery. Four examples show how. Your styles can use everything,
-  also pictures, fonts and styles from the web, which are only downloaded after you said yes to each address. Styles that you
-  share, or that come with the configuration of somebody else, are apart from them and can't use any files or the web. The
+  clock on the lock screen and draw live values such as the battery. Four examples show how. Styles for all themes can use everything,
+  also pictures, fonts and styles from the web, which are only downloaded after you said yes to each address. Styles of
+  a theme can come from somebody else, so they can only use what is in the folder of the theme. The
   same list is in [docs/css.md](docs/css.md).
 
 Model thoughts can be turned off in the AI chat's settings, and blur and opacity of the chat are there too.
@@ -248,30 +250,30 @@ It follows what you change in Customize: the shell copies the look, the picture 
 
   | Folder | What is in it | When you delete it |
   | --- | --- | --- |
-  | `~/.config/ags-shell` | How the shell looks and works: `settings.json` with the options from the Customize window, your themes in `themes/`, shared styles in `css/`, `shortcuts.json` with a copy of your shortcuts if you share them, and copies of the pictures that you use in `pictures/` | Those options are back to default |
-  | `~/.local/state/ags-shell` | What is yours: `shortcuts.json` with your shortcuts and magic workspaces, `ai.json` with your AI services, models and addresses, `ai-chats/`, `tasks.json`, `css/` with your own styles, `css.json` with which of them are on, `css-web/` with what they use from the web, `web/` with the logins of the Web tab, `web-chats.json` with its chatbots, `commands.json` with commands that you typed and their shortcuts, and `allowed.json` with your answers to questions | It is gone, so keep it |
+  | `~/.config/ags-shell` | How the shell looks and works: `settings.json` with the options from the Customize window, your themes with their CSS in `themes/`, `shortcuts.json` with a copy of your shortcuts if you share them, and copies of the pictures that you use in `pictures/` | Those options are back to default |
+  | `~/.local/state/ags-shell` | What is yours: `shortcuts.json` with your shortcuts and magic workspaces, `ai.json` with your AI services, models and addresses, `ai-chats/`, `tasks.json`, `css/` with your styles for all themes, `css.json` with which of them are on, `css-web/` with what they use from the web, `web/` with the logins of the Web tab, `web-chats.json` with its chatbots, `commands.json` with commands that you typed and their shortcuts, and `allowed.json` with your answers to questions | It is gone, so keep it |
   | `~/.cache/ags-shell` | What the shell can make again: logs, thumbnails, colors, and compiled shortcuts | Nothing is lost |
 
   Run `ags quit` before you delete or replace one of them, or the running shell writes its settings again. Your
-  shortcuts, AI services and own styles stay when you delete the configuration. Commands for programs and bar items go to `commands.json.old`.
+  shortcuts, AI services and styles for all themes stay when you delete the configuration. Commands for programs and bar items go to `commands.json.old`.
 
   To share your setup, copy `~/.config/ags-shell`. Wallpaper, lock screen picture, backgrounds and your
-  themes come along, but not your profile picture, fonts, or pictures in custom CSS. Of your own styles only those come along that you put into the
-  shared ones, with the share button in Customize > Custom CSS. Your shortcuts only come along after you turn on "Share my shortcuts" in
+  themes come along, but not your profile picture, fonts, or your CSS for all themes. To share a style, copy it to one of your themes in
+  Customize > Custom CSS. Your shortcuts only come along after you turn on "Share my shortcuts" in
   Customize > Shortcuts, and only those for what the shell can do itself, never your commands. For a full backup, copy the second folder too, but don't share that one:
   whoever has it is logged in as you in the Web tab. Other accounts on the PC can't open it, but programs that run as you can,
   like all of your files. API keys are in the keyring, and networks in NetworkManager.
 - **Themes**: "Save the current look" in Customize > Personalization makes a folder in `~/.config/ags-shell/themes` with everything
-  that you see: colors, layout, and copies of all pictures, styles and fonts, also those of your own CSS. Commands of bar items only
-  come along when you turn that on. The share button of a theme makes one `.agstheme` file for others, who add it with "Add a theme" or
-  `ags request theme add <file>`. Before you share a theme, check that others may have the pictures and fonts in it. A theme that you add gets
+  that you see: colors, layout, and copies of the pictures, styles and fonts of the theme that you use. Your CSS for all themes and commands of
+  bar items only come along when you turn that on. The share button of a theme makes one `.agstheme` file for others, who add it with
+  "Add a theme" or `ags request theme add <file>`. "For everybody" only puts colors and layout into the file, so you can post it anywhere.
+  "With everything" also has pictures, CSS, fonts and commands, so check that others may have them. A theme that you add gets
   its own folder, and its colors and layout are on at once. Pictures, styles, fonts and commands wait until you allow them in a
   pop-up that lists them, and the shell asks again when the files change. Styles of themes can't use the web or files outside their folder.
 - **Folders from others**: put them in the place of `~/.config/ags-shell` while the shell is stopped. Looks and layout are used
   right away. What could do harm waits in Customize > System until you allow it: another web search, shortcuts, the styles
   of a theme, the power button and lid, less locking, other ways to unlock, fan settings,
-  and links to other places on your PC. Until then your own values stay. For shortcuts it lists each one, and which of yours would lose its keys. Its shared styles are
-  used right away, but custom CSS is off while the shell asks you something, so that it can't hide or fake the question. The same goes for the Web tab while it shows a site that isn't one of your chatbots. This doesn't protect from
+  and links to other places on your PC. Until then your own values stay. For shortcuts it lists each one, and which of yours would lose its keys. Custom CSS is off while the shell asks you something, so that it can't hide or fake the question. The same goes for the Web tab while it shows a site that isn't one of your chatbots. This doesn't protect from
   programs that already run as you, because those can change the shell itself.
 - **Editing files by hand**: the shell only reads its files at the start. Run `ags quit` before you edit one,
   or the running shell overwrites your change. When it can't read a file, it uses the last version that worked. When only some

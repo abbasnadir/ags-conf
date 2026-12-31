@@ -21,7 +21,6 @@ import {
     ownStyles,
     panel,
     shortcutKeys,
-    styles,
     surfaces,
     tasks,
     workspaceAnimation,
@@ -80,10 +79,8 @@ export const settings = {
     /** see shared/services/look/custom-css.ts */
     css: {
         enabled: opt("css.enabled", true),
-        /** Your own ones, which are never shared */
+        /** Those for all themes. The ones of a theme are in its folder. */
         own: ownFile("css.json", [], ownStyles),
-        /** The shared ones, which come along with the configuration */
-        styles: opt("css.styles", [], styles),
     },
     wallpaper: {
         current: opt("wallpaper.current", `${READY_THEME_FOLDER}/midnight/pictures/midnight.jpg`, picture),

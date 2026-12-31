@@ -65,6 +65,13 @@
     background-color: ca(scrim, 0.5);
 }
 
+.settings-offer {
+    @include surface(surface-container, 1);
+    @include elevation(3);
+    padding: 16px;
+    border-radius: $r-lg;
+}
+
 .web-question-title {
     font-weight: 700;
 }

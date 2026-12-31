@@ -5,22 +5,28 @@ import { downloadAll, siteOf, WebFile, webFileChanges, webFileProblems, webFileS
 import { timeout } from "../../../../shared/lib/util"
 import {
     allWebFiles,
+    isEditable,
+    isInUse,
     kindOf,
-    LISTS,
-    fileOf,
     outsideEdit,
     problems,
     setStyleText,
     StyleId,
     styleName,
     styleText,
+    themeOf,
     unusedWebFiles,
 } from "../../../../shared/services/look/custom-css"
+import { folderThemes, STYLE } from "../../../../shared/services/look/theme-folders"
+import { allowed } from "../../../../shared/lib/allowed"
 import { settings } from "../../../../shared/settings/options"
+import { Flow } from "../../../../shared/ui/Flow"
 import { Icon } from "../../../../shared/ui/Icon"
 import { tell } from "../../feedback"
 import { goBack } from "../../nav"
+import { choosePicture } from "../../rows/ImageRow"
 import { Block, Page, Row, Section } from "../../rows/layout"
+import { addThemePicture } from "../theme/own-themes"
 import { findFromSettings } from "./Finder"
 import { hintsFor } from "./hints"
 import { Reference } from "./Reference"
@@ -141,7 +147,45 @@ function FromWeb({ id }: { id: StyleId }) {
     )
 }
 
+/** The one that a theme is built on. A ready-made theme has no other. */
+const isMainStyle = (id: StyleId) => kindOf(id) === "theme" && (!themeOf(id) || id.endsWith(`/${STYLE}`))
+
+/** The pictures of the theme that a style belongs to, the only ones that it can use */
+function Pictures({ id, onPick }: { id: StyleId; onPick: (code: string) => void }) {
+    const pictures = folderThemes(() => themeOf(id)?.pictures ?? [])
+    // Styles name pictures as seen from their own folder.
+    const pick = (name: string) => onPick(`url("${isMainStyle(id) ? "" : "../"}${name}")`)
+    const add = async () => {
+        const [theme, path] = [themeOf(id), await choosePicture()]
+        const name = theme && path && (await addThemePicture(theme, path))
+        if (name) pick(name)
+    }
+    return (
+        <Section folded title="Pictures of this theme" hint="A style of a theme can't use the web or other files. You can click a picture to add it to your style.">
+            <Block>
+                <Flow items={pictures} perLine={8}>
+                    {(name) => (
+                        <button class="chip" onClicked={() => pick(name)}>
+                            <label label={name.replace("pictures/", "")} ellipsize={3} maxWidthChars={24} />
+                        </button>
+                    )}
+                </Flow>
+                <button class="pill-button" halign={Gtk.Align.START} onClicked={() => void add()}>
+                    <label label="Add a picture…" />
+                </button>
+            </Block>
+        </Section>
+    )
+}
+
 export function Editor({ id }: { id: StyleId }) {
+    const isForAll = kindOf(id) === "own"
+    const isMain = isMainStyle(id)
+    const editable = createComputed(() => {
+        allowed()
+        folderThemes()
+        return isEditable(id)
+    })
     let view: Gtk.TextView | null = null
     const [text, setText] = createState(styleText(id))
 
@@ -149,6 +193,8 @@ export function Editor({ id }: { id: StyleId }) {
         if (view && view.buffer.text !== styleText(id)) view.buffer.text = styleText(id)
     }
     onCleanup(outsideEdit.subscribe(() => outsideEdit.peek().id === id && showText()))
+    if (!isForAll) onCleanup(folderThemes.subscribe(showText))
+    onCleanup(editable.subscribe(() => view && (view.editable = editable.peek())))
 
     const setup = (scroller: Gtk.ScrolledWindow) => {
         createEditor().then((editor) => {
@@ -157,6 +203,7 @@ export function Editor({ id }: { id: StyleId }) {
             view = editor
             editor.add_css_class("css-editor")
             editor.monospace = true
+            editor.editable = editable.peek()
             editor.topMargin = editor.bottomMargin = editor.leftMargin = editor.rightMargin = 8
             showText()
             // Several letters at once were pasted or dropped, so they are finished.
@@ -181,7 +228,7 @@ export function Editor({ id }: { id: StyleId }) {
             if (at < 0) return tell("Click a name first, then its state", true)
             buffer.place_cursor(buffer.get_iter_at_offset(at))
         }
-        const isRule = !/^(var|alpha|mix)\(|^[:%[]|;$/.test(code)
+        const isRule = !/^(var|alpha|mix|url)\(|^[:%[]|;$/.test(code)
         if (isRule) {
             const gap = !buffer.text.trim() ? "" : buffer.text.endsWith("\n") ? "\n" : "\n\n"
             buffer.insert(buffer.get_end_iter(), `${gap}${code} {\n    \n}\n`, -1)
@@ -208,28 +255,29 @@ export function Editor({ id }: { id: StyleId }) {
     const state = createComputed(() => {
         const errors = problems()[id] ?? []
         const hints = hintsFor(text())
-        return { errors, hints, off: !css.enabled() || !LISTS[kindOf(id)]().find((s) => s.file === fileOf(id))?.on }
+        return { errors, hints: editable() ? hints : [] }
     })
 
+    const inUse = isInUse(id)
+    const whyHidden = createComputed(() =>
+        !css.enabled() && (isForAll || themeOf(id)) ? "custom CSS is turned off" : isForAll ? "it is turned off" : "you use another theme",
+    )
+
     return (
-        <Page title={styleName(id)} onBack={goBack}>
-            <label
-                class="hint"
-                xalign={0}
-                wrap
-                visible={kindOf(id) === "shared"}
-                label="You can't use files or the web in a shared style. If you need them, go back and click “Make it mine”."
-            />
-            <Reference
-                onPick={pick}
-                onFind={() =>
-                    findFromSettings((code) => {
-                        setChosen({ id, code })
-                        return `css/${id}`
-                    })
-                }
-            />
-            <Section title="Style" hint="Your changes are saved while you type.">
+        <Page title={isMain ? "Main style" : styleName(id)} hint={isForAll ? "For all themes" : `For the theme “${themeOf(id)?.name ?? styleName(id)}”`} onBack={goBack}>
+            <box visible={editable}>
+                <Reference
+                    onPick={pick}
+                    onFind={() =>
+                        findFromSettings((code) => {
+                            setChosen({ id, code })
+                            return `css/${id}`
+                        })
+                    }
+                />
+            </box>
+            <box visible={editable}>{themeOf(id) ? <Pictures id={id} onPick={pick} /> : <box />}</box>
+            <Section title="Style" hint={editable((e) => (e ? "Your changes are saved while you type." : "You can only look at this style."))}>
                 <Block>
                     <label
                         class="error-text"
@@ -245,11 +293,11 @@ export function Editor({ id }: { id: StyleId }) {
                         visible={state((s) => s.hints.length > 0)}
                         label={state((s) => s.hints.join("\n"))}
                     />
-                    <label class="hint" xalign={0} visible={state((s) => s.off)} label="You can't see this style, because it is turned off." />
-                    <scrolledwindow class="css-editor-frame" heightRequest={250} $={setup} />
+                    <label class="hint" xalign={0} visible={inUse((on) => !on)} label={whyHidden((why) => `You can't see this style on the screen, because ${why}.`)} />
+                    <scrolledwindow class="css-editor-frame" heightRequest={editable((e) => (e ? 250 : 420))} $={setup} />
                 </Block>
             </Section>
-            {kindOf(id) === "own" && <FromWeb id={id} />}
+            {isForAll && <FromWeb id={id} />}
         </Page>
     )
 }

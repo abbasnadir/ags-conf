@@ -1,18 +1,25 @@
 # Custom CSS
 
 Customize > Custom CSS changes the look of any part of the shell. Each style is a file, so you can also edit
-them in your own editor. Changes show up at once, without a restart. There are two kinds:
+them in your own editor. Changes show up at once, without a restart. A style belongs to all themes or to one theme:
 
-| | Your styles | Shared styles |
+| | For all themes | For one theme |
 | --- | --- | --- |
-| Folder | `~/.local/state/ags-shell/css` | `~/.config/ags-shell/css` |
-| Who has them | Only you | Everybody who gets your configuration |
-| Pictures | Yes, also with a short path | Only written into the style |
+| Folder | `~/.local/state/ags-shell/css` | `~/.config/ags-shell/themes/<theme>` |
+| When it is on | With every theme | While you use the theme |
+| Who has it | Only you | Everybody who gets the theme with everything in it |
+| Pictures | From anywhere, also the web | From the folder `pictures` of the theme |
 | `@import`, `@font-face`, the web, `\` | Yes | No |
 
-The share button of a style puts a copy into the shared ones, and later brings that copy up to date. "Make it mine" copies a
-shared one to yours. Your styles win over shared ones. A theme that you save gets
-copies of all styles that are on, with their pictures and fonts. When you use a theme with styles, yours are switched off, and "Undo" turns them on again.
+**Styles of a theme.** Under "For one theme" you choose a theme and see its CSS. The ready-made themes show how it's done: you can read
+the CSS of Forest and Panda there, and "Make a copy" makes a theme of your own out of any of them, which you can change.
+The main style (`style.css`) is what a theme is built on, and the options in Customize win over it. The other ones (`css/`) win over
+both, the lower ones last, and styles for all themes win over everything.
+
+The copy button of a style puts it into another theme or into the styles for all themes, together with its pictures and fonts.
+When you save the current look as a theme, it gets the styles of the theme that you use now. "Save your CSS for all themes too" adds the others.
+
+When another program changes a file of a theme, its CSS is off until you use the theme again and allow it. Changes in the editor don't need that.
 
 A rule is a selector and the things to change:
 
@@ -26,7 +33,7 @@ A rule is a selector and the things to change:
 - `.name` picks everything with that class, `#name` one single widget, `button` a type of widget.
 - `.a .b` is a `.b` somewhere inside an `.a`. `.a.b` has both classes.
 - When two rules set the same thing, the more specific selector wins. With equally specific ones, the
-  later style wins. Your styles always win over the ones of the shell and of its themes, and `!important` doesn't exist.
+  later style wins. Styles always win over the ones of the shell, and `!important` doesn't exist.
 - A state such as `:hover` goes right after the name, without a space: `.clock:hover`. With a space it's for everything inside.
 - If a style makes the shell unusable: `ags request css off`, fix it, then `ags request css on`. If the shell stops
   twice right after loading your styles, or three times within an hour, they are switched off at the next start.
@@ -38,7 +45,7 @@ holds the part: choose one of its names, and the editor starts a rule for it.
 This is GTK CSS, not the CSS of browsers. There is no `display`, `position`, `width`, `height`, `float`
 or `z-index`, and no nesting. Use `min-width`, `min-height`, `margin` and `padding` for sizes.
 
-**Your styles** can load pictures, fonts (`@font-face`) and other styles (`@import`), from this PC or the web. A short path starts at
+**Styles for all themes** can load pictures, fonts (`@font-face`) and other styles (`@import`), from this PC or the web. A short path starts at
 the folder of the style: `url("picture.png")`, `url("~/Pictures/picture.png")`. The name in `font-family` has to be the one
 that the font itself has.
 
@@ -48,14 +55,15 @@ in `~/.local/state/ags-shell/css-web`, so the shell doesn't need the web for the
 style, to download them again or delete them. After you change an address, the old file is under "Files that you no longer use" until
 you delete it or the shell starts again. Pictures and fonts can have 30 MB, and styles 5 MB.
 
-**Shared styles** may come from somebody else, so they can't use any files, from this PC or the web. `url()`, `@import`, `@font-face` and
-`\` are left out in every spelling. Only a picture that is written into the style itself works, as `url("data:image/png;base64,...")`,
+**Styles of a theme** may come from somebody else, so they can only use pictures of their theme: `url("pictures/moss.png")` in the main style and
+`url("../pictures/moss.png")` in the others. Everything else in `url()`, `@import`, `@font-face` and `\` are left out in every spelling. They can use the fonts in
+the folder `fonts` of the theme by their name. A picture can also be written into the style itself, as `url("data:image/png;base64,...")`,
 in PNG, JPEG, GIF or WebP. A `@define-color` can't be made of other `@colors`. What would freeze or crash GTK isn't used at all: sizes
 over 10000 pixels, text over 1000, blur and shadows over 500, more than 300 KB without the pictures.
 
 No style is used that has more than 100 brackets inside of each other or a selector of more than 5000 letters, because GTK would crash. It also
 crashes when something turns too far, so a style can't turn anything by more than a million degrees, which is what dividing by 0 leads to, or have
-numbers over 10 in `cubic-bezier()`. A shared style can only use variables of the shell and its own ones, not those of other styles.
+numbers over 10 in `cubic-bezier()`. A style of a theme can only use variables of the shell and its own ones, not those of other styles.
 
 **What GTK says nothing about.** Mistakes that it understands are shown above the editor with their line. It is silent about some others,
 so the editor has hints for them: names that aren't in the list, a state without a name before it, `@keyframes` and `@colors` that
@@ -588,7 +596,8 @@ buttons away.
 | `.theme-dots` | Its colors |
 | `.theme-dot` | One color |
 | `.theme-name` | Its name |
-| `.theme-button` | Its buttons to share and delete it |
+| `.theme-button` | Its buttons for its CSS, to share and to delete it |
+| `.settings-offer` | Small pop-up to choose something, such as how to share a theme |
 | `.wallpaper-preview` | Small picture of the wallpaper |
 | `.picture-choice` | Picture to choose. `.active` is the chosen one |
 | `.color-dot` | Round button with a color |
