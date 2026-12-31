@@ -3,7 +3,7 @@ import { Gtk } from "ags/gtk4"
 import { isEditable, kindOf, moveStyle, problems, removeStyle, setStyleOn, StyleId, styleName } from "../../../../shared/services/look/custom-css"
 import { Icon } from "../../../../shared/ui/Icon"
 import { tell } from "../../feedback"
-import { goTo } from "../../nav"
+import { goOn } from "../../nav"
 import { offerCopy } from "../theme/own-themes"
 import { css } from "./state"
 import { missing } from "./web"
@@ -31,7 +31,7 @@ export function StyleRow({ id, isMain = false, canCopy = true }: { id: StyleId; 
                     onNotifyActive={(self) => self.active !== on.peek() && setStyleOn(id, self.active)}
                 />
             )}
-            <button class="disclosure" hexpand onClicked={() => goTo(`css/${id}`)}>
+            <button class="disclosure" hexpand onClicked={() => goOn(`editor/${id}`)}>
                 <box spacing={10}>
                     <label class="settings-title" label={isMain ? "Main style" : styleName(id)} hexpand xalign={0} ellipsize={3} marginStart={isForAll ? 8 : 0} />
                     <label class="hint" label="Files not downloaded" visible={missing((m) => !!m[id])} />
@@ -44,7 +44,7 @@ export function StyleRow({ id, isMain = false, canCopy = true }: { id: StyleId; 
                     <Icon name="chevron_right" size={20} class="dim" />
                 </box>
             </button>
-            {canCopy && <Small icon="content_copy" tip={isForAll ? "Copy to a theme" : "Copy to another theme"} onClicked={() => offerCopy(id)} />}
+            {canCopy && <Small icon="content_copy" tip="Copy to another place" onClicked={() => offerCopy(id)} />}
             {editable && !isMain && <Small icon="arrow_upward" tip="Move up" onClicked={() => moveStyle(id, -1)} />}
             {editable && !isMain && <Small icon="arrow_downward" tip="Move down" onClicked={() => moveStyle(id, 1)} />}
             {editable && (
@@ -70,7 +70,7 @@ export function AddStyle({ example, onAdd }: { example: string; onAdd: (name: st
         if (!name) return entry.grab_focus()
         entry.text = ""
         const id = onAdd(name)
-        if (id) goTo(`css/${id}`)
+        if (id) goOn(`editor/${id}`)
         else tell("The shell can't add a style here", true)
     }
     return (

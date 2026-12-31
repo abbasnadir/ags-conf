@@ -2,7 +2,7 @@
 
 There are two ways:
 
-- **Only for you**: Customize > Custom CSS. Changes show up at once and survive updates. See [css.md](css.md).
+- **Only for you**: Customize > Theme editor. Changes show up at once and survive updates. See [css.md](css.md).
 - **In the shell itself**: the files in `styles/`. Restart the shell to see changes.
 
 ## Files
@@ -16,7 +16,7 @@ There are two ways:
 | `styles/sidebar/` | One file per part of the sidebar |
 | `styles/windows/` | One file or folder per window |
 
-To find the file of something you see, open Customize > Custom CSS > Inspect CSS, move the mouse over it, and search `styles/`
+To find the file of something you see, open Customize > Theme editor > Inspect CSS, move the mouse over it, and search `styles/`
 for the class on the card.
 
 ## Rules

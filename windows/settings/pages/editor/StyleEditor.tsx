@@ -27,6 +27,7 @@ import { goBack } from "../../nav"
 import { choosePicture } from "../../rows/ImageRow"
 import { Block, Page, Row, Section } from "../../rows/layout"
 import { addThemePicture } from "../theme/own-themes"
+import { ExamplesRow } from "./Examples"
 import { findFromSettings } from "./Finder"
 import { hintsFor } from "./hints"
 import { Reference } from "./Reference"
@@ -178,7 +179,7 @@ function Pictures({ id, onPick }: { id: StyleId; onPick: (code: string) => void 
     )
 }
 
-export function Editor({ id }: { id: StyleId }) {
+export function StyleEditor({ id }: { id: StyleId }) {
     const isForAll = kindOf(id) === "own"
     const isMain = isMainStyle(id)
     const editable = createComputed(() => {
@@ -190,8 +191,24 @@ export function Editor({ id }: { id: StyleId }) {
     const [text, setText] = createState(styleText(id))
 
     const showText = () => {
-        if (view && view.buffer.text !== styleText(id)) view.buffer.text = styleText(id)
+        // What was typed just now isn't in there yet, and files are read without empty lines at their end.
+        if (view && !waiting && view.buffer.text.trim() !== styleText(id).trim()) view.buffer.text = styleText(id)
     }
+
+    let waiting = false
+    /** Several letters at once were pasted or dropped, so they are finished. */
+    let pasted = false
+    /** Takes over the text. A paste comes in many pieces, one for each color, so this waits until all of them are there. */
+    const take = () => {
+        if (!view || !waiting) return
+        const { buffer } = view
+        waitToAsk(pasted ? 0 : isInAddress(buffer) ? 2500 : 700)
+        waiting = false
+        setText(buffer.text)
+        setStyleText(id, buffer.text, !pasted)
+        pasted = false
+    }
+    onCleanup(take)
     onCleanup(outsideEdit.subscribe(() => outsideEdit.peek().id === id && showText()))
     if (!isForAll) onCleanup(folderThemes.subscribe(showText))
     onCleanup(editable.subscribe(() => view && (view.editable = editable.peek())))
@@ -206,14 +223,11 @@ export function Editor({ id }: { id: StyleId }) {
             editor.editable = editable.peek()
             editor.topMargin = editor.bottomMargin = editor.leftMargin = editor.rightMargin = 8
             showText()
-            // Several letters at once were pasted or dropped, so they are finished.
-            let typing = true
-            editor.buffer.connect("insert-text", (_, __, added: string) => void (typing = [...added].length < 2))
+            editor.buffer.connect("insert-text", (_, __, added: string) => void (pasted ||= [...added].length > 1))
             editor.buffer.connect("changed", () => {
-                waitToAsk(!typing ? 0 : isInAddress(editor.buffer) ? 2500 : 700)
-                setText(editor.buffer.text)
-                setStyleText(id, editor.buffer.text, typing)
-                typing = true
+                if (waiting) return
+                waiting = true
+                timeout(10, take)
             })
             scroller.set_child(editor)
             takeChosen()
@@ -271,12 +285,17 @@ export function Editor({ id }: { id: StyleId }) {
                     onFind={() =>
                         findFromSettings((code) => {
                             setChosen({ id, code })
-                            return `css/${id}`
+                            return `editor/${id}`
                         })
                     }
                 />
             </box>
             <box visible={editable}>{themeOf(id) ? <Pictures id={id} onPick={pick} /> : <box />}</box>
+            <box visible={editable}>
+                <Section>
+                    <ExamplesRow />
+                </Section>
+            </box>
             <Section title="Style" hint={editable((e) => (e ? "Your changes are saved while you type." : "You can only look at this style."))}>
                 <Block>
                     <label

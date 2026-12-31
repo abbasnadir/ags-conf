@@ -88,11 +88,13 @@ Custom CSS has two ways in: `safe-css.ts` for styles of themes, which takes out 
 the user's styles for all themes, which allows everything but only finds out what they want from the web. `web-files.ts` downloads that, and
 may only be called for addresses that the user said yes to. Both end with a check that doesn't depend on reading quotes and comments like
 GTK does, and `gtkProblem()` looks at what GTK understood. A pattern (regex) for text from a style may not try the same letters in two
-ways inside of a repeat, or an unfinished style freezes the shell.
+ways inside of a repeat, or an unfinished style freezes the shell. Never load a style several times without a pause: text is pasted in
+hundreds of pieces, and GTK keeps the memory of every style that was never drawn. `atOnce()` in `custom-css.ts` makes one reload out of
+several changes.
 
 Themes of the user are folders in `~/.config/ags-shell/themes`. `theme-folders.ts` in `shared/services/look/` says what can be in
 there and keeps the checksum of what was allowed, and `theme-files.ts` saves, copies, shares and adds them. Change their files only with
-`changeTheme()`, which renews the checksum, or the shell asks the user about their own change. A look only gets to paths
+`changeTheme()`, or `changeStyles()` for CSS, which renew the checksum, or the shell asks the user about their own change. A look only gets to paths
 through `folderLook()` in `saved-themes.ts`, and the styles go through `safe-css.ts`, which only takes pictures of the same folder.
 A new option that belongs to the look is saved without doing anything, but when it has a picture, add it to `withPictures()`.
 
@@ -130,6 +132,9 @@ Backgrounds are described in `shared/settings/surfaces.ts` and turned into style
 
 ## The Customize window
 
+**Personalization** is for choosing a theme, and **Theme editor** for changing what is in your own ones. Ready-made themes are never
+changed, only copied. All other pages change the look that is on the screen, and "Update" in the editor puts that into a theme.
+
 Pages are grouped by where things are, not by kind of option: **Personalization** is for the whole shell, **Bar**, **Sidebar**
 and **Windows** have a screen for each of their parts. A screen has everything about its part: content, colors, background and
 shape. Something that belongs to two parts gets one screen, and a `LinkRow` on the other one.
@@ -139,7 +144,7 @@ shape. Something that belongs to two parts gets one screen, and a `LinkRow` on t
 `PAGES` in `Settings.tsx` lists the pages and the names of their screens.
 
 The window starts with `pages/HomePage.tsx`, and later opens where it was left. The home page has one tile per page and
-nothing else, to keep it simple; a new page needs one in `TILES`. Custom CSS has a wide one
+nothing else, to keep it simple; a new page needs one in `TILES`. The theme editor has a wide one
 below them. `Sketch.tsx` draws the small screens from boxes.
 
 The search (`search.ts`) reads the labels of all pages and screens, so new rows are found without doing anything. Screens

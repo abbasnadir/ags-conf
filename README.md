@@ -191,9 +191,9 @@ single option. Until the shell restarts, it opens again where you left it.
 - **Power**: locking, screen off and sleep when nobody uses the PC, what sleep means, what the power button and
   the lid do, and what Gaming and Battery mode change.
 - **System**: which program does each job, and the hardware that was found.
-- **Custom CSS**: your own styles for any part of the shell, with a searchable list of every class. A style is on with all themes, or
-  belongs to one theme. You can look at the CSS of the ready-made themes, make your own copy of them to change it, and copy
-  styles from one theme to another. "Inspect CSS" shows the
+- **Theme editor**: your own themes, made from the current look or a ready-made theme. Each has a screen with its CSS, pictures and fonts,
+  and takes over changes from the other pages with "Update". CSS can also be on for all themes. The editor has a searchable list of
+  every class, and examples to copy from, with the CSS of the Forest and Panda themes. "Inspect CSS" shows the
   name and the CSS of what is under the mouse. A style can also replace the
   clock on the lock screen and draw live values such as the battery. Four examples show how. Styles for all themes can use everything,
   also pictures, fonts and styles from the web, which are only downloaded after you said yes to each address. Styles of
@@ -259,7 +259,7 @@ It follows what you change in Customize: the shell copies the look, the picture 
 
   To share your setup, copy `~/.config/ags-shell`. Wallpaper, lock screen picture, backgrounds and your
   themes come along, but not your profile picture, fonts, or your CSS for all themes. To share a style, copy it to one of your themes in
-  Customize > Custom CSS. Your shortcuts only come along after you turn on "Share my shortcuts" in
+  Customize > Theme editor. Your shortcuts only come along after you turn on "Share my shortcuts" in
   Customize > Shortcuts, and only those for what the shell can do itself, never your commands. For a full backup, copy the second folder too, but don't share that one:
   whoever has it is logged in as you in the Web tab. Other accounts on the PC can't open it, but programs that run as you can,
   like all of your files. API keys are in the keyring, and networks in NetworkManager.

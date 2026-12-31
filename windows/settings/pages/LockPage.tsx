@@ -127,7 +127,7 @@ function ClockAndDate() {
     return (
         <Section title="Clock and text">
             <Block visible={changesLockClock}>
-                <label class="hint" xalign={0} wrap label="One of your styles in Custom CSS changes this clock, so some of these options may only work on the login screen." />
+                <label class="hint" xalign={0} wrap label="CSS in the theme editor changes this clock, so some of these options may only work on the login screen." />
             </Block>
             <SwitchRow title="Clock" option={lock.clock} />
             <ChoiceRow

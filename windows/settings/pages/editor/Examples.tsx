@@ -1,16 +1,19 @@
-// The examples, each with a small picture of what it looks like in the colors that are used now. It moves under the mouse.
+// CSS to learn from: that of the ready-made themes, and small examples, each with a small picture of what it looks like in the colors that are used now. It moves under the mouse.
 import { Gdk, Gtk } from "ags/gtk4"
 import Gsk from "gi://Gsk"
 import Graphene from "gi://Graphene"
 import { Accessor, createState, onCleanup } from "gnim"
-import { addStyle } from "../../../../shared/services/look/custom-css"
+import { stylesOf } from "../../../../shared/services/look/custom-css"
+import { READY_THEMES } from "../../../../shared/services/look/ready-themes"
 import { giveLive, liveValueNow, liveVar, usedIn } from "../../../../shared/services/look/live-values"
 import { cssVars, fillVars } from "../../../../shared/services/look/stylesheet"
 import { Icon } from "../../../../shared/ui/Icon"
 import { Dial } from "../../../lock/Clock"
-import { tell } from "../../feedback"
-import { Block } from "../../rows/layout"
+import { goBack, goOn } from "../../nav"
+import { Block, LinkRow, Page, Section } from "../../rows/layout"
+import { offerExample } from "../theme/own-themes"
 import { Example, EXAMPLES } from "./example-list"
+import { StyleRow } from "./StyleRow"
 
 const WIDTH = 270
 const HEIGHT = 180
@@ -129,12 +132,8 @@ function Picture({ example, name, moves }: { example: Example; name: string; mov
 
 function ExampleButton({ example, name }: { example: Example; name: string }) {
     const [moves, setMoves] = createState(false)
-    const add = () => {
-        addStyle(example.title, example.css)
-        tell(`“${example.title}” is on for all themes now`)
-    }
     return (
-        <button class="css-example" onClicked={add}>
+        <button class="css-example" onClicked={() => offerExample(example.title, example.css)}>
             <Gtk.EventControllerMotion onEnter={() => setMoves(true)} onLeave={() => setMoves(false)} />
             <box orientation={Gtk.Orientation.VERTICAL}>
                 <Picture example={example} name={name} moves={moves} />
@@ -145,7 +144,7 @@ function ExampleButton({ example, name }: { example: Example; name: string }) {
     )
 }
 
-export function Examples() {
+function Examples() {
     const rows = EXAMPLES.flatMap((_, i) => (i % 2 ? [] : [EXAMPLES.slice(i, i + 2)]))
     return (
         <Block>
@@ -159,5 +158,20 @@ export function Examples() {
                 ))}
             </box>
         </Block>
+    )
+}
+
+export const ExamplesRow = () => <LinkRow title="Examples" hint="Finished CSS that you can read and copy" icon="school" onClicked={() => goOn("editor/examples")} />
+
+export function ExamplesScreen() {
+    return (
+        <Page title="Examples" onBack={goBack}>
+            <Section title="Ready-made themes" hint="You can copy this CSS into your own theme, or only the parts that you like.">
+                {READY_THEMES.filter((t) => t.style).flatMap((t) => stylesOf(t.style).map((id) => <StyleRow id={id} />))}
+            </Section>
+            <Section title="Small examples" hint="You can click an example to add it to a theme.">
+                <Examples />
+            </Section>
+        </Page>
     )
 }

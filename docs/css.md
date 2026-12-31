@@ -1,6 +1,6 @@
 # Custom CSS
 
-Customize > Custom CSS changes the look of any part of the shell. Each style is a file, so you can also edit
+Customize > Theme editor changes the look of any part of the shell with CSS. Each style is a file, so you can also edit
 them in your own editor. Changes show up at once, without a restart. A style belongs to all themes or to one theme:
 
 | | For all themes | For one theme |
@@ -11,8 +11,8 @@ them in your own editor. Changes show up at once, without a restart. A style bel
 | Pictures | From anywhere, also the web | From the folder `pictures` of the theme |
 | `@import`, `@font-face`, the web, `\` | Yes | No |
 
-**Styles of a theme.** Under "For one theme" you choose a theme and see its CSS. The ready-made themes show how it's done: you can read
-the CSS of Forest and Panda there, and "Make a copy" makes a theme of your own out of any of them, which you can change.
+**Styles of a theme.** Click one of your themes in the theme editor to see its CSS, pictures and fonts. For a ready-made theme, make your own
+version first: with the pencil on its card in Customize > Personalization, or under "New theme" in the editor.
 The main style (`style.css`) is what a theme is built on, and the options in Customize win over it. The other ones (`css/`) win over
 both, the lower ones last, and styles for all themes win over everything.
 
@@ -596,7 +596,8 @@ buttons away.
 | `.theme-dots` | Its colors |
 | `.theme-dot` | One color |
 | `.theme-name` | Its name |
-| `.theme-button` | Its buttons for its CSS, to share and to delete it |
+| `.theme-button` | Its buttons to edit, share and delete it |
+| `.theme-file` | One picture in the theme editor |
 | `.settings-offer` | Small pop-up to choose something, such as how to share a theme |
 | `.wallpaper-preview` | Small picture of the wallpaper |
 | `.picture-choice` | Picture to choose. `.active` is the chosen one |
@@ -609,7 +610,7 @@ buttons away.
 | `.css-group` | Title in it |
 | `.css-group-text` | Small text below that |
 | `.css-entry` | One line in it |
-| `.css-example` | One example on the Custom CSS page |
+| `.css-example` | One example in the theme editor |
 | `.css-example-picture` | Its picture |
 | `.css-code` | Selector in the line |
 | `.css-editor-frame` | Frame of the editor |
@@ -794,8 +795,8 @@ A hand is a thin part that turns around the point in `transform-origin`:
 
 ## Examples
 
-Customize > Custom CSS has examples that you can add with a click and then change. They are files in
-[`windows/settings/pages/css/examples`](../windows/settings/pages/css/examples):
+"Examples" in Customize > Theme editor shows the CSS of the Forest and Panda themes, and small examples that you can add to a theme with a click and then change. They are files in
+[`windows/settings/pages/editor/examples`](../windows/settings/pages/editor/examples):
 
 - **Clock with hands**: hides the time on the lock screen and draws a clock with hands there.
 - **Battery bar**: the whole bar shows how full the battery is.

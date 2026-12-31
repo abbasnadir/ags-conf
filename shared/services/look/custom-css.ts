@@ -297,7 +297,19 @@ const activeStyles = (): StyleId[] => [
     ...(enabled.peek() ? own.peek().filter((s) => s.on).map((s): StyleId => `own/${s.file}`) : []),
 ]
 
+let holding = 0
+/** Several changes at once. Every reload costs time, and GTK keeps the memory when many come right after each other. */
+function atOnce<T>(change: () => T): T {
+    holding++
+    try {
+        return change()
+    } finally {
+        if (!--holding) apply()
+    }
+}
+
 function apply() {
+    if (holding) return
     const active = asking.peek() ? [] : activeStyles()
     for (const [id, { provider }] of loaded) {
         if (active.includes(id)) continue
@@ -377,9 +389,11 @@ export const deleteUnusedWebFiles = () => deleteOtherWebFiles(usedAddresses())
 function changeStyles(theme: FolderTheme, change: (folder: string) => void) {
     const { style, selected } = settings.theme
     const inUse = style.peek() === styleOf(theme) && (theme.css.length > 0 || selected.peek() === `${THEME_FOLDER}/${theme.name}`)
-    const now = changeTheme(theme.name, change)
-    if (now && inUse) style.set(styleOf(now))
-    return now
+    return atOnce(() => {
+        const now = changeTheme(theme.name, change)
+        if (now && inUse) style.set(styleOf(now))
+        return now
+    })
 }
 
 function write(id: StyleId, text: string) {
@@ -391,23 +405,27 @@ function write(id: StyleId, text: string) {
 }
 
 function saveNow() {
-    for (const id of unsaved) {
-        // While it's still in the list, so that nothing reads the text from before.
-        if (!write(id, texts.get(id) ?? "")) continue
-        unsaved.delete(id)
-        if (isTheme(id)) texts.delete(id)
-    }
-    apply()
+    if (!unsaved.size) return
+    atOnce(() => {
+        for (const id of [...unsaved]) {
+            // While it's still in the list, so that nothing reads the text from before.
+            if (!write(id, texts.get(id) ?? "")) continue
+            unsaved.delete(id)
+            if (isTheme(id)) texts.delete(id)
+        }
+    })
 }
 const save = debounce(350, saveNow)
+/** Never right away: a paste comes in hundreds of pieces. */
+const saveSoon = debounce(30, saveNow)
 
-/** `typing` false = it's finished, so there is nothing to wait for */
+/** `typing` false = it's finished, so there is nothing more to wait for */
 export function setStyleText(id: StyleId, text: string, typing = true) {
     if (text === styleText(id) || !isEditable(id)) return
     texts.set(id, text)
     unsaved.add(id)
     if (typing) save()
-    else saveNow()
+    else saveSoon()
 }
 
 /** Picks up files that were added, removed or edited by another program. */
@@ -512,7 +530,7 @@ export function initCss() {
             settings.theme.style.set("")
             const why = often ? `The shell stopped ${MAX_CRASHES} times within an hour, and one of your styles could be the reason.` : "The shell stopped twice right after loading your styles."
             const themeText = hadTheme ? " The pictures of your theme are off too, until you pick the theme again." : ""
-            notify("Custom CSS is off", `${why} You can turn them on again in Customize > Custom CSS.${themeText}`)
+            notify("Custom CSS is off", `${why} You can turn them on again in Customize > Theme editor.${themeText}`)
         }
     }
     privateDir(STATE_DIR)

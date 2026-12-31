@@ -112,5 +112,5 @@ A service whose address can be changed also belongs in `DEFAULT_URLS`, so that `
 
 ## Its look
 
-Give widgets a class, style it in `styles/`, and add the class to the tables in [css.md](css.md). Customize > Custom CSS
+Give widgets a class, style it in `styles/`, and add the class to the tables in [css.md](css.md). Customize > Theme editor
 shows those tables to the user. More in [styling.md](styling.md).

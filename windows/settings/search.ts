@@ -56,6 +56,7 @@ const SYNONYMS: Record<string, string[]> = {
     shutdown: ["shut down"],
     off: ["none", "never"],
     css: ["style"],
+    custom: ["theme editor"],
     icon: ["icons"],
 }
 

@@ -17,8 +17,8 @@ import { Flow } from "../../../../shared/ui/Flow"
 import { Icon } from "../../../../shared/ui/Icon"
 import { SwitchRow } from "../../rows/controls"
 import { Block, Row, Section } from "../../rows/layout"
-import { showStyles } from "../css/ThemeStyles"
-import { addTheme, removeTheme, saveCurrent, shareTheme, useReadyTheme, useTheme } from "./own-themes"
+import { goOn } from "../../nav"
+import { addTheme, makeCopy, removeTheme, saveCurrent, shareTheme, useReadyTheme, useTheme } from "./own-themes"
 
 export const { theme } = settings
 
@@ -28,8 +28,9 @@ interface Theme {
     name: string
     look: Look
     ready?: ReadyTheme
-    /** Yours have buttons too */
     own?: FolderTheme
+    /** Instead of using it, and without buttons */
+    onOpen?: () => void
 }
 
 const COLORS = "theme.overrides"
@@ -37,11 +38,18 @@ const WALLPAPER = "wallpaper.current"
 
 const WALLPAPER_COLORS: Look = { "theme.source": "wallpaper", "theme.style": "", [COLORS]: {} }
 
-function ThemeCard({ name, look, ready, own }: Theme) {
+const CardButton = ({ icon, tip, onClicked }: { icon: string; tip: string; onClicked: () => void }) => (
+    <button class="theme-button" tooltipText={tip} onClicked={onClicked}>
+        <Icon name={icon} size={14} />
+    </button>
+)
+
+function ThemeCard({ name, look, ready, own, onOpen }: Theme) {
     const c = (look[COLORS] ?? {}) as ColorOverrides
     const id = own ? selectedName(own) : name
     const apply = () => {
-        if (own) useTheme(own)
+        if (onOpen) onOpen()
+        else if (own) useTheme(own)
         else if (ready) useReadyTheme(ready)
         else applyLook(name, look, id)
     }
@@ -71,42 +79,44 @@ function ThemeCard({ name, look, ready, own }: Theme) {
                 </box>
             </button>
             {/* Not inside of the card: a button takes every click in it for itself. */}
-            {own && (
+            {(own || ready) && !onOpen && (
                 <box $type="overlay" halign={Gtk.Align.END} valign={Gtk.Align.START}>
-                    <button class="theme-button" tooltipText={`CSS of ${name}`} onClicked={() => showStyles(id)}>
-                        <Icon name="code" size={14} />
-                    </button>
-                    <button class="theme-button" tooltipText={`Share ${name}`} onClicked={() => shareTheme(own)}>
-                        <Icon name="share" size={14} />
-                    </button>
-                    <button class="theme-button" tooltipText={`Delete ${name}`} onClicked={() => void removeTheme(own)}>
-                        <Icon name="close" size={14} />
-                    </button>
+                    {ready && <CardButton icon="edit" tip={`Make your own version of ${name}`} onClicked={() => void edit(ready)} />}
+                    {own && <CardButton icon="edit" tip={`Edit ${name}`} onClicked={() => goOn(`editor/${id}`)} />}
+                    {own && <CardButton icon="share" tip={`Share ${name}`} onClicked={() => shareTheme(own)} />}
+                    {own && <CardButton icon="close" tip={`Delete ${name}`} onClicked={() => void removeTheme(own)} />}
                 </box>
             )}
         </overlay>
     )
 }
 
-/** With their pictures only after you allowed them */
+async function edit(ready: ReadyTheme) {
+    const copy = await makeCopy(ready)
+    if (copy) goOn(`editor/${selectedName(copy)}`)
+}
+
+/** With their pictures only after you allowed them. Cards stay as they are while somebody types in the CSS of a theme. */
 const ownThemes = createComputed(() => {
     allowed()
-    return folderThemes().map((t) => JSON.stringify({ theme: t, useFiles: isAllowed(t) }))
+    return folderThemes().map((t) => JSON.stringify({ theme: { ...t, state: "" }, useFiles: isAllowed(t) }))
 })
 
-export function Themes() {
-    let entry: Gtk.Entry
-    const save = () => {
-        const name = entry.text.trim()
-        if (!name) return entry.grab_focus()
-        entry.text = ""
-        void saveCurrent(name, withCommands.peek(), withYours.peek())
-    }
-    const [withCommands, setWithCommands] = createState(false)
-    const [withYours, setWithYours] = createState(false)
-    popupOpen("settings").subscribe(() => popupOpen("settings").peek() && refreshThemes())
+/** Your themes. A click uses them, unless there is an `onOpen`. */
+export function OwnThemes({ onOpen }: { onOpen?: (theme: FolderTheme) => void }) {
     return (
-        <Section title="Themes" hint="You can use every theme in dark or light. Choose the mode below.">
+        <Flow items={ownThemes} minPerLine={4} perLine={4} spacing={10}>
+            {(item) => {
+                const { theme, useFiles } = JSON.parse(item) as { theme: FolderTheme; useFiles: boolean }
+                return <ThemeCard name={theme.name} look={folderLook(theme, useFiles)} own={theme} onOpen={onOpen && (() => onOpen(theme))} />
+            }}
+        </Flow>
+    )
+}
+
+export function ReadyThemes() {
+    return (
+        <Section title="Ready-made themes" hint="You can use every theme in dark or light. Choose the mode below.">
             <Block>
                 <With value={theme.mode.get}>
                     {(mode) => (
@@ -119,21 +129,33 @@ export function Themes() {
                     )}
                 </With>
             </Block>
-            <SwitchRow title="Change the wallpaper too" hint="Your own themes always bring back their wallpaper." option={theme.withWallpaper} />
-            <Block title="Your themes" visible={folderThemes((all) => all.length > 0)}>
-                <Flow items={ownThemes} minPerLine={4} perLine={4} spacing={10}>
-                    {(item) => {
-                        const { theme: own, useFiles } = JSON.parse(item) as { theme: FolderTheme; useFiles: boolean }
-                        return <ThemeCard name={own.name} look={folderLook(own, useFiles)} own={own} />
-                    }}
-                </Flow>
+            <SwitchRow title="Change the wallpaper too" option={theme.withWallpaper} />
+        </Section>
+    )
+}
+
+export function YourThemes() {
+    let entry: Gtk.Entry
+    const save = () => {
+        const name = entry.text.trim()
+        if (!name) return entry.grab_focus()
+        entry.text = ""
+        void saveCurrent(name, withCommands.peek(), withYours.peek())
+    }
+    const [withCommands, setWithCommands] = createState(false)
+    const [withYours, setWithYours] = createState(false)
+    popupOpen("settings").subscribe(() => popupOpen("settings").peek() && refreshThemes())
+    return (
+        <Section title="Your themes">
+            <Block visible={folderThemes((all) => all.length > 0)}>
+                <OwnThemes />
             </Block>
             <Row title="Add a theme" hint="The shell asks you before it uses pictures, styles, fonts or commands from somebody else.">
                 <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => void addTheme()}>
                     <label label="Choose a file…" />
                 </button>
             </Row>
-            <Row title="Save the current look" hint="Your theme gets the colors, bars and lock screen, and copies of the pictures, fonts and CSS of the theme that you use now.">
+            <Row title="Save the current look" hint="The new theme gets the colors, bars and lock screen, and copies of the pictures, fonts and CSS of the theme that you use now.">
                 <entry widthChars={20} valign={Gtk.Align.CENTER} placeholderText="Name" $={(self) => (entry = self)} onActivate={save} />
                 <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={save}>
                     <label label="Save" />

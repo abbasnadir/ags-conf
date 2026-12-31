@@ -10,7 +10,7 @@ const COLUMNS = 3
 const GAP = 12
 /** Search and margins, which the squares have to leave room for */
 const AROUND = 84
-/** The tile for custom CSS */
+/** The tile for the theme editor */
 const WIDE_HEIGHT = 60
 
 type TileInfo = { title: string; hint: string; page: PageId; picture: () => JSX.Element }
@@ -80,14 +80,14 @@ function Tile({ title, hint, page, picture, size }: TileInfo & { size: Accessor<
 }
 
 /** For experts, so it stays apart from the squares, like in the list of pages. */
-function CssTile() {
+function EditorTile() {
     return (
-        <button class="home-tile" heightRequest={WIDE_HEIGHT} onClicked={() => goOn("css")}>
+        <button class="home-tile" heightRequest={WIDE_HEIGHT} onClicked={() => goOn("editor")}>
             <box spacing={14} halign={Gtk.Align.CENTER}>
-                <Icon name="code" size={32} class="accent" />
+                <Icon name="format_paint" size={32} class="accent" />
                 <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER}>
-                    <label class="home-title" label="Custom CSS" xalign={0} />
-                    <label class="hint" label="Your own styles" xalign={0} />
+                    <label class="home-title" label="Theme editor" xalign={0} />
+                    <label class="hint" label="Your own themes, with CSS" xalign={0} />
                 </box>
             </box>
         </button>
@@ -108,7 +108,7 @@ export default function HomePage({ height }: { height: Accessor<number> }) {
                         ))}
                     </box>
                 ))}
-                <CssTile />
+                <EditorTile />
             </box>
         </scrolledwindow>
     )

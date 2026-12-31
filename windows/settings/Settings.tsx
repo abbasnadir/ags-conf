@@ -15,9 +15,9 @@ import LockPage from "./pages/LockPage"
 import ShortcutsPage from "./pages/ShortcutsPage"
 import WorkspacesPage from "./pages/WorkspacesPage"
 import BarPage, { BarScreen, barScreens } from "./pages/bar/BarPage"
-import CssPage from "./pages/css/CssPage"
-import { refuseWeb } from "./pages/css/web"
-import { WebQuestion } from "./pages/css/WebQuestion"
+import EditorPage, { EditorScreen, editorScreens } from "./pages/editor/EditorPage"
+import { refuseWeb } from "./pages/editor/web"
+import { WebQuestion } from "./pages/editor/WebQuestion"
 import { refreshMonitors } from "./pages/power/Modes"
 import PowerPage from "./pages/power/PowerPage"
 import SidebarPage from "./pages/sidebar/SidebarPage"
@@ -53,9 +53,9 @@ const PAGES: PageInfo[] = [
     { id: "system", label: "System", icon: "computer", Page: SystemPage },
 ]
 /** For experts, so it stays apart from the others */
-const CSS_PAGE: PageInfo = { id: "css", label: "Custom CSS", icon: "code", Page: CssPage }
+const EDITOR_PAGE: PageInfo = { id: "editor", label: "Theme editor", icon: "format_paint", Page: EditorPage, screens: editorScreens, Screen: EditorScreen }
 /** What the search reads */
-const ALL_PAGES = [...PAGES, CSS_PAGE]
+const ALL_PAGES = [...PAGES, EDITOR_PAGE]
 
 /** Turns true after the first page is known, so only that one is built. */
 const [opened, setOpened] = createState(false)
@@ -230,7 +230,7 @@ export default function Settings() {
                                 <Tab {...p} />
                             ))}
                             <box vexpand />
-                            <Tab {...CSS_PAGE} />
+                            <Tab {...EDITOR_PAGE} />
                         </box>
                         <stack
                             hexpand

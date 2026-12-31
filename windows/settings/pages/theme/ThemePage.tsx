@@ -14,7 +14,7 @@ import { percent, px, SliderRow, SwitchRow } from "../../rows/controls"
 import { LinkRow, Page, Row, Section } from "../../rows/layout"
 import { Animations } from "./Animations"
 import { ColorEditor } from "./ColorEditor"
-import { theme, Themes } from "./Themes"
+import { ReadyThemes, theme, YourThemes } from "./Themes"
 import { wallpaperName, WallpaperScreen } from "./Wallpaper"
 
 const { corners } = settings
@@ -30,10 +30,11 @@ export default function ThemePage() {
             title="Personalization"
             end={(<UndoButton />) as JSX.Element}
         >
-            <Themes />
+            <ReadyThemes />
+            <YourThemes />
             <Section>
                 <LinkRow title="Wallpaper" hint={wallpaperName} icon="wallpaper" onClicked={() => goTo("theme/wallpaper")} />
-                <LinkRow title="Custom CSS" icon="code" onClicked={() => goOn("css")} />
+                <LinkRow title="Theme editor" icon="format_paint" onClicked={() => goOn("editor")} />
             </Section>
             <Section title="Colors">
                 <Row title="Mode">

@@ -90,19 +90,18 @@ function apply(look: Look) {
 export function switchMode(mode: "dark" | "light") {
     const before = settings.theme.mode.peek()
     if (mode === before) return
-    const { overrides, withWallpaper } = settings.theme
+    const { overrides, selected, withWallpaper } = settings.theme
     const wallpaper = settings.wallpaper.current.peek()
     const theme = readyTheme(overrides.peek())
-    const isIt = (t: FolderTheme) => {
-        const version = t.versions?.[before]
-        // Without a wallpaper only the colors can say which one it is.
-        return version && (version.wallpaper ? themePicture(t, version.wallpaper) === wallpaper : sameColors(overrides.peek(), version.colors))
-    }
-    const own = folderThemes.peek().find(isIt)
-    if (own?.versions && sameColors(overrides.peek(), own.versions[before].colors)) overrides.set(own.versions[mode].colors)
+    const own = folderThemes.peek().filter((t) => t.versions)
+    const withPicture = own.find((t) => themePicture(t, t.versions![before].wallpaper) === wallpaper)
+    // Its colors also change when it has another wallpaper now.
+    const picked = own.find((t) => selectedName(t) === selected.peek())
+    const withColors = [picked, withPicture].find((t) => t && sameColors(overrides.peek(), t.versions![before].colors))
+    if (withColors) overrides.set(withColors.versions![mode].colors)
     setMode(mode)
     if (theme && withWallpaper.peek() && wallpaper === theme[before].wallpaper) setWallpaper(theme[mode].wallpaper)
-    const other = own && themePicture(own, own.versions![mode].wallpaper)
+    const other = withPicture && themePicture(withPicture, withPicture.versions![mode].wallpaper)
     if (other) setWallpaper(other)
 }
 
