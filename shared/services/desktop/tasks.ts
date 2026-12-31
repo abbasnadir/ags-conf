@@ -2,10 +2,7 @@
 import GLib from "gi://GLib"
 import AstalNotifd from "gi://AstalNotifd"
 import { DATA_DIRS, exists, sh } from "../../lib/util"
-import { isUpdate } from "../../lib/allowed"
 import { settings } from "../../settings/options"
-import { tasks as checkTasks } from "../../settings/schema"
-import { fileContent, waitFor } from "../../settings/store"
 import { Repeat, Task } from "../../settings/types"
 
 const SNOOZE_MINUTES = 10
@@ -178,20 +175,8 @@ function check() {
     }
 }
 
-export const addTasks = (list: Task[]) => settings.todo.set([...settings.todo.peek(), ...list])
-
-/** Older versions had them in settings.json, which may also be from somebody else. */
-function takeOld() {
-    const old = checkTasks(fileContent.peek().todo) ?? []
-    if (!old.length) return
-    if (isUpdate) addTasks(old)
-    else waitFor("todo", old)
-}
-
 export function initTasks() {
     const { todo, tasks } = settings
-    takeOld()
-    fileContent.subscribe(takeOld)
     if (todo.peek().some((t) => !t.id)) todo.set(todo.peek().map((t) => (t.id ? t : { ...t, id: newId() })))
     const changed = () => checking || check()
     todo.get.subscribe(changed)

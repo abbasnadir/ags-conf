@@ -5,22 +5,16 @@ export type PageId = "home" | "theme" | "lock" | "bar" | "sidebar" | "windows" |
 
 const PAGE_IDS: PageId[] = ["home", "theme", "lock", "bar", "sidebar", "windows", "workspaces", "shortcuts", "power", "system", "css"]
 
-/** Other names, also those of older versions that scripts may still use */
+/** Other names for `ags request settings <name>` */
 const ALIASES: Record<string, string> = {
-    look: "theme",
     personalization: "theme",
     personalisation: "theme",
     wallpaper: "theme/wallpaper",
-    "windows/wallpaper": "theme/wallpaper",
-    backgrounds: "windows",
-    panels: "sidebar",
     music: "windows/media",
     ai: "windows/ai",
     notifications: "windows/notifications",
     overview: "windows/overview",
-    "windows/lock": "lock",
     login: "lock",
-    layout: "bar",
     battery: "bar/battery",
     programs: "system",
     tools: "system",

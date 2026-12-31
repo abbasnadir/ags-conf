@@ -301,8 +301,6 @@ export const stylesToSave = () =>
         const base = own ? GLib.filename_to_uri(sharedPath(id.slice(THEME.length)) ?? "/", null) : baseOf(id)
         return { id, name: own?.file === STYLE ? "" : GLib.path_get_basename(fileOf(id)).replace(/\.css$/, ""), css: textOf(id), base, isBase: isBase(id) }
     })
-/** Shared ones that aren't on, for themes from older versions */
-export const sharedStyle = (file: string): StyleSource => ({ id: `shared/${file}`, name: file.replace(/\.css$/, ""), css: readShared(`css/${file}`) ?? "", base: "file:///", isBase: false })
 
 /** What the shell wouldn't use of a style in a theme */
 export function themeProblems(theme: FolderTheme) {

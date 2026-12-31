@@ -11,8 +11,6 @@ import { copyName, PICTURE_FOLDER, THEME_FOLDER, THEME_WALLPAPERS } from "../../
 import { linkAnswers, sharedFiles, sharedPath } from "../../lib/shared-folder"
 import { CACHE_DIR, debounce, ensureDir, exists, readText, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
-import { Look, SurfaceLook } from "../../settings/types"
-import { savedLook } from "./saved-themes"
 import { wallpapers } from "./wallpaper"
 
 /**
@@ -30,18 +28,9 @@ function readMade(): Record<string, string> {
     }
 }
 
-function picturesOf(look: Look): unknown[] {
-    const surfaces = Object.values((look["theme.pictures"] ?? {}) as Record<string, SurfaceLook>)
-    return [look["wallpaper.current"], look["lock.picture"], ...surfaces.map((s) => s.image)]
-}
-
 function usedPictures(): string[] {
-    const now = {
-        "wallpaper.current": settings.wallpaper.current.peek(),
-        "lock.picture": settings.lock.picture.peek(),
-        "theme.pictures": settings.theme.surfaces.peek(),
-    }
-    const all = [now, ...settings.theme.saved.peek().map(savedLook)].flatMap(picturesOf)
+    const { wallpaper, lock, theme } = settings
+    const all = [wallpaper.current.peek(), lock.picture.peek(), ...Object.values(theme.surfaces.peek()).map((s) => s?.image)]
     // Your themes have their own copies.
     const kept = [THEME_WALLPAPERS, sharedPath(THEME_FOLDER)]
     // The others are "wallpaper" and "" for none.
@@ -105,7 +94,7 @@ const queueUpdate = debounce(1500, () => {
 
 export function initPictures() {
     const { theme, wallpaper, lock } = settings
-    for (const o of [wallpaper.current, lock.picture, theme.surfaces, theme.saved]) o.get.subscribe(queueUpdate)
+    for (const o of [wallpaper.current, lock.picture, theme.surfaces]) o.get.subscribe(queueUpdate)
     // Also when one was edited
     wallpapers.subscribe(queueUpdate)
     linkAnswers.subscribe(queueUpdate)

@@ -13,10 +13,10 @@ import { debounce, ensureDir, exists, readText, sh, writeText } from "../../lib/
 import { savedCommands } from "../../settings/commands"
 import { settings } from "../../settings/options"
 import { Look } from "../../settings/types"
-import { sharedStyle, StyleSource, stylesToSave, themeProblems } from "./custom-css"
+import { stylesToSave, themeProblems } from "./custom-css"
 import { canCopy, keepPicture } from "./pictures"
 import { readyTheme, sameColors } from "./ready-themes"
-import { currentLook, savedLook } from "./saved-themes"
+import { currentLook } from "./saved-themes"
 import {
     allowTheme,
     CREDITS,
@@ -161,9 +161,10 @@ function creditsOf(style: string) {
     return path ? readText(path) : null
 }
 
-type Parts = { look: Look; styles: StyleSource[]; commands: Record<string, string> }
-
-async function save(name: string, { look, styles, commands }: Parts) {
+async function save(name: string, withCommands: boolean) {
+    const look = currentLook()
+    const styles = stylesToSave()
+    const commands = withCommands ? itemCommands() : {}
     const problems: string[] = []
     const files = collector()
     refreshThemes()
@@ -221,7 +222,7 @@ function inTurn<T>(job: () => Promise<T>): Promise<T> {
 
 /** Saves everything that the shell looks like now. */
 export const saveTheme = (name: string, withCommands: boolean) =>
-    inTurn(() => save(nameFor(name), { look: currentLook(), styles: stylesToSave(), commands: withCommands ? itemCommands() : {} }))
+    inTurn(() => save(nameFor(name), withCommands))
 
 // ---------------------------------------------------------------- deleting
 
@@ -337,23 +338,7 @@ export const importTheme = (path: string) =>
 
 // ---------------------------------------------------------------- start
 
-/** Older versions kept themes in settings.json, without their styles and pictures. */
-async function takeOver() {
-    for (const old of settings.theme.saved.peek()) {
-        const look = savedLook(old)
-        const styles = ((look["css.styles"] ?? []) as { file: string; on: boolean }[]).filter((s) => s.on).map((s) => sharedStyle(s.file))
-        const themes = folderOfThemes()
-        const base = nameFor(old.name)
-        let name = base
-        for (let i = 2; exists(`${themes}/${name}`); i++) name = `${base.slice(0, 55)} ${i}`
-        await inTurn(() => save(name, { look, styles, commands: {} }))
-        settings.theme.saved.set(settings.theme.saved.peek().filter((t) => t.name !== old.name))
-    }
-}
-
 export function initThemes() {
     const refresh = debounce(500, refreshThemes)
     initThemeFolders(refresh)
 }
-
-export const takeOverOldThemes = () => takeOver().catch((e) => console.error("themes of older versions:", e))

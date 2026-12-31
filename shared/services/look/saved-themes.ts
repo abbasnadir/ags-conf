@@ -3,7 +3,7 @@ import { createState } from "gnim"
 import { savedCommands } from "../../settings/commands"
 import { settings } from "../../settings/options"
 import { checkedValue, options } from "../../settings/store"
-import { Look, SavedTheme } from "../../settings/types"
+import { Look } from "../../settings/types"
 import { loadThemeFonts, switchStylesOff } from "./custom-css"
 import { readyTheme, sameColors } from "./ready-themes"
 import { regenerate, setMode } from "./theme"
@@ -14,7 +14,7 @@ const WALLPAPER = "wallpaper.current"
 const STYLES = "css.styles"
 const STYLE = "theme.style"
 const EXTRA = [WALLPAPER, STYLES, "css.enabled", "workspaces"]
-const NOT_LOOK = ["theme.saved", "theme.withWallpaper", "theme.applyToApps", "bar.specialWorkspaces", "lock.face", "lock.text", "lock.prompt", "lock.fingerprint", "lock.ownConfig"]
+const NOT_LOOK = ["theme.withWallpaper", "theme.applyToApps", "bar.specialWorkspaces", "lock.face", "lock.text", "lock.prompt", "lock.fingerprint", "lock.ownConfig"]
 
 const isLook = (key: string) =>
     EXTRA.includes(key) || (/^(theme|bar|battery|batteryStrip|corners|sidebar|media|lock|ai\.look)\b/.test(key) && !NOT_LOOK.includes(key))
@@ -25,13 +25,7 @@ export function currentLook(): Look {
     return Object.fromEntries([...options].filter(([k]) => isLook(k)).map(([k, o]) => [k, copy(o.peek())]))
 }
 
-/** Without everything that its options wouldn't take. Also reads themes that were saved by older versions. */
-export function savedLook(t: SavedTheme): Look {
-    const saved = t.look ?? Object.fromEntries(Object.entries(t.values ?? {}).map(([k, v]) => [`theme.${k}`, v]))
-    // Older versions had no themes with a style.
-    return checkedLook({ [STYLE]: "", ...saved })
-}
-
+/** Without everything that its options wouldn't take */
 function checkedLook(look: Look): Look {
     return Object.fromEntries(
         Object.entries(look).flatMap(([k, v]) => {

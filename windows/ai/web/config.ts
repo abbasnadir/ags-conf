@@ -2,25 +2,17 @@
 //
 // A page that looks like ChatGPT could be a fake one that wants your password, so no site is opened before you allowed it.
 import GLib from "gi://GLib"
-import { allow, allowed, isUpdate } from "../../../shared/lib/allowed"
+import { allow, allowed } from "../../../shared/lib/allowed"
 import { Check, line, listOf, shape } from "../../../shared/lib/check"
 import { readOwn, writeOwn } from "../../../shared/lib/own-file"
-import { readShared, sharedPath } from "../../../shared/lib/shared-folder"
-import { debounce, exists, privateDir, readText, STATE_DIR } from "../../../shared/lib/util"
+import { debounce, privateDir, STATE_DIR } from "../../../shared/lib/util"
 
 /** Logins, cookies and what websites save */
 export const DATA_DIR = `${STATE_DIR}/web`
 export const CACHE_DIR = `${GLib.get_user_cache_dir()}/ags-ai-chat`
 const NAME = "web-chats.json"
 
-/** Where older versions kept the logins */
-const OLD_DIR = `${GLib.get_user_data_dir()}/ags-ai-chat`
 privateDir(STATE_DIR)
-if (exists(OLD_DIR) && !exists(DATA_DIR) && GLib.rename(OLD_DIR, DATA_DIR) !== 0) {
-    console.error(`the web logins could not be moved from ${OLD_DIR}`)
-}
-/** The chatbots of the first version */
-const OLD_FILE = `${DATA_DIR}/config.json`
 
 export interface WebProvider {
     name: string
@@ -61,21 +53,10 @@ const providers = listOf(shape<WebProvider>({ name: line, badge: line, url: addr
 type Saved = { providers: WebProvider[]; lastSelected: string }
 const checked = shape<Partial<Saved>>({ providers, lastSelected: address })
 
-function parse(text: string | null): Partial<Saved> | undefined {
-    try {
-        return checked(JSON.parse(text ?? ""))
-    } catch {
-        return undefined
-    }
-}
-
 privateDir(DATA_DIR)
 privateDir(CACHE_DIR)
 
-const own = readOwn(NAME, checked)
-// Older versions had the list in ~/.config/ags-shell. One from somebody else isn't used.
-const old = own ? undefined : ((isUpdate ? parse(readShared(NAME)) : undefined) ?? parse(readText(OLD_FILE)))
-const saved = own ?? old
+const saved = readOwn(NAME, checked)
 
 export const config = {
     providers: saved?.providers ?? DEFAULT_PROVIDERS,
@@ -91,10 +72,4 @@ export function allowSite(url: string) {
     if (siteOf(url) && !isSiteAllowed(url)) allow({ sites: [...(allowed.peek().sites ?? []), siteOf(url)] })
 }
 
-const write = () => writeOwn(NAME, config)
-export const saveConfig = debounce(200, write)
-
-if (old && write() && isUpdate) {
-    const path = sharedPath(NAME)
-    if (path) GLib.unlink(path)
-}
+export const saveConfig = debounce(200, () => writeOwn(NAME, config))

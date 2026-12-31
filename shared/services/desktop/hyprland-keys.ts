@@ -6,7 +6,7 @@ import { evalLua, json, luaStr, reloadConfig } from "../../lib/hyprland"
 import { canonical } from "../../lib/keys"
 import { debounce, readText } from "../../lib/util"
 import { settings } from "../../settings/options"
-import { removeOldFiles, writeChanges } from "./hyprland-file"
+import { writeChanges } from "./hyprland-file"
 
 const LIST = `${GLib.get_user_runtime_dir()}/ags-hypr-keys.json`
 
@@ -192,7 +192,6 @@ export async function setHyprChanges(all: Changes, before: Changes = settings.hy
 
 /** At the start: shortcuts.json counts, also when it was copied from another PC. */
 export async function initHyprKeys() {
-    removeOldFiles()
     if (writeChanges(settings.hyprShortcuts.peek())) await setHyprChanges(settings.hyprShortcuts.peek(), {})
     else await loadHyprKeys()
     await forgetGone()
@@ -244,9 +243,6 @@ export const usedBy = (keys: string) => byKeys().get(canonical(keys)) ?? []
 
 /** Whether it locks the screen */
 export const locks = (k: HyprKey) => /\b(hyprlock|swaylock|gtklock|waylock|lock-session)\b|\bags request lock\b/.test(codeOf(k))
-
-/** Whether these changes are about a line that is in the file */
-export const isInFile = (id: string) => (hyprKeys() ?? []).some((k) => plainId(k.id) === plainId(id))
 
 /** Deleted in Customize, but still written in your config */
 export const leftovers = hyprKeys((all) => (all ?? []).filter((k) => k.now === "" && k.line > 0))

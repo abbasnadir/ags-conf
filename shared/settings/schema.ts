@@ -3,7 +3,7 @@ import { between, Check, color, date, either, flag, id, keys, line, listOf, MANY
 import { ColorOverrides } from "../lib/color"
 import { picture } from "../lib/pictures"
 import { BarLayout } from "./bar-layouts"
-import { BatteryColors, BatterySet, ButtonAction, EdgeValues, SavedTheme, SpecialWorkspace, SurfaceLook, Task, WorkspaceAnimation, WorkspaceKeys, WorkspaceLook } from "./types"
+import { BatteryColors, BatterySet, ButtonAction, EdgeValues, SpecialWorkspace, SurfaceLook, Task, WorkspaceAnimation, WorkspaceKeys, WorkspaceLook } from "./types"
 
 export const barStyle = oneOf("full", "floating", "islands")
 export const buttonAction = oneOf<ButtonAction>("system", "menu", "sleep", "lock", "screen-off", "poweroff", "none")
@@ -76,9 +76,7 @@ const edge = shape<Partial<EdgeValues>>({
 })
 export const edges = shape<{ top?: Partial<EdgeValues>; bottom?: Partial<EdgeValues> }>({ top: edge, bottom: edge })
 
-/** Click commands were saved here by older versions, see commands.ts */
-const itemProp: Check<string> = (v) => (v === "middle" || v === "right" ? undefined : id(v))
-export const barItems = mapOf(id, mapOf<unknown>(itemProp, either(either(flag, between(4, 100)), either(line, listOf(id)))), MANY)
+export const barItems = mapOf(id, mapOf<unknown>(id, either(either(flag, between(4, 100)), either(line, listOf(id)))), MANY)
 
 const workspaceLook = {
     label: line,
@@ -117,10 +115,6 @@ const task = shape<Task>(
     ["text"],
 )
 export const tasks = listOf(task)
-
-/** The values are checked by their own options when the theme is used, see saved-themes.ts */
-const anything: Check<any> = (v) => v ?? undefined
-export const savedThemes = listOf(shape<SavedTheme>({ name: line, look: mapOf(id, anything), values: mapOf(id, anything) }, ["name"]), MANY)
 
 type Panel = { x: number; y: number; width: number; height: number; docked: boolean }
 export const panel = shape<Panel>({ x: between(-1, 20000), y: between(-1, 20000), width: between(200, 10000), height: between(200, 10000), docked: flag }, ["x", "y", "width", "height", "docked"])

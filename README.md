@@ -201,8 +201,7 @@ It follows what you change in Customize: the shell copies the look, the picture 
 - **Bluetooth**: the page shows codes and asks for PINs while pairing. Switch on "Visible to other devices" to pair from
   your phone.
 - **AI chats**: every chat is kept in `~/.local/state/ags-shell/ai-chats`. The clock button in the chat lists them.
-  With an address of your own for OpenAI-compatible services or Ollama, the chat asks once before it sends anything there,
-  so that settings from somebody else can't pass your chats and API key on.
+  With an address of your own for OpenAI-compatible services or Ollama, the chat asks once before it sends anything there.
 - **Wallpapers**: add, rename, edit or delete pictures while the shell runs, it follows. Pictures that you use
   are copied to `~/.config/ags-shell/pictures`, so deleting one doesn't leave you with a black screen.
   The copies don't have the notes that phones hide in photos, such as the place and date. Yours stay as they are.
@@ -234,9 +233,9 @@ It follows what you change in Customize: the shell copies the look, the picture 
   its own folder, and its colors and layout are on at once. Pictures, styles, fonts and commands wait until you allow them in a
   pop-up that lists them, and the shell asks again when the files change. Styles of themes can't use the web or files outside their folder.
 - **Folders from others**: put them in the place of `~/.config/ags-shell` while the shell is stopped. Looks and layout are used
-  right away. What could do harm waits in Customize > System until you allow it: commands, another web search, instructions for
-  the AI, shortcuts, changes to your `hyprland.lua` shortcuts, the power button and lid, less locking, other ways to unlock, fan settings,
-  and links to other places on your PC. Until then your own values stay. For shortcuts it lists each one, and which of yours would lose its keys. AI servers ask when you open the chat. Its shared styles are
+  right away. What could do harm waits in Customize > System until you allow it: another web search, shortcuts, the styles
+  of a theme, the power button and lid, less locking, other ways to unlock, fan settings,
+  and links to other places on your PC. Until then your own values stay. For shortcuts it lists each one, and which of yours would lose its keys. Its shared styles are
   used right away, but custom CSS is off while the shell asks you something, so that it can't hide or fake the question. The same goes for the Web tab while it shows a site that isn't one of your chatbots. This doesn't protect from
   programs that already run as you, because those can change the shell itself.
 - **Editing files by hand**: the shell only reads its files at the start. Run `ags quit` before you edit one,

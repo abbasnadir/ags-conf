@@ -81,8 +81,8 @@ Another terminal, screenshot tool or wallpaper program is one more entry in `TOO
 
 ## A ready-made theme
 
-One more entry in `READY_THEMES` in `shared/services/look/ready-themes.ts`, with colors for dark and for light. The
-wallpapers in `assets/wallpapers/` are drawn by `scripts/make-wallpapers.py`, but any picture works.
+One more entry in `READY_THEMES` in `shared/services/look/ready-themes.ts`, with colors for dark and for light. Put its
+wallpapers into `assets/wallpapers/`.
 
 ## An AI service
 

@@ -1,18 +1,4 @@
 // Types of the saved options.
-import { ColorOverrides } from "../lib/color"
-
-export type ThemeValues = {
-    mode: "dark" | "light"
-    scheme: string
-    source: "wallpaper" | "color"
-    seed: string
-    overrides: ColorOverrides
-    roundness: number
-    barOpacity: number
-    panelOpacity: number
-    font: string
-    fontScale: number
-}
 
 export type SleepKind = "suspend" | "suspend-then-hibernate" | "hybrid-sleep" | "hibernate"
 /** "system" leaves it to systemd */
@@ -36,8 +22,6 @@ export type Task = {
 
 /** Value of every option that belongs to a look, by its name in settings.json */
 export type Look = Record<string, unknown>
-/** `values` is what older versions saved */
-export type SavedTheme = { name: string; look?: Look; values?: Partial<ThemeValues> }
 
 /** Parts of the shell with a background, see surfaces.ts. "all" is what windows use without their own. */
 export type Surface =

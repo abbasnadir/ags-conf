@@ -5,7 +5,6 @@ import { createState } from "gnim"
 import {
     ChatMessage,
     deleteChat,
-    importOldChat,
     listChats,
     loadChat,
     newChatId,
@@ -22,8 +21,6 @@ import { focusChatInput, setChatView } from "./view"
 
 const [streaming, setStreaming] = createState(false)
 export { streaming }
-const oldChat = importOldChat()
-if (oldChat) settings.ai.chat.set(oldChat)
 const messages: ChatMessage[] = loadChat(settings.ai.chat.peek())
 const [empty, setEmpty] = createState(messages.length === 0)
 export { empty }

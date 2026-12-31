@@ -21,7 +21,7 @@ import { initHyprlandAnimations } from "./shared/services/look/hyprland-animatio
 import { initLoginLook } from "./shared/services/look/login-look"
 import { initPictures } from "./shared/services/look/pictures"
 import { initTheme } from "./shared/services/look/theme"
-import { initThemes, takeOverOldThemes } from "./shared/services/look/theme-files"
+import { initThemes } from "./shared/services/look/theme-files"
 import { initWallpaper } from "./shared/services/look/wallpaper"
 import { initPower } from "./shared/services/power/buttons"
 import { initIdle } from "./shared/services/power/idle"
@@ -63,7 +63,6 @@ function startServices() {
     initIdle()
     initWallpaper()
     initPictures()
-    void takeOverOldThemes()
     initLoginLook()
 }
 

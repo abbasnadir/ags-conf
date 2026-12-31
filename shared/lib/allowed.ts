@@ -4,12 +4,11 @@ import GLib from "gi://GLib"
 import { createState } from "gnim"
 import { Check, flag, id, keys, line, listOf, mapOf, matching, shape, text } from "./check"
 import { readOwn, writeOwn } from "./own-file"
-import { CACHE_DIR, exists, STATE_DIR } from "./util"
 
 const NAME = "allowed.json"
 
 type Allowed = {
-    /** Your values of the options in shared/settings/ask.ts. Missing until settings were read for the first time */
+    /** Your values of the options in shared/settings/ask.ts */
     settings?: Record<string, unknown>
     /** Link in ~/.config/ags-shell -> where it leads. The folder itself is "" */
     links?: Record<string, string>
@@ -36,8 +35,6 @@ const check = shape<Allowed>({
     themes: mapOf(line, shape<AllowedTheme>({ sum: matching(/^[0-9a-f]{64}$/), commands: flag }, ["sum", "commands"])),
 })
 
-const isFirst = !exists(`${STATE_DIR}/${NAME}`)
-
 const [allowed, setAllowed] = createState<Allowed>(readOwn(NAME, check) ?? {})
 export { allowed }
 
@@ -48,10 +45,3 @@ export function allow(change: Allowed) {
 
 /** The login screen uses settings that belong to somebody else, see system/login/start.sh. */
 export const IS_LOGIN = !!GLib.getenv("AGS_LOGIN_RUN")
-
-/**
- * The first start after an older version, which had no such file. It already used what is in ~/.config/ags-shell on this
- * PC, so the settings, chats and tasks in there are yours.
- */
-export const isUpdate = isFirst && (IS_LOGIN || exists(`${CACHE_DIR}/palette.json`))
-if (!isUpdate && !allowed.peek().settings) allow({ settings: {} })

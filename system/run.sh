@@ -14,11 +14,8 @@ private="${XDG_STATE_HOME:-$HOME/.local/state}/ags-shell"
 dir="${XDG_CACHE_HOME:-$HOME/.cache}/ags-shell"
 log="$dir/ags.log"
 mkdir -p "$dir" "$private"
-# Only for you, whatever older versions made
-chmod 700 "$dir"
-chmod -R go= "$private"
-# Older versions had these next to your chats.
-rm -f "$private/ags.log" "$private/ags.log.old" "$private/hyprlock.log" "$private/hyprland.lua"
+# Only for you
+chmod 700 "$dir" "$private"
 [ -f "$log" ] && mv -f "$log" "$log.old"
 
 # Another notification daemon that is running, or was started by a notification while the shell was

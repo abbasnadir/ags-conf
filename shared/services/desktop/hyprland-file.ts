@@ -2,12 +2,10 @@
 //
 // The file only holds data. system/before.lua and system/shell.lua read it without giving it anything to call, and
 // decide themselves what each kind of shortcut does. It isn't in ~/.config/ags-shell, because any program and any
-// copied folder can change that. Everything is checked again here, whatever settings.json said.
-import GLib from "gi://GLib"
+// copied folder can change that. Everything is checked again here, whatever shortcuts.json said.
 import { Check, either, keys as shortcutKeys, line, matching, text } from "../../lib/check"
 import { parseHex } from "../../lib/color"
 import { lua } from "../../lib/hyprland"
-import { sharedPath } from "../../lib/shared-folder"
 import { CACHE_DIR, privateDir, readText, writeText } from "../../lib/util"
 import { magicName, workspaceRef } from "../../settings/schema"
 
@@ -95,14 +93,4 @@ export function writeColors(colors: Record<string, string> | null) {
     const usable = Object.entries(colors ?? {}).filter(([name, hex]) => /^\w+$/.test(name) && parseHex(hex))
     parts.colors = colors ? table("colors", usable.map(([name, hex]) => `${name} = ${lua(parseHex(hex)!.slice(1))}`)) : ""
     write()
-}
-
-/** Older versions wrote Lua next to the settings and next to hyprland.lua. Nothing loads it anymore. */
-export function removeOldFiles() {
-    const shared = sharedPath("hyprland")
-    for (const dir of [shared, `${GLib.get_user_config_dir()}/hypr/ags`]) {
-        if (!dir) continue
-        for (const name of ["binds.lua", "changes.lua", "colors.lua"]) GLib.unlink(`${dir}/${name}`)
-    }
-    if (shared) GLib.rmdir(shared)
 }

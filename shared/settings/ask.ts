@@ -8,10 +8,9 @@ const button: Asks = (action, own) => action !== "system" || own === "lock"
 const turnedOn: Asks = (on) => on
 const later: Asks = (minutes, own) => minutes === 0 || (own !== 0 && minutes > own)
 
-/** By the names in settings.json. AI servers have a question of their own in the chat, see ai/servers.ts. */
+/** By the names in settings.json. */
 export const ASKS: Record<string, Asks> = {
     "launcher.searchUrl": always,
-    "ai.systemPrompt": always,
     "hardware.fanPath": always,
     "hardware.fanAuto": always,
     "hardware.fanMax": always,
@@ -25,16 +24,7 @@ export const ASKS: Record<string, Asks> = {
     // Another way to unlock, or a hyprlock.conf that you don't use anymore
     "lock.fingerprint": turnedOn,
     "lock.ownConfig": turnedOn,
-    // They replace yours, see shared-shortcuts.ts.
-    shortcuts: always,
-    // They were made for the hyprland.lua of somebody else, and could switch off shortcuts in yours.
-    "shortcuts.hyprland": always,
-    // They take keys away from the shell, which can be those for locking.
-    "shortcuts.hyprlandFirst": always,
 }
-
-/** The only one that also asks after an update, when everything else was already in use on this PC */
-export const SITE = "launcher.searchUrl"
 
 /** The usual value is always fine, except for these: without them the PC doesn't lock. */
 export const LOCKING = ["idle.enabled", "idle.lock", "idle.whilePlaying", "power.powerButton", "power.sleepButton", "power.lid"]

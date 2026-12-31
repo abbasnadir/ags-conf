@@ -20,7 +20,6 @@ import {
     overrides,
     ownStyles,
     panel,
-    savedThemes,
     shortcutKeys,
     styles,
     surfaces,
@@ -60,8 +59,6 @@ export const settings = {
         fontScale: opt("theme.fontScale", 1, between(0.5, 2)),
         /** A ready-made theme with pictures, a folder in assets/themes, or "themes/" and the name of your own one. "" = only colors */
         style: opt<string>("theme.style", "", either(oneOf("", ...THEME_STYLES), folderStyle)),
-        /** Only from older versions. They are folders now, see shared/services/look/theme-files.ts */
-        saved: opt("theme.saved", [], savedThemes),
         /** ready-made themes also change the wallpaper */
         withWallpaper: opt("theme.withWallpaper", true),
         /** also writes kitty/hyprland color files */

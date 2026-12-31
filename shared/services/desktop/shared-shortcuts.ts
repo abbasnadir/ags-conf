@@ -13,7 +13,6 @@ import { canonical, isEditing, prettyKeys } from "../../lib/keys"
 import { linkAnswers, readShared, sharedPath, writeShared } from "../../lib/shared-folder"
 import { debounce, exists } from "../../lib/util"
 import { shortcutKeys } from "../../settings/schema"
-import { answer, waiting } from "../../settings/store"
 import { builtIn, keysOf, setKeys, Shortcut, undoable, usersOf, works } from "./shortcuts"
 
 const NAME = "shortcuts.json"
@@ -150,6 +149,4 @@ export function initSharedShortcuts() {
     watch()
     ownKeys.subscribe(() => sharing.peek() && lookSoon())
     linkAnswers.subscribe(() => (look(), watch()))
-    // Older versions shared them in settings.json.
-    if (waiting.peek().shortcuts && !describeShortcuts(waiting.peek().shortcuts).length) answer("shortcuts", false)
 }

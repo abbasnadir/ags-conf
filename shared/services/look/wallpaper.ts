@@ -6,7 +6,7 @@ import { createState } from "gnim"
 import { isPicture } from "../../lib/image"
 import { findPicture, THEME_WALLPAPERS } from "../../lib/pictures"
 import { runTool } from "../../lib/tools"
-import { CACHE_DIR, debounce, ensureDir, exists, expandHome, readText, STATE_DIR, writeText } from "../../lib/util"
+import { CACHE_DIR, debounce, ensureDir, exists, expandHome, readText, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { WallpaperFit } from "../../settings/types"
 import { notify } from "../desktop/notifications"
@@ -139,19 +139,9 @@ function changeByItself() {
     restart()
 }
 
-/** Older versions kept a copy there, see pictures.ts for the new ones. It can still be in use. */
-function removeOldCopies() {
-    for (const dir of [`${CACHE_DIR}/wallpaper`, `${STATE_DIR}/wallpaper`]) {
-        if (settings.wallpaper.current.peek().startsWith(`${dir}/`)) continue
-        for (const file of imagesIn(dir)) GLib.unlink(file)
-        GLib.rmdir(dir)
-    }
-}
-
 export function initWallpaper() {
     refreshWallpapers()
     restoreWallpaper()
-    removeOldCopies()
     watchFolder()
     changeByItself()
     settings.wallpaper.fit.get.subscribe(() => void restoreWallpaper())

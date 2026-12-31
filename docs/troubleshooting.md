@@ -10,8 +10,7 @@ sudo systemctl enable --now power-profiles-daemon
 ```
 
 Without it the buttons are hidden. If the shell says that the system refused to switch, check
-`powerprofilesctl` and `journalctl -u power-profiles-daemon`. Older versions of this shell came with a
-udev rule that caused exactly that, installing the one below replaces it.
+`powerprofilesctl` and `journalctl -u power-profiles-daemon`.
 
 Sensors, GPUs, screens and the backlight are detected, and anything missing is hidden.
 
@@ -32,8 +31,6 @@ Custom speeds and fan curves are left to [CoolerControl](https://docs.coolercont
 speed and CoolerControl is installed, the sidebar opens it instead of showing the two modes, so that they don't get in
 each other's way. Otherwise nothing about it is shown. "What was found" in Customize > System > Hardware says which
 one it is.
-
-The rule used to be called `90-ags-hp-controls.rules`. An installed one keeps working.
 
 To try changes without touching fans, power profile, refresh rate, brightness, GPU mode or the login screen, start it
 with `AGS_SHELL_SAFE=1 system/run.sh`.

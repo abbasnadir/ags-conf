@@ -2,16 +2,14 @@
 import { createComputed } from "gnim"
 import { allowed } from "../../lib/allowed"
 import { foundLinks } from "../../lib/shared-folder"
-import { foundCommands } from "../../settings/commands"
 import { settings } from "../../settings/options"
 import { waiting } from "../../settings/store"
 import { folderThemes, isAllowed, themeOfStyle } from "../look/theme-folders"
-import { foundChats } from "./ai/history"
 import { notify } from "./notifications"
 import { newShortcuts } from "./shared-shortcuts"
 
 const count = createComputed(
-    () => Object.keys(foundLinks()).length + Object.keys(waiting()).length + foundCommands().length + (foundChats() ? 1 : 0) + (newShortcuts() ? 1 : 0),
+    () => Object.keys(foundLinks()).length + Object.keys(waiting()).length + (newShortcuts() ? 1 : 0),
 )
 
 /** The theme that is in use, when you didn't allow it as it is now */

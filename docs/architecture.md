@@ -15,7 +15,6 @@
 | `commands/` | Answers `ags request ...` |
 | `system/` | Files for Hyprland and udev, and the script that runs the shell |
 | `assets/` | Wallpapers and the pictures of the ready-made themes |
-| `scripts/` | Tools for working on the shell. It doesn't need them to run |
 
 Inside `shared/`:
 

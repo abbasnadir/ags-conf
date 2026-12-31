@@ -5,16 +5,15 @@
 //
 // What the user would miss then has a file of its own in ~/.local/state/ags-shell, such as shortcuts.json. It is never
 // shared, so nothing in there has to ask.
-import GLib from "gi://GLib"
 import { Accessor, createState, createComputed } from "gnim"
-import { allow, allowed, IS_LOGIN, isUpdate } from "../lib/allowed"
+import { allow, allowed, IS_LOGIN } from "../lib/allowed"
 import { Check, like } from "../lib/check"
 import { addMistake, leftOut, parseJson, readOwn, writeOwn } from "../lib/own-file"
 import { shortPath } from "../lib/pictures"
 import { linkAnswers, readShared, sharedPath, writeShared } from "../lib/shared-folder"
-import { CACHE_DIR, debounce, exists, STATE_DIR, writeText } from "../lib/util"
+import { debounce, exists, STATE_DIR, writeText } from "../lib/util"
 import { notify } from "../services/desktop/notifications"
-import { ASKS, LOCKING, SITE } from "./ask"
+import { ASKS, LOCKING } from "./ask"
 
 const NAME = "settings.json"
 /** The same as the last version that works, in case somebody damages the file */
@@ -24,25 +23,7 @@ type Values = Record<string, unknown>
 
 const object: Check<Values> = (v) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Values) : undefined)
 
-/** Older versions had the shortcuts of workspaces together with their looks. */
-function withoutOldKeys(values: Values): Values {
-    const looks = object(values.workspaces)
-    if (!looks) return values
-    const keys: Values = {}
-    const workspaces = Object.fromEntries(
-        Object.entries(looks).map(([ref, all]) => {
-            const { key, moveKey, ...look } = object(all) ?? {}
-            if (key || moveKey) keys[ref] = { key, moveKey }
-            return [ref, object(all) ? look : all]
-        }),
-    )
-    return Object.keys(keys).length ? { ...values, workspaces, "workspaces.keys": values["workspaces.keys"] ?? keys } : values
-}
-
-function parse(text: string | null): Values | null {
-    const data = object(parseJson(text))
-    return data ? withoutOldKeys(data) : null
-}
+const parse = (text: string | null): Values | null => object(parseJson(text)) ?? null
 
 let atStart: string | null = null
 let damaged = false
@@ -67,12 +48,9 @@ let blocked = isBlocked()
 /** The settings were deleted, or there never were any */
 export const startsOver = !blocked && !exists(sharedPath(NAME)!)
 // The addresses of AI services aren't in there, so the answers about those stay.
-if (startsOver && !isUpdate) allow({ settings: {}, links: {} })
+if (startsOver) allow({ settings: {}, links: {} })
 
 let file = read()
-const [fileContent, setFileContent] = createState(file)
-/** The file as it was read, unchecked. Only for finding what older versions kept in there. */
-export { fileContent }
 
 const [waiting, setWaiting] = createState<Values>({})
 /** Values in the file that wait for your OK, by the name of their option. They stay in there until then. */
@@ -116,7 +94,6 @@ const forFile = (key: string, value: unknown) => (typeof value === "string" && P
 let saveFailed = false
 export const save = debounce(300, () => {
     if (IS_LOGIN) return
-    // First, because settings.json forgets those of older versions.
     for (const name of [...unsaved]) {
         const values = content(name)
         if (!writeOwn(name, values)) return saved(false)
@@ -124,9 +101,6 @@ export const save = debounce(300, () => {
         unsaved.delete(name)
     }
     if (blocked) return
-    // These had tasks and commands in them, which don't belong in there anymore.
-    if (isUpdate && atStart) writeText(`${CACHE_DIR}/settings-before-update.json`, atStart)
-    atStart = null
     const text = JSON.stringify({ ...content(), ...waiting.peek() }, forFile, 2)
     const worked = writeShared(NAME, text)
     if (worked) writeShared(BACKUP, text)
@@ -149,7 +123,7 @@ export function resetOptions(prefix: string) {
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const remember = (key: string, value: unknown) => allow({ settings: { ...allowed.peek().settings, [key]: value } })
 
-export const waitFor = (key: string, value: unknown) => setWaiting({ ...waiting.peek(), [key]: value })
+const waitFor = (key: string, value: unknown) => setWaiting({ ...waiting.peek(), [key]: value })
 
 function stopWaiting(key: string) {
     if (!(key in waiting.peek())) return
@@ -159,23 +133,17 @@ function stopWaiting(key: string) {
 
 /** Values in settings.json that can't be used */
 let unusable: string[] = []
-/** Older versions had commands there, see commands.ts */
-const OLD_COMMANDS = /^bar\.items\.[^.]+\.(middle|right)$/
-const unusableIn = (key: string, value: unknown, checked: unknown) => leftOut(value, checked, key).filter((name) => !OLD_COMMANDS.test(name))
 
 /** The value in the file, or yours when that one has to wait. */
 function startValue<T>(key: string, fallback: T, check: Check<T>): T {
     const checked = Object.hasOwn(file, key) ? check(file[key]) : undefined
     if (checked !== undefined) chosen.add(key)
-    if (Object.hasOwn(file, key) && !isUpdate) unusable.push(...unusableIn(key, file[key], checked))
+    if (Object.hasOwn(file, key) && !IS_LOGIN) unusable.push(...leftOut(file[key], checked, key))
     const value = checked ?? fallback
     const asks = ASKS[key]
-    if (!asks || blocked) return value
+    // The login screen has nobody to ask, and nothing in there to protect.
+    if (!asks || blocked || IS_LOGIN) return value
 
-    if (isUpdate && key !== SITE) {
-        if (checked !== undefined) remember(key, value)
-        return value
-    }
     const mine = check(allowed.peek().settings?.[key]) ?? fallback
     if (same(value, mine) || (same(value, fallback) && !LOCKING.includes(key)) || !asks(value, mine)) {
         // In use from now on, so changing it back has to ask too.
@@ -186,14 +154,10 @@ function startValue<T>(key: string, fallback: T, check: Check<T>): T {
     return mine
 }
 
-/** The same for an option with a file of its own. Older versions had it in settings.json too. */
+/** The same for an option with a file of its own */
 function ownStartValue<T>(key: string, fallback: T, check: Check<T>, home: string): T {
     const own = ownValues(home)
-    if (!own) {
-        const value = startValue(key, fallback, check)
-        if (chosen.has(key)) unsaved.add(home)
-        return value
-    }
+    if (!own) return fallback
     const checked = Object.hasOwn(own, key) ? check(own[key]) : undefined
     if (checked !== undefined) chosen.add(key)
     if (Object.hasOwn(own, key)) {
@@ -204,11 +168,7 @@ function ownStartValue<T>(key: string, fallback: T, check: Check<T>, home: strin
             unsaved.add(home)
         }
     }
-    const value = checked ?? fallback
-    // From the folder of somebody else, or still waiting
-    const other = Object.hasOwn(file, key) ? check(file[key]) : undefined
-    if (other !== undefined && !same(other, value) && ASKS[key]?.(other, value)) waitFor(key, other)
-    return value
+    return checked ?? fallback
 }
 
 /** Text, numbers and switches are checked by the type of their default, anything else needs its own check. */
@@ -226,14 +186,13 @@ export function opt<T>(key: string, fallback: T, check: Check<T> = like(fallback
         chosen.add(key)
         if (home) unsaved.add(home)
         else if (ASKS[key]) remember(key, checked)
-        // Changing one of yours doesn't say anything about those of somebody else.
-        if (key !== "shortcuts") stopWaiting(key)
+        stopWaiting(key)
         save()
     }
     options.set(key, option)
     defaults.set(key, fallback)
     checks.set(key, check)
-    readAgain.push(() => setState(start()))
+    if (!home) readAgain.push(() => setState(start()))
     return option
 }
 
@@ -257,15 +216,12 @@ export function answer(key: string, use: boolean) {
 export function finishLoading() {
     const done = () => {
         if (!allowed.peek().settings) allow({ settings: {} })
-        // Without the file, the next start would take it for deleted again.
-        // Older versions saved paths with the name of the home folder, which are no use on another PC.
-        const oldPaths = JSON.stringify(file, forFile) !== JSON.stringify(file)
-        const hasMoved = [...homes.keys()].some((key) => Object.hasOwn(file, key) && !(key in waiting.peek()))
         if (unusable.length) {
             if (atStart) writeShared(`${NAME}.broken`, atStart)
             addMistake({ file: NAME, values: unusable })
         }
-        if (isUpdate || startsOver || damaged || oldPaths || hasMoved || unusable.length) save()
+        // Without the file, the next start would take it for deleted again.
+        if (startsOver || damaged || unusable.length) save()
         unusable = []
     }
     if (!blocked) done()
@@ -276,7 +232,6 @@ export function finishLoading() {
         if (!exists(sharedPath(NAME)!)) return save()
         file = read()
         for (const again of readAgain) again()
-        setFileContent(file)
         done()
     })
 }

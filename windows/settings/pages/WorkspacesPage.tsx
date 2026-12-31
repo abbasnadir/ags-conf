@@ -36,8 +36,7 @@ const ref = selected((r) => r ?? "1")
 const open = (id: string) => goTo(`workspaces/${id}`)
 const isSpecial = ref((r) => r.startsWith("special:"))
 
-/** "pinned" is what older versions saved. */
-const hasOwnLook = (look: WorkspaceLook) => Object.entries(look).some(([key, value]) => key !== "pinned" && value)
+const hasOwnLook = (look: WorkspaceLook) => Object.values(look).some(Boolean)
 /** The ones in use, the ones that were changed, and the ones with a shortcut */
 const ids = createComputed(() => {
     const changed = Object.entries(settings.workspaces()).filter(([, look]) => hasOwnLook(look)).map(([id]) => id)
