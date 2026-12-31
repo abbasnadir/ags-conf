@@ -1,7 +1,7 @@
 // A look is everything that decides how the shell looks. Themes are looks, and applying one can be undone.
 import { createComputed, createState } from "gnim"
 import { ColorOverrides } from "../../lib/color"
-import { THEME_FOLDER } from "../../lib/pictures"
+import { findPicture, THEME_FOLDER } from "../../lib/pictures"
 import { savedCommands } from "../../settings/commands"
 import { settings } from "../../settings/options"
 import { checkedValue, options } from "../../settings/store"
@@ -9,13 +9,14 @@ import { Look } from "../../settings/types"
 import { loadThemeFonts } from "./custom-css"
 import { readyTheme, sameColors } from "./ready-themes"
 import { regenerate, setMode } from "./theme"
-import { FolderTheme, folderThemes, styleOf, themePicture, withPictures } from "./theme-folders"
+import { FolderTheme, folderThemes, isAllowed, styleOf, themePicture, withPictures } from "./theme-folders"
 import { setWallpaper } from "./wallpaper"
 
 const WALLPAPER = "wallpaper.current"
 const STYLE = "theme.style"
 const EXTRA = [WALLPAPER, "css.enabled", "workspaces"]
-const NOT_LOOK = ["theme.selected", "theme.withWallpaper", "theme.applyToApps", "bar.specialWorkspaces", "lock.face", "lock.text", "lock.prompt", "lock.fingerprint", "lock.ownConfig"]
+/** Personal, or only right for this PC, such as the name of a screen */
+const NOT_LOOK = ["theme.selected", "theme.withWallpaper", "theme.applyToApps", "bar.specialWorkspaces", "lock.screen", "lock.face", "lock.text", "lock.prompt", "lock.fingerprint", "lock.ownConfig"]
 
 const isLook = (key: string) =>
     EXTRA.includes(key) || (/^(theme|bar|battery|batteryStrip|corners|sidebar|media|lock|ai\.look)\b/.test(key) && !NOT_LOOK.includes(key))
@@ -81,7 +82,8 @@ function apply(look: Look) {
         if (JSON.stringify(options.get(key)?.peek()) !== JSON.stringify(value)) options.get(key)?.set(copy(value))
     }
     setMode(settings.theme.mode.peek())
-    const wallpaper = look[WALLPAPER] as string | undefined
+    // It can be from a theme that was deleted since then.
+    const wallpaper = findPicture((look[WALLPAPER] as string | undefined) ?? "")
     if (wallpaper && wallpaper !== settings.wallpaper.current.peek()) setWallpaper(wallpaper)
     regenerate()
 }
@@ -101,7 +103,7 @@ export function switchMode(mode: "dark" | "light") {
     if (withColors) overrides.set(withColors.versions![mode].colors)
     setMode(mode)
     if (theme && withWallpaper.peek() && wallpaper === theme[before].wallpaper) setWallpaper(theme[mode].wallpaper)
-    const other = withPicture && themePicture(withPicture, withPicture.versions![mode].wallpaper)
+    const other = withPicture && isAllowed(withPicture) && themePicture(withPicture, withPicture.versions![mode].wallpaper)
     if (other) setWallpaper(other)
 }
 

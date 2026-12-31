@@ -31,17 +31,26 @@ const FITS: Record<WallpaperFit, { resize: string; mode: string; cover: string }
 const show = (file: string, transition: string) =>
     runTool("wallpaper", { file, transition, ...(FITS[settings.wallpaper.fit.peek()] ?? FITS.fill) })
 
+/** Numbers of the last wallpaper that was picked, and of the newest one that is on the screen */
+let [started, finished] = [0, 0]
+
 export async function setWallpaper(path: string, transition = true) {
     if (!isPicture(path)) {
         notify("Wallpaper not found", `${path} was moved or deleted.`)
         refreshWallpapers()
         return
     }
-    await show(path, transition ? settings.wallpaper.transition.peek() : "none")
+    const turn = ++started
+    // Before it is on the screen, because undo or another theme can come in the meantime.
     settings.wallpaper.current.set(path)
     ensureDir(CACHE_DIR)
     writeText(CHANGED, String(Math.floor(GLib.get_real_time() / 60e6)))
-    if (settings.theme.source.peek() === "wallpaper") await regenerate()
+    const colors = settings.theme.source.peek() === "wallpaper" ? regenerate() : null
+    await show(path, transition ? settings.wallpaper.transition.peek() : "none")
+    // A big picture can take longer than the one that was picked after it, and would then hide that one.
+    if (turn < finished) await show(settings.wallpaper.current.peek(), "none")
+    finished = Math.max(finished, turn)
+    await colors
 }
 
 /** When the picture is gone: its copy, or else the first other one. */

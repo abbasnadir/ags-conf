@@ -96,6 +96,7 @@ Themes of the user are folders in `~/.config/ags-shell/themes`. `theme-folders.t
 there and keeps the checksum of what was allowed, and `theme-files.ts` saves, copies, shares and adds them. Change their files only with
 `changeTheme()`, or `changeStyles()` for CSS, which renew the checksum, or the shell asks the user about their own change. A look only gets to paths
 through `folderLook()` in `saved-themes.ts`, and the styles go through `safe-css.ts`, which only takes pictures of the same folder.
+Fonts of themes aren't installed: `theme-fonts.ts` finds them for the lock screen, the login screen and new themes.
 A new option that belongs to the look is saved without doing anything, but when it has a picture, add it to `withPictures()`.
 
 Styles can use live values, such as `var(--battery)`. `shared/services/look/live-values.ts` has them: only the ones that a style uses are read, and

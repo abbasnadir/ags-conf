@@ -70,8 +70,12 @@ const plain = (name: string) => name.toLowerCase().replace(/\s+/g, "")
 /** Not fonts, but words for the usual one */
 const GENERIC = ["sans", "serif", "monospace", "systemui", "cursive", "fantasy"]
 
+/** Of themes and styles, which only the shell has */
+const brought = new Set<string>()
+export const broughtFonts = (names: string[]) => names.forEach((name) => brought.add(plain(name)))
+
 let known = new Set<string>()
-export const isInstalled = (name: string) => !known.size || !name || known.has(plain(name)) || GENERIC.includes(plain(name))
+export const isInstalled = (name: string) => !known.size || !name || known.has(plain(name)) || brought.has(plain(name)) || GENERIC.includes(plain(name))
 
 const ICONS = /\b(symbols|emoji|icons?)\b/i
 const tried = new Set<string>()

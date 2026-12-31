@@ -19,6 +19,7 @@ import { deleteOtherWebFiles, otherWebFiles, WebFile, webFileChanges } from "../
 import { animated } from "../../settings/animations"
 import { settings } from "../../settings/options"
 import { notify } from "../desktop/notifications"
+import { broughtFonts } from "./fonts"
 import { checkLive, liveVar, samples, useLive, withoutMarks } from "./live-values"
 import { OPTIONS_PRIORITY } from "./theme"
 import { READY_THEMES } from "./ready-themes"
@@ -38,6 +39,7 @@ import {
     themeOfStyle,
 } from "./theme-folders"
 import { cssVars, fillVars } from "./stylesheet"
+import { themesWithFonts } from "./theme-fonts"
 
 export type StyleKind = "own" | "theme"
 /** "own/My clock.css", "theme/forest" for the style of a ready-made theme, or "theme/themes/My theme/css/01 My clock.css" */
@@ -153,9 +155,12 @@ function loadFonts(fonts: FontFile[], onProblem: (text: string) => void) {
     const map = PangoCairo.FontMap.get_default()
     for (const { path, family } of fonts) {
         try {
+            const listed = () => map.list_families().map((f) => f.get_name().toLowerCase())
+            const before = new Set(listed())
             if (!loadedFonts.has(path)) map.add_font_file(path)
             loadedFonts.add(path)
-            const names = map.list_families().map((f) => f.get_name().toLowerCase())
+            const names = listed()
+            broughtFonts(names.filter((name) => !before.has(name)))
             if (family && !names.includes(family.toLowerCase())) onProblem(`This font isn't called “${family}”. Use the name that the font itself has`)
         } catch {
             onProblem(`The shell can't load your font “${family}”`)
@@ -536,8 +541,8 @@ export function initCss() {
     privateDir(STATE_DIR)
     ensureDir(STYLE_DIR)
     readFiles()
-    const theme = themeOfStyle(settings.theme.style.peek())
-    if (theme && isAllowed(theme)) loadThemeFonts(theme)
+    // Of all themes, because a font that you chose stays when you pick another theme.
+    themesWithFonts().forEach(loadThemeFonts)
     apply()
     for (const state of [settings.theme.style.get, folderThemes, allowed, enabled.get, own.get, cssVars, asking, webFileChanges]) state.subscribe(apply)
     monitor = Gio.File.new_for_path(STYLE_DIR).monitor_directory(Gio.FileMonitorFlags.NONE, null)

@@ -4,6 +4,7 @@ import GLib from "gi://GLib"
 import { createState } from "gnim"
 import { hstate, json } from "../../shared/lib/hyprland"
 import { CACHE_DIR, debounce, ensureDir, exists, sh } from "../../shared/lib/util"
+import { fontVariables } from "../../shared/services/look/theme-fonts"
 import { settings } from "../../shared/settings/options"
 import { CONFIG, isOutdated, writeConfig, writePlainConfig } from "./config"
 
@@ -83,7 +84,7 @@ function prepareConfig(crashes: number) {
 }
 
 /** Resolves to whether it ended the normal way. In a session of its own, so it stays when the shell ends. */
-function run(config: string | null, { fast, preview }: Pick<Options, "fast" | "preview">): Promise<boolean> {
+function run(config: string | null, { fast, preview }: Pick<Options, "fast" | "preview">, variables: Record<string, string>): Promise<boolean> {
     const command = [
         "setsid",
         "hyprlock",
@@ -94,6 +95,7 @@ function run(config: string | null, { fast, preview }: Pick<Options, "fast" | "p
     ensureDir(CACHE_DIR)
     const launcher = new Gio.SubprocessLauncher({ flags: Gio.SubprocessFlags.STDERR_MERGE })
     launcher.set_stdout_file_path(LOG)
+    for (const [name, value] of Object.entries(variables)) launcher.setenv(name, value, true)
     const child = launcher.spawnv(command)
     return new Promise((resolve) =>
         child.wait_async(null, (_, res) => {
@@ -146,7 +148,7 @@ async function lookAfter({ covered, gone, failed, ...options }: Options, running
             } else {
                 const config = prepareConfig(crashes)
                 setOwnLook(config === null)
-                fine = await Promise.race([run(config, options), unlocked().then(() => true)])
+                fine = await Promise.race([run(config, options, crashes ? {} : fontVariables()), unlocked().then(() => true)])
             }
             let still = await isLocked()
             if (still && crashes >= PLAIN_AFTER) {

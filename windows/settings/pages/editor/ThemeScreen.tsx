@@ -5,8 +5,8 @@ import { allowed } from "../../../../shared/lib/allowed"
 import { pictureStyle, thumbnail } from "../../../../shared/lib/image"
 import { addThemeStyle, stylesOf } from "../../../../shared/services/look/custom-css"
 import { selectedName, themeInUse } from "../../../../shared/services/look/saved-themes"
-import { familiesOf } from "../../../../shared/services/look/theme-files"
-import { canEdit, FolderTheme, folderThemes, STYLE, themeFile, themePicture } from "../../../../shared/services/look/theme-folders"
+import { familiesOf } from "../../../../shared/services/look/theme-fonts"
+import { canEdit, FolderTheme, folderThemes, pictureStates, STYLE, themeFile, themePicture } from "../../../../shared/services/look/theme-folders"
 import { Flow } from "../../../../shared/ui/Flow"
 import { Icon } from "../../../../shared/ui/Icon"
 import { goBack } from "../../nav"
@@ -132,7 +132,7 @@ export function ThemeScreen({ place }: { place: string }) {
     const content = createComputed(() => {
         allowed()
         const theme = find(folderThemes())
-        return JSON.stringify(theme ? { ...theme, look: 0, versions: 0, state: 0, editable: canEdit(theme) } : null)
+        return JSON.stringify(theme ? { ...theme, look: 0, versions: 0, state: pictureStates(theme), editable: canEdit(theme) } : null)
     })
     return (
         <Page title={place.replace(/^themes\//, "")} onBack={goBack}>

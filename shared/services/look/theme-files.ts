@@ -16,8 +16,9 @@ import { ColorOverrides } from "../../lib/color"
 import { Look } from "../../settings/types"
 import { addStyle, addThemeStyle, loadThemeFonts, STYLE_DIR, StyleId, stylesOf, styleSource, StyleSource, stylesToSave, styleText, themeProblems } from "./custom-css"
 import { canCopy, keepPicture } from "./pictures"
-import { colorsFor, readyLook, ReadyTheme, readyTheme, sameColors } from "./ready-themes"
-import { currentLook } from "./saved-themes"
+import { colorsFor, readyLook, READY_THEMES, ReadyTheme, sameColors } from "./ready-themes"
+import { currentLook, selectedName } from "./saved-themes"
+import { familiesOf, isSameFont, themeFontFiles, themesWithFonts } from "./theme-fonts"
 import {
     allowTheme,
     canEdit,
@@ -40,6 +41,7 @@ import {
     themeFile,
     themeOfStyle,
     themePicture,
+    Version,
     withPictures,
 } from "./theme-folders"
 
@@ -53,8 +55,11 @@ const MOST_FILES = 300
 export class ThemeError extends Error {}
 
 const file = (path: string) => Gio.File.new_for_path(path)
+const sizeOf = (path: string) => file(path).query_info("standard::size", 0, null).get_size()
 
 function deleteFolder(path: string) {
+    // What a link leads to isn't in here.
+    if (GLib.file_test(path, GLib.FileTest.IS_SYMLINK)) return void GLib.unlink(path)
     if (!exists(path)) return
     const all = file(path).enumerate_children("standard::name,standard::type", Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null)
     for (let info = all.next_file(null); info; info = all.next_file(null)) {
@@ -63,6 +68,17 @@ function deleteFolder(path: string) {
         else GLib.unlink(inside)
     }
     GLib.rmdir(path)
+}
+
+/** Whether it can be taken back. Not every disk has a trash. */
+function toTrash(path: string) {
+    try {
+        return file(path).trash(null)
+    } catch {
+        deleteFolder(path)
+        if (exists(path)) GLib.unlink(path)
+        return false
+    }
 }
 
 function folderOfThemes() {
@@ -74,14 +90,16 @@ function folderOfThemes() {
 
 /** Fills a new folder, and only puts it in its place when everything worked. `name` may have a theme already, which it replaces. */
 async function makeFolder(name: string, fill: (folder: string) => Promise<void>) {
-    const themes = folderOfThemes()
+    // A theme can be a link to a folder in another place, which then changes there.
+    const place = sharedPath(`${THEME_FOLDER}/${name}`) ?? `${folderOfThemes()}/${name}`
+    const around = GLib.path_get_dirname(place)
+    ensureDir(folderOfThemes())
     // Names with a dot aren't themes.
-    const [unfinished, before] = [`${themes}/.unfinished`, `${themes}/.before`]
+    const [unfinished, before] = [`${around}/.unfinished`, `${around}/.before`]
     try {
         for (const path of [unfinished, before]) deleteFolder(path)
         ensureDir(unfinished)
         await fill(unfinished)
-        const place = `${themes}/${name}`
         if (exists(place) && GLib.rename(place, before) !== 0) throw new ThemeError(`The shell can't replace “${name}”`)
         if (GLib.rename(unfinished, place) !== 0) {
             GLib.rename(before, place)
@@ -145,7 +163,9 @@ function collector(into = "") {
             else if (!canCopy(path) || !(await copyWithoutNotes(path, `${folder}/${name}`, true))) onProblem(`This picture can't be copied: ${path}`)
         }
     }
-    return { add, copy }
+    /** Where they are from */
+    const sources = () => [...files.keys()].map((key) => key.slice(key.indexOf(" ") + 1))
+    return { add, copy, sources }
 }
 
 /** For packCss(). A style of a theme can't bring along files from another place, because it may come from somebody else. */
@@ -155,40 +175,56 @@ const taker = (files: ReturnType<typeof collector>, folder: string, before: stri
     return null
 }
 
-/** The files of a font: normal, bold, and both in italics. */
+/** The files of a font: normal, bold, and both in italics. Those of an installed one first. */
 async function fontFiles(name: string) {
     const kinds = ["weight=80", "weight=200", "weight=80:slant=100", "weight=200:slant=100"]
-    const plain = (text: string) => text.toLowerCase().replace(/\s+/g, "")
     const found = new Set<string>()
     for (const kind of kinds) {
         const [path = "", families = ""] = (await sh(["fc-match", "-f", "%{file}\t%{family}", "--", `${name.replace(/[\\:,-]/g, "\\$&")}:${kind}`])).split("\t")
         // Something else is used when it isn't there.
-        if (!families.split(",").some((f) => plain(f) === plain(name)) || !exists(path)) continue
-        if (file(path).query_info("standard::size", 0, null).get_size() <= MAX_FONT) found.add(path)
+        if (!families.split(",").some((f) => isSameFont(f, name)) || !exists(path)) continue
+        if (sizeOf(path) <= MAX_FONT) found.add(path)
     }
-    return [...found]
+    return found.size ? [...found] : themeFontFiles(name)
 }
 
-/** Dark and light of a theme that was made for both, when it is in use with its wallpaper. */
+/** Dark and light of the theme with these colors, when it was made for both. Another wallpaper of yours is for both of them. */
 function versionsNow(look: Look): ThemeData["versions"] {
-    const colors = (look["theme.overrides"] ?? {}) as Record<string, string>
-    const wallpaper = look["wallpaper.current"]
-    const ready = readyTheme(colors)
-    if (ready && [ready.dark, ready.light].some((v) => v.wallpaper === wallpaper)) return { dark: ready.dark, light: ready.light }
-    const isIn = (t: FolderTheme) => typeof wallpaper === "string" && t.pictures.some((p) => themePicture(t, p) === wallpaper)
-    const own = folderThemes.peek().find((t) => t.versions && isIn(t) && [t.versions.dark, t.versions.light].some((v) => sameColors(v.colors, colors)))
-    if (!own?.versions) return undefined
-    const { dark, light } = own.versions
-    const [a, b] = [themePicture(own, dark.wallpaper), themePicture(own, light.wallpaper)]
-    return a && b ? { dark: { ...dark, wallpaper: a }, light: { ...light, wallpaper: b } } : undefined
+    if (look["theme.source"] !== "color") return undefined
+    const colors = (look["theme.overrides"] ?? {}) as ColorOverrides
+    const wallpaper = String(look["wallpaper.current"] ?? "")
+    const { selected } = settings.theme
+    const isPicked = (t: FolderTheme) => Number(selectedName(t) === selected.peek())
+    const own = folderThemes
+        .peek()
+        .filter(canEdit)
+        .sort((a, b) => isPicked(b) - isPicked(a))
+        .flatMap((t) => {
+            const at = (v: Version) => ({ ...v, wallpaper: themePicture(t, v.wallpaper) ?? "" })
+            return t.versions ? [{ dark: at(t.versions.dark), light: at(t.versions.light) }] : []
+        })
+    const fitting = [...own, ...READY_THEMES.map(({ dark, light }) => ({ dark, light }))].filter((v) => sameColors(v.dark.colors, colors) || sameColors(v.light.colors, colors))
+    const whole = fitting.find((v) => v.dark.wallpaper && v.light.wallpaper && [v.dark.wallpaper, v.light.wallpaper].includes(wallpaper))
+    if (whole || !fitting.length) return whole
+    const { dark, light } = fitting[0]
+    return { dark: { ...dark, wallpaper }, light: { ...light, wallpaper } }
 }
 
 /** Who made the pictures of the theme that the look is built on */
 function creditsOf(style: string) {
     if (readyStyle(style)) return readText(GLib.path_get_dirname(themeStyle(style)) + `/${CREDITS}`)
     const own = themeOfStyle(style)
-    const path = own && themePath(own, CREDITS)
-    return path ? readText(path) : null
+    return own ? creditsIn(folderOf(own)) : null
+}
+
+const creditsIn = (folder: string | null) => (folder && exists(`${folder}/${CREDITS}`) ? readText(`${folder}/${CREDITS}`) : null)
+
+/** Who made the pictures that were taken from other themes, together with what is known already */
+function withCreditsOf(paths: string[], known: string | null) {
+    const themes = new Set([...READY_THEMES.map((t) => `${READY_THEME_FOLDER}/${t.folder}`), ...folderThemes.peek().map(folderOf)])
+    const folders = new Set(paths.map((path) => GLib.path_get_dirname(GLib.path_get_dirname(path))).filter((folder) => themes.has(folder)))
+    const texts = [known, ...[...folders].map(creditsIn)]
+    return texts.reduce<string>((all, text) => (!text || all.includes(text) ? all : all ? `${all}\n\n${text}` : text), "")
 }
 
 type Contents = {
@@ -208,7 +244,12 @@ async function write(name: string, { look, versions, styles, commands, fontsOf: 
     const files = collector()
     const theme = await makeFolder(name, async (folder) => {
         for (const path of pictures) files.add(path, "pictures")
-        const picture = (path: string) => (path.startsWith("/") ? (isPicture(path) ? files.add(path, "pictures") : "") : path)
+        const picture = (path: string) => {
+            if (!path.startsWith("/")) return path
+            if (isPicture(path)) return files.add(path, "pictures")
+            problems.push(`This picture can't be copied: ${path}`)
+            return ""
+        }
         const data: ThemeData = { look: withPictures(look, picture) }
         for (const key of ["theme.style", "css.enabled"]) delete data.look[key]
         if (versions) {
@@ -237,7 +278,8 @@ async function write(name: string, { look, versions, styles, commands, fontsOf: 
             for (const path of look[key] ? await fontFiles(String(look[key])) : []) if (!has.has(GLib.path_get_basename(path))) files.add(path, "fonts")
         }
         await files.copy(folder, (p) => problems.push(p))
-        if (credits) writeText(`${folder}/${CREDITS}`, credits)
+        const allCredits = withCreditsOf(files.sources(), credits)
+        if (allCredits) writeText(`${folder}/${CREDITS}`, allCredits)
         if (!writeText(`${folder}/${DATA}`, JSON.stringify(data, null, 2))) throw new ThemeError("Your theme can't be saved. Your disk may be full")
     })
     // It's yours, so there is nothing to ask.
@@ -267,7 +309,7 @@ export const saveTheme = (name: string, withCommands: boolean, withYours: boolea
             versions: versionsNow(look),
             styles: stylesToSave(withYours),
             commands: withCommands ? itemCommands() : {},
-            fontsOf: themeOfStyle(style),
+            fontsOf: themesWithFonts().find((t) => t === themeOfStyle(style)),
             credits: creditsOf(style),
         }
         return write(freeName(nameFor(name)), contents, true)
@@ -308,18 +350,12 @@ export const updateTheme = (name: string) =>
         const mayRun = hasAllowedCommands(theme)
         const yours = mayRun ? itemCommands() : {}
         const commands = Object.fromEntries(Object.entries(theme.commands ?? {}).map(([place, run]) => [place, yours[place] ?? run]))
-        const credits = themePath(theme, CREDITS)
         return write(
             name,
-            { look, versions, styles: stylesOf(theme).map(styleSource), commands, fontsOf: theme, credits: credits && readText(credits), pictures },
+            { look, versions, styles: stylesOf(theme).map(styleSource), commands, fontsOf: theme, credits: creditsIn(folderOf(theme)), pictures },
             mayRun,
         )
     })
-
-function themePath(theme: FolderTheme, name: string) {
-    const path = sharedPath(`${THEME_FOLDER}/${theme.name}/${name}`)
-    return path && exists(path) ? path : null
-}
 
 /** Makes a theme of yours out of a ready-made one, so that you can change its files. */
 export const copyTheme = (theme: ReadyTheme, name = `My ${theme.name}`) =>
@@ -343,10 +379,6 @@ export const copyTheme = (theme: ReadyTheme, name = `My ${theme.name}`) =>
     })
 
 // ---------------------------------------------------------------- styles
-
-/** The names that styles use for a font */
-export const familiesOf = async (path: string) =>
-    [...new Set((await sh(["fc-scan", "-f", "%{family}\\n", path])).split(/[,\n]/).map((f) => f.trim()))].filter(Boolean)
 
 /** Fonts of a theme that a style names. Only the theme loads them, so the style has to bring them along. */
 async function fontsIn({ css, folder }: StyleSource, theme: FolderTheme | undefined) {
@@ -383,7 +415,11 @@ export const copyStyle = (id: StyleId, to: FolderTheme | null) =>
             deleteFolder(unfinished)
             ensureDir(unfinished)
             await files.copy(unfinished, onProblem)
-            const added = addThemeStyle(to, source.name, css, (folder) => moveFiles(unfinished, folder))
+            const credits = source.folder ? withCreditsOf(files.sources(), creditsIn(target)) : ""
+            const added = addThemeStyle(to, source.name, css, (folder) => {
+                moveFiles(unfinished, folder)
+                if (credits) writeText(`${folder}/${CREDITS}`, credits, false)
+            })
             if (!added) throw new ThemeError(`The shell can't change “${to.name}”`)
             return { name: source.name, problems, id: added }
         } finally {
@@ -399,7 +435,7 @@ function moveFiles(from: string, to: string) {
         for (const info of all) {
             const name = `${kind}/${info.get_name()}`
             if (exists(`${to}/${name}`)) GLib.unlink(`${from}/${name}`)
-            else GLib.rename(`${from}/${name}`, `${to}/${name}`)
+            else file(`${from}/${name}`).move(file(`${to}/${name}`), Gio.FileCopyFlags.NONE, null, null)
         }
     }
 }
@@ -427,21 +463,43 @@ export const addFile = (theme: FolderTheme, path: string, kind: Kind) =>
         return name
     })
 
-/** Takes a picture or a font out of a theme, but not a picture that the theme needs. */
-export async function removeFile(theme: FolderTheme, name: string) {
-    const used = [theme.versions?.dark.wallpaper, theme.versions?.light.wallpaper]
-    withPictures(theme.look, (p) => (used.push(p), p))
-    const title = GLib.path_get_basename(name)
-    if (used.includes(name)) throw new ThemeError(`“${title}” is a background in this theme, so it has to stay`)
-    if (stylesOf(theme).some((id) => styleText(id).includes(title))) throw new ThemeError(`A style of this theme uses “${title}”. Take it out of the style first`)
-    changeTheme(theme.name, (folder) => file(`${folder}/${name}`).trash(null))
-}
+/** Takes a picture or a font out of a theme, but not one that the theme or the screen needs. Returns whether it's in the trash now. */
+export const removeFile = ({ name: themeName }: FolderTheme, name: string) =>
+    inTurn(async () => {
+        const theme = themeCalled(themeName)
+        const path = theme && themeFile(theme, name)
+        if (!theme || !path) throw new ThemeError("This file doesn't exist anymore")
+        const title = GLib.path_get_basename(name)
+        const styles = stylesOf(theme).map((id) => styleText(id).toLowerCase())
+        const isInStyle = (text: string) => [text, encodeURI(text)].some((t) => styles.some((css) => css.includes(t.toLowerCase())))
+        const refuse = (why: string) => {
+            throw new ThemeError(why)
+        }
+        if (name.startsWith("fonts/")) {
+            const families = await familiesOf(path)
+            const { font } = settings.theme
+            const { clockFont } = settings.lock
+            const chosen = [theme.look["theme.font"], theme.look["lock.clockFont"], font.peek(), clockFont.peek()].map(String)
+            if (families.some((f) => chosen.some((c) => isSameFont(c, f)))) refuse(`“${families[0]}” is the font of this theme or of the shell. Choose another font first`)
+            if (families.some(isInStyle)) refuse(`A style of this theme uses “${families[0]}”. Take the font out of the style first`)
+        } else {
+            const used = new Set([theme.versions?.dark.wallpaper, theme.versions?.light.wallpaper])
+            for (const look of [theme.look, currentLook()]) withPictures(look, (p) => (used.add(p), p))
+            if (used.has(name)) refuse(`“${title}” is a background in this theme, so it has to stay`)
+            if (used.has(path)) refuse(`“${title}” is a background on your screen now. Choose another background first`)
+            if (isInStyle(title)) refuse(`A style of this theme uses “${title}”. Take the picture out of the style first`)
+        }
+        let isInTrash = false
+        if (!changeTheme(theme.name, () => (isInTrash = toTrash(path)))) refuse(`The shell can't change “${theme.name}”`)
+        return isInTrash
+    })
 
 // ---------------------------------------------------------------- deleting
 
+/** Returns whether it's in the trash now. */
 export async function deleteTheme(theme: FolderTheme) {
-    const folder = sharedPath(`${THEME_FOLDER}/${theme.name}`)
-    if (!folder) return
+    const folder = folderOf(theme)
+    if (!folder) return false
     // Its pictures may still be on the screen.
     const { wallpaper, lock } = settings
     const surfaces = settings.theme.surfaces
@@ -458,13 +516,11 @@ export async function deleteTheme(theme: FolderTheme) {
         surfaces.set(withPictures({ "theme.pictures": surfaces.peek() }, now)["theme.pictures"] as ReturnType<typeof surfaces.peek>)
     }
     if (settings.theme.style.peek() && settings.theme.style.peek() === styleOf(theme)) settings.theme.style.set("")
-    try {
-        file(folder).trash(null)
-    } catch {
-        deleteFolder(folder)
-    }
+    // Only the link when it is one. What is in the other place stays there.
+    const isInTrash = toTrash(`${folderOfThemes()}/${theme.name}`)
     forgetTheme(theme.name)
     refreshThemes()
+    return isInTrash
 }
 
 // ---------------------------------------------------------------- one file for others
@@ -506,13 +562,19 @@ function withoutFiles({ look, versions }: FolderTheme): ThemeData {
 }
 
 /** A theme in one file: a list of its files, which can't have links or lead to another folder. */
-export async function exportTheme(theme: FolderTheme, to: string, withFiles: boolean) {
+export async function exportTheme(shown: FolderTheme, to: string, withFiles: boolean) {
+    const theme = themeCalled(shown.name) ?? shown
+    const paths = (withFiles ? [DATA, CREDITS, ...theme.css, ...theme.pictures, ...theme.fonts] : []).flatMap((name) => {
+        const path = sharedPath(`${THEME_FOLDER}/${theme.name}/${name}`)
+        return path && exists(path) ? [{ name, path }] : []
+    })
+    // As text, every 3 letters take the place of 4.
+    const size = paths.reduce((sum, { path }) => sum + (sizeOf(path) * 4) / 3, 0)
+    if (size > MAX_FILE - MB) throw new ThemeError(`“${theme.name}” is too big, because nobody can add a file of more than ${MAX_FILE / MB} MB. Delete some pictures or fonts in it first`)
+    if (paths.length > MOST_FILES) throw new ThemeError(`“${theme.name}” has too many files, because nobody can add more than ${MOST_FILES}. Delete some pictures or fonts in it first`)
     const files: Record<string, string> = {}
     if (!withFiles) files[DATA] = GLib.base64_encode(new TextEncoder().encode(JSON.stringify(withoutFiles(theme), null, 2)))
-    for (const name of withFiles ? [DATA, CREDITS, ...theme.css, ...theme.pictures, ...theme.fonts] : []) {
-        const path = sharedPath(`${THEME_FOLDER}/${theme.name}/${name}`)
-        if (path && exists(path)) files[name] = GLib.base64_encode(await readBytes(path))
-    }
+    for (const { name, path } of paths) files[name] = GLib.base64_encode(await readBytes(path))
     await writeBytes(to, new TextEncoder().encode(JSON.stringify({ format: FORMAT, version: 1, name: theme.name, files })))
 }
 
@@ -531,7 +593,7 @@ export const importTheme = (path: string) =>
     inTurn(async () => {
         const isFile = GLib.file_test(path, GLib.FileTest.IS_REGULAR)
         if (!isFile) throw new ThemeError("This file doesn't exist")
-        if (file(path).query_info("standard::size", 0, null).get_size() > MAX_FILE) throw new ThemeError(`This file is bigger than ${MAX_FILE / MB} MB`)
+        if (sizeOf(path) > MAX_FILE) throw new ThemeError(`This file is bigger than ${MAX_FILE / MB} MB`)
         const data = parseJson(new TextDecoder().decode(await readBytes(path))) as { format?: unknown; name?: unknown; files?: unknown } | undefined
         const files = data?.format === FORMAT && data.files && typeof data.files === "object" ? Object.entries(data.files) : null
         if (!files) throw new ThemeError("This file isn't a theme")

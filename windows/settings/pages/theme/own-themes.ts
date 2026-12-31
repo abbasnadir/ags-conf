@@ -31,6 +31,8 @@ import {
 } from "../../../../shared/services/look/theme-folders"
 import { settings } from "../../../../shared/settings/options"
 import { options } from "../../../../shared/settings/store"
+import { localPath } from "../../../../shared/lib/image"
+import { expandHome } from "../../../../shared/lib/util"
 import { closePopup, openPopup, popupOpen } from "../../../../shared/services/popups"
 import { tell } from "../../feedback"
 import { currentPlace, goTo } from "../../nav"
@@ -57,7 +59,9 @@ export function useReadyTheme(theme: ReadyTheme) {
     applyLook(theme.name, settings.theme.withWallpaper.peek() ? look : rest, theme.name)
 }
 
-export function useTheme(theme: FolderTheme) {
+export function useTheme(shown: FolderTheme) {
+    // It may have changed since it was put on the screen.
+    const theme = themeCalled(shown.name) ?? shown
     if (isAllowed(theme)) return apply(theme, { files: true, commands: hasAllowedCommands(theme) })
     apply(theme, { files: false, commands: false })
     if (!isHarmless(theme)) setQuestion(theme)
@@ -87,7 +91,7 @@ function becomes(theme: FolderTheme, hasPictures = true) {
     if (settings.css.enabled.peek()) settings.theme.style.set(styleOf(theme))
     if (!hasPictures) return
     const look = folderLook(theme, true)
-    for (const key of ["wallpaper.current", "lock.picture", "theme.pictures"]) if (key in look) options.get(key)?.set(look[key])
+    for (const key of ["wallpaper.current", "lock.picture", "theme.pictures"]) if (look[key] || (look[key] === "" && key !== "wallpaper.current")) options.get(key)?.set(look[key])
 }
 
 export async function saveCurrent(name: string, withCommands: boolean, withYours: boolean) {
@@ -130,8 +134,11 @@ async function update(name: string) {
 }
 
 export async function removeTheme(theme: FolderTheme) {
-    await deleteTheme(theme)
-    tell(`“${theme.name}” is in the trash`)
+    try {
+        tell(`“${theme.name}” is ${(await deleteTheme(theme)) ? "in the trash" : "deleted"}`)
+    } catch (e) {
+        failed(e, "This theme can't be deleted")
+    }
 }
 
 /** Opens a file dialog. The settings window has to make room, because it covers everything. */
@@ -209,7 +216,9 @@ export async function addTheme(path?: string) {
 export function addFromCommand(path: string) {
     if (popupOpen("settings").peek()) goTo("theme")
     else openPopup("settings", "theme")
-    void addTheme(path)
+    const whole = localPath(expandHome(path))
+    if (whole) void addTheme(whole)
+    else tell("Write the whole path of the file, which starts with / or ~", true)
 }
 
 /**
@@ -286,8 +295,8 @@ export async function addThemeFont(theme: FolderTheme) {
 
 export async function removeThemeFile(theme: FolderTheme, name: string) {
     try {
-        await removeFile(theme, name)
-        tell(`“${name.replace(/^.*\//, "")}” is in the trash`)
+        const isInTrash = await removeFile(theme, name)
+        tell(`“${name.replace(/^.*\//, "")}” is ${isInTrash ? "in the trash" : "deleted"}`)
     } catch (e) {
         failed(e, "This file can't be deleted")
     }

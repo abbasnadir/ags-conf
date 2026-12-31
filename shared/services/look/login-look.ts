@@ -10,6 +10,7 @@ import { settings } from "../../settings/options"
 import { options } from "../../settings/store"
 import { palette } from "./palette"
 import { shownOverrides } from "./theme"
+import { themeFontFiles } from "./theme-fonts"
 
 export const LOGIN_SETUP = `${SRC}/system/login/setup.sh`
 const FOLDER = "/var/lib/ags-login/look"
@@ -34,11 +35,12 @@ export const chooseDesktop = (desktop: string) =>
 /** Copies a file so that others can read it. */
 const copy = (from: string, to: string) => sh(["install", "-Dm644", "--", from, to])
 
-/** Fonts that only you have installed */
+/** Fonts that only you have installed, or that came with a theme */
 async function copyFonts(names: string[]) {
     for (const name of names) {
         const file = (await sh(["fc-match", "-f", "%{file}", "--", name])).trim()
         // Everybody on this PC can read the copy, so never anything else.
+        for (const path of await themeFontFiles(name)) await copy(path, `${FOLDER}/fonts/${GLib.path_get_basename(path)}`)
         if (file.startsWith(`${HOME}/`) && /\.(ttf|otf|ttc|otc|woff2?|pf[ab]|pcf(\.gz)?|bdf)$/i.test(file)) await copy(file, `${FOLDER}/fonts/${GLib.path_get_basename(file)}`)
     }
 }

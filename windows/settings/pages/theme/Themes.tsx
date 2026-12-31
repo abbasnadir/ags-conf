@@ -8,7 +8,7 @@ import { READY_THEMES, readyLook, ReadyTheme } from "../../../../shared/services
 import { applyLook, folderLook, FROM_WALLPAPER, selectedName, themeInUse } from "../../../../shared/services/look/saved-themes"
 import { hasOwnStyles } from "../../../../shared/services/look/custom-css"
 import { itemCommands } from "../../../../shared/services/look/theme-files"
-import { FolderTheme, folderThemes, isAllowed, refreshThemes } from "../../../../shared/services/look/theme-folders"
+import { FolderTheme, folderThemes, isAllowed, pictureStates, refreshThemes } from "../../../../shared/services/look/theme-folders"
 import { popupOpen } from "../../../../shared/services/popups"
 import { savedCommands } from "../../../../shared/settings/commands"
 import { settings } from "../../../../shared/settings/options"
@@ -99,7 +99,7 @@ async function edit(ready: ReadyTheme) {
 /** With their pictures only after you allowed them. Cards stay as they are while somebody types in the CSS of a theme. */
 const ownThemes = createComputed(() => {
     allowed()
-    return folderThemes().map((t) => JSON.stringify({ theme: { ...t, state: "" }, useFiles: isAllowed(t) }))
+    return folderThemes().map((t) => JSON.stringify({ theme: { ...t, state: pictureStates(t) }, useFiles: isAllowed(t) }))
 })
 
 /** Your themes. A click uses them, unless there is an `onOpen`. */

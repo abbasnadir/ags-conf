@@ -101,6 +101,13 @@ const [folderThemes, setFolderThemes] = createState<FolderTheme[]>([], { equals:
 /** Sorted by name */
 export { folderThemes }
 
+/** Something else after every change of its pictures, also when they keep their names */
+export const pictureStates = (theme: FolderTheme) =>
+    theme.state
+        .split("\n")
+        .filter((line) => line.startsWith("pictures/"))
+        .join("\n")
+
 export const themeCalled = (name: string) => folderThemes.peek().find((t) => t.name === name)
 /** The theme that theme.style stands for, undefined for the ready-made ones. */
 export const themeOfStyle = (style: string) => (style.startsWith(`${THEME_FOLDER}/`) ? themeCalled(style.slice(THEME_FOLDER.length + 1)) : undefined)
