@@ -50,6 +50,8 @@ all_in() {
     export AGS_LOGIN_RUN HOME="$state/home" XDG_CONFIG_HOME="$settings" XDG_DATA_HOME="$data"
     export XDG_CACHE_HOME="$state/home/.cache" XDG_STATE_HOME="$state/home/.local/state"
     export GDK_WAYLAND_DISABLE=ext_background_effect_manager_v1
+    # Where install.sh puts Astal when there is no package of it
+    [ ! -d /usr/local/lib/girepository-1.0 ] || export GI_TYPELIB_PATH=/usr/local/lib/girepository-1.0
 
     # Only names and paths of the system are taken over from the user.
     while IFS='=' read -r name value; do

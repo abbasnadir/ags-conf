@@ -22,6 +22,10 @@ chmod 700 "$dir" "$private"
 # down, would keep the shell from showing any.
 pkill -x 'swaync|mako|dunst' 2>/dev/null
 
+# Where install.sh puts Astal when there is no package of it. Not every distribution looks in there.
+typelibs=/usr/local/lib/girepository-1.0
+[ ! -d "$typelibs" ] || export GI_TYPELIB_PATH="$typelibs${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
+
 shell=$(dirname "$(dirname "$(readlink -f "$0")")")
 crashes=0
 window=$(date +%s)

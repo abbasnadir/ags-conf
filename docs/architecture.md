@@ -14,6 +14,7 @@
 | `styles/` | The look, in the same folders as the code. See [styling.md](styling.md) |
 | `commands/` | Answers `ags request ...` |
 | `system/` | Files for Hyprland and udev, and the script that runs the shell |
+| `system/install/` | What `install.sh` uses, see [Installing](#installing) |
 | `assets/` | Wallpapers and the pictures of the ready-made themes |
 
 Inside `shared/`:
@@ -144,6 +145,25 @@ Nothing in the code may belong to a single PC or distribution:
 - Hardware is detected in `shared/services/devices/`, and its options are hidden without it.
 - Keys that only some keyboards have get no default.
 - Don't ask how many there are of something, such as workspaces or screens. Count them.
+
+## Installing
+
+`install.sh` has the questions and the order. What it needs to know is in `system/install/`:
+
+| File | What is in it |
+| --- | --- |
+| `packages.sh` | A table with the name of each package in each distribution, and the commands of the package managers |
+| `build.sh` | What distributions don't have, with a fixed version and a checksum: AGS, Astal, Dart Sass, matugen, fonts |
+| `hyprland.sh` | The lines in `hyprland.lua` |
+| `nixos.nix` | The same for NixOS, which installs from its own config |
+
+It looks for commands and libraries, not for packages, so it doesn't matter where they came from. A package that a
+repository doesn't have is left out, and the next program for that job is taken.
+
+- **A new program**: a line in the table, and `need` or `job` in `decide()`. Also add it to `nixos.nix`.
+- **A new distribution**: a column in the table, and its commands in the functions below it.
+- **A newer AGS or Astal**: change version and checksum in `build.sh` and in `nixos.nix`.
+- **Trying it**: in a container, as root with `AGS_INSTALL_AS_ROOT=1 ./install.sh --yes`.
 
 ## Animations
 

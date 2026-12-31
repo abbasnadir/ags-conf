@@ -104,6 +104,34 @@ PC. Customize > Lock screen tells you when that is needed.
 
 Without the shell, `sudo cp /etc/greetd/config.toml.before-ags-login /etc/greetd/config.toml` does the same.
 
+## Installing
+
+What the installer did is in `~/.cache/ags-shell/install.log`. Most problems go away when you run `install.sh` again, such as a
+download that broke off.
+
+- **"Your distribution has Hyprland ..."**: the shell needs 0.57, and nobody packages that for your version of the
+  distribution. Update the distribution, or install a newer Hyprland yourself, and run it again.
+- **AGS doesn't start after an update of the system**: when it was built here, it may need to be built again for the new
+  libraries. Delete it as below and run `install.sh`.
+- **No sound without systemd**: nothing starts PipeWire then. Start `pipewire`, `wireplumber` and `pipewire-pulse` in
+  your `hyprland.lua`.
+- **Simple colors on ARM or musl**: there is no ready matugen for those. The shell makes colors itself, or install it with
+  `cargo install matugen`.
+
+### Removing what the installer built
+
+Only when AGS didn't come from the AUR. The packages it was built with have to stay as long as you use it, because AGS
+loads a file of one of them.
+
+```sh
+sudo xargs -d '\n' rm -f < /usr/local/share/ags-shell/files
+sudo rm -rf /usr/local/share/ags-shell /usr/local/lib/dart-sass /usr/local/bin/sass /usr/local/bin/matugen /etc/ld.so.conf.d/ags-shell.conf
+sudo ldconfig
+rm -rf ~/.local/share/fonts/ags-shell
+```
+
+Your `hyprland.lua` from before is next to it as `hyprland.lua.before-ags`.
+
 ## Going back to the old shell
 
 ```sh

@@ -5,12 +5,43 @@ Material You Hyprland shell for AGS v3 / GTK4. Colors come from the wallpaper vi
 It has a bar, a sidebar, an overview with app launcher, a lock screen, notifications, a music player, an AI chat, and a
 window to customize all of it.
 
-- [Requirements](#requirements), [Hyprland](#hyprland), [Customizing](#customizing), [Login screen](#login-screen)
+- [Installing](#installing), [Requirements](#requirements), [Hyprland](#hyprland), [Customizing](#customizing), [Login screen](#login-screen)
 - [I want to change ...](#i-want-to-change-)
 - [Hardware and troubleshooting](docs/troubleshooting.md): fans, power profiles, web tab on Ubuntu, lock screen, going
   back to the old shell
 
+## Installing
+
+```sh
+git clone https://github.com/abbasnadir/ags-conf.git ~/.config/ags
+~/.config/ags/install.sh
+```
+
+It looks at your PC, shows what is missing, and asks before it installs anything. Press Enter to take what it suggests, or `c`
+to choose the terminal, wallpaper program and others yourself. Changes to your system, such as turning on NetworkManager, the
+login screen, and the lines in your `hyprland.lua`, have a question of their own, and that file is copied before.
+
+Run it again whenever something is missing: it only does what is left. `install.sh --check` changes nothing, and
+`install.sh --yes` doesn't ask.
+
+| Distribution | |
+| --- | --- |
+| Arch and those based on it | Everything, with AGS from the AUR if you have `paru` or `yay`. Otherwise it is built, as on the others |
+| Fedora | Asks to add the [COPR](https://copr.fedorainfracloud.org/coprs/lionheartp/Hyprland) that the Hyprland wiki names, because Fedora has no Hyprland |
+| openSUSE Tumbleweed | Everything. Not Leap, which has no Hyprland that is new enough |
+| Debian, Ubuntu and those based on them | Only versions with Hyprland 0.57, which are Debian testing and unstable, and Ubuntu 27.04 |
+| Void | Asks to add the repository that the Hyprland wiki names, once that has Hyprland 0.57 |
+| Gentoo | Asks to add the overlays `hyproverlay` and GURU, adds what the packages need to `/etc/portage`, and builds for hours |
+| Alpine | Once it has Hyprland 0.57 |
+| NixOS | Add [`system/install/nixos.nix`](system/install/nixos.nix) to your config first, the script says how |
+| Others, and those that can't change while they run (Silverblue, Kinoite, Bazzite) | It says what is missing, and you install that yourself |
+
+AGS and Astal are only in the AUR. Everywhere else they are built and put into `/usr/local`, which takes some minutes. See
+[Removing it](docs/troubleshooting.md#removing-what-the-installer-built).
+
 ## Requirements
+
+`install.sh` takes care of these. For doing it yourself:
 
 `aylurs-gtk-shell` 3, `libastal-*` (hyprland, battery, bluetooth, tray, mpris, notifd,
 wireplumber, apps, powerprofiles), `networkmanager` (with `libnm`), `power-profiles-daemon` or `tuned-ppd`, `gtk4-layer-shell`, `webkitgtk-6.0`,
@@ -45,6 +76,8 @@ installed, and Customize > System can pick any of them or your own command:
 `gtksourceview5` is optional and adds line numbers and colors to the CSS editor.
 
 ## Hyprland
+
+`install.sh` asks to do this for you.
 
 `system/shell.lua` holds the layer rules and autostart, and loads the shortcuts, also those for volume and brightness. Link it:
 
@@ -259,6 +292,7 @@ It follows what you change in Customize: the shell copies the look, the picture 
 | how something works behind the scenes (network, battery, theme ...) | `shared/services/` |
 | what `ags request ...` can do | `commands/` |
 | what the volume and brightness keys run, layer rules | `system/shell.lua` |
+| what is installed on which distribution | `install.sh`, and `system/install/` for the packages |
 
 `bar/`, `sidebar/` and `windows/` only use their own files and `shared/`, so changing one doesn't break another.
 
