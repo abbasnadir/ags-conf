@@ -22,7 +22,9 @@ import PowerPage from "./pages/power/PowerPage"
 import SidebarPage from "./pages/sidebar/SidebarPage"
 import { SidebarScreen, sidebarScreens } from "./pages/sidebar/parts"
 import SystemPage from "./pages/system/SystemPage"
+import { refuseTheme } from "./pages/theme/own-themes"
 import ThemePage, { ThemeScreen, themeScreens } from "./pages/theme/ThemePage"
+import { ThemeQuestion } from "./pages/theme/ThemeQuestion"
 import WindowsPage from "./pages/windows/WindowsPage"
 import { WindowScreen, windowScreens } from "./pages/windows/screens"
 import { Page } from "./rows/layout"
@@ -203,7 +205,7 @@ export default function Settings() {
                 setOpened(true)
                 searchField.grab_focus()
             }}
-            onKey={(key) => key === Gdk.KEY_Escape && (refuseWeb() || endSearch() || goBack())}
+            onKey={(key) => key === Gdk.KEY_Escape && (refuseWeb() || refuseTheme() || endSearch() || goBack())}
         >
             <overlay>
                 <box
@@ -255,6 +257,7 @@ export default function Settings() {
                     </box>
                 </box>
                 <WebQuestion $type="overlay" />
+                <ThemeQuestion $type="overlay" />
                 <Told $type="overlay" />
             </overlay>
         </Popup>

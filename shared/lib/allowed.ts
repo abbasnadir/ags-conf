@@ -19,7 +19,10 @@ type Allowed = {
     sites?: string[]
     /** Whether you share your shortcuts, and those in the shared file that you know: written by this PC, or answered */
     shortcuts?: { on: boolean; keys: Record<string, string> }
+    /** Theme in ~/.config/ags-shell/themes -> the checksum of its files, and whether its commands are fine too. See theme-folders.ts */
+    themes?: Record<string, AllowedTheme>
 }
+export type AllowedTheme = { sum: string; commands: boolean }
 
 /** Checked by its option when it is used */
 const anything: Check<any> = (v) => v ?? undefined
@@ -30,6 +33,7 @@ const check = shape<Allowed>({
     servers: mapOf(id, address),
     sites: listOf(address),
     shortcuts: shape<NonNullable<Allowed["shortcuts"]>>({ on: flag, keys: mapOf(id, keys) }, ["on", "keys"]),
+    themes: mapOf(line, shape<AllowedTheme>({ sum: matching(/^[0-9a-f]{64}$/), commands: flag }, ["sum", "commands"])),
 })
 
 const isFirst = !exists(`${STATE_DIR}/${NAME}`)

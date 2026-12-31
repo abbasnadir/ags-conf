@@ -54,10 +54,11 @@ export const cssUrl = (path: string) => `url("${GLib.filename_to_uri(path, null)
 export const pictureStyle = (path: string | null | undefined) =>
     isPicture(path) ? `background-image: ${cssUrl(path)};` : ""
 
-function changed(path: string): string {
+/** Something else after every change of a file */
+export function fileState(path: string): string {
     try {
-        const info = Gio.File.new_for_path(path).query_info("time::modified,time::modified-usec", Gio.FileQueryInfoFlags.NONE, null)
-        return `${info.get_attribute_uint64("time::modified")}.${info.get_attribute_uint32("time::modified-usec")}`
+        const info = Gio.File.new_for_path(path).query_info("standard::size,time::modified,time::modified-usec", Gio.FileQueryInfoFlags.NONE, null)
+        return `${info.get_size()} ${info.get_attribute_uint64("time::modified")}.${info.get_attribute_uint32("time::modified-usec")}`
     } catch {
         return ""
     }
@@ -67,7 +68,7 @@ function changed(path: string): string {
 function editedCopy(path: string, name: string, edit: () => GdkPixbuf.Pixbuf | null): string {
     ensureDir(THUMBS)
     // With the time of the last change, so that an edited picture gets a new copy.
-    const key = `${path}@${name}@${changed(path)}`
+    const key = `${path}@${name}@${fileState(path)}`
     const copy = `${THUMBS}/${GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, key, -1)}.png`
     if (exists(copy)) return copy
     if (!isPicture(path)) return path

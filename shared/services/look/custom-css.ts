@@ -1,13 +1,15 @@
 // Custom CSS. Every style is a file with its own provider, which is only touched when that file or the theme changes.
 // You can also edit them yourself. There are three kinds:
 // - Your own ones are in ~/.local/state/ags-shell/css and may use everything, see own-css.ts.
-// - Those of the ready-made themes come with the shell, and all others win over them.
+// - Those of themes: the ready-made ones come with the shell, and yours are in their folders, see theme-folders.ts. All others win
+//   over them. In themes from others they may only use pictures in the same folder, and wait until you allow them.
 // - Shared ones are in ~/.config/ags-shell/css, which people copy from others, so safe-css.ts goes over them first.
 import { Gtk, Gdk } from "ags/gtk4"
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import PangoCairo from "gi://PangoCairo"
 import { createState } from "gnim"
+import { allowed } from "../../lib/allowed"
 import { FontFile, readOwnCss } from "../../lib/own-css"
 import { asking } from "../../lib/questions"
 import { gtkProblem, safeCss, singleColons, withoutUnknownVars } from "../../lib/safe-css"
@@ -22,6 +24,7 @@ import { Option } from "../../settings/store"
 import { notify } from "../desktop/notifications"
 import { checkLive, liveVar, samples, useLive, withoutMarks } from "./live-values"
 import { OPTIONS_PRIORITY } from "./theme"
+import { FolderTheme, folderThemes, isAllowed, loaderOf, STYLE, styleOf, themeCss, themeFont, themeOfStyle } from "./theme-folders"
 import { cssVars, fillVars } from "./stylesheet"
 
 export type StyleKind = "own" | "shared"
@@ -162,13 +165,37 @@ const THEME_PRIORITY = Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
 const isTheme = (id: string) => id.startsWith(THEME)
 const baseOf = (id: StyleId) => GLib.filename_to_uri(isTheme(id) ? themeStyle(fileOf(id)) : `${STYLE_DIRS.own}/${fileOf(id)}`, null)
 
-function prepared(id: StyleId, onProblem: (text: string) => void, web: Record<StyleId, WebFile[]>) {
+/** The styles of your own themes, "theme/themes/<name>/<file>". The one that the theme is built on has no others below it. */
+const isBase = (id: string) => isTheme(id) && !/\/css\/[^/]*$/.test(id)
+function folderFile(id: string): { theme: FolderTheme; file: string } | null {
+    const [, style, file] = id.match(/^theme\/(themes\/[^/]+)\/(.+)$/) ?? []
+    const theme = file && themeOfStyle(style)
+    return theme ? { theme, file } : null
+}
+/** Everything in them is checked like in shared styles, because they may come from somebody else. */
+const isStrict = (id: StyleId) => kindOf(id) === "shared" || folderFile(id) !== null
+
+/** Themes follow the speed of the animations in Customize. Other styles decide themselves. */
+const withSpeed = (css: string) => css.replace(/\b(\d+)ms\b/g, (_, ms) => `${animated(Number(ms)).peek()}ms`)
+
+function textOf(id: StyleId) {
+    if (!isTheme(id)) return texts.get(id) ?? ""
+    const own = folderFile(id)
+    return own ? themeCss(own.theme, own.file) : (readText(themeStyle(fileOf(id))) ?? "")
+}
+
+/** `files` gets the addresses of the pictures that a theme uses. */
+function prepared(id: StyleId, onProblem: (text: string) => void, web: Record<StyleId, WebFile[]>, files: string[]) {
     const fill = (css: string) => fillVars(css, onProblem, liveVar)
-    // Themes follow the speed of the animations in Customize. Other styles decide themselves.
-    const themeText = () => readText(themeStyle(fileOf(id)))?.replace(/\b(\d+)ms\b/g, (_, ms) => `${animated(Number(ms)).peek()}ms`)
-    const text = (isTheme(id) ? themeText() : texts.get(id)) ?? ""
-    const checked = (css: string) => checkLive(withoutUnknownVars(css, kindOf(id) === "shared", (name) => liveVar(name) === `var(--${name})`), onProblem)
-    if (kindOf(id) === "shared") return checked(singleColons(safeCss(fill(text), onProblem)))
+    const text = isBase(id) ? withSpeed(textOf(id)) : textOf(id)
+    const checked = (css: string) => checkLive(withoutUnknownVars(css, isStrict(id), (name) => liveVar(name) === `var(--${name})`), onProblem)
+    const own = folderFile(id)
+    const loader = own && loaderOf(own.theme, own.file)
+    if (isStrict(id)) {
+        const css = checked(singleColons(safeCss(fill(text), onProblem, loader?.load)))
+        files.push(...(loader?.addresses ?? []))
+        return css
+    }
     const style = readOwnCss(text, baseOf(id), fill, onProblem)
     if (style.web.length) web[id] = style.web
     loadFonts(style.fonts, onProblem)
@@ -188,7 +215,8 @@ function mistakes(css: string) {
 
 function load(id: StyleId, priority: number, errors: Record<StyleId, string[]>, web: Record<StyleId, WebFile[]>) {
     const list: string[] = []
-    let css = prepared(id, (problem) => list.push(problem), web)
+    const files: string[] = []
+    let css = prepared(id, (problem) => list.push(problem), web, files)
     const display = Gdk.Display.get_default()!
     let entry = loaded.get(id)
     if (entry?.css === css && entry.priority === priority) {
@@ -197,7 +225,7 @@ function load(id: StyleId, priority: number, errors: Record<StyleId, string[]>, 
         return
     }
     const provider = entry?.provider ?? new Gtk.CssProvider()
-    const refused = entry?.css !== css && css ? samples(css).reduce((found, one) => found || gtkProblem(one, kindOf(id) === "shared"), "") : ""
+    const refused = entry?.css !== css && css ? samples(css).reduce((found, one) => found || gtkProblem(one, isStrict(id), files), "") : ""
     if (refused) {
         list.push(refused)
         css = ""
@@ -219,8 +247,16 @@ function load(id: StyleId, priority: number, errors: Record<StyleId, string[]>, 
     loaded.set(id, { provider, css, priority })
 }
 
+/** Those of your own themes can be switched off together with your styles, because they could hide everything. */
+function themeStyles(): StyleId[] {
+    const style = settings.theme.style.peek()
+    if (!style.includes("/")) return style ? [`${THEME}${style}` as StyleId] : []
+    const theme = themeOfStyle(style)
+    return theme && enabled.peek() && isAllowed(theme) ? theme.css.map((file) => `${THEME}${styleOf(theme)}/${file}` as StyleId) : []
+}
+
 const activeStyles = (): StyleId[] => [
-    ...(settings.theme.style.peek() ? [`${THEME}${settings.theme.style.peek()}` as StyleId] : []),
+    ...themeStyles(),
     ...(enabled.peek() ? KINDS.flatMap((kind) => LISTS[kind].peek().filter((s) => s.on).map((s): StyleId => `${kind}/${s.file}`)) : []),
 ]
 
@@ -235,7 +271,7 @@ function apply() {
     const errors: Record<StyleId, string[]> = {}
     const web: Record<StyleId, WebFile[]> = {}
     // Above the shell's own style, in the order of the lists.
-    active.forEach((id, i) => load(id, isTheme(id) ? THEME_PRIORITY : OPTIONS_PRIORITY + 1 + i, errors, web))
+    active.forEach((id, i) => load(id, isBase(id) ? THEME_PRIORITY : OPTIONS_PRIORITY + 1 + i, errors, web))
     const css = [...loaded.values()].map((s) => s.css).join("\n")
     useLive(css)
     setChangesLockClock(LOCK_CLOCK.test(css.replace(/\/\*[^]*?\*\//g, "")))
@@ -255,6 +291,43 @@ function apply() {
 function webFilesOf(id: StyleId) {
     const none = () => {}
     return readOwnCss(styleText(id), baseOf(id), (css) => fillVars(css, none, liveVar), none).web
+}
+
+export type StyleSource = { id: string; name: string; css: string; base: string; isBase: boolean }
+/** The styles that are on, to put them into a theme. `base` is the address that others in them start from. */
+export const stylesToSave = () =>
+    activeStyles().map((id): StyleSource => {
+        const own = folderFile(id)
+        const base = own ? GLib.filename_to_uri(sharedPath(id.slice(THEME.length)) ?? "/", null) : baseOf(id)
+        return { id, name: own?.file === STYLE ? "" : GLib.path_get_basename(fileOf(id)).replace(/\.css$/, ""), css: textOf(id), base, isBase: isBase(id) }
+    })
+/** Shared ones that aren't on, for themes from older versions */
+export const sharedStyle = (file: string): StyleSource => ({ id: `shared/${file}`, name: file.replace(/\.css$/, ""), css: readShared(`css/${file}`) ?? "", base: "file:///", isBase: false })
+
+/** What the shell wouldn't use of a style in a theme */
+export function themeProblems(theme: FolderTheme) {
+    const list: string[] = []
+    for (const file of theme.css) {
+        const id = `${THEME}${styleOf(theme)}/${file}` as StyleId
+        const files: string[] = []
+        const css = prepared(id, (problem) => list.push(problem), {}, files)
+        const refused = css && samples(css).reduce((found, one) => found || gtkProblem(one, true, files), "")
+        if (refused) list.push(refused)
+    }
+    return [...new Set(list)]
+}
+
+/** Has to run before a text with one of these fonts is drawn. */
+export function loadThemeFonts(theme: FolderTheme) {
+    const fonts = theme.fonts.flatMap((file) => themeFont(theme, file) ?? [])
+    loadFonts(fonts.map((path) => ({ path, family: "" })), (problem) => console.warn(problem))
+}
+
+/** Every one of your styles is switched off, because a theme brings its own copies. Returns whether one was on. */
+export function switchStylesOff() {
+    const wereOn = KINDS.some((kind) => LISTS[kind].peek().some((s) => s.on))
+    for (const kind of KINDS) if (LISTS[kind].peek().some((s) => s.on)) LISTS[kind].set(LISTS[kind].peek().map((s) => ({ ...s, on: false })))
+    return wereOn
 }
 
 const usedAddresses = () =>
@@ -399,16 +472,18 @@ export function initCss() {
             enabled.set(false)
             settings.theme.style.set("")
             const why = often ? `The shell stopped ${MAX_CRASHES} times within an hour, and one of your styles could be the reason.` : "The shell stopped twice right after loading your styles."
-            const theme = hadTheme ? " The pictures of your theme are off too, until you pick the theme again." : ""
-            notify("Custom CSS is off", `${why} You can turn them on again in Customize > Custom CSS.${theme}`)
+            const themeText = hadTheme ? " The pictures of your theme are off too, until you pick the theme again." : ""
+            notify("Custom CSS is off", `${why} You can turn them on again in Customize > Custom CSS.${themeText}`)
         }
     }
     privateDir(STATE_DIR)
     ensureDir(STYLE_DIRS.own)
     KINDS.forEach(readFiles)
+    const theme = themeOfStyle(settings.theme.style.peek())
+    if (theme && isAllowed(theme)) loadThemeFonts(theme)
     if (sharedPath("css")) ensureDir(STYLE_DIRS.shared)
     apply()
-    for (const state of [settings.theme.style.get, enabled.get, own.get, styles.get, cssVars, asking, webFileChanges]) state.subscribe(apply)
+    for (const state of [settings.theme.style.get, folderThemes, allowed, enabled.get, own.get, styles.get, cssVars, asking, webFileChanges]) state.subscribe(apply)
     linkAnswers.subscribe(() => (readFiles("shared"), apply()))
     KINDS.forEach(watch)
     timeout(20_000, deleteUnusedWebFiles)

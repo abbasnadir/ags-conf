@@ -4,7 +4,7 @@
 // Shortcuts and AI services have files of their own, because they aren't part of how the shell looks: nobody loses them with
 // the settings, or shares them.
 import { between, color, dateFormat, either, id, keys, line, listOf, MANY, mapOf, matching, minutes, note, oneOf, path, time, webAddress } from "../lib/check"
-import { ownPicture, picture, THEME_STYLES, THEME_WALLPAPERS } from "../lib/pictures"
+import { folderStyle, ownPicture, picture, THEME_STYLES, THEME_WALLPAPERS } from "../lib/pictures"
 import { PICTURES } from "../lib/util"
 import { BAR_LAYOUTS, BarModule } from "./bar-layouts"
 import {
@@ -58,8 +58,9 @@ export const settings = {
         fontWeight: opt("theme.fontWeight", "", either(oneOf(""), fontWeight)),
         fontItalic: opt("theme.fontItalic", false),
         fontScale: opt("theme.fontScale", 1, between(0.5, 2)),
-        /** A ready-made theme with pictures, a folder in assets/themes. "" = only colors */
-        style: opt("theme.style", "", oneOf("", ...THEME_STYLES)),
+        /** A ready-made theme with pictures, a folder in assets/themes, or "themes/" and the name of your own one. "" = only colors */
+        style: opt<string>("theme.style", "", either(oneOf("", ...THEME_STYLES), folderStyle)),
+        /** Only from older versions. They are folders now, see shared/services/look/theme-files.ts */
         saved: opt("theme.saved", [], savedThemes),
         /** ready-made themes also change the wallpaper */
         withWallpaper: opt("theme.withWallpaper", true),

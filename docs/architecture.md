@@ -82,6 +82,11 @@ may only be called for addresses that the user said yes to. Both end with a chec
 GTK does, and `gtkProblem()` looks at what GTK understood. A pattern (regex) for text from a style may not try the same letters in two
 ways inside of a repeat, or an unfinished style freezes the shell.
 
+Themes of the user are folders in `~/.config/ags-shell/themes`. `theme-folders.ts` in `shared/services/look/` says what can be in
+there and keeps the checksum of what was allowed, and `theme-files.ts` saves, shares and adds them. A look only gets to paths
+through `folderLook()` in `saved-themes.ts`, and the styles go through `safe-css.ts`, which only takes pictures of the same folder.
+A new option that belongs to the look is saved without doing anything, but when it has a picture, add it to `withPictures()`.
+
 Styles can use live values, such as `var(--battery)`. `shared/services/look/live-values.ts` has them: only the ones that a style uses are read, and
 `giveLive()` lets GTK fill them in for the bars, the sidebar and the lock screen, while they can be seen. GTK goes through everything inside at every
 change. A live value has a secret ending inside of GTK, so that one style can't change it for the others. `checkLive()` leaves out lines

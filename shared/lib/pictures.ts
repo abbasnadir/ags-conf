@@ -1,7 +1,7 @@
 // Finds the pictures that settings point at, also on another PC. The copies in ~/.config/ags-shell/pictures are made by
 // shared/services/look/pictures.ts.
 import GLib from "gi://GLib"
-import { Check, path } from "./check"
+import { Check, matching, path } from "./check"
 import { KEPT_ENDING } from "./clean-picture"
 import { sharedPath } from "./shared-folder"
 import { exists, expandHome, HOME } from "./util"
@@ -15,6 +15,12 @@ export const themeStyle = (name: string) => `${SRC}/assets/themes/${name}/style.
 
 /** In ~/.config/ags-shell */
 export const PICTURE_FOLDER = "pictures"
+/** Every theme that you saved or added has a folder in there, see shared/services/look/theme-folders.ts. */
+export const THEME_FOLDER = "themes"
+/** The name of a theme is the one of its folder. */
+export const themeName = matching(/^[^/\p{C}\s.][^/\p{C}]{0,59}$/u)
+/** What theme.style says for one of those */
+export const folderStyle: Check<string> = (v) => (typeof v === "string" && v.startsWith(`${THEME_FOLDER}/`) && themeName(v.slice(THEME_FOLDER.length + 1)) ? v : undefined)
 
 /** With "~", because the home folder has another name for everybody. */
 export const shortPath = (file: string) => (file.startsWith(`${HOME}/`) ? `~${file.slice(HOME.length)}` : file)

@@ -176,9 +176,9 @@ export function withoutNotes(data: Uint8Array): Uint8Array | null {
 /** Endings that copies keep. Pictures of any other kind become a PNG, which loses nothing either. */
 export const KEPT_ENDING = /^\.(jpe?g|png|webp|gif)$/i
 
-function saveAsPng(from: string, to: string) {
+function saveAsPng(from: string, to: string, natural: boolean) {
     const [format] = GdkPixbuf.Pixbuf.get_file_info(from)
-    const picture = format?.is_scalable()
+    const picture = format?.is_scalable() && !natural
         ? GdkPixbuf.Pixbuf.new_from_file_at_scale(from, 1920, 1920, true)!
         : GdkPixbuf.Pixbuf.new_from_file(from)
     const turned = picture.apply_embedded_orientation()!
@@ -211,8 +211,8 @@ const write = (path: string, data: Uint8Array) =>
         })
     })
 
-/** Never leaves half a picture, and never one that still has its notes. */
-export async function copyWithoutNotes(from: string, to: string): Promise<boolean> {
+/** Never leaves half a picture, and never one that still has its notes. `natural` = a drawing keeps the size that it says it has. */
+export async function copyWithoutNotes(from: string, to: string, natural = false): Promise<boolean> {
     const unfinished = `${to}.unfinished`
     try {
         ensureDir(GLib.path_get_dirname(to))
@@ -224,7 +224,7 @@ export async function copyWithoutNotes(from: string, to: string): Promise<boolea
             console.warn(`${from} is saved as a PNG:`, e)
         }
         if (clean) await write(unfinished, clean)
-        else saveAsPng(from, unfinished)
+        else saveAsPng(from, unfinished, natural)
         if (GLib.rename(unfinished, to) !== 0) throw new Error("it can't be renamed")
         return true
     } catch (e) {

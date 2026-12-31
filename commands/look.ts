@@ -1,6 +1,7 @@
 // Theme, wallpaper, custom CSS and screenshots.
 import { screenshot } from "../shared/services/desktop/screenshot"
 import { refreshLoginState } from "../shared/services/look/login-look"
+import { addTheme } from "../shared/services/windows"
 import { switchMode, toggleMode, undoLook } from "../shared/services/look/saved-themes"
 import { randomWallpaper, setWallpaper } from "../shared/services/look/wallpaper"
 import { togglePopup } from "../shared/services/popups"
@@ -10,7 +11,8 @@ import { Commands } from "./types"
 export const lookCommands: Commands = {
     /** From system/login/setup.sh, after it has installed the login screen */
     "login-look": () => void refreshLoginState(),
-    theme(mode) {
+    theme(mode, file) {
+        if (mode === "add") return file ? addTheme(file) : "which file?"
         if (mode === "undo") return undoLook() ? "ok" : "nothing to undo"
         if (mode === "dark" || mode === "light") switchMode(mode)
         else toggleMode()

@@ -11,7 +11,8 @@ them in your own editor. Changes show up at once, without a restart. There are t
 | `@import`, `@font-face`, the web, `\` | Yes | No |
 
 The share button of a style puts a copy into the shared ones, and later brings that copy up to date. "Make it mine" copies a
-shared one to yours. Your styles win over shared ones. A saved theme remembers which shared styles are on, and leaves yours alone.
+shared one to yours. Your styles win over shared ones. A theme that you save gets
+copies of all styles that are on, with their pictures and fonts. When you use a theme with styles, yours are switched off, and "Undo" turns them on again.
 
 A rule is a selector and the things to change:
 
@@ -587,7 +588,7 @@ buttons away.
 | `.theme-dots` | Its colors |
 | `.theme-dot` | One color |
 | `.theme-name` | Its name |
-| `.theme-delete` | Its delete button |
+| `.theme-button` | Its buttons to share and delete it |
 | `.wallpaper-preview` | Small picture of the wallpaper |
 | `.picture-choice` | Picture to choose. `.active` is the chosen one |
 | `.color-dot` | Round button with a color |

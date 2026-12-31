@@ -112,8 +112,11 @@ export function withAddresses(css: string, { load, onProblem }: Rules): string {
 const MAX_SHARED = 300 * 1024
 const ANY_URL = new RegExp(`url\\s*\\((?:\\s*(?:(?<quoted>${STRING})|(?<plain>[^\\s"'()]+))\\s*\\))?`, "gi")
 
-/** Leaves nothing that could load a file, from this PC or the web. */
-export function safeCss(css: string, onProblem: (text: string) => void): string {
+/**
+ * Leaves nothing that could load a file, from this PC or the web. Only a theme that you allowed has `load`, which gives url() of a
+ * picture in its own folder, or null.
+ */
+export function safeCss(css: string, onProblem: (text: string) => void, load?: Rules["load"]): string {
     const pictures = places()
     let safe = tidied(css)
     if (safe.includes("\\")) onProblem("You can only use \\ in your own styles")
@@ -123,9 +126,11 @@ export function safeCss(css: string, onProblem: (text: string) => void): string 
     safe = safe.replace(ANY_URL, (...args) => {
         const { quoted, plain } = args.at(-1) as Record<string, string | undefined>
         const address = quoted?.replace(/^["']|["']$/g, "") ?? plain ?? ""
-        const picture = /^data:/i.test(address) ? pictureIn(address) : null
+        const picture = /^data:/i.test(address) ? pictureIn(address) : (load?.(address) ?? null)
         if (!picture) {
-            onProblem(`You can't use files or the web in shared styles, only PNG, JPEG, GIF and WebP pictures as data: ${address.slice(0, 60) || "url()"}`)
+            const what = address.slice(0, 60) || "url()"
+            if (load) onProblem(`A theme can only use PNG, JPEG, GIF and WebP pictures from its own folder: ${what}`)
+            else onProblem(`You can't use files or the web in shared styles, only PNG, JPEG, GIF and WebP pictures as data: ${what}`)
             return `none${linesOf(args[0])}`
         }
         return pictures.add(picture) + linesOf(args[0])
@@ -197,15 +202,18 @@ export function withoutUnknownVars(css: string, isShared: boolean, isKnown: (nam
         .join("")
 }
 
-/** What is wrong with a style after GTK has read it, or "". It writes calc() as its result, and every address as it is. */
-export function gtkProblem(css: string, isShared: boolean): string {
+/**
+ * What is wrong with a style after GTK has read it, or "". It writes calc() as its result, and every address as it is.
+ * `files` are the addresses of the pictures that a shared one may load.
+ */
+export function gtkProblem(css: string, isShared: boolean, files: string[] = []): string {
     const provider = new Gtk.CssProvider()
     // Without this it writes all mistakes into the log. They are shown when the style is really loaded.
     provider.connect("parsing-error", () => {})
     provider.load_from_string(css)
     const understood = provider.to_string()
     for (const [, address] of understood.matchAll(/url\(\s*["']?([^"')]*)/gi)) {
-        const isFine = isShared ? /^data:image\/(png|jpeg|gif|webp);base64,/.test(address) : /^(file:\/\/\/|data:|resource:)/i.test(address)
+        const isFine = isShared ? files.includes(address) || /^data:image\/(png|jpeg|gif|webp);base64,/.test(address) : /^(file:\/\/\/|data:|resource:)/i.test(address)
         if (address && !isFine) return `This style isn't used, because GTK would load ${address.slice(0, 80)}`
     }
     const text = understood.replace(/url\("[^"]*"\)/g, "none")

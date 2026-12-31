@@ -11,6 +11,9 @@ import { foundChats, removeFoundChats, takeChats } from "../../../../shared/serv
 import { isInFile, setHyprChanges } from "../../../../shared/services/desktop/hyprland-keys"
 import { answerShortcuts, describeShortcuts, newShortcuts, takeShortcuts } from "../../../../shared/services/desktop/shared-shortcuts"
 import { addTasks } from "../../../../shared/services/desktop/tasks"
+import { themeToCheck } from "../../../../shared/services/desktop/to-check"
+import { loadThemeFonts } from "../../../../shared/services/look/custom-css"
+import { allowTheme, FolderTheme } from "../../../../shared/services/look/theme-folders"
 import { MODULE_INFO } from "../../../../shared/settings/bar"
 import { BarModule } from "../../../../shared/settings/bar-layouts"
 import { allowCommand, dismissCommand, FoundCommand, foundCommands } from "../../../../shared/settings/commands"
@@ -20,6 +23,7 @@ import { Task } from "../../../../shared/settings/types"
 import { ellipsize } from "../../../../shared/lib/util"
 import { tell } from "../../feedback"
 import { Block, Section } from "../../rows/layout"
+import { partsOf } from "../theme/ThemeQuestion"
 
 type Question = { title: string; text: string | string[]; no: [string, () => void]; yes?: [string, () => void] }
 
@@ -119,7 +123,22 @@ const commandQuestion = (c: FoundCommand): Question => ({
     yes: ["Allow", () => (allowCommand(c), tell("You can use the command now"))],
 })
 
+/** Its commands aren't used from here. For those, pick the theme in Customize > Personalization. */
+const themeQuestion = (theme: FolderTheme): Question => ({
+    title: `Theme “${theme.name}”`,
+    text: partsOf(theme).map((p) => `${p.title}: ${p.text}`),
+    no: ["Only use the colors", () => settings.theme.style.set("")],
+    yes: [
+        "Use everything",
+        () => {
+            loadThemeFonts(theme)
+            allowTheme(theme, false)
+        },
+    ],
+})
+
 const questions = createComputed((): Question[] => [
+    ...(themeToCheck() ? [themeQuestion(themeToCheck()!)] : []),
     ...Object.entries(foundLinks()).map(([name, target]) => linkQuestion(name, target)),
     ...(newShortcuts() ? [shortcutQuestion(newShortcuts(), answerShortcuts)] : []),
     ...Object.entries(waiting()).map(([key, value]) =>

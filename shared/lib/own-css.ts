@@ -126,6 +126,26 @@ function withoutFonts(css: string, found: Found) {
     })
 }
 
+/**
+ * The style without imports and fonts, and with other addresses, so that it works in the folder of a theme. `take` gets the path of
+ * everything that it uses, and says what to write instead.
+ */
+export function packCss(css: string, base: string, take: (path: string, kind: "picture" | "font") => string, onProblem: Found["onProblem"]) {
+    const found: Found = { web: [], fonts: [], onProblem }
+    const whole = withoutFonts(withImports(css, base, found, [base], { left: MAX_IMPORTS }), found)
+    for (const { path } of found.fonts) take(path, "font")
+    const packed = whole.replace(ADDRESSES, (...args) => {
+        const { skip, other, when, quoted, plain } = args.at(-1) as Record<string, string | undefined>
+        if (skip !== undefined || other !== undefined || when !== undefined) return args[0]
+        const address = textOf(quoted, plain)
+        if (/^(data|resource):/i.test(address)) return args[0]
+        const path = fileAt(address.replace(/#.*$/s, ""), "picture", found)
+        return path ? written(take(path, "picture")) : "none"
+    })
+    for (const { address } of found.web) if (!isFile(webFilePath(address))) onProblem(`This isn't downloaded: ${address.slice(0, 80)}`)
+    return packed
+}
+
 /** `base` is the address of the style, for the ones in it that aren't whole. `fill` puts in the values of var(). */
 export function readOwnCss(css: string, base: string, fill: (css: string) => string, onProblem: Found["onProblem"]) {
     const found: Found = { web: [], fonts: [], onProblem }

@@ -123,7 +123,7 @@ It starts with a tile for each page, with a small drawing of where on the screen
 single option. Until the shell restarts, it opens again where you left it.
 
 - **Personalization**: the whole shell. Ready-made themes, each in dark and light with matching wallpapers (Forest also has
-  mossy bars with vines, ferns and mushrooms, and Panda bars of bamboo, pandas and a clock with ears), your own saved themes, single colors (also of the boxes behind things, and of what is open), roundness, screen corners, one font
+  mossy bars with vines, ferns and mushrooms, and Panda bars of bamboo, pandas and a clock with ears), your own themes, which you can share as one file, single colors (also of the boxes behind things, and of what is open), roundness, screen corners, one font
   each for the shell, other apps and terminals with its size, weight and italics, and animations of the shell and of windows.
   - **Wallpaper**: the picture, how it fills the screen, its folder, and a new one every hour or day.
 - **Lock screen**: picture, blur and darkness, place, clock, date, your own text and picture, the password field, and
@@ -214,19 +214,25 @@ It follows what you change in Customize: the shell copies the look, the picture 
 
   | Folder | What is in it | When you delete it |
   | --- | --- | --- |
-  | `~/.config/ags-shell` | How the shell looks and works: `settings.json` with the options from the Customize window, shared styles in `css/`, `shortcuts.json` with a copy of your shortcuts if you share them, and copies of the pictures that you use in `pictures/` | Those options are back to default |
+  | `~/.config/ags-shell` | How the shell looks and works: `settings.json` with the options from the Customize window, your themes in `themes/`, shared styles in `css/`, `shortcuts.json` with a copy of your shortcuts if you share them, and copies of the pictures that you use in `pictures/` | Those options are back to default |
   | `~/.local/state/ags-shell` | What is yours: `shortcuts.json` with your shortcuts and magic workspaces, `ai.json` with your AI services, models and addresses, `ai-chats/`, `tasks.json`, `css/` with your own styles, `css.json` with which of them are on, `css-web/` with what they use from the web, `web/` with the logins of the Web tab, `web-chats.json` with its chatbots, `commands.json` with commands that you typed and their shortcuts, and `allowed.json` with your answers to questions | It is gone, so keep it |
   | `~/.cache/ags-shell` | What the shell can make again: logs, thumbnails, colors, and compiled shortcuts | Nothing is lost |
 
   Run `ags quit` before you delete or replace one of them, or the running shell writes its settings again. Your
   shortcuts, AI services and own styles stay when you delete the configuration. Commands for programs and bar items go to `commands.json.old`.
 
-  To share your setup, copy `~/.config/ags-shell`. Wallpaper, lock screen picture, backgrounds and those of your saved
+  To share your setup, copy `~/.config/ags-shell`. Wallpaper, lock screen picture, backgrounds and your
   themes come along, but not your profile picture, fonts, or pictures in custom CSS. Of your own styles only those come along that you put into the
   shared ones, with the share button in Customize > Custom CSS. Your shortcuts only come along after you turn on "Share my shortcuts" in
   Customize > Shortcuts, and only those for what the shell can do itself, never your commands. For a full backup, copy the second folder too, but don't share that one:
   whoever has it is logged in as you in the Web tab. Other accounts on the PC can't open it, but programs that run as you can,
   like all of your files. API keys are in the keyring, and networks in NetworkManager.
+- **Themes**: "Save the current look" in Customize > Personalization makes a folder in `~/.config/ags-shell/themes` with everything
+  that you see: colors, layout, and copies of all pictures, styles and fonts, also those of your own CSS. Commands of bar items only
+  come along when you turn that on. The share button of a theme makes one `.agstheme` file for others, who add it with "Add a theme" or
+  `ags request theme add <file>`. Before you share a theme, check that others may have the pictures and fonts in it. A theme that you add gets
+  its own folder, and its colors and layout are on at once. Pictures, styles, fonts and commands wait until you allow them in a
+  pop-up that lists them, and the shell asks again when the files change. Styles of themes can't use the web or files outside their folder.
 - **Folders from others**: put them in the place of `~/.config/ags-shell` while the shell is stopped. Looks and layout are used
   right away. What could do harm waits in Customize > System until you allow it: commands, another web search, instructions for
   the AI, shortcuts, changes to your `hyprland.lua` shortcuts, the power button and lid, less locking, other ways to unlock, fan settings,

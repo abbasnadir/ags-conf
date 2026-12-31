@@ -7,7 +7,7 @@ import GLib from "gi://GLib"
 import { mapOf, line } from "../../lib/check"
 import { copyWithoutNotes } from "../../lib/clean-picture"
 import { isPicture } from "../../lib/image"
-import { copyName, PICTURE_FOLDER, THEME_WALLPAPERS } from "../../lib/pictures"
+import { copyName, PICTURE_FOLDER, THEME_FOLDER, THEME_WALLPAPERS } from "../../lib/pictures"
 import { linkAnswers, sharedFiles, sharedPath } from "../../lib/shared-folder"
 import { CACHE_DIR, debounce, ensureDir, exists, readText, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
@@ -42,8 +42,10 @@ function usedPictures(): string[] {
         "theme.pictures": settings.theme.surfaces.peek(),
     }
     const all = [now, ...settings.theme.saved.peek().map(savedLook)].flatMap(picturesOf)
+    // Your themes have their own copies.
+    const kept = [THEME_WALLPAPERS, sharedPath(THEME_FOLDER)]
     // The others are "wallpaper" and "" for none.
-    return [...new Set(all)].filter((p): p is string => typeof p === "string" && p.startsWith("/") && !p.startsWith(`${THEME_WALLPAPERS}/`))
+    return [...new Set(all)].filter((p): p is string => typeof p === "string" && p.startsWith("/") && !kept.some((folder) => folder && p.startsWith(`${folder}/`)))
 }
 
 function stateOf(path: string) {
@@ -56,7 +58,7 @@ function stateOf(path: string) {
 }
 
 /** Settings from others can have any path, and no other file of yours may end up in the folder that you share. */
-const canCopy = (path: string) => isPicture(path) && !!GdkPixbuf.Pixbuf.get_file_info(path)[0]
+export const canCopy = (path: string) => isPicture(path) && !!GdkPixbuf.Pixbuf.get_file_info(path)[0]
 
 async function update() {
     const folder = sharedPath(PICTURE_FOLDER)
@@ -84,6 +86,16 @@ async function update() {
     if (JSON.stringify(made) === before) return
     ensureDir(CACHE_DIR)
     writeText(MADE, JSON.stringify(made))
+}
+
+/** A copy of a picture that is about to be deleted, or the picture itself when there can't be one. */
+export async function keepPicture(path: string): Promise<string> {
+    const folder = sharedPath(PICTURE_FOLDER)
+    const copy = `${folder}/${copyName(path)}`
+    if (!folder || !canCopy(path) || !(await copyWithoutNotes(path, copy))) return path
+    ensureDir(CACHE_DIR)
+    writeText(MADE, JSON.stringify({ ...readMade(), [GLib.path_get_basename(copy)]: stateOf(path) }))
+    return copy
 }
 
 let running = Promise.resolve()

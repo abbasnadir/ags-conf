@@ -72,7 +72,7 @@ export const READY_THEMES: ReadyTheme[] = [
     },
 ]
 
-const sameColors = (a: ColorOverrides, b: ColorOverrides) =>
+export const sameColors = (a: ColorOverrides, b: ColorOverrides) =>
     Object.keys({ ...a, ...b }).every((k) => a[k as ColorRole] === b[k as ColorRole])
 
 /** The ready-made theme these colors belong to, in either mode. */

@@ -94,14 +94,18 @@ export function writeShared(name: string, content: string): boolean {
 }
 
 /** Names of the files in a folder, null when there is no such folder. */
-export function sharedFiles(folder: string): string[] | null {
+export const sharedFiles = (folder: string) => namesIn(folder, (type) => type !== Gio.FileType.DIRECTORY)
+/** The same for the folders in it. Links count too, because they may lead to one. */
+export const sharedFolders = (folder: string) => namesIn(folder, (type) => type === Gio.FileType.DIRECTORY || type === Gio.FileType.SYMBOLIC_LINK)
+
+function namesIn(folder: string, isWanted: (type: Gio.FileType) => boolean): string[] | null {
     const path = sharedPath(folder)
     if (!path) return null
     const files: string[] = []
     try {
         const all = Gio.File.new_for_path(path).enumerate_children("standard::name,standard::type", Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null)
         for (let info = all.next_file(null); info; info = all.next_file(null)) {
-            if (info.get_file_type() !== Gio.FileType.DIRECTORY) files.push(info.get_name())
+            if (isWanted(info.get_file_type())) files.push(info.get_name())
         }
     } catch {
         return null
