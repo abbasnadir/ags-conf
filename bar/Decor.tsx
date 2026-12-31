@@ -21,6 +21,8 @@ const TAPPED = 4000
 const SETTLED = 1500
 /** How long .shaken stays */
 const SHAKEN = 1400
+/** The same for .released */
+const RELEASED = 3800
 
 const usesDecor = decor((d) => d.used)
 
@@ -40,9 +42,11 @@ export function Decor({ edge, monitor, bar }: { edge: Edge; monitor: string; bar
     const shapes: Gtk.Widget[] = []
     /** The mouse is on them, so they let it through to the window below. */
     const touched = new Set<Gtk.Widget>()
+    const released = new Map<Gtk.Widget, ReturnType<typeof setTimeout>>()
     let box: Gtk.Widget
     let strip: Gtk.Widget
     let front: Gtk.Widget
+    let ground: Gtk.Widget
     const window = () => box.get_root() as Astal.Window | null
 
     const boundsOf = (part: Gtk.Widget, win: Gtk.Window) => {
@@ -102,6 +106,8 @@ export function Decor({ edge, monitor, bar }: { edge: Edge; monitor: string; bar
         const part = shape.get_parent()!
         if (!win || touched.has(shape)) return
         touched.add(shape)
+        clearTimeout(released.get(part)!)
+        for (const name of ["released", "from-left", "from-right"]) part.remove_css_class(name)
         const side = x < bounds.width / 2 ? "from-left" : "from-right"
         part.add_css_class("touched")
         part.add_css_class(side)
@@ -117,7 +123,10 @@ export function Decor({ edge, monitor, bar }: { edge: Edge; monitor: string; bar
             timeout(wait, async () => {
                 if (shape.get_mapped() && (await isOn())) return look()
                 touched.delete(shape)
-                for (const name of ["touched", side]) part.remove_css_class(name)
+                part.remove_css_class("touched")
+                part.add_css_class("released")
+                const calm = () => ["released", side].forEach((name) => part.remove_css_class(name))
+                released.set(part, setTimeout(calm, animated(RELEASED).peek()))
                 update()
             })
         look(first)
@@ -157,7 +166,7 @@ export function Decor({ edge, monitor, bar }: { edge: Edge; monitor: string; bar
             hexpand
             $={(self) => {
                 box = self
-                self.set_measure_overlay(front, true)
+                for (const layer of [front, ground]) self.set_measure_overlay(layer, true)
                 self.connect("map", updateSoon)
                 self.connect("realize", () => {
                     watch(window()!)
@@ -228,6 +237,7 @@ export function Decor({ edge, monitor, bar }: { edge: Edge; monitor: string; bar
                     <box $type="end">{parts(groups[2])}</box>
                 </centerbox>
             </Gtk.ScrolledWindow>
+            <box $type="overlay" class="decor-ground" valign={isTop ? Gtk.Align.START : Gtk.Align.END} $={(self) => (ground = self)} />
         </overlay>
     )
 }

@@ -144,12 +144,14 @@ through it. Give a part a size with min-width and min-height, and a picture with
 | `.decor-over` | Strip after that one. It lies over windows |
 | `.decor-front` | Layer with all parts. A negative margin at the side of the bar brings them in front of the bar |
 | `.decor-parts` | Row with all parts, inside of that layer |
+| `.decor-ground` | Strip in front of the parts and the bar, such as moss that plants grow out of. A negative margin brings it over the edge of the bar |
 | `.decor-left` | Six parts at the left. Also `.decor-center` and `.decor-right` |
 | `.decor-part` | One part, `.part-1` to `.part-6` |
 | `.decor-shape` | The picture of a part |
 | `.decor-drop` | A small thing at the end of a part, such as a leaf that falls |
 | `.decor-part.touched` | Part under the mouse. If a style uses this, the part should move away or fade |
-| `.touched.from-left` | The mouse came from the left. Also `.from-right` |
+| `.decor-part.released` | Part that the mouse has just left, for 4 seconds, such as for swinging out |
+| `.touched.from-left` | The mouse came from the left. Also `.from-right`, and both also with `.released` |
 | `.decor.over-windows` | While windows are open on the workspace |
 | `.decor.shaken` | For a moment after you went to another workspace |
 

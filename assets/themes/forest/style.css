@@ -1,6 +1,6 @@
 /* The Forest theme: an old, dark pine forest. Moss and algae grow over the bars, vines and shrubs hang from the top one, and
-   the bottom one is the forest floor. Shrubs and ferns draw back from the mouse, vines swing, and mushrooms light up. Dead
-   twigs reach into the windows of the shell. The pictures are twice as big as they are shown.
+   the bottom one is the forest floor. Something hides in the shrubs, ferns draw back from the mouse, vines swing, and
+   mushrooms light up. Dead twigs reach into the windows of the shell. The pictures are twice as big as they are shown.
    attribution.txt says whose photos they are made of. */
 
 /* --- bars: dark green, a bit see-through, with moss that is thick at their edge */
@@ -30,21 +30,25 @@
     color: #dfe6d6;
 }
 
-.decor-over {
+/* The edge of the moss lies in front of the bar and the plants, so they grow out of it. It goes on in the picture of the bar. */
+.decor-ground {
     background-repeat: repeat-x;
 }
-.decor.top .decor-over {
-    min-height: 26px;
+.decor.top .decor-ground {
+    min-height: 31px;
+    margin-top: -5px;
     background-image: url("pictures/edge-top.png");
-    background-size: 1024px 26px;
+    background-size: 1024px 31px;
 }
-.decor.bottom .decor-over {
-    min-height: 15px;
+.decor.bottom .decor-ground {
+    min-height: 21px;
+    margin-bottom: -6px;
     background-image: url("pictures/edge-bottom.png");
-    background-size: 1024px 15px;
+    background-size: 1024px 21px;
 }
-.decor.islands .decor-over {
+.decor.islands .decor-ground {
     min-height: 0;
+    margin: 0;
     background: none;
 }
 
@@ -74,48 +78,115 @@
 .decor.top .decor-front {
     margin-top: -60px;
 }
+.decor.bottom .decor-front {
+    margin-bottom: -2px;
+}
 /* Without a bar below them, they stand on the edge of the screen. */
 .decor.bottom.islands .decor-front {
     margin-bottom: calc(-8px - var(--bar-group-bottom));
 }
 .decor.top .decor-parts {
-    padding: 56px 0 26px;
+    padding: 58px 0 26px;
 }
 .decor-shape {
     background-size: 100% auto;
     background-repeat: no-repeat;
     background-position: 0 0;
     transform-origin: 50% 0;
-    transition: background-position 700ms cubic-bezier(0.3, 0.9, 0.4, 1);
+    transition: background-position 1000ms cubic-bezier(0.25, 0.7, 0.3, 1), transform 1200ms cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.decor.bottom .decor-shape {
+    transform-origin: 50% 100%;
 }
 .touched .decor-shape {
-    transition: background-position 350ms cubic-bezier(0.3, 0.7, 0.4, 1);
+    transition: background-position 450ms cubic-bezier(0.3, 0.7, 0.4, 1), transform 350ms cubic-bezier(0.1, 0.8, 0.2, 1);
 }
 
-/* Vines swing. */
+/* The mouse pushes vines aside. Then they swing out, and long ones are slower. */
 .decor.top .decor-left .part-2.touched.from-left .decor-shape,
 .decor.top .decor-left .part-3.touched.from-left .decor-shape,
 .decor.top .decor-right .part-1.touched.from-left .decor-shape,
 .decor.top .decor-right .part-3.touched.from-left .decor-shape {
-    animation: swing-left 2200ms ease-in-out;
+    transform: skewX(6deg);
 }
 .decor.top .decor-left .part-2.touched.from-right .decor-shape,
 .decor.top .decor-left .part-3.touched.from-right .decor-shape,
 .decor.top .decor-right .part-1.touched.from-right .decor-shape,
 .decor.top .decor-right .part-3.touched.from-right .decor-shape {
-    animation: swing-right 2200ms ease-in-out;
+    transform: skewX(-6deg);
+}
+.decor.top .decor-left .part-2.released.from-left .decor-shape,
+.decor.top .decor-left .part-3.released.from-left .decor-shape,
+.decor.top .decor-right .part-1.released.from-left .decor-shape,
+.decor.top .decor-right .part-3.released.from-left .decor-shape {
+    animation: swing-left 3200ms ease-in-out;
+}
+.decor.top .decor-left .part-2.released.from-right .decor-shape,
+.decor.top .decor-left .part-3.released.from-right .decor-shape,
+.decor.top .decor-right .part-1.released.from-right .decor-shape,
+.decor.top .decor-right .part-3.released.from-right .decor-shape {
+    animation: swing-right 3200ms ease-in-out;
+}
+.decor.top .decor-left .part-2.released .decor-shape {
+    animation-duration: 3200ms;
+}
+.decor.top .decor-left .part-3.released .decor-shape {
+    animation-duration: 2600ms;
+}
+.decor.top .decor-right .part-1.released .decor-shape {
+    animation-duration: 2900ms;
+}
+.decor.top .decor-right .part-3.released .decor-shape {
+    animation-duration: 3700ms;
 }
 @keyframes swing-left {
-    18% { transform: rotate(-9deg); }
-    42% { transform: rotate(6deg); }
-    64% { transform: rotate(-3deg); }
-    84% { transform: rotate(1deg); }
+    0% { transform: skewX(6deg); }
+    17% { transform: skewX(-4.2deg); }
+    35% { transform: skewX(3deg); }
+    53% { transform: skewX(-2deg); }
+    70% { transform: skewX(1.2deg); }
+    86% { transform: skewX(-0.6deg); }
+    100% { transform: skewX(0deg); }
 }
 @keyframes swing-right {
-    18% { transform: rotate(9deg); }
-    42% { transform: rotate(-6deg); }
-    64% { transform: rotate(3deg); }
-    84% { transform: rotate(-1deg); }
+    0% { transform: skewX(-6deg); }
+    17% { transform: skewX(4.2deg); }
+    35% { transform: skewX(-3deg); }
+    53% { transform: skewX(2deg); }
+    70% { transform: skewX(-1.2deg); }
+    86% { transform: skewX(0.6deg); }
+    100% { transform: skewX(0deg); }
+}
+
+/* Something in the shrubs shakes them: first a little, then as if it wants to jump out. */
+.decor.top .decor-left .part-1.touched .decor-shape {
+    animation: rustle 2800ms ease-in-out infinite;
+}
+.decor.top .decor-right .part-2.touched .decor-shape {
+    animation: rustle 3100ms ease-in-out infinite;
+}
+.decor.bottom .decor-left .part-3.touched .decor-shape {
+    animation: rustle 2600ms ease-in-out infinite;
+}
+@keyframes rustle {
+    0% { transform: skewX(0deg) scaleY(1); }
+    3% { transform: skewX(-2.5deg) scaleY(1.02); }
+    6% { transform: skewX(3deg) scaleY(1.04); }
+    9% { transform: skewX(-2deg) scaleY(1.02); }
+    12% { transform: skewX(1.2deg) scaleY(1.01); }
+    15% { transform: skewX(0deg) scaleY(1); }
+    32% { transform: skewX(0deg) scaleY(1); }
+    35% { transform: skewX(-3deg) scaleY(1.03); }
+    38% { transform: skewX(4deg) scaleY(1.07); }
+    41% { transform: skewX(-5deg) scaleY(1.1); }
+    44% { transform: skewX(5.5deg) scaleY(1.16); }
+    47% { transform: skewX(-5deg) scaleY(1.13); }
+    50% { transform: skewX(4deg) scaleY(1.08); }
+    53% { transform: skewX(-2.8deg) scaleY(1.04); }
+    56% { transform: skewX(1.6deg) scaleY(1.02); }
+    60% { transform: skewX(-0.7deg) scaleY(1); }
+    64% { transform: skewX(0deg) scaleY(1); }
+    100% { transform: skewX(0deg) scaleY(1); }
 }
 
 .decor.top .decor-left .part-1 {
@@ -179,6 +250,8 @@
     min-width: 97px;
     min-height: 85px;
     background-image: url("pictures/mushrooms-1.png");
+    /* Some of its stems are shorter. */
+    background-position: 0 6px;
 }
 .decor.bottom .decor-left .part-3 {
     margin: 0 0 0 -18px;
@@ -210,7 +283,7 @@
     background-image: url("pictures/fern-big.png");
 }
 
-/* Shrubs, ferns and clover draw back into the moss, far from the mouse and halfway while there are windows. */
+/* All plants draw back halfway into the moss while there are windows, and ferns and clover go further away from the mouse. */
 .decor.bottom.over-windows .part-2 .decor-shape {
     background-position: 0 50px;
 }
@@ -244,17 +317,8 @@
 .decor.bottom.over-windows .decor-right .part-3 .decor-shape {
     background-position: 0 82px;
 }
-.decor.top .decor-left .part-1.touched .decor-shape {
-    background-position: 0 -76px;
-}
-.decor.top .decor-right .part-2.touched .decor-shape {
-    background-position: 0 -92px;
-}
 .decor.bottom .decor-left .part-1.touched .decor-shape {
     background-position: 0 84px;
-}
-.decor.bottom .decor-left .part-3.touched .decor-shape {
-    background-position: 0 68px;
 }
 .decor.bottom .decor-right .part-1.touched .decor-shape {
     background-position: 0 52px;
@@ -262,10 +326,23 @@
 .decor.bottom .decor-right .part-3.touched .decor-shape {
     background-position: 0 132px;
 }
+.decor.bottom .decor-left .part-1.touched.from-left .decor-shape,
+.decor.bottom .decor-right .part-1.touched.from-left .decor-shape,
+.decor.bottom .decor-right .part-3.touched.from-left .decor-shape {
+    transform: skewX(-5deg);
+}
+.decor.bottom .decor-left .part-1.touched.from-right .decor-shape,
+.decor.bottom .decor-right .part-1.touched.from-right .decor-shape,
+.decor.bottom .decor-right .part-3.touched.from-right .decor-shape {
+    transform: skewX(5deg);
+}
 
-/* Mushrooms light up. */
+/* Mushrooms light up, and stop slowly. */
 .decor.bottom .part-2 .decor-shape {
-    transition: background-position 700ms, filter 500ms;
+    transition: background-position 1000ms cubic-bezier(0.25, 0.7, 0.3, 1), filter 1400ms ease-out;
+}
+.decor.bottom .part-2.touched .decor-shape {
+    transition: background-position 1000ms cubic-bezier(0.25, 0.7, 0.3, 1), filter 400ms ease-out;
 }
 .decor.bottom .decor-left .part-2.touched .decor-shape,
 .decor.bottom .decor-right .part-2.touched .decor-shape {
