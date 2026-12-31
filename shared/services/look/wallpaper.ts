@@ -4,12 +4,13 @@ import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { createState } from "gnim"
 import { isPicture } from "../../lib/image"
-import { findPicture, THEME_WALLPAPERS } from "../../lib/pictures"
+import { findPicture } from "../../lib/pictures"
 import { runTool } from "../../lib/tools"
 import { CACHE_DIR, debounce, ensureDir, exists, expandHome, readText, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { WallpaperFit } from "../../settings/types"
 import { notify } from "../desktop/notifications"
+import { READY_WALLPAPERS } from "./ready-themes"
 import { regenerate } from "./theme"
 
 const IMAGE_EXT = /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i
@@ -78,7 +79,7 @@ function imagesIn(dir: string): string[] {
 
 /** Your own pictures first, then the ones that come with the themes. */
 export function refreshWallpapers() {
-    const files = [...imagesIn(expandHome(settings.wallpaper.directory.peek())), ...imagesIn(THEME_WALLPAPERS)]
+    const files = [...imagesIn(expandHome(settings.wallpaper.directory.peek())), ...READY_WALLPAPERS]
     setWallpapers(files)
     return files
 }

@@ -198,7 +198,7 @@ export default function ShortcutsPage() {
                 <Block
                     title="Your hyprland.lua is missing one line"
                     hint={
-                        "You can't see or change its shortcuts here yet. Link system/before.lua as described in the README, then " +
+                        "You can't see or change its shortcuts here yet. Link system/hyprland/before.lua as described in the README, then " +
                         'make this the first line of the file:\npcall(require, "ags.before")'
                     }
                 />

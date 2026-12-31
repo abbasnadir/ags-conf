@@ -36,7 +36,7 @@ const WALLPAPER = "wallpaper.current"
 
 const FROM_WALLPAPER: Look = { "theme.source": "wallpaper", "theme.style": "", [COLORS]: {} }
 
-const readyLook = ({ colors, wallpaper }: ThemeVersion, style = ""): Look => ({
+const readyLook = ({ colors, wallpaper }: ThemeVersion, style: string): Look => ({
     "theme.style": style,
     // Pictures and colors for single parts would hide those of the theme.
     ...(style ? { "theme.pictures": {} } : {}),
@@ -120,7 +120,7 @@ export function Themes() {
                                 <ThemeCard
                                     name={t.name}
                                     look={readyLook(t[mode], t.style)}
-                                    isActive={() => theme.source() === "color" && theme.style() === (t.style ?? "") && readyTheme(theme.overrides()) === t}
+                                    isActive={() => theme.source() === "color" && theme.style() === t.style && readyTheme(theme.overrides()) === t}
                                 />
                             ))}
                         </Gtk.FlowBox>

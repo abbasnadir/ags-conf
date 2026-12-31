@@ -1,0 +1,26 @@
+{
+  "name": "Gruvbox",
+  "order": 7,
+  "versions": {
+    "dark": {
+      "colors": {
+        "primary": "#fabd2f",
+        "secondary": "#d79921",
+        "tertiary": "#fe8019",
+        "surface": "#282828",
+        "on_surface": "#ebdbb2"
+      },
+      "wallpaper": "pictures/gruvbox.jpg"
+    },
+    "light": {
+      "colors": {
+        "primary": "#8f5a06",
+        "secondary": "#b57614",
+        "tertiary": "#af3a03",
+        "surface": "#fbf1c7",
+        "on_surface": "#3c3836"
+      },
+      "wallpaper": "pictures/gruvbox-light.jpg"
+    }
+  }
+}

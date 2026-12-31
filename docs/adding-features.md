@@ -81,8 +81,16 @@ Another terminal, screenshot tool or wallpaper program is one more entry in `TOO
 
 ## A ready-made theme
 
-One more entry in `READY_THEMES` in `shared/services/look/ready-themes.ts`, with colors for dark and for light. Put its
-wallpapers into `assets/wallpapers/`.
+A new folder in `assets/themes`, and nothing else. The shell finds it at the next start:
+
+| File | What is in it |
+| --- | --- |
+| `theme.json` | Name, order in the list, and the colors and wallpaper for dark and for light. Copy one from another theme |
+| `pictures/` | Both wallpapers, and what `style.css` uses. No two themes may have a wallpaper with the same name |
+| `style.css` | Only when it is more than colors, see [styling.md](styling.md#styles-that-are-not-in-styles) |
+| `attribution.txt` | Who made the pictures |
+
+Themes that somebody saved are laid out the same way, in `~/.config/ags-shell/themes`.
 
 ## An AI service
 

@@ -8,9 +8,14 @@ in_config() {
     find -L "$hypr" -name '*.lua' -type f ! -path "$hypr/ags/*" -exec cat {} + 2>/dev/null | grep -v '^[[:space:]]*--' | grep -qE "$1"
 }
 
+# Whether Hyprland already starts the shell from this folder
+starts_from_here() {
+    in_config "$(printf '%s' "${shell#"$HOME"}/system/run.sh" | sed 's/[][\\.*^$+?(){}|]/\\&/g')"
+}
+
 config_is_ready() {
-    [ "$(readlink -f "$hypr/ags/before.lua")" = "$shell/system/before.lua" ] &&
-        [ "$(readlink -f "$hypr/ags/shell.lua")" = "$shell/system/shell.lua" ] &&
+    [ "$(readlink -f "$hypr/ags/before.lua")" = "$shell/system/hyprland/before.lua" ] &&
+        [ "$(readlink -f "$hypr/ags/shell.lua")" = "$shell/system/hyprland/shell.lua" ] &&
         in_config 'ags\.before' && in_config 'ags\.shell' && in_config 'system/run\.sh'
 }
 
@@ -39,7 +44,7 @@ link_files() {
     for file in before shell; do
         link=$hypr/ags/$file.lua
         [ ! -e "$link" ] || [ -L "$link" ] || mv "$link" "$link.before-ags"
-        ln -sfn "$shell/system/$file.lua" "$link" || return 1
+        ln -sfn "$shell/system/hyprland/$file.lua" "$link" || return 1
     done
 }
 

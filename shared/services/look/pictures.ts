@@ -7,7 +7,7 @@ import GLib from "gi://GLib"
 import { mapOf, line } from "../../lib/check"
 import { copyWithoutNotes } from "../../lib/clean-picture"
 import { isPicture } from "../../lib/image"
-import { copyName, PICTURE_FOLDER, THEME_FOLDER, THEME_WALLPAPERS } from "../../lib/pictures"
+import { copyName, PICTURE_FOLDER, READY_THEME_FOLDER, THEME_FOLDER } from "../../lib/pictures"
 import { linkAnswers, sharedFiles, sharedPath } from "../../lib/shared-folder"
 import { CACHE_DIR, debounce, ensureDir, exists, readText, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
@@ -31,8 +31,8 @@ function readMade(): Record<string, string> {
 function usedPictures(): string[] {
     const { wallpaper, lock, theme } = settings
     const all = [wallpaper.current.peek(), lock.picture.peek(), ...Object.values(theme.surfaces.peek()).map((s) => s?.image)]
-    // Your themes have their own copies.
-    const kept = [THEME_WALLPAPERS, sharedPath(THEME_FOLDER)]
+    // Themes have their own.
+    const kept = [READY_THEME_FOLDER, sharedPath(THEME_FOLDER)]
     // The others are "wallpaper" and "" for none.
     return [...new Set(all)].filter((p): p is string => typeof p === "string" && p.startsWith("/") && !kept.some((folder) => folder && p.startsWith(`${folder}/`)))
 }

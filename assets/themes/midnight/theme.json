@@ -1,0 +1,26 @@
+{
+  "name": "Midnight",
+  "order": 3,
+  "versions": {
+    "dark": {
+      "colors": {
+        "primary": "#8fb0ff",
+        "secondary": "#8b93c9",
+        "tertiary": "#c3a6f5",
+        "surface": "#0f1220",
+        "on_surface": "#e3e6f5"
+      },
+      "wallpaper": "pictures/midnight.jpg"
+    },
+    "light": {
+      "colors": {
+        "primary": "#3a5fcd",
+        "secondary": "#6f78b0",
+        "tertiary": "#7d55c7",
+        "surface": "#f2f4fb",
+        "on_surface": "#2a2f45"
+      },
+      "wallpaper": "pictures/midnight-light.jpg"
+    }
+  }
+}

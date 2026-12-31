@@ -3,7 +3,7 @@
 //
 // When hyprland.lua has a shortcut for something that the shell can do, that is the one shown and changed everywhere,
 // instead of the default. When both use the same keys for different things, the shell wins, and the list says so. The
-// file itself is never written, see hyprland-keys.ts and system/before.lua.
+// file itself is never written, see hyprland-keys.ts and system/hyprland/before.lua.
 //
 // Everything that was changed is in shortcuts.json, and own commands with their keys in commands.ts. Both are compiled for Hyprland in
 // hyprland-file.ts, so that shortcuts also work before the shell runs. Defaults only use keys that every
@@ -102,7 +102,7 @@ const ACTIONS: Action[] = [
     { id: "wallpaper", group: "Personalization", label: "Wallpapers", keys: "SUPER + W", request: "wallpaper" },
     { id: "random-wallpaper", group: "Personalization", label: "Random wallpaper", keys: "SUPER + SHIFT + W", request: "wallpaper random" },
     { id: "theme", group: "Personalization", label: "Switch dark / light", keys: "", request: "theme toggle" },
-    // `program` is what system/shell.lua runs for these
+    // `program` is what system/hyprland/shell.lua runs for these
     { id: "volume-up", group: "Sound and brightness", label: "Louder", keys: "XF86AudioRaiseVolume", request: "volume up", level: true, program: () => "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ || pactl set-sink-volume @DEFAULT_SINK@ +5%" },
     { id: "volume-down", group: "Sound and brightness", label: "Quieter", keys: "XF86AudioLowerVolume", request: "volume down", level: true, program: () => "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%- || pactl set-sink-volume @DEFAULT_SINK@ -5%" },
     { id: "mute", group: "Sound and brightness", label: "Mute", keys: "XF86AudioMute", request: "volume mute", level: true, program: () => "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle || pactl set-sink-mute @DEFAULT_SINK@ toggle" },

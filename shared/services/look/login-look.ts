@@ -9,6 +9,7 @@ import { CACHE_DIR, debounce, HOME, isWritable, SAFE_MODE, sh, writeText } from 
 import { settings } from "../../settings/options"
 import { options } from "../../settings/store"
 import { palette } from "./palette"
+import { shownOverrides } from "./theme"
 
 export const LOGIN_SETUP = `${SRC}/system/login/setup.sh`
 const FOLDER = "/var/lib/ags-login/look"
@@ -69,6 +70,8 @@ const writeLook = debounce(1500, async () => {
     if (face) await copyWithoutNotes(face, faceCopy)
     else GLib.unlink(faceCopy)
     delete values["lock.face"]
+    // The colors for dark and light belong together in the ready-made themes, which it can't read.
+    values["theme.overrides"] = shownOverrides.peek()
 
     // Its own colors are enough, it shouldn't write those of other programs.
     values["theme.applyToApps"] = false

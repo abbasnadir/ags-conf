@@ -1,0 +1,26 @@
+{
+  "name": "Panda",
+  "order": 2,
+  "versions": {
+    "dark": {
+      "colors": {
+        "primary": "#aed67c",
+        "secondary": "#7f9f5c",
+        "tertiary": "#f0a8b4",
+        "surface": "#27402f",
+        "on_surface": "#f3f7ec"
+      },
+      "wallpaper": "pictures/panda.jpg"
+    },
+    "light": {
+      "colors": {
+        "primary": "#4b7528",
+        "secondary": "#7c9a58",
+        "tertiary": "#c4526e",
+        "surface": "#fbfcf5",
+        "on_surface": "#20251d"
+      },
+      "wallpaper": "pictures/panda-light.jpg"
+    }
+  }
+}

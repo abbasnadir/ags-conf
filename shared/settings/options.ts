@@ -4,7 +4,7 @@
 // Shortcuts and AI services have files of their own, because they aren't part of how the shell looks: nobody loses them with
 // the settings, or shares them.
 import { between, color, dateFormat, either, id, keys, line, listOf, MANY, mapOf, matching, minutes, note, oneOf, path, time, webAddress } from "../lib/check"
-import { folderStyle, ownPicture, picture, THEME_STYLES, THEME_WALLPAPERS } from "../lib/pictures"
+import { folderStyle, ownPicture, picture, READY_THEME_FOLDER, readyStyle } from "../lib/pictures"
 import { PICTURES } from "../lib/util"
 import { BAR_LAYOUTS, BarModule } from "./bar-layouts"
 import {
@@ -58,7 +58,7 @@ export const settings = {
         fontItalic: opt("theme.fontItalic", false),
         fontScale: opt("theme.fontScale", 1, between(0.5, 2)),
         /** A ready-made theme with pictures, a folder in assets/themes, or "themes/" and the name of your own one. "" = only colors */
-        style: opt<string>("theme.style", "", either(oneOf("", ...THEME_STYLES), folderStyle)),
+        style: opt<string>("theme.style", "", either(oneOf(""), either(readyStyle, folderStyle))),
         /** ready-made themes also change the wallpaper */
         withWallpaper: opt("theme.withWallpaper", true),
         /** also writes kitty/hyprland color files */
@@ -84,7 +84,7 @@ export const settings = {
         styles: opt("css.styles", [], styles),
     },
     wallpaper: {
-        current: opt("wallpaper.current", `${THEME_WALLPAPERS}/midnight.jpg`, picture),
+        current: opt("wallpaper.current", `${READY_THEME_FOLDER}/midnight/pictures/midnight.jpg`, picture),
         directory: opt("wallpaper.directory", `${PICTURES}/Wallpaper`, path),
         transition: opt("wallpaper.transition", "grow", id),
         fit: opt("wallpaper.fit", "fill", oneOf("fill", "fit", "center")),
@@ -130,7 +130,7 @@ export const settings = {
     workspaceKeys: shortcut("workspaces.keys", {}, keysOfWorkspaces),
     /** by action id, see shared/services/desktop/shortcuts.ts */
     shortcuts: shortcut("shortcuts", {}, shortcutKeys),
-    /** changed shortcuts of hyprland.lua, "" = off. See system/before.lua */
+    /** changed shortcuts of hyprland.lua, "" = off. See system/hyprland/before.lua */
     hyprShortcuts: shortcut<Record<string, string | undefined>>("shortcuts.hyprland", {}, hyprlandKeys),
     /** keys that do what hyprland.lua says, as long as it uses them, and otherwise what the shell uses them for */
     hyprKeysFirst: shortcut("shortcuts.hyprlandFirst", [], listOf(keys, MANY)),

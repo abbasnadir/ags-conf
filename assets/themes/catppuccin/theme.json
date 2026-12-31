@@ -1,0 +1,26 @@
+{
+  "name": "Catppuccin",
+  "order": 4,
+  "versions": {
+    "dark": {
+      "colors": {
+        "primary": "#cba6f7",
+        "secondary": "#89b4fa",
+        "tertiary": "#f5c2e7",
+        "surface": "#1e1e2e",
+        "on_surface": "#cdd6f4"
+      },
+      "wallpaper": "pictures/catppuccin.jpg"
+    },
+    "light": {
+      "colors": {
+        "primary": "#7a3fe0",
+        "secondary": "#9a6bea",
+        "tertiary": "#c2479f",
+        "surface": "#eff1f5",
+        "on_surface": "#3e4159"
+      },
+      "wallpaper": "pictures/latte.jpg"
+    }
+  }
+}

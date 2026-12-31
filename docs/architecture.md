@@ -13,9 +13,8 @@
 | `shared/` | Everything that is used in more than one place |
 | `styles/` | The look, in the same folders as the code. See [styling.md](styling.md) |
 | `commands/` | Answers `ags request ...` |
-| `system/` | Files for Hyprland and udev, and the script that runs the shell |
-| `system/install/` | What `install.sh` uses, see [Installing](#installing) |
-| `assets/` | Wallpapers and the pictures of the ready-made themes |
+| `system/` | What works outside of the shell, and `run.sh`, which starts it |
+| `assets/themes/` | The ready-made themes. One folder for each, with its colors, wallpapers, style and pictures |
 
 Inside `shared/`:
 
@@ -30,6 +29,15 @@ Inside `shared/`:
 | `ui/` | Building blocks: icon, popup frame, player, notification |
 | `settings/` | The saved options (`options.ts`) and what belongs to them |
 | `lib/` | Small helpers: files, commands, colors, Hyprland |
+
+Inside `system/`:
+
+| Folder | What is in it |
+| --- | --- |
+| `hyprland/` | What Hyprland loads: `before.lua` and `shell.lua` |
+| `install/` | What `install.sh` uses, see [Installing](#installing) |
+| `login/` | Starts and installs the login screen |
+| `udev/` | The rule for the fans |
 
 ## Where does something go?
 
@@ -110,8 +118,8 @@ Options that several places show or change get one function that all of them use
 Shortcuts work the same way: `shared/services/desktop/shortcuts.ts` has one list of all of them, and the Customize
 pages and the list of shortcuts read and change them only with `keysOf()` and `setKeys()`. They are saved in
 `shortcuts.json`, those for own commands in `commands.json` next to the chats, and `hyprland-file.ts` compiles them into the one file that Hyprland loads. It is a table of data, and
-`system/before.lua` and `system/shell.lua` read it without giving it anything to call. A new kind of shortcut needs an
-entry in `KINDS` in both `hyprland-file.ts` and `system/shell.lua`.
+`system/hyprland/before.lua` and `system/hyprland/shell.lua` read it without giving it anything to call. A new kind of shortcut needs an
+entry in `KINDS` in both `hyprland-file.ts` and `system/hyprland/shell.lua`.
 
 `shared-shortcuts.ts` next to it shares a copy of them in `~/.config/ags-shell/shortcuts.json`. `allowed.json` has what this PC
 wrote there last, so a file from somebody else is recognized: it is never overwritten or used without asking.
@@ -179,7 +187,7 @@ Animations of Hyprland are in `shared/services/look/hyprland-animations.ts`.
   the options, and `run.ts` starts it, and starts it again after a crash with a simpler config. It keeps running without the
   shell. **Text in that config can run commands**, so everything that isn't fixed goes through `plain()` or into a file.
 - hyprlock can't show that something is under the mouse or was clicked, so `windows/lock/LockBar.tsx` draws all buttons above
-  it. The rule `ags-lock` in `system/shell.lua` allows that for this one window. **It can be clicked by anybody who walks
+  it. The rule `ags-lock` in `system/hyprland/shell.lua` allows that for this one window. **It can be clicked by anybody who walks
   by**, so it may only have what is fine without a password, and must never take the keyboard.
 - `windows/lock/login/` is the login screen, which the shell draws itself. A new option for the look has to be added in
   `windows/lock/config.ts` and there in `LoginWindow.tsx`.

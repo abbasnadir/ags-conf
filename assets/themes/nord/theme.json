@@ -1,0 +1,26 @@
+{
+  "name": "Nord",
+  "order": 6,
+  "versions": {
+    "dark": {
+      "colors": {
+        "primary": "#88c0d0",
+        "secondary": "#81a1c1",
+        "tertiary": "#b48ead",
+        "surface": "#2e3440",
+        "on_surface": "#eceff4"
+      },
+      "wallpaper": "pictures/nord.jpg"
+    },
+    "light": {
+      "colors": {
+        "primary": "#3f6795",
+        "secondary": "#5e81ac",
+        "tertiary": "#8a5783",
+        "surface": "#eceff4",
+        "on_surface": "#2e3440"
+      },
+      "wallpaper": "pictures/nord-light.jpg"
+    }
+  }
+}

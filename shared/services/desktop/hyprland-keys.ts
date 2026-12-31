@@ -1,4 +1,4 @@
-// The shortcuts in hyprland.lua, which system/before.lua makes visible and changeable.
+// The shortcuts in hyprland.lua, which system/hyprland/before.lua makes visible and changeable.
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { createComputed, createState } from "gnim"

@@ -1,0 +1,26 @@
+{
+  "name": "Black and white",
+  "order": 11,
+  "versions": {
+    "dark": {
+      "colors": {
+        "primary": "#8ab4f8",
+        "secondary": "#7d8fb3",
+        "tertiary": "#9ad0c2",
+        "surface": "#000000",
+        "on_surface": "#ececf1"
+      },
+      "wallpaper": "pictures/oled.jpg"
+    },
+    "light": {
+      "colors": {
+        "primary": "#1f62c8",
+        "secondary": "#5a6b8f",
+        "tertiary": "#1f7a68",
+        "surface": "#ffffff",
+        "on_surface": "#1a1a1f"
+      },
+      "wallpaper": "pictures/oled-light.jpg"
+    }
+  }
+}

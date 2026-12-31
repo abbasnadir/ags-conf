@@ -7,7 +7,7 @@ import { isPicture } from "../../lib/image"
 import { packCss } from "../../lib/own-css"
 import { parseJson } from "../../lib/own-file"
 import { fits } from "../../lib/picture-size"
-import { THEME_FOLDER, THEME_STYLES, themeName, themeStyle } from "../../lib/pictures"
+import { readyStyle, THEME_FOLDER, themeName, themeStyle } from "../../lib/pictures"
 import { sharedPath } from "../../lib/shared-folder"
 import { debounce, ensureDir, exists, readText, sh, writeText } from "../../lib/util"
 import { savedCommands } from "../../settings/commands"
@@ -155,7 +155,7 @@ function versionsNow(look: Look): ThemeData["versions"] {
 
 /** Who made the pictures of the theme that the look is built on */
 function creditsOf(style: string) {
-    if (THEME_STYLES.some((s) => s === style)) return readText(GLib.path_get_dirname(themeStyle(style)) + `/${CREDITS}`)
+    if (readyStyle(style)) return readText(GLib.path_get_dirname(themeStyle(style)) + `/${CREDITS}`)
     const own = themeOfStyle(style)
     const path = own && sharedPath(`${THEME_FOLDER}/${own.name}/${CREDITS}`)
     return path ? readText(path) : null

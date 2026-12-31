@@ -4,6 +4,7 @@ Nothing open. Add new points here.
 
 # Done
 
+- [x] **One folder for each ready-made theme** in `assets/themes`: colors, wallpapers, style and pictures. The shell finds new ones by itself.
 - [x] **Installer**: `install.sh` asks what you want and installs it, on the distributions listed in the README.
 - [x] **Themes to share**: a saved theme has everything in its own folder, and one file for others. Its pictures, styles, fonts and commands need an OK.
 - [x] **Forest and Panda themes**: mossy bars with plants, and a bar of bamboo with pandas, that react to the mouse. Custom CSS can put other pictures there.

@@ -1,5 +1,5 @@
 // The clock on the lock screen when custom CSS changes it. hyprlock draws the usual one, which CSS can't reach, and leaves
-// room for this one instead. Like the buttons, it lies above hyprlock, which system/shell.lua allows for "ags-lock".
+// room for this one instead. Like the buttons, it lies above hyprlock, which system/hyprland/shell.lua allows for "ags-lock".
 import app from "ags/gtk4/app"
 import { Astal, Gdk, Gtk } from "ags/gtk4"
 import { createComputed, createRoot, createState } from "gnim"

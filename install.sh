@@ -59,6 +59,25 @@ as_root() {
     fail "Needs sudo, doas, run0 or pkexec to install programs."
 }
 
+# ---------------------------------------------------------------- its folder
+
+# Hyprland starts the shell from where it is, so it shouldn't stay in a folder for downloads.
+settle_in() {
+    place=${XDG_CONFIG_HOME:-$HOME/.config}/ags
+    [ "$shell" != "$(readlink -f "$place")" ] || return 0
+    ! starts_from_here || return 0
+    if [ -e "$place" ] || [ -L "$place" ]; then
+        say "" "There is something else in $place, so the shell stays in $shell. Don't move or delete that folder later."
+        return
+    fi
+    say "" "The shell is in $shell. Hyprland starts it from there, so the folder has to stay."
+    ask "Move it to $place?" y || return 0
+    mkdir -p "${place%/*}" && mv "$shell" "$place" || fail "It could not be moved."
+    say "Moved. The installer goes on from there."
+    rmdir "$work"
+    cd "$place" && exec ./install.sh "$@"
+}
+
 # ---------------------------------------------------------------- what is there
 
 is_file() {
@@ -228,7 +247,7 @@ show_plan() {
             esac
         done
     fi
-    ! updates_everything || [ -z "$packages$builds" ] || say "" "Your whole system is updated first, because $distro breaks when only a part is new."
+    ! updates_everything || { [ -z "$packages" ] && { ! has "$builds" ags || aur_helper >/dev/null; }; } || say "" "Your whole system is updated first, because $distro breaks when only a part is new."
 }
 
 # ---------------------------------------------------------------- doing it
@@ -301,7 +320,7 @@ fan_file() {
 set_up_extras() {
     if fan_file && ! is_file /etc/udev/rules.d/90-ags-*.rules &&
         ask "Let administrators switch the fans of this laptop to full speed, from the sidebar?" n; then
-        as_root install -m644 "$shell/system/90-ags-fans.rules" /etc/udev/rules.d/ &&
+        as_root install -m644 "$shell/system/udev/90-ags-fans.rules" /etc/udev/rules.d/ &&
             as_root udevadm control --reload && as_root udevadm trigger --action=add -s hwmon
     fi
     # Ubuntu doesn't let WebKit make its sandbox.
@@ -385,6 +404,7 @@ mkdir -p "${log%/*}" && : >"$log"
 problems= packages= builds= choosing=no
 
 title "AGS shell on ${distro:-this PC}"
+[ "$mode" = check ] || settle_in "$@"
 if [ "$pm" = nix ]; then
     if ! have hyprland || ! have ags; then
         say "NixOS installs programs from its own config, so this script can't. Copy $shell/system/install/nixos.nix"

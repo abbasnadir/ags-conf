@@ -1,0 +1,26 @@
+{
+  "name": "Rosé Pine",
+  "order": 9,
+  "versions": {
+    "dark": {
+      "colors": {
+        "primary": "#ebbcba",
+        "secondary": "#c4a7e7",
+        "tertiary": "#f6c177",
+        "surface": "#191724",
+        "on_surface": "#e0def4"
+      },
+      "wallpaper": "pictures/rose-pine.jpg"
+    },
+    "light": {
+      "colors": {
+        "primary": "#a8485f",
+        "secondary": "#cf7d8b",
+        "tertiary": "#b8651b",
+        "surface": "#faf4ed",
+        "on_surface": "#4a4467"
+      },
+      "wallpaper": "pictures/rose-dawn.jpg"
+    }
+  }
+}

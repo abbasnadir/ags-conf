@@ -1,5 +1,5 @@
 // Music, status and buttons on the lock screen. hyprlock can't show that something is under the mouse or was clicked, so
-// the shell draws them over it, which system/shell.lua allows for this window. The password is only for hyprlock: this
+// the shell draws them over it, which system/hyprland/shell.lua allows for this window. The password is only for hyprlock: this
 // never gets the keyboard.
 import app from "ags/gtk4/app"
 import { Astal, Gdk, Gtk } from "ags/gtk4"

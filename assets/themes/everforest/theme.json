@@ -1,0 +1,26 @@
+{
+  "name": "Everforest",
+  "order": 8,
+  "versions": {
+    "dark": {
+      "colors": {
+        "primary": "#a7c080",
+        "secondary": "#83c092",
+        "tertiary": "#dbbc7f",
+        "surface": "#2d353b",
+        "on_surface": "#d3c6aa"
+      },
+      "wallpaper": "pictures/everforest.jpg"
+    },
+    "light": {
+      "colors": {
+        "primary": "#5a6e00",
+        "secondary": "#35806a",
+        "tertiary": "#8f6200",
+        "surface": "#fdf6e3",
+        "on_surface": "#4a565d"
+      },
+      "wallpaper": "pictures/everforest-light.jpg"
+    }
+  }
+}

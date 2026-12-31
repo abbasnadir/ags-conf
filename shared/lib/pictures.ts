@@ -1,17 +1,27 @@
 // Finds the pictures that settings point at, also on another PC. The copies in ~/.config/ags-shell/pictures are made by
 // shared/services/look/pictures.ts.
+import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { Check, matching, path } from "./check"
 import { KEPT_ENDING } from "./clean-picture"
 import { sharedPath } from "./shared-folder"
 import { exists, expandHome, HOME } from "./util"
 
-/** Wallpapers that belong to the ready-made themes */
-export const THEME_WALLPAPERS = `${SRC}/assets/wallpapers`
+/** Every ready-made theme has a folder in there, see shared/services/look/ready-themes.ts. */
+export const READY_THEME_FOLDER = `${SRC}/assets/themes`
+export const themeStyle = (name: string) => `${READY_THEME_FOLDER}/${name}/style.css`
+/** What theme.style says for one that has more than colors */
+export const readyStyle: Check<string> = (v) => (typeof v === "string" && /^[a-z0-9-]{1,60}$/.test(v) && exists(themeStyle(v)) ? v : undefined)
 
-/** Folders with the style and the pictures of those that are more than colors */
-export const THEME_STYLES = ["forest", "panda"] as const
-export const themeStyle = (name: string) => `${SRC}/assets/themes/${name}/style.css`
+/** Empty on the login screen, which can't read your files. */
+export function readyFolders(): string[] {
+    try {
+        const all = Gio.File.new_for_path(READY_THEME_FOLDER).enumerate_children("standard::name", Gio.FileQueryInfoFlags.NONE, null)
+        return Array.from(all, (info) => info.get_name())
+    } catch {
+        return []
+    }
+}
 
 /** In ~/.config/ags-shell */
 export const PICTURE_FOLDER = "pictures"
@@ -39,7 +49,7 @@ export function findPicture(file: string): string {
     const name = GLib.path_get_basename(full)
     const places = [sharedPath(`${PICTURE_FOLDER}/${copyName(full)}`), sharedPath(`${PICTURE_FOLDER}/${name}`)]
     // The shell can be in another folder there.
-    if (full.endsWith(`/assets/wallpapers/${name}`)) places.unshift(`${THEME_WALLPAPERS}/${name}`)
+    if (full.includes("/assets/")) places.unshift(...readyFolders().map((f) => `${READY_THEME_FOLDER}/${f}/pictures/${name}`))
     return places.find((p) => p && exists(p)) ?? full
 }
 

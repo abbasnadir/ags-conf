@@ -19,7 +19,7 @@ the shell may write the fan mode of the laptop's driver. This rule allows it for
 `wheel` or `sudo`, on HP, ThinkPad and ASUS laptops:
 
 ```sh
-sudo install -m644 ~/.config/ags/system/90-ags-fans.rules /etc/udev/rules.d/
+sudo install -m644 ~/.config/ags/system/udev/90-ags-fans.rules /etc/udev/rules.d/
 sudo udevadm control --reload
 sudo udevadm trigger --action=add -s hwmon
 ```
@@ -70,7 +70,7 @@ Locking needs `hyprlock`. Without it Super+L only says so, and the PC goes to sl
 It checks the password with PAM and the rules in `/etc/pam.d/hyprlock`, which come with it. On NixOS add
 `security.pam.services.hyprlock = {};`. What it says is in `~/.cache/ags-shell/hyprlock.log`.
 
-If the buttons at the bottom are missing, `system/shell.lua` isn't loaded, see [Hyprland](../README.md#hyprland).
+If the buttons at the bottom are missing, `system/hyprland/shell.lua` isn't loaded, see [Hyprland](../README.md#hyprland).
 
 "Log out" on the lock screen ends the whole login, also the console that Hyprland was started from. When Hyprland crashes,
 only that console could be left, still logged in. So start it with `exec Hyprland` there, and not just `Hyprland`.

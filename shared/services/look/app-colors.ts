@@ -11,7 +11,7 @@ const KITTY = `${GLib.get_user_config_dir()}/kitty`
 
 const hex = (c: string) => (parseHex(c) ?? "#000000").slice(1)
 
-/** The same is in system/shell.lua, for the start of Hyprland */
+/** The same is in system/hyprland/shell.lua, for the start of Hyprland */
 function hyprTable(c: Record<string, string>) {
     return (
         `general = { col = { active_border = { colors = { "rgba(${hex(c.primary)}ee)", "rgba(${hex(c.tertiary)}ee)" }, angle = 45 }, ` +

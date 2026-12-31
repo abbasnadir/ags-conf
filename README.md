@@ -21,6 +21,8 @@ It looks at your PC, shows what is missing, and asks before it installs anything
 to choose the terminal, wallpaper program and others yourself. Changes to your system, such as turning on NetworkManager, the
 login screen, and the lines in your `hyprland.lua`, have a question of their own, and that file is copied before.
 
+If you downloaded the shell to another folder, it offers to move it to `~/.config/ags`, because Hyprland starts it from there.
+
 Run it again whenever something is missing: it only does what is left. `install.sh --check` changes nothing, and
 `install.sh --yes` doesn't ask.
 
@@ -79,12 +81,12 @@ installed, and Customize > System can pick any of them or your own command:
 
 `install.sh` asks to do this for you.
 
-`system/shell.lua` holds the layer rules and autostart, and loads the shortcuts, also those for volume and brightness. Link it:
+`system/hyprland/shell.lua` holds the layer rules and autostart, and loads the shortcuts, also those for volume and brightness. Link it:
 
 ```sh
 mkdir -p ~/.config/hypr/ags
-ln -s ~/.config/ags/system/shell.lua ~/.config/hypr/ags/shell.lua
-ln -s ~/.config/ags/system/before.lua ~/.config/hypr/ags/before.lua
+ln -s ~/.config/ags/system/hyprland/shell.lua ~/.config/hypr/ags/shell.lua
+ln -s ~/.config/ags/system/hyprland/before.lua ~/.config/hypr/ags/before.lua
 ```
 
 Make this the first line of `~/.config/hypr/hyprland.lua`. It lets the shell read the shortcuts in that file, so
@@ -287,11 +289,12 @@ It follows what you change in Customize: the shell copies the look, the picture 
 | the login screen | `windows/lock/login/`, and `system/login/` for how it is started |
 | the lock screen, overview, notifications, AI chat, power menu ... | `windows/`, one folder for each |
 | colors, sizes and shapes | `styles/`, in the same folders |
+| a ready-made theme | `assets/themes/`, one folder for each |
 | a page of the Customize window | `windows/settings/pages/` |
 | the default of an option | `shared/settings/options.ts` |
 | how something works behind the scenes (network, battery, theme ...) | `shared/services/` |
 | what `ags request ...` can do | `commands/` |
-| what the volume and brightness keys run, layer rules | `system/shell.lua` |
+| what the volume and brightness keys run, layer rules | `system/hyprland/shell.lua` |
 | what is installed on which distribution | `install.sh`, and `system/install/` for the packages |
 
 `bar/`, `sidebar/` and `windows/` only use their own files and `shared/`, so changing one doesn't break another.

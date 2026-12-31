@@ -41,8 +41,7 @@ for the class on the card.
 
 - What depends on an option is made in `shared/services/look/`: backgrounds in `surface-css.ts`, colors of bar items in
   `item-css.ts`.
-- A ready-made theme that is more than colors has a folder in `assets/themes` with a `style.css` and its pictures. Its name is in
-  `THEME_STYLES` in `shared/lib/pictures.ts`, and its colors are in `ready-themes.ts`. It is written like
+- A ready-made theme that is more than colors has a `style.css` in its folder in `assets/themes`. It is written like
   [custom CSS](css.md#next-to-the-bars), wins over `styles/`, and what somebody picks in Customize wins over it.
 - The charge line and the fill of the bar follow the battery and are in `shared/services/look/charge.ts`.
 - Album covers and wallpapers are set right on their widget, with `css={pictureStyle(path)}`.

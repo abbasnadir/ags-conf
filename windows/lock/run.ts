@@ -57,7 +57,7 @@ export const hyprlockLocks = async () => (await isLocked()) && (await isRunning(
 
 const wantsOwnConfig = () => settings.lock.ownConfig.peek() && exists(OWN_CONFIG)
 
-/** Whether Hyprland lets a new lock screen take over from one that is gone. system/shell.lua allows it. */
+/** Whether Hyprland lets a new lock screen take over from one that is gone. system/hyprland/shell.lua allows it. */
 const canReplace = async () => {
     const option = await json<{ bool?: boolean; int?: number }>("getoption misc:allow_session_lock_restore")
     return option?.bool === true || option?.int === 1

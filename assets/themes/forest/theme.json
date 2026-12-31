@@ -1,0 +1,26 @@
+{
+  "name": "Forest",
+  "order": 1,
+  "versions": {
+    "dark": {
+      "colors": {
+        "primary": "#a3c585",
+        "secondary": "#6f8a5c",
+        "tertiary": "#8fb5a4",
+        "surface": "#0f1a12",
+        "on_surface": "#dfe6d6"
+      },
+      "wallpaper": "pictures/forest.jpg"
+    },
+    "light": {
+      "colors": {
+        "primary": "#4c6242",
+        "secondary": "#7f9070",
+        "tertiary": "#3d6a66",
+        "surface": "#f1f3ea",
+        "on_surface": "#29302a"
+      },
+      "wallpaper": "pictures/forest-light.jpg"
+    }
+  }
+}

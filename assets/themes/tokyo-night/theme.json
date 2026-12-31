@@ -1,0 +1,26 @@
+{
+  "name": "Tokyo Night",
+  "order": 5,
+  "versions": {
+    "dark": {
+      "colors": {
+        "primary": "#7aa2f7",
+        "secondary": "#bb9af7",
+        "tertiary": "#ff9e9e",
+        "surface": "#1a1b26",
+        "on_surface": "#c0caf5"
+      },
+      "wallpaper": "pictures/tokyo-night.jpg"
+    },
+    "light": {
+      "colors": {
+        "primary": "#2a62c4",
+        "secondary": "#7847bd",
+        "tertiary": "#b03a62",
+        "surface": "#e9eaf0",
+        "on_surface": "#343b58"
+      },
+      "wallpaper": "pictures/tokyo-night-light.jpg"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 // Compiles shortcuts and colors into one Lua file for Hyprland, so that they also work before the shell runs.
 //
-// The file only holds data. system/before.lua and system/shell.lua read it without giving it anything to call, and
+// The file only holds data. system/hyprland/before.lua and system/hyprland/shell.lua read it without giving it anything to call, and
 // decide themselves what each kind of shortcut does. It isn't in ~/.config/ags-shell, because any program and any
 // copied folder can change that. Everything is checked again here, whatever shortcuts.json said.
 import { Check, either, keys as shortcutKeys, line, matching, text } from "../../lib/check"
@@ -20,14 +20,14 @@ const special: Check<Arg> = (v) => (typeof v === "string" && v.startsWith("speci
 
 const named: Check<Arg> = (v) => (typeof v === "string" && v.startsWith("name:") ? workspaceRef(v) : undefined)
 
-/** Has to fit the kinds in system/shell.lua */
+/** Has to fit the kinds in system/hyprland/shell.lua */
 const KINDS: Record<Does["kind"], { check: Check<Arg>; code: (arg: string) => string }> = {
     request: { check: matching(/^[a-z]+(-[a-z]+)*( [a-z]+)*$/), code: (arg) => `hl.dsp.exec_cmd("ags request " .. ${arg})` },
     run: { check: text, code: (arg) => `hl.dsp.exec_cmd(${arg})` },
     go: { check: either(number, named), code: (arg) => `hl.dsp.focus({ workspace = ${arg} })` },
     magic: { check: magicName, code: (arg) => `hl.dsp.workspace.toggle_special(${arg})` },
     move: { check: either(either(number, named), special), code: (arg) => `hl.dsp.window.move({ workspace = ${arg} })` },
-    // What it runs is in system/shell.lua, which may not be loaded.
+    // What it runs is in system/hyprland/shell.lua, which may not be loaded.
     level: { check: matching(/^[a-z]+ [a-z]+$/), code: (arg) => `(ags_level or function() end)(${arg})` },
 }
 
@@ -35,7 +35,7 @@ export const codeOfDoes = ({ kind, arg }: Does) => KINDS[kind].code(lua(arg))
 
 export type Bind = { keys: string; line: string; code: string }
 
-/** Same in system/shell.lua: these also work on the lock screen, whatever command is on them. */
+/** Same in system/hyprland/shell.lua: these also work on the lock screen, whatever command is on them. */
 const LOCKED = /^XF86(Audio(RaiseVolume|LowerVolume|Mute|MicMute|Play|Pause|Stop|Next|Prev)|MonBrightness(Up|Down))$/i
 const REPEATING = /Volume$|Brightness/i
 

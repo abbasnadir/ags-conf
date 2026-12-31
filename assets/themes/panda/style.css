@@ -6,7 +6,7 @@
 /* --- bars */
 
 .bar.bottom {
-    background-image: url("canes.png");
+    background-image: url("pictures/canes.png");
     background-size: 512px 60px;
     background-repeat: repeat-x;
 }
@@ -39,7 +39,7 @@
     background: none;
     background-color: white;
     background-clip: content-box;
-    border-image-source: url("head.png");
+    border-image-source: url("pictures/head.png");
     border-image-slice: 30 72 6 72;
     border-image-width: 15px 36px 3px 36px;
     border-image-repeat: stretch;
@@ -82,12 +82,12 @@
 .decor.top .decor-left .part-1 .decor-shape {
     min-width: 32px;
     min-height: 100px;
-    background-image: url("leaves-2.png");
+    background-image: url("pictures/leaves-2.png");
 }
 .decor.top .decor-right .part-1 .decor-shape {
     min-width: 38px;
     min-height: 140px;
-    background-image: url("leaves-1.png");
+    background-image: url("pictures/leaves-1.png");
 }
 .decor.top .decor-right .part-2 {
     margin: 0 34px 0 6px;
@@ -95,7 +95,7 @@
 .decor.top .decor-right .part-2 .decor-shape {
     min-width: 32px;
     min-height: 100px;
-    background-image: url("leaves-2.png");
+    background-image: url("pictures/leaves-2.png");
 }
 
 /* The twigs swing. */
@@ -123,7 +123,7 @@
 .decor.bottom .decor-left .part-1 .decor-shape {
     min-width: 61px;
     min-height: 150px;
-    background-image: url("group-1.png");
+    background-image: url("pictures/group-1.png");
 }
 .decor.bottom .decor-left .part-2 {
     margin: 0 0 0 180px;
@@ -131,7 +131,7 @@
 .decor.bottom .decor-left .part-2 .decor-shape {
     min-width: 40px;
     min-height: 120px;
-    background-image: url("group-2.png");
+    background-image: url("pictures/group-2.png");
 }
 .decor.bottom .decor-right .part-1 {
     margin: 0 44px 0 0;
@@ -139,7 +139,7 @@
 .decor.bottom .decor-right .part-1 .decor-shape {
     min-width: 130px;
     min-height: 71px;
-    background-image: url("panda.png");
+    background-image: url("pictures/panda.png");
     transform-origin: 50% 100%;
     /* Its legs are black, and windows can be too. */
     filter: drop-shadow(0 0 1px alpha(white, 0.7));
