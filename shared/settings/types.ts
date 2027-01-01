@@ -64,6 +64,8 @@ export type DecorPart = {
     mouse?: "stay" | "away" | "swing" | "grow" | "glow"
     /** While windows are open */
     windows?: "stay" | "half" | "hide"
+    /** One of the theme that was deleted */
+    hidden?: boolean
 }
 
 export type BatterySet = "health" | "theme"

@@ -168,7 +168,8 @@ single option. Until the shell restarts, it opens again where you left it.
     isn't about the look. "What changes with the theme" moves groups such as colors, wallpaper, font or the lock screen from one side to the other, and so does
     the small "This theme" button next to them.
   - **Pictures next to the bars**: plants, characters or anything else that hangs from the top bar or stands on the bottom one. They can swing, grow, light up or
-    move away from the mouse, and draw back while windows are open. The Forest and Panda themes use the same places.
+    move away from the mouse, and draw back while windows are open. What you pick is shown right away. The pictures of Forest, Panda and other themes
+    have the same options there, and the round arrow brings them back as they came.
   - **The pencil** on a theme opens what is in it: CSS, pictures and fonts. For a ready-made theme, it first asks if you want to edit a copy. When a ready-made theme changes with an
     update of the shell, you can update your copies of it too, and keep what you changed. CSS can also be on for all themes. The editor has a searchable list of
     every class, and examples to copy from, with the CSS of the Forest and Panda themes. "Inspect CSS" shows the

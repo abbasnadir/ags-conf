@@ -412,7 +412,9 @@ export const saveChanges = (changes: Changes) =>
         const files = collector(folder)
         const picture = (path: string) => {
             if (!path.startsWith("/")) return path
-            if (isFileOf(folder, path)) return path.slice(folder.length + 1)
+            // One of a ready-made theme stays there, so it changes with updates.
+            const from = [folder, ...(active.ready ? [`${READY_THEME_FOLDER}/${active.ready.folder}`] : [])].find((f) => isFileOf(f, path))
+            if (from) return path.slice(from.length + 1)
             if (isPicture(path)) return files.add(path, "pictures")
             onProblem(`This picture can't be copied: ${path}`)
             return ""

@@ -9,7 +9,8 @@ import { createComputed, onCleanup } from "gnim"
 import { hstate, json } from "../shared/lib/hyprland"
 import { timeout } from "../shared/lib/util"
 import { decor } from "../shared/services/look/custom-css"
-import { inspecting, PARTS } from "../shared/services/look/decor"
+import { inspecting, PARTS, placeOf as placeOfPart, played } from "../shared/services/look/decor"
+import { popupOpen } from "../shared/services/popups"
 import { animated } from "../shared/settings/animations"
 import { BARS, Edge } from "../shared/settings/bar"
 
@@ -23,6 +24,11 @@ const SETTLED = 1500
 const SHAKEN = 1400
 /** The same for .released */
 const RELEASED = 3800
+/** How long a picture shows what it does after that was picked in Customize, and how long its new style takes to get there */
+const PLAYED = 1600
+const PICKED = 300
+
+const customizes = popupOpen("settings")
 
 const usesDecor = decor((d) => d.used)
 
@@ -132,6 +138,22 @@ export function Decor({ edge, monitor, bar }: { edge: Edge; monitor: string; bar
         look(first)
     }
 
+    /** Customize lies over the pictures, so the window doesn't notice the mouse until it closes. */
+    let following = false
+    async function follow() {
+        const win = window()
+        if (following || !win || !customizes.peek()) return
+        following = true
+        const place = await placeOf(win, monitor, edge)
+        const look = async () => {
+            if (!place || !customizes.peek() || !box.get_mapped()) return void (following = false)
+            const mouse = decor.peek().touch ? await json<{ x: number; y: number }>("cursorpos") : null
+            if (mouse) touchAt(mouse.x - place.x, mouse.y - place.y)
+            timeout(LOOK, look)
+        }
+        void look()
+    }
+
     let watched: Gtk.Widget | null = null
     function watch(win: Gtk.Window) {
         if (watched === win) return
@@ -193,6 +215,22 @@ export function Decor({ edge, monitor, bar }: { edge: Edge; monitor: string; bar
                     if (usesDecor.peek()) timeout(SETTLED, update)
                 }
                 setOverWindows()
+                onCleanup(customizes.subscribe(() => void follow()))
+                onCleanup(
+                    played.subscribe(() => {
+                        const { key, windows } = played.peek()!
+                        const [at, group, n] = placeOfPart(key)
+                        if (at !== edge) return
+                        timeout(PICKED, () => {
+                            const shape = shapes[groups.indexOf(group) * PARTS.length + Number(n) - 1]
+                            const bounds = window() && boundsOf(shape, window()!)
+                            if (windows) {
+                                self.add_css_class("over-windows")
+                                timeout(PLAYED, setOverWindows)
+                            } else if (bounds) void touch(shape, bounds, 0, PLAYED)
+                        })
+                    }),
+                )
                 onCleanup(isOverWindows.subscribe(setOverWindows))
                 // Another shape of the bar replaces all classes.
                 onCleanup(BARS[edge].style.get.subscribe(() => timeout(0, setOverWindows)))

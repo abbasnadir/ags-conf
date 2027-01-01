@@ -19,7 +19,11 @@ const AROUND = 26
 /** While somebody points at parts of the shell to find their names. Then pictures stay under the mouse. */
 export const [inspecting, setInspecting] = createState(false)
 
-const placeOf = (key: string) => key.split("-") as [Edge, Group, string]
+/** Shows once what a picture does, such as after it was picked in Customize. `windows`: as if windows were open. */
+export const [played, setPlayed] = createState<{ key: string; windows: boolean } | null>(null)
+export const play = (key: string, windows = false) => setPlayed({ key, windows })
+
+export const placeOf = (key: string) => key.split("-") as [Edge, Group, string]
 
 function sizeOf(path: string, wanted: number) {
     const [, width, height] = GdkPixbuf.Pixbuf.get_file_info(path)
@@ -28,11 +32,16 @@ function sizeOf(path: string, wanted: number) {
     return { width: Math.round(width * scale), height: Math.round(height * scale) }
 }
 
-const SWINGS = [1, -0.7, 0.5, -0.33, 0.2, -0.1, 0]
+const SWINGS = [0, 1, -0.7, 0.5, -0.33, 0.2, -0.1, 0]
 const swing = (side: string, degrees: number) =>
     `@keyframes decor-swing-${side} { ${SWINGS.map((share, i) => `${Math.round((i / (SWINGS.length - 1)) * 100)}% { transform: skewX(${degrees * share}deg); }`).join(" ")} }`
 
-function rulesOf(key: string, { image, width = USUAL_WIDTH, space = 0, mouse = "stay", windows = "stay" }: DecorPart): string[] {
+function rulesOf(key: string, { image, width = USUAL_WIDTH, space = 0, mouse = "stay", windows = "stay", hidden: isGone }: DecorPart): string[] {
+    if (isGone) {
+        const [edge, group, n] = placeOf(key)
+        const part = `.decor.${edge} .decor-${group} .part-${n}`
+        return [`${part} { margin: 0; }`, `${part} .decor-shape { min-width: 0; min-height: 0; background: none; animation: none; }`]
+    }
     const size = isPicture(image) && sizeOf(image, width)
     if (!size) return []
     const [edge, group, n] = placeOf(key)
@@ -43,22 +52,23 @@ function rulesOf(key: string, { image, width = USUAL_WIDTH, space = 0, mouse = "
     const ms = (time: number) => `${animated(time).peek()}ms`
     const hidden = { stay: 0, half: 0.5, hide: 1 }[windows]
     const rules = [
-        `.decor.${edge} .decor-${group} .part-${n} { margin: 0 0 0 ${space}px; }`,
+        `.decor.${edge} .decor-${group} .part-${n} { margin-left: ${space}px; }`,
         // Also takes away what the theme does with this part.
         `${shape()} { min-width: ${size.width}px; min-height: ${size.height}px; background: none; background-image: ${cssUrl(scaledImage(image, MOST * 2, MOST * 2))};` +
-            ` background-size: 100% 100%; background-repeat: no-repeat; ${back(0)} animation: none; transform: none; filter: none; transform-origin: 50% ${isTop ? 0 : 100}%;` +
+            ` background-size: 100% 100%; background-repeat: no-repeat; ${back(0)} animation: none; transform: none; transform-origin: 50% ${isTop ? 0 : 100}%;` +
             ` transition: background-position ${ms(900)} ease-out, transform ${ms(450)} ease-out, filter ${ms(600)} ease-out; }`,
         `${shape(".over-windows")} { ${back(hidden)} }`,
     ]
     if (mouse === "away") rules.push(`${shape("", ".touched")} { ${back(Math.max(hidden, 0.85))} }`)
     if (mouse === "grow") rules.push(`${shape("", ".touched")} { transform: scale(1.25); }`)
-    if (mouse === "glow") rules.push(`${shape("", ".touched")} { filter: brightness(1.3) drop-shadow(0 0 7px alpha(${palette.peek().primary ?? "white"}, 0.75)); }`)
+    if (mouse !== "glow") rules.push(`${shape("", ".touched")} { filter: none; }`)
+    else rules.push(`${shape("", ".touched")} { filter: brightness(1.3) drop-shadow(0 0 7px alpha(${palette.peek().primary ?? "white"}, 0.75)); }`)
     if (mouse === "swing") {
         for (const side of ["left", "right"]) {
             const degrees = (side === "left") === isTop ? 6 : -6
             rules.push(
-                `${shape("", `.touched.from-${side}`)} { transform: skewX(${degrees}deg); }`,
-                `${shape("", `.released.from-${side}`)} { animation: decor-swing-${edge}-${side} ${ms(3000)} ease-in-out; }`,
+                // It has this class until some time after the mouse left, so it swings out.
+                `${shape("", `.from-${side}`)} { animation: decor-swing-${edge}-${side} ${ms(3000)} ease-in-out; }`,
                 swing(`${edge}-${side}`, degrees),
             )
         }
@@ -74,21 +84,55 @@ export function decorCss(): string {
     return [...new Set(rules)].join("\n")
 }
 
-/** Parts that a style gives a picture, by their place. What was picked for the same place wins. */
+const has = (body: string, property: string) => new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*(?!none)`).test(body)
+
+/** What a style does with a part under the mouse, as the option that is closest to it */
+function effectOf(body: string): DecorPart["mouse"] {
+    if (has(body, "background-position")) return "away"
+    if (has(body, "filter")) return "glow"
+    if (/(?:^|;)\s*transform\s*:\s*scale/.test(body)) return "grow"
+    return has(body, "transform") || has(body, "animation(?:-name)?") ? "swing" : undefined
+}
+
+/** Parts that a style gives a picture, by their place, with the options that are closest to what it does with them */
 export function partsInCss(css: string): Record<string, DecorPart> {
-    const found: Record<string, DecorPart> = {}
+    const found: Record<string, DecorPart & { height?: number }> = {}
+    const effects: { edges: string[]; group?: string; n?: string; isMouse: boolean; body: string }[] = []
     for (const [, selectors, body] of css.replace(/\/\*[^]*?\*\//g, "").matchAll(/(?<![^{};])([^{};]+)\{([^{}]*)\}/g)) {
         for (const selector of selectors.split(",")) {
             const [group, n] = [selector.match(/\.decor-(left|center|right)\b/)?.[1], selector.match(/\.part-([1-6])\b/)?.[1]]
-            if (!group || !n) continue
-            for (const edge of selector.match(/\.(top|bottom)\b/g)?.map((e) => e.slice(1)) ?? ["top", "bottom"]) {
+            const edges = selector.match(/\.(top|bottom)\b/g)?.map((e) => e.slice(1)) ?? ["top", "bottom"]
+            const state = selector.match(/\.(touched|released|over-windows)\b/)?.[1]
+            if (state && /\.decor-shape\b/.test(selector)) effects.push({ edges, group, n, isMouse: state !== "over-windows", body })
+            if (state || !group || !n) continue
+            for (const edge of edges) {
                 const key = `${edge}-${group}-${n}`
                 const image = localPath(body.match(/background(?:-image)?\s*:[^;]*url\(\s*["']?([^"')]+)/)?.[1])
                 const width = Number(body.match(/min-width\s*:\s*(\d+)px/)?.[1])
+                const height = Number(body.match(/min-height\s*:\s*(\d+)px/)?.[1])
                 const space = Number(body.match(/margin\s*:\s*\S+\s+\S+\s+\S+\s+(-?\d+)/)?.[1])
-                found[key] = { ...(found[key] ?? { image: "" }), ...(image && { image }), ...(width && { width }), ...(space && { space }) }
+                found[key] = { ...(found[key] ?? { image: "" }), ...(image && { image }), ...(width && { width }), ...(height && { height }), ...(space && { space }) }
             }
         }
     }
-    return Object.fromEntries(Object.entries(found).filter(([, part]) => part.image))
+    return Object.fromEntries(
+        Object.entries(found).flatMap(([key, { height, ...part }]) => {
+            if (!part.image) return []
+            const [edge, group, n] = placeOf(key)
+            const own = effects.filter((e) => e.edges.includes(edge) && (!e.group || e.group === group) && (!e.n || e.n === n))
+            const mouse = own.filter((e) => e.isMouse).map((e) => effectOf(e.body))
+            const moved = own.filter((e) => !e.isMouse).map((e) => Math.abs(Number(e.body.match(/background-position\s*:\s*\S+\s+(-?\d+)px/)?.[1] ?? 0)))
+            const share = Math.max(0, ...moved) / (height || USUAL_WIDTH)
+            return [
+                [
+                    key,
+                    {
+                        ...part,
+                        mouse: (["away", "glow", "grow", "swing"] as const).find((e) => mouse.includes(e)) ?? "stay",
+                        windows: share > 0.8 ? "hide" : share > 0 ? "half" : "stay",
+                    } satisfies DecorPart,
+                ],
+            ]
+        }),
+    )
 }

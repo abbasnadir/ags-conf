@@ -45,6 +45,7 @@ export const decorParts = mapOf(
             space: between(-400, 2000),
             mouse: oneOf("stay", "away", "swing", "grow", "glow"),
             windows: oneOf("stay", "half", "hide"),
+            hidden: flag,
         },
         ["image"],
     ),
