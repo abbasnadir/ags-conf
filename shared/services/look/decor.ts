@@ -22,11 +22,22 @@ export const [inspecting, setInspecting] = createState(false)
 /** The one that somebody points at in Customize, which has a frame then */
 export const [pointed, setPointed] = createState("")
 
-/** Shows once what a picture does, such as after it was picked in Customize. `windows`: as if windows were open. */
-export const [played, setPlayed] = createState<{ key: string; windows: boolean } | null>(null)
-export const play = (key: string, windows = false) => setPlayed({ key, windows })
+/** What was just changed about a picture in Customize: its size or place, what it does under the mouse, or while windows are open */
+export type Shown = "size" | "mouse" | "windows"
+/** Shows that once on the screen. */
+export const [played, setPlayed] = createState<{ key: string; what: Shown } | null>(null)
+export const play = (key: string, what: Shown) => setPlayed({ key, what })
 
 export const placeOf = (key: string) => key.split("-") as [Edge, Group, string]
+
+/** The bar ends at the right, so there only the space after a picture moves it. */
+export const spaceSide = (group: string) => (group === "right" ? "right" : "left")
+
+/** How wide it can be before it's too high */
+export function mostWidth(path: string) {
+    const [, width, height] = isPicture(path) ? GdkPixbuf.Pixbuf.get_file_info(path) : [null, 0, 0]
+    return width && height ? Math.min(MOST, Math.floor((MOST * width) / height)) : MOST
+}
 
 function sizeOf(path: string, wanted: number) {
     const [, width, height] = GdkPixbuf.Pixbuf.get_file_info(path)
@@ -55,7 +66,7 @@ function rulesOf(key: string, { image, width = USUAL_WIDTH, space = 0, mouse = "
     const ms = (time: number) => `${animated(time).peek()}ms`
     const hidden = { stay: 0, half: 0.5, hide: 1 }[windows]
     const rules = [
-        `.decor.${edge} .decor-${group} .part-${n} { margin-left: ${space}px; }`,
+        `.decor.${edge} .decor-${group} .part-${n} { margin-${spaceSide(group)}: ${space}px; }`,
         // Also takes away what the theme does with this part.
         `${shape()} { min-width: ${size.width}px; min-height: ${size.height}px; background: none; background-image: ${cssUrl(scaledImage(image, MOST * 2, MOST * 2))};` +
             ` background-size: 100% 100%; background-repeat: no-repeat; ${back(0)} animation: none; transform: none; transform-origin: 50% ${isTop ? 0 : 100}%;` +
@@ -113,7 +124,8 @@ export function partsInCss(css: string): Record<string, DecorPart> {
                 const image = localPath(body.match(/background(?:-image)?\s*:[^;]*url\(\s*["']?([^"')]+)/)?.[1])
                 const width = Number(body.match(/min-width\s*:\s*(\d+)px/)?.[1])
                 const height = Number(body.match(/min-height\s*:\s*(\d+)px/)?.[1])
-                const space = Number(body.match(/margin\s*:\s*\S+\s+\S+\s+\S+\s+(-?\d+)/)?.[1])
+                const margins = body.match(/margin\s*:\s*\S+\s+(-?\d+)\S*\s+\S+\s+(-?\d+)/)
+                const space = Number(margins?.[spaceSide(group) === "right" ? 1 : 2])
                 found[key] = { ...(found[key] ?? { image: "" }), ...(image && { image }), ...(width && { width }), ...(height && { height }), ...(space && { space }) }
             }
         }

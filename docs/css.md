@@ -145,7 +145,7 @@ The bars and what's in them. Every item has a name that starts with #item-, wher
 Room for pictures next to a bar, such as plants that hang from it. It's empty until a style uses one of these names, and clicks go
 through it. Give a part a size with min-width and min-height, and a picture with background. The Forest and Panda themes are made with them.
 "Pictures" in Customize > Themes fills the same parts without any CSS, and wins over styles there, except for the ones that come after the main style.
-It also lists the parts of styles. For that it reads the picture, min-width, and the left margin from a rule like `.decor.top .decor-left .part-1 .decor-shape`, and what happens with
+It also lists the parts of styles. For that it reads the picture, min-width, and the left margin (at the right side the right one, as in `margin: 0 34px 0 0`) from a rule like `.decor.top .decor-left .part-1 .decor-shape`, and what happens with
 `.touched` and `.over-windows`. With the first change there, the options replace what the style does with this part, with the effect that is closest to it.
 
 Every other `url()` in the styles of a theme is listed there too, with the name that the part has in the tables here. When somebody picks another picture or deletes it, the

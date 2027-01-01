@@ -9,7 +9,7 @@ import { createComputed, onCleanup } from "gnim"
 import { hstate, json } from "../shared/lib/hyprland"
 import { timeout } from "../shared/lib/util"
 import { decor } from "../shared/services/look/custom-css"
-import { inspecting, PARTS, placeOf as placeOfPart, played, pointed } from "../shared/services/look/decor"
+import { inspecting, PARTS, placeOf as placeOfPart, played, pointed, setPointed } from "../shared/services/look/decor"
 import { popupOpen } from "../shared/services/popups"
 import { animated } from "../shared/settings/animations"
 import { BARS, Edge } from "../shared/settings/bar"
@@ -27,6 +27,8 @@ const RELEASED = 3800
 /** How long a picture shows what it does after that was picked in Customize, and how long its new style takes to get there */
 const PLAYED = 1600
 const PICKED = 300
+/** Until one that was behind the bar is in front of it */
+const OUT = 900
 
 const customizes = popupOpen("settings")
 
@@ -209,8 +211,13 @@ export function Decor({ edge, monitor, bar }: { edge: Edge; monitor: string; bar
                     const m = monitors.find(({ name }) => name === monitor)
                     return clients.some((c) => c.workspace.name === (m?.specialWorkspace.name || m?.activeWorkspace.name))
                 })
+                /** In Customize, a picture comes out from behind the bar while it's changed. Otherwise nobody would see the change. */
+                let isOut = false
+                /** The one where what it does while windows are open was picked last. That stays on the screen, and a click also leaves the row for a moment. */
+                let kept = ""
+                let left = 0
                 const setOverWindows = () => {
-                    if (isOverWindows.peek()) self.add_css_class("over-windows")
+                    if (isOverWindows.peek() && !isOut) self.add_css_class("over-windows")
                     else self.remove_css_class("over-windows")
                     if (usesDecor.peek()) timeout(SETTLED, update)
                 }
@@ -218,20 +225,29 @@ export function Decor({ edge, monitor, bar }: { edge: Edge; monitor: string; bar
                 onCleanup(
                     pointed.subscribe(() => {
                         const [at, group, n] = placeOfPart(pointed.peek())
+                        if (!pointed.peek()) left = Date.now()
+                        else if (pointed.peek() !== kept || Date.now() - left > 1000) kept = ""
+                        isOut = at === edge && !kept
+                        setOverWindows()
                         const place = at === edge ? groups.indexOf(group) * PARTS.length + Number(n) - 1 : -1
                         shapes.forEach((shape, i) => (i === place ? shape.add_css_class("pointed") : shape.remove_css_class("pointed")))
                     }),
                 )
-                onCleanup(customizes.subscribe(() => void follow()))
+                onCleanup(customizes.subscribe(() => (customizes.peek() ? void follow() : setPointed(""))))
                 onCleanup(
                     played.subscribe(() => {
-                        const { key, windows } = played.peek()!
+                        const { key, what } = played.peek()!
                         const [at, group, n] = placeOfPart(key)
                         if (at !== edge) return
-                        timeout(PICKED, () => {
+                        const wasBehind = self.has_css_class("over-windows")
+                        kept = what === "windows" ? key : ""
+                        isOut = !kept && pointed.peek() === key
+                        setOverWindows()
+                        if (what === "size") return
+                        timeout(PICKED + (what === "mouse" && wasBehind ? animated(OUT).peek() : 0), () => {
                             const shape = shapes[groups.indexOf(group) * PARTS.length + Number(n) - 1]
                             const bounds = window() && boundsOf(shape, window()!)
-                            if (windows) {
+                            if (what === "windows") {
                                 self.add_css_class("over-windows")
                                 timeout(PLAYED, setOverWindows)
                             } else if (bounds) void touch(shape, bounds, 0, PLAYED)

@@ -43,11 +43,12 @@ export function SliderRow({
     hint?: string
     option: Option<number>
     min: number
-    max: number
+    max: number | Accessor<number>
     step: number
     format?: (v: number) => string
     visible?: Visible
 }) {
+    const most = () => (typeof max === "number" ? max : max.peek())
     return (
         <Row title={title} hint={hint} visible={visible}>
             <slider
@@ -56,7 +57,7 @@ export function SliderRow({
                 max={max}
                 value={option.get}
                 onChangeValue={(_s, _scroll, v) => {
-                    const value = clamp(Number((Math.round(v / step) * step).toFixed(3)), min, max)
+                    const value = clamp(Number((Math.round(v / step) * step).toFixed(3)), min, most())
                     if (value !== option.peek()) option.set(value)
                     return true
                 }}

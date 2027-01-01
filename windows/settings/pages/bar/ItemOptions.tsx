@@ -14,9 +14,10 @@ import { goBack, goOn } from "../../nav"
 import { ColorRow } from "../../rows/ColorRow"
 import { IconRow } from "../../rows/IconRow"
 import { Chips, ChoiceRow, percent, px, SliderRow, SwitchRow, TextField, TextRow } from "../../rows/controls"
-import { Block, Disclosure, LinkRow, Page, Section } from "../../rows/layout"
+import { Block, Disclosure, LinkRow, Page, Row, Section } from "../../rows/layout"
 import { PartsRow } from "../../rows/lists"
 import { ScopeButton } from "../../rows/ScopeButton"
+import { edgeName, modules, place, slotOf } from "./items"
 
 const ICONS: Partial<Record<BarModule, { fallback: string; icons: string[] }>> = {
     launcher: {
@@ -212,6 +213,15 @@ export function ItemScreen({ id }: { id: BarModule }) {
     )
     return (
         <Page title={label} icon={icon} onBack={goBack}>
+            <Section visible={modules.get((l) => !slotOf(l, id))}>
+                <Row title="This item is hidden" hint="You only see your changes when it's in a bar.">
+                    {(["top", "bottom"] as const).map((edge) => (
+                        <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => place(id, `${edge}-right`)}>
+                            <label label={`Put it in the ${edgeName(edge).toLowerCase()}`} />
+                        </button>
+                    ))}
+                </Row>
+            </Section>
             <Section title="Options">{OwnOptions({ id }) as JSX.Element[]}</Section>
             <Section title="Colors" end={(<ScopeButton id="items" />) as JSX.Element}>
                 <ColorRow title="Color" option={itemOption(id, "color", "")} />

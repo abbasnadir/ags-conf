@@ -2,7 +2,7 @@
 import { Gtk } from "ags/gtk4"
 import { createComputed, For, onCleanup } from "gnim"
 import { decor as decorInUse, stylesInUse } from "../../../../../shared/services/look/custom-css"
-import { Group, PARTS, partsInCss, play, pointed, setPointed, USUAL_WIDTH } from "../../../../../shared/services/look/decor"
+import { Group, PARTS, mostWidth, partsInCss, play, pointed, setPointed, Shown, spaceSide, USUAL_WIDTH } from "../../../../../shared/services/look/decor"
 import { Edge } from "../../../../../shared/settings/bar"
 import { settings } from "../../../../../shared/settings/options"
 import { field, Option } from "../../../../../shared/settings/store"
@@ -76,11 +76,11 @@ function move(key: string, by: -1 | 1) {
     if (other) parts.set({ ...all, [other]: all[key], [key]: all[other] })
 }
 
-/** Shows what was picked, also when it was picked already. */
-function shownAt<T extends string>(key: string, option: Option<T>, windows = false): Option<T> {
+/** Shows a change on the screen, also when the same was picked already. */
+function shownAt<T>(key: string, what: Shown, option: Option<T>): Option<T> {
     const set = (value: T) => {
         option.set(value)
-        if (value !== "stay") play(key, windows)
+        play(key, what)
     }
     return Object.assign(() => option(), { get: option.get, peek: option.peek, set }) as Option<T>
 }
@@ -90,6 +90,8 @@ function Part({ id }: { id: string }) {
     const canMove = (by: number) => merged((all) => row(id, all)[row(id, all).indexOf(id) + by] !== undefined)
     const isOfTheme = inCss((css) => id in css)
     const isTop = id.startsWith("top")
+    const side = spaceSide(id.split("-")[1]) === "right" ? "after" : "before"
+    const width = shownAt(id, "size", field(parts, id, "width", USUAL_WIDTH))
     const shown = (
         <Disclosure title={titleOf(id)} start={(<Preview image={image.get} />) as JSX.Element} end={(<FileName image={image.get} />) as JSX.Element}>
             <Buttons
@@ -102,11 +104,11 @@ function Part({ id }: { id: string }) {
                 <Small icon="arrow_back" tip="Move to the left" sensitive={canMove(-1)} onClicked={() => move(id, -1)} />
                 <Small icon="arrow_forward" tip="Move to the right" sensitive={canMove(1)} onClicked={() => move(id, 1)} />
             </Buttons>
-            <SliderRow title="Width" option={field(parts, id, "width", USUAL_WIDTH)} min={16} max={600} step={2} format={px} />
-            <SliderRow title="Space before it" hint="Below 0, it covers a part of the picture before it." option={field(parts, id, "space", 0)} min={-200} max={800} step={2} format={px} />
+            <SliderRow title="Width" option={width} min={16} max={image.get(mostWidth)} step={2} format={px} />
+            <SliderRow title={`Space ${side} it`} hint={`Below 0, it covers a part of the picture ${side} it.`} option={shownAt(id, "size", field(parts, id, "space", 0))} min={-200} max={800} step={2} format={px} />
             <ChoiceRow
                 title="When the mouse is on it"
-                option={shownAt(id, field<NonNullable<DecorPart["mouse"]>>(parts, id, "mouse", "stay"))}
+                option={shownAt(id, "mouse", field<NonNullable<DecorPart["mouse"]>>(parts, id, "mouse", "stay"))}
                 options={[
                     { id: "stay", label: "Nothing" },
                     { id: "away", label: "Moves away" },
@@ -118,7 +120,7 @@ function Part({ id }: { id: string }) {
             <ChoiceRow
                 title="While windows are open"
                 hint={isTop ? "It moves up behind the bar." : "It moves down behind the bar."}
-                option={shownAt(id, field<NonNullable<DecorPart["windows"]>>(parts, id, "windows", "stay"), true)}
+                option={shownAt(id, "windows", field<NonNullable<DecorPart["windows"]>>(parts, id, "windows", "stay"))}
                 options={[
                     { id: "stay", label: "Stays" },
                     { id: "half", label: "Half hidden" },

@@ -62,7 +62,7 @@ export type Swap = { image?: string; hidden?: boolean }
 export type DecorPart = {
     image: string
     width?: number
-    /** Before it, less than 0 = over the one before */
+    /** Before it, or after it at the right side. Less than 0 = over the one there */
     space?: number
     mouse?: "stay" | "away" | "swing" | "grow" | "glow"
     /** While windows are open */
