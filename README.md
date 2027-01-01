@@ -323,10 +323,9 @@ The pictures of the Forest and Panda themes are made from photos of other people
 recolor their photos:
 
 - Panda: [A Happy Panda](https://commons.wikimedia.org/wiki/File:A_Happy_Panda.jpg) by Ashley98lee,
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and
-  [Giant panda on a white background](https://commons.wikimedia.org/wiki/File:Giant_panda_on_a_white_background.png) by Harald and
-  [Kyoto](https://commons.wikimedia.org/wiki/File:Kyoto_%2853854318461%29.jpg) by David Lee, both
-  [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The bamboo is made from
+  [Bamboo](https://openclipart.org/171673/bamboo) by cyberscooty, and the small panda is
+  [Cartoon Panda And Bamboo](https://openclipart.org/263871/cartoon-panda-and-bamboo) by GDJ, both in the public domain
 - Forest: [Bleeding Fairy Helmet](https://commons.wikimedia.org/wiki/File:Bleeding_Fairy_Helmet_-_Flickr_-_treegrow.jpg) by Katja
   Schulz, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), and
   [Group of Mycena inclinata fungi](https://commons.wikimedia.org/wiki/File:Group_of_Mycena_inclinata_fungi.jpg) by Albarubescens,

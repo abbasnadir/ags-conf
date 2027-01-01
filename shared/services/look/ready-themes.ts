@@ -1,11 +1,11 @@
 // Ready-made themes. Each has a folder in assets/themes, laid out like the ones of your own themes, see theme-folders.ts:
 //
-//   theme.json        its name, its order in the list, and the colors and wallpaper for dark and light
+//   theme.json        its name, its order in the list, and the colors and wallpaper for dark and light. `look` can have values of other options
 //   style.css         only for those with more than colors
 //   pictures/         the wallpapers, and what the style uses
 //   attribution.txt   who made the pictures
 import Gio from "gi://Gio"
-import { line, matching, number, shape } from "../../lib/check"
+import { line, mapOf, matching, number, shape } from "../../lib/check"
 import { ColorOverrides, ColorRole, hexToHsl, invertOverrides } from "../../lib/color"
 import { parseJson } from "../../lib/own-file"
 import { readyFolders, readyStyle, READY_THEME_FOLDER } from "../../lib/pictures"
@@ -15,12 +15,12 @@ import { Look } from "../../settings/types"
 
 type Mode = "dark" | "light"
 export type ThemeVersion = { colors: ColorOverrides; wallpaper: string }
-/** `folder` is its name in assets/themes, and `style` the same when it has a style.css, or else "". */
-export type ReadyTheme = { name: string; folder: string; style: string } & Record<Mode, ThemeVersion>
+/** `look` is what it says about other options. `folder` is its name in assets/themes, and `style` the same when it has a style.css, or else "". */
+export type ReadyTheme = { name: string; folder: string; style: string; look: Look } & Record<Mode, ThemeVersion>
 
 const version = shape<ThemeVersion>({ colors: overrides, wallpaper: matching(/^pictures\/[^/]+$/) }, ["colors", "wallpaper"])
-const checkData = shape<{ name: string; order: number; versions: Record<Mode, ThemeVersion> }>(
-    { name: line, order: number, versions: shape<Record<Mode, ThemeVersion>>({ dark: version, light: version }, ["dark", "light"]) },
+const checkData = shape<{ name: string; order: number; look?: Look; versions: Record<Mode, ThemeVersion> }>(
+    { name: line, order: number, look: mapOf(line, (v) => v), versions: shape<Record<Mode, ThemeVersion>>({ dark: version, light: version }, ["dark", "light"]) },
     ["name", "order", "versions"],
 )
 
@@ -33,7 +33,7 @@ function read(folder: string) {
     }
     const at = (v: ThemeVersion) => ({ ...v, wallpaper: `${path}/${v.wallpaper}` })
     const { dark, light } = data.versions
-    return [{ order: data.order, theme: { name: data.name, folder, style: readyStyle(folder) ?? "", dark: at(dark), light: at(light) } }]
+    return [{ order: data.order, theme: { name: data.name, folder, style: readyStyle(folder) ?? "", look: data.look ?? {}, dark: at(dark), light: at(light) } }]
 }
 
 export const READY_THEMES: ReadyTheme[] = readyFolders()
@@ -42,10 +42,11 @@ export const READY_THEMES: ReadyTheme[] = readyFolders()
     .map((t) => t.theme)
 
 /** What it changes in one mode */
-export const readyLook = ({ style }: ReadyTheme, { colors, wallpaper }: ThemeVersion): Look => ({
+export const readyLook = ({ style, look }: ReadyTheme, { colors, wallpaper }: ThemeVersion): Look => ({
     "theme.style": style,
     // Pictures and colors for single parts would hide those of the theme.
     ...(style ? { "theme.pictures": {}, "theme.decor": {} } : {}),
+    ...look,
     "theme.source": "color",
     "theme.seed": colors.primary,
     "theme.overrides": colors,

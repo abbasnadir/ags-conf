@@ -85,7 +85,7 @@ A new folder in `assets/themes`, and nothing else. The shell finds it at the nex
 
 | File | What is in it |
 | --- | --- |
-| `theme.json` | Name, order in the list, and the colors and wallpaper for dark and for light. Copy one from another theme |
+| `theme.json` | Name, order in the list, and the colors and wallpaper for dark and for light. `look` can have values of other options too, such as `"theme.barOpacity": 0.9`. Copy one from another theme |
 | `pictures/` | Both wallpapers, and what `style.css` uses. No two themes may have a wallpaper with the same name |
 | `style.css` | Only when it is more than colors, see [styling.md](styling.md#styles-that-are-not-in-styles) |
 | `attribution.txt` | Who made the pictures |

@@ -1,25 +1,36 @@
-/* The Panda theme: a happy panda on white. The bottom bar is made of bamboo canes, and a few are taller than the bar and step
-   back from the mouse. A small panda walks on it and grows when the mouse comes. The clock has the ears of a panda, and
-   twigs of bamboo hang from the top bar. The pictures are twice as big as they are shown.
-   attribution.txt says who took the photos. */
+/* The Panda theme: a happy panda on white. Behind the bottom bar there is a bamboo forest. Most of its tips only reach into the
+   bar, and a few are taller and step back from the mouse. A small panda sits on the bar and grows when the mouse comes. The clock
+   has the ears of a panda, and twigs of bamboo hang from the top bar. The pictures are twice as big as they are shown.
+   attribution.txt says who made them. */
 
 /* --- bars */
 
+/* The tall canes go on behind the bar, at the same places as above it. */
 .bar.bottom {
-    background-image: url("pictures/canes.png");
-    background-size: 512px 60px;
-    background-repeat: repeat-x;
+    background-image:
+        url("pictures/cane-1-base.png"),
+        url("pictures/cane-2-base.png"),
+        url("pictures/cane-3-base.png"),
+        url("pictures/cane-4-base.png"),
+        url("pictures/cane-5-base.png"),
+        url("pictures/canes.png");
+    background-position: 82px 0, 142px 0, 297px 0, 467px 0, 523px 0, 0 100%;
+    background-size: 20px 80px, 16px 80px, 18px 80px, 14px 80px, 18px 80px, auto 100%;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat-x;
 }
+
 /* Icons and text stay readable on the canes. */
 .bar.bottom .minimap,
 .bar.bottom .bar-group:not(.clock),
 .bar.bottom .bar-button:not(:hover):not(.active) {
     background-color: alpha(var(--surface-container), 0.85);
 }
+
 .bar.bottom {
     text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 5px var(--surface), 0 0 7px var(--surface);
     -gtk-icon-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 5px var(--surface), 0 0 7px var(--surface);
 }
+
 .bar.bottom .minimap,
 .bar.bottom .workspace-number,
 .bar.bottom .active .workspace-pill.number,
@@ -27,35 +38,49 @@
     text-shadow: none;
     -gtk-icon-shadow: none;
 }
+
 .bar.islands {
     background: none;
 }
 
-/* --- the clock: a white face with ears, stretched as far as the time needs */
+/* --- the clock: the head of a panda, which gets wider with the time. The white behind the picture closes the
+   gaps between its parts */
 
 .clock,
 .clock:hover,
 .clock.active {
-    background: none;
-    background-color: white;
-    background-clip: content-box;
+    background: white;
+    background-clip: padding-box;
+    border-style: solid;
+    border-color: transparent;
+    border-radius: 999px;
     border-image-source: url("pictures/head.png");
-    border-image-slice: 30 72 6 72;
-    border-image-width: 15px 36px 3px 36px;
+    border-image-slice: 43 48 43 48;
     border-image-repeat: stretch;
-    padding: 14px 26px 1px;
+    padding: 1px 22px 0;
+    /* The ears are black, and the bar can be too. */
+    filter: drop-shadow(0 0 1px alpha(white, 0.9));
 }
+
 .bar.top .bar-group.clock {
-    min-height: calc(var(--bar-group-top) - 15px);
+    min-height: calc(var(--bar-group-top) * 0.89 - 1px);
+    border-width: calc(var(--bar-group-top) * 0.09) calc(var(--bar-group-top) * 0.1) calc(var(--bar-group-top) * 0.02);
+    border-image-width: calc(var(--bar-group-top) * 0.5) calc(var(--bar-group-top) * 0.56);
 }
+
 .bar.bottom .bar-group.clock {
-    min-height: calc(var(--bar-group-bottom) - 15px);
+    min-height: calc(var(--bar-group-bottom) * 0.89 - 1px);
+    border-width: calc(var(--bar-group-bottom) * 0.09) calc(var(--bar-group-bottom) * 0.1) calc(var(--bar-group-bottom) * 0.02);
+    border-image-width: calc(var(--bar-group-bottom) * 0.5) calc(var(--bar-group-bottom) * 0.56);
 }
+
 .clock .clock-time {
-    color: #1b1f19;
+    color: #0f120e;
+    font-weight: 700;
 }
+
 .clock .clock-date {
-    color: #55604b;
+    color: #35860f;
 }
 
 /* --- bamboo and the panda */
@@ -66,32 +91,35 @@
     background-position: 0 0;
     transition: background-position 700ms cubic-bezier(0.3, 0.9, 0.4, 1), transform 350ms cubic-bezier(0.3, 1.4, 0.5, 1);
 }
-/* Without a bar below them, they stand on the edge of the screen. */
-.decor.bottom.islands .decor-front {
-    margin-bottom: calc(-8px - var(--bar-group-bottom));
-}
+
 .decor.top .decor-parts {
     padding: 0 0 26px;
 }
+
 .decor.top .decor-shape {
     transform-origin: 50% 0;
 }
+
 .decor.top .decor-left .part-1 {
     margin: 0 0 0 52px;
 }
+
 .decor.top .decor-left .part-1 .decor-shape {
     min-width: 32px;
     min-height: 100px;
     background-image: url("pictures/leaves-2.png");
 }
+
 .decor.top .decor-right .part-1 .decor-shape {
     min-width: 38px;
     min-height: 140px;
     background-image: url("pictures/leaves-1.png");
 }
+
 .decor.top .decor-right .part-2 {
     margin: 0 34px 0 6px;
 }
+
 .decor.top .decor-right .part-2 .decor-shape {
     min-width: 32px;
     min-height: 100px;
@@ -102,69 +130,160 @@
 .decor.top .touched.from-left .decor-shape {
     animation: swing-left 2000ms ease-in-out;
 }
+
 .decor.top .touched.from-right .decor-shape {
     animation: swing-right 2000ms ease-in-out;
 }
+
 @keyframes swing-left {
-    20% { transform: rotate(-7deg); }
-    50% { transform: rotate(5deg); }
-    78% { transform: rotate(-2deg); }
-}
-@keyframes swing-right {
-    20% { transform: rotate(7deg); }
-    50% { transform: rotate(-5deg); }
-    78% { transform: rotate(2deg); }
+    20% {
+        transform: rotate(-7deg);
+    }
+
+    50% {
+        transform: rotate(5deg);
+    }
+
+    78% {
+        transform: rotate(-2deg);
+    }
 }
 
-/* The canes continue the ones in the bar. */
+@keyframes swing-right {
+    20% {
+        transform: rotate(7deg);
+    }
+
+    50% {
+        transform: rotate(-5deg);
+    }
+
+    78% {
+        transform: rotate(2deg);
+    }
+}
+
+/* They go on in the bar, see above. */
 .decor.bottom .decor-left .part-1 {
-    margin: 0 0 0 65px;
+    margin: 0 0 0 36px;
 }
+
 .decor.bottom .decor-left .part-1 .decor-shape {
-    min-width: 61px;
-    min-height: 150px;
-    background-image: url("pictures/group-1.png");
+    min-width: 112px;
+    min-height: 190px;
+    background-image: url("pictures/cane-1.png");
+    transition-duration: 900ms;
 }
+
 .decor.bottom .decor-left .part-2 {
-    margin: 0 0 0 180px;
+    margin: 0 0 0 -43px;
 }
+
 .decor.bottom .decor-left .part-2 .decor-shape {
-    min-width: 40px;
-    min-height: 120px;
-    background-image: url("pictures/group-2.png");
+    min-width: 90px;
+    min-height: 126px;
+    background-image: url("pictures/cane-2.png");
+    transition-duration: 650ms;
 }
+
+.decor.bottom .decor-left .part-3 {
+    margin: 0 0 0 57px;
+}
+
+.decor.bottom .decor-left .part-3 .decor-shape {
+    min-width: 108px;
+    min-height: 158px;
+    background-image: url("pictures/cane-3.png");
+    transition-duration: 800ms;
+}
+
+.decor.bottom .decor-left .part-4 {
+    margin: 0 0 0 72px;
+}
+
+.decor.bottom .decor-left .part-4 .decor-shape {
+    min-width: 84px;
+    min-height: 104px;
+    background-image: url("pictures/cane-4.png");
+    transition-duration: 600ms;
+}
+
+.decor.bottom .decor-left .part-5 {
+    margin: 0 0 0 -32px;
+}
+
+.decor.bottom .decor-left .part-5 .decor-shape {
+    min-width: 96px;
+    min-height: 142px;
+    background-image: url("pictures/cane-5.png");
+    transition-duration: 750ms;
+}
+
 .decor.bottom .decor-right .part-1 {
-    margin: 0 44px 0 0;
+    margin: 0 24px 0 0;
 }
+
 .decor.bottom .decor-right .part-1 .decor-shape {
-    min-width: 130px;
-    min-height: 71px;
+    min-width: 135px;
+    min-height: 108px;
     background-image: url("pictures/panda.png");
     transform-origin: 50% 100%;
-    /* Its legs are black, and windows can be too. */
-    filter: drop-shadow(0 0 1px alpha(white, 0.7));
+    /* It is black and white, and so can be what is behind it. */
+    filter: drop-shadow(0 0 1px alpha(white, 0.7)) drop-shadow(0 0 2px alpha(#27402f, 0.45));
 }
 
-/* The canes step back into the bar from the mouse, and halfway while there are windows. */
+/* The twigs and canes step back halfway while there are windows. */
 .decor.top.over-windows .decor-right .part-1 .decor-shape {
     background-position: 0 -70px;
 }
+
 .decor.top.over-windows .decor-left .part-1 .decor-shape,
 .decor.top.over-windows .decor-right .part-2 .decor-shape {
     background-position: 0 -50px;
 }
-.decor.bottom.over-windows .decor-left .part-1 .decor-shape,
+
+.decor.bottom.over-windows .decor-left .part-1 .decor-shape {
+    background-position: 0 56px;
+}
+
 .decor.bottom.over-windows .decor-left .part-2 .decor-shape {
-    background-position: 0 50px;
+    background-position: 0 34px;
 }
+
+.decor.bottom.over-windows .decor-left .part-3 .decor-shape {
+    background-position: 0 45px;
+}
+
+.decor.bottom.over-windows .decor-left .part-4 .decor-shape {
+    background-position: 0 26px;
+}
+
+.decor.bottom.over-windows .decor-left .part-5 .decor-shape {
+    background-position: 0 39px;
+}
+
+/* From the mouse, only the tips of the canes stay. */
 .decor.bottom .decor-left .part-1.touched .decor-shape {
-    background-position: 0 125px;
+    background-position: 0 112px;
 }
+
 .decor.bottom .decor-left .part-2.touched .decor-shape {
-    background-position: 0 100px;
+    background-position: 0 68px;
+}
+
+.decor.bottom .decor-left .part-3.touched .decor-shape {
+    background-position: 0 90px;
+}
+
+.decor.bottom .decor-left .part-4.touched .decor-shape {
+    background-position: 0 52px;
+}
+
+.decor.bottom .decor-left .part-5.touched .decor-shape {
+    background-position: 0 78px;
 }
 
 /* The small panda grows. */
 .decor.bottom .decor-right .part-1.touched .decor-shape {
-    transform: scale(1.4);
+    transform: scale(1.25);
 }

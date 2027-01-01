@@ -360,7 +360,7 @@ export function newerReady({ original }: FolderTheme): ReadyTheme | null {
     const ready = original?.from && READY_THEMES.find((t) => t.folder === original.from)
     if (!ready) return null
     const now = readyOriginal(ready)
-    return same(original.files, now.files) && same(original.versions, now.versions) ? null : ready
+    return same(original.files, now.files) && same(original.versions, now.versions) && same(original.look, now.look) ? null : ready
 }
 
 const folderOf = (theme: FolderTheme | undefined) => (theme ? sharedPath(theme.place) : null)

@@ -1,24 +1,31 @@
 {
   "name": "Panda",
   "order": 2,
+  "look": {
+    "theme.barOpacity": 0.97,
+    "battery.colors": "theme",
+    "batteryStrip.strength": 0.18
+  },
   "versions": {
     "dark": {
       "colors": {
-        "primary": "#aed67c",
-        "secondary": "#7f9f5c",
-        "tertiary": "#f0a8b4",
-        "surface": "#27402f",
-        "on_surface": "#f3f7ec"
+        "primary": "#8fe03c",
+        "secondary": "#d7f5bd",
+        "tertiary": "#c2f08c",
+        "surface": "#0e110d",
+        "on_surface": "#ffffff",
+        "container": "#171d13"
       },
       "wallpaper": "pictures/panda.jpg"
     },
     "light": {
       "colors": {
-        "primary": "#4b7528",
-        "secondary": "#7c9a58",
-        "tertiary": "#c4526e",
-        "surface": "#fbfcf5",
-        "on_surface": "#20251d"
+        "primary": "#35860f",
+        "secondary": "#5fae2a",
+        "tertiary": "#1f6b0a",
+        "surface": "#ffffff",
+        "on_surface": "#0f120e",
+        "container": "#ecf8e0"
       },
       "wallpaper": "pictures/panda-light.jpg"
     }

@@ -194,6 +194,8 @@ export function Decor({ edge, monitor, bar }: { edge: Edge; monitor: string; bar
                 }
                 setOverWindows()
                 onCleanup(isOverWindows.subscribe(setOverWindows))
+                // Another shape of the bar replaces all classes.
+                onCleanup(BARS[edge].style.get.subscribe(() => timeout(0, setOverWindows)))
                 const shown = createComputed(() => {
                     const m = hstate().monitors.find(({ name }) => name === monitor)
                     return `${m?.activeWorkspace.name} ${m?.specialWorkspace.name}`
