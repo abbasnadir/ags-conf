@@ -39,6 +39,12 @@
     margin-bottom: calc(0px - var(--bar-height-bottom));
 }
 
+// Its row in Customize is under the mouse.
+.decor-shape.pointed {
+    outline: 2px dashed c(primary);
+    outline-offset: -2px;
+}
+
 .bar-group {
     @include reset-button;
     background-color: ca(surface-container, 0.82);

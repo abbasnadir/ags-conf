@@ -11,6 +11,8 @@ const ALIASES: Record<string, string> = {
     personalization: "theme",
     personalisation: "theme",
     wallpaper: "theme/wallpaper",
+    pictures: "theme/pictures",
+    "theme/decor": "theme/pictures",
     music: "windows/media",
     ai: "windows/ai",
     notifications: "windows/notifications",

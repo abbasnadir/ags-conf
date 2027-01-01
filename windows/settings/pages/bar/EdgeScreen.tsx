@@ -57,7 +57,7 @@ export function EdgeScreen({ edge }: { edge: Edge }) {
             </Section>
             <SurfaceRows id={edge} />
             <Section>
-                <LinkRow title="Pictures next to the bars" icon="potted_plant" onClicked={() => goOn("theme/decor")} />
+                <LinkRow title="All pictures" hint="Also those next to the bars" icon="image" onClicked={() => goOn("theme/pictures")} />
                 <Row title={`Make the ${edgeName(other).toLowerCase()} look the same`}>
                     <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => (copy(edge, other), tell(`The ${edgeName(other).toLowerCase()} looks the same now`))}>
                         <label label="Copy" />

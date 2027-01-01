@@ -4,6 +4,7 @@ Nothing open. Add new points here.
 
 # Done
 
+- [x] **One screen for all pictures**, by where you see them, also for those that the CSS of a theme draws.
 - [x] **Pictures next to the bars without CSS**, in the same places that Forest and Panda use.
 - [x] **Copies of ready-made themes can be updated** when the ready-made one has changed.
 - [x] **Editing a ready-made theme asks first** if you want to make a copy.

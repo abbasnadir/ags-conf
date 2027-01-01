@@ -71,7 +71,7 @@ export function SurfaceRows({ id, name, folded = false }: { id: Surface; name?: 
                 />
                 <SliderRow title="Opacity" option={options.opacity} min={isWindow ? 0.3 : 0} max={1} step={0.01} format={percent} />
                 {id === "ai" && <SwitchRow title="Blur what's behind it" hint="You only see the blur when the opacity is below 100%." option={settings.ai.look.blur} />}
-                <ImageRow title="Picture" options={options} />
+                <ImageRow title="Picture" id={id} options={options} />
             </Section>
             <Section folded title={title("corners, border and text")}>
                 <SliderRow

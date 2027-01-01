@@ -167,9 +167,10 @@ single option. Until the shell restarts, it opens again where you left it.
   - **Some things are the same in all themes**: what is in the bars and the sidebar, text size, clock format, names of workspaces, and everything that
     isn't about the look. "What changes with the theme" moves groups such as colors, wallpaper, font or the lock screen from one side to the other, and so does
     the small "This theme" button next to them.
-  - **Pictures next to the bars**: plants, characters or anything else that hangs from the top bar or stands on the bottom one. They can swing, grow, light up or
-    move away from the mouse, and draw back while windows are open. What you pick is shown right away. The pictures of Forest, Panda and other themes
-    have the same options there, and the round arrow brings them back as they came.
+  - **Pictures** lists every picture of the theme by where you see it: desktop and lock screen, hanging from the top bar, standing on the bottom one, and in the
+    bars, windows and sidebar. You can change, delete and add them there, also those that come with a theme, and the round arrow brings those back as they came.
+    The ones next to the bars can swing, grow, light up or move away from the mouse, and draw back while windows are open. Point at one in the list to see a
+    frame around it on the screen.
   - **The pencil** on a theme opens what is in it: CSS, pictures and fonts. For a ready-made theme, it first asks if you want to edit a copy. When a ready-made theme changes with an
     update of the shell, you can update your copies of it too, and keep what you changed. CSS can also be on for all themes. The editor has a searchable list of
     every class, and examples to copy from, with the CSS of the Forest and Panda themes. "Inspect CSS" shows the

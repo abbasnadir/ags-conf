@@ -55,6 +55,9 @@ export type SurfaceLook = {
     shadow?: boolean
 }
 
+/** What is instead of a picture that the CSS of a theme draws */
+export type Swap = { image?: string; hidden?: boolean }
+
 /** One picture next to a bar, which hangs from the top one or stands on the bottom one. In pixels */
 export type DecorPart = {
     image: string

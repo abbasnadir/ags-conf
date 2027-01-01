@@ -13,8 +13,8 @@ const named = (prefix: string, names: string) => names.split(" ").map((name) => 
 export const GROUPS: Group[] = [
     { id: "colors", label: "Colors", icon: "palette", usual: "theme", keys: named("theme", "scheme source seed overrides") },
     { id: "wallpaper", label: "Wallpaper", icon: "wallpaper", usual: "theme", keys: ["wallpaper.current"] },
-    { id: "backgrounds", label: "Backgrounds", icon: "gradient", hint: "Of windows, bars and the sidebar", usual: "theme", keys: ["theme.pictures", "theme.panelOpacity"] },
-    { id: "decor", label: "Pictures next to the bars", icon: "potted_plant", usual: "theme", keys: ["theme.decor"] },
+    { id: "backgrounds", label: "Backgrounds", icon: "gradient", hint: "Of windows, bars and the sidebar", usual: "theme", keys: ["theme.pictures", "theme.swapped", "theme.panelOpacity"] },
+    { id: "decor", label: "Pictures next to the bars", icon: "image", usual: "theme", keys: ["theme.decor"] },
     { id: "shape", label: "Rounded corners", icon: "rounded_corner", usual: "theme", keys: ["theme.roundness", "corners.enabled", "corners.radius"] },
     { id: "font", label: "Font of the shell", icon: "text_fields", usual: "theme", keys: named("theme", "font fontWeight fontItalic") },
     {

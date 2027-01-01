@@ -19,6 +19,9 @@ const AROUND = 26
 /** While somebody points at parts of the shell to find their names. Then pictures stay under the mouse. */
 export const [inspecting, setInspecting] = createState(false)
 
+/** The one that somebody points at in Customize, which has a frame then */
+export const [pointed, setPointed] = createState("")
+
 /** Shows once what a picture does, such as after it was picked in Customize. `windows`: as if windows were open. */
 export const [played, setPlayed] = createState<{ key: string; windows: boolean } | null>(null)
 export const play = (key: string, windows = false) => setPlayed({ key, windows })

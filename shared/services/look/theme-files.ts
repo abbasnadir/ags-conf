@@ -562,15 +562,27 @@ export const addFile = (theme: FolderTheme, path: string, kind: Kind) =>
         return name
     })
 
+const isInStyles = (theme: FolderTheme, text: string) => {
+    const styles = stylesOf(theme).map((id) => styleText(id).toLowerCase())
+    return [text, encodeURI(text)].some((t) => styles.some((css) => css.includes(t.toLowerCase())))
+}
+
+/** Why a picture has to stay in a theme, or "" when nothing uses it */
+export function pictureUse(theme: FolderTheme, name: string): string {
+    const title = GLib.path_get_basename(name)
+    const used = new Set([theme.versions?.dark.wallpaper, theme.versions?.light.wallpaper])
+    for (const look of [theme.look, lookIn("dark"), lookIn("light")]) withPictures(look, (p) => (used.add(p), p))
+    if (used.has(name)) return `This theme uses “${title}” as a background or next to a bar, so it has to stay`
+    if (used.has(themeFile(theme, name) ?? "")) return `“${title}” is on your screen now, as a background or next to a bar. Choose another picture there first`
+    return isInStyles(theme, title) ? `A style of this theme uses “${title}”. Take the picture out of the style first` : ""
+}
+
 /** Takes a picture or a font out of a theme, but not one that the theme or the screen needs. Returns whether it's in the trash now. */
 export const removeFile = ({ place }: FolderTheme, name: string) =>
     inTurn(async () => {
         const theme = themeIn(place)
         const path = theme && themeFile(theme, name)
         if (!theme || !path) throw new ThemeError("This file doesn't exist anymore")
-        const title = GLib.path_get_basename(name)
-        const styles = stylesOf(theme).map((id) => styleText(id).toLowerCase())
-        const isInStyle = (text: string) => [text, encodeURI(text)].some((t) => styles.some((css) => css.includes(t.toLowerCase())))
         const refuse = (why: string) => {
             throw new ThemeError(why)
         }
@@ -580,13 +592,10 @@ export const removeFile = ({ place }: FolderTheme, name: string) =>
             const { clockFont } = settings.lock
             const chosen = [theme.look["theme.font"], theme.look["lock.clockFont"], font.peek(), clockFont.peek()].map(String)
             if (families.some((f) => chosen.some((c) => isSameFont(c, f)))) refuse(`“${families[0]}” is the font of this theme or of the shell. Choose another font first`)
-            if (families.some(isInStyle)) refuse(`A style of this theme uses “${families[0]}”. Take the font out of the style first`)
+            if (families.some((f) => isInStyles(theme, f))) refuse(`A style of this theme uses “${families[0]}”. Take the font out of the style first`)
         } else {
-            const used = new Set([theme.versions?.dark.wallpaper, theme.versions?.light.wallpaper])
-            for (const look of [theme.look, lookIn("dark"), lookIn("light")]) withPictures(look, (p) => (used.add(p), p))
-            if (used.has(name)) refuse(`This theme uses “${title}” as a background or next to a bar, so it has to stay`)
-            if (used.has(path)) refuse(`“${title}” is on your screen now, as a background or next to a bar. Choose another picture there first`)
-            if (isInStyle(title)) refuse(`A style of this theme uses “${title}”. Take the picture out of the style first`)
+            const why = pictureUse(theme, name)
+            if (why) refuse(why)
         }
         let isInTrash = false
         if (!changeTheme(place, () => (isInTrash = toTrash(path)))) refuse(`The shell can't change “${titleOf(theme)}”`)

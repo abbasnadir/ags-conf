@@ -114,7 +114,7 @@ there and keeps the checksum of what was allowed, and `theme-files.ts` saves, co
 `changeTheme()`, or `changeStyles()` for CSS, which renew the checksum, or the shell asks the user about their own change. A look only gets to paths
 through `folderLook()` in `active-theme.ts`, and the styles go through `safe-css.ts`, which only takes pictures of the same folder.
 Fonts of themes aren't installed: `theme-fonts.ts` finds them for the lock screen, the login screen and new themes.
-An option with a picture also needs a place in `withPictures()`. A theme from somebody else has `original` in its `theme.json`, with the values and the checksums of the files that
+An option with a picture also needs a place in `withPictures()`. Pictures that are only in the CSS of a theme are changed with `theme.swapped`, see `css-pictures.ts`. A theme from somebody else has `original` in its `theme.json`, with the values and the checksums of the files that
 came with it. `updateShared()` finds out from that what the user changed. A theme that was made of a ready-made one has the same with `from`, and
 `updateFromReady()` brings it up to date after the shell got a newer version of that one.
 

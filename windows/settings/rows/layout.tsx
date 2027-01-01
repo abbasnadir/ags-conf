@@ -155,16 +155,20 @@ export function Section({
 export function Row({
     title,
     hint,
+    start,
     visible = true,
     children,
 }: {
     title: Text
     hint?: Text
+    /** shown before the title */
+    start?: JSX.Element
     visible?: Visible
     children?: Child | Child[]
 }) {
     return (
-        <box class="settings-row" spacing={16} visible={visible}>
+        <box class="settings-row" spacing={start ? 12 : 16} visible={visible}>
+            {start}
             <Texts title={title} hint={hint} />
             {children as JSX.Element}
         </box>
@@ -196,6 +200,7 @@ export function LinkRow({
     title,
     hint,
     icon,
+    start,
     changed,
     visible = true,
     onClicked,
@@ -203,6 +208,8 @@ export function LinkRow({
     title: Text
     hint?: Text
     icon?: string
+    /** shown before the title instead of an icon */
+    start?: JSX.Element
     /** marks it with a dot */
     changed?: Accessor<boolean>
     visible?: Visible
@@ -213,6 +220,7 @@ export function LinkRow({
             <button class="disclosure" hexpand onClicked={onClicked}>
                 <box spacing={12}>
                     {icon && <Icon name={icon} size={20} class="dim" />}
+                    {start}
                     <Texts title={title} hint={hint} />
                     {changed && <box class="changed-dot" valign={Gtk.Align.CENTER} tooltipText="Changed" visible={changed} />}
                     <Icon name="chevron_right" size={20} class="dim" />
@@ -226,6 +234,7 @@ export function LinkRow({
 export function Disclosure({
     title,
     hint,
+    start,
     end,
     visible = true,
     onOpen,
@@ -233,6 +242,8 @@ export function Disclosure({
 }: {
     title: Text
     hint?: Text
+    /** shown before the title */
+    start?: JSX.Element
     /** shown on the right while folded */
     end?: JSX.Element
     onOpen?: () => void
@@ -244,7 +255,8 @@ export function Disclosure({
     return (
         <box class="settings-row" orientation={Gtk.Orientation.VERTICAL} visible={visible}>
             <button class="disclosure" onClicked={() => change(!open.peek())}>
-                <box spacing={10}>
+                <box spacing={start ? 12 : 10}>
+                    {start}
                     <Texts title={title} hint={hint} />
                     {end}
                     <Icon name={open((o) => (o ? "expand_less" : "expand_more"))} size={20} class="dim" />

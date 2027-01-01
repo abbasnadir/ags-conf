@@ -98,7 +98,7 @@ const queueUpdate = debounce(1500, () => {
 
 export function initPictures() {
     const { theme, wallpaper, lock } = settings
-    for (const o of [wallpaper.current, lock.picture, theme.surfaces, theme.decor]) o.get.subscribe(queueUpdate)
+    for (const o of [wallpaper.current, lock.picture, theme.surfaces, theme.decor, theme.swapped]) o.get.subscribe(queueUpdate)
     // Also when one was edited
     wallpapers.subscribe(queueUpdate)
     linkAnswers.subscribe(queueUpdate)

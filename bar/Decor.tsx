@@ -9,7 +9,7 @@ import { createComputed, onCleanup } from "gnim"
 import { hstate, json } from "../shared/lib/hyprland"
 import { timeout } from "../shared/lib/util"
 import { decor } from "../shared/services/look/custom-css"
-import { inspecting, PARTS, placeOf as placeOfPart, played } from "../shared/services/look/decor"
+import { inspecting, PARTS, placeOf as placeOfPart, played, pointed } from "../shared/services/look/decor"
 import { popupOpen } from "../shared/services/popups"
 import { animated } from "../shared/settings/animations"
 import { BARS, Edge } from "../shared/settings/bar"
@@ -215,6 +215,13 @@ export function Decor({ edge, monitor, bar }: { edge: Edge; monitor: string; bar
                     if (usesDecor.peek()) timeout(SETTLED, update)
                 }
                 setOverWindows()
+                onCleanup(
+                    pointed.subscribe(() => {
+                        const [at, group, n] = placeOfPart(pointed.peek())
+                        const place = at === edge ? groups.indexOf(group) * PARTS.length + Number(n) - 1 : -1
+                        shapes.forEach((shape, i) => (i === place ? shape.add_css_class("pointed") : shape.remove_css_class("pointed")))
+                    }),
+                )
                 onCleanup(customizes.subscribe(() => void follow()))
                 onCleanup(
                     played.subscribe(() => {

@@ -26,13 +26,14 @@ import {
     panel,
     shortcutKeys,
     surfaces,
+    swaps,
     tasks,
     workspaceAnimation,
     workspaces,
     workspaceStyle,
 } from "./schema"
 import { finishLoading, opt, optIn, ownFile } from "./store"
-import { Changes, DecorPart, Scope, Surface, SurfaceLook } from "./types"
+import { Changes, DecorPart, Scope, Surface, SurfaceLook, Swap } from "./types"
 
 /** "driver/pwm1_enable" or a file in /sys, see shared/services/devices/fans.ts */
 const fanFile = matching(/^$|^\w+\/pwm\d+_enable$|^\/sys\/(?!.*\.\.)[\w/.:-]+$/)
@@ -79,6 +80,8 @@ export const settings = {
         surfaces: opt<Partial<Record<Surface, SurfaceLook>>>("theme.pictures", {}, surfaces),
         /** pictures next to the bars, see shared/services/look/decor.ts */
         decor: opt<Record<string, DecorPart>>("theme.decor", {}, decorParts),
+        /** instead of pictures in the CSS of a theme, see shared/services/look/css-pictures.ts */
+        swapped: opt<Record<string, Swap>>("theme.swapped", {}, swaps),
     },
     animations: {
         /** of the shell itself */

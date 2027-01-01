@@ -295,13 +295,13 @@ export function loaderOf(theme: FolderTheme, file: string) {
 }
 
 /** Options with pictures that come along with a theme */
-export const PICTURE_KEYS = ["wallpaper.current", "lock.picture", "theme.pictures", "theme.decor"]
+export const PICTURE_KEYS = ["wallpaper.current", "lock.picture", "theme.pictures", "theme.decor", "theme.swapped"]
 
 /** Changes the pictures in a look, which are paths, "pictures/…" in themes, "wallpaper" or "" for none. */
 export function withPictures(look: Look, change: (picture: string) => string): Look {
     const result = { ...look }
     for (const key of ["wallpaper.current", "lock.picture"]) if (typeof look[key] === "string") result[key] = change(look[key] as string)
-    for (const key of ["theme.pictures", "theme.decor"]) {
+    for (const key of ["theme.pictures", "theme.decor", "theme.swapped"]) {
         const parts = look[key]
         if (!parts || typeof parts !== "object") continue
         result[key] = Object.fromEntries(

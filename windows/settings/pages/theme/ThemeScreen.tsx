@@ -8,11 +8,12 @@ import { activeTheme, AnyTheme, themeWithId } from "../../../../shared/services/
 import { StyleId, stylesOf } from "../../../../shared/services/look/custom-css"
 import { familiesOf } from "../../../../shared/services/look/theme-fonts"
 import { canEdit, FolderTheme, folderThemes, pictureStates, STYLE, themeChanges, themeFile, themePicture } from "../../../../shared/services/look/theme-folders"
+import { pictureUse } from "../../../../shared/services/look/theme-files"
 import { Flow } from "../../../../shared/ui/Flow"
 import { Icon } from "../../../../shared/ui/Icon"
-import { goBack } from "../../nav"
+import { goBack, goOn } from "../../nav"
 import { choosePicture } from "../../rows/ImageRow"
-import { Block, Page, Row, Section } from "../../rows/layout"
+import { Block, LinkRow, Page, Row, Section } from "../../rows/layout"
 import { ExamplesRow } from "../editor/Examples"
 import { AddStyle, StyleRow } from "../editor/StyleRow"
 import { addStyleTo, addThemeFont, addThemePicture, changeMainStyle, offerReset, offerThemeCopy, pickTheme, removeThemeFile, shareTheme } from "./own-themes"
@@ -26,17 +27,20 @@ const Button = ({ label, onClicked }: { label: string; onClicked: () => void }) 
 function Picture({ theme, name }: { theme: FolderTheme; name: string }) {
     const title = name.replace("pictures/", "")
     const path = themePicture(theme, name)
+    const use = pictureUse(theme, name)
     return (
-        <overlay tooltipText={title}>
+        <overlay tooltipText={use || title}>
             <box orientation={Gtk.Orientation.VERTICAL} class="theme-file">
                 <box class="theme-picture" css={path ? pictureStyle(thumbnail(path)) : ""} heightRequest={64} />
                 <label class="theme-name" label={title} ellipsize={2} maxWidthChars={1} hexpand />
+                <label class="theme-name dim" label={use ? "In use" : "Not in use"} />
             </box>
             <button
                 $type="overlay"
                 class="theme-button"
                 halign={Gtk.Align.END}
                 valign={Gtk.Align.START}
+                visible={!use}
                 tooltipText={`Delete ${title}`}
                 onClicked={() => void removeThemeFile(theme, name)}
             >
@@ -125,15 +129,21 @@ function Contents({ theme }: { theme: AnyTheme }) {
                 <ExamplesRow />
             </Section>
             <Section
-                title="Pictures"
-                hint={ready ? "The CSS of a theme can only use these pictures and those that come with the theme." : "The CSS of a theme can only use these pictures."}
+                title="Picture files"
+                hint={ready ? "What its CSS can use, together with the pictures that come with the theme." : "What its CSS can use."}
             >
+                <LinkRow
+                    title="Change or delete pictures on the screen"
+                    icon="image"
+                    visible={activeTheme((t) => t.id === id)}
+                    onClicked={() => goOn("theme/pictures")}
+                />
                 <Block visible={files("pictures").length > 0}>
                     <Flow items={createComputed(() => files("pictures"))} minPerLine={6} perLine={6} spacing={10}>
                         {(name) => <Picture theme={folder!} name={name} />}
                     </Flow>
                 </Block>
-                <Row title="Add a picture">
+                <Row title="Add a file">
                     <Button label="Choose a file…" onClicked={() => void addPicture()} />
                 </Row>
             </Section>
@@ -158,7 +168,7 @@ export function ThemeScreen({ id }: { id: string }) {
         themeChanges()
         const theme = themeWithId(id)
         const folder = theme.own ?? theme.changes
-        return JSON.stringify([theme.id, folder && { ...folder, look: 0, versions: 0, original: 0, state: pictureStates(folder), editable: canEdit(folder) }])
+        return JSON.stringify([theme.id, folder && { ...folder, look: 0, versions: 0, original: 0, state: pictureStates(folder), uses: folder.pictures.map((name) => pictureUse(folder, name)), editable: canEdit(folder) }])
     })
     return (
         <Page title={id.replace(/^themes\//, "")} onBack={goBack}>

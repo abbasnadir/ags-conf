@@ -1,13 +1,15 @@
 // Rows to pick a picture.
 import { Gtk } from "ags/gtk4"
-import { createComputed, createState } from "gnim"
+import { Accessor, createComputed, createState } from "gnim"
 import { pictureStyle, thumbnail } from "../../../shared/lib/image"
 import { refreshWallpapers, wallpapers } from "../../../shared/services/look/wallpaper"
 import { closePopup, openPopup } from "../../../shared/services/popups"
 import { Option } from "../../../shared/settings/store"
 import { SurfaceOptions } from "../../../shared/settings/surfaces"
+import { Surface } from "../../../shared/settings/types"
 import { Flow } from "../../../shared/ui/Flow"
 import { currentPlace } from "../nav"
+import { hasThemePicture } from "../picture-places"
 import { ChoiceRow, percent, SliderRow } from "./controls"
 import { Disclosure, Visible } from "./layout"
 
@@ -31,27 +33,29 @@ export async function choosePicture(): Promise<string | null> {
     })
 }
 
-/** None, the wallpaper, one from the wallpaper list or any file. `children` are shown below the choice. */
-export function PictureRow({ title, image, children }: { title: string; image: Option<string>; children?: JSX.Element | JSX.Element[] }) {
+const [NONE] = createState("None")
+
+/** None, the wallpaper, one from the wallpaper list or any file. `none` says what is there without one. `children` are shown below the choice. */
+export function PictureRow({ title, image, none = NONE, children }: { title: string; image: Option<string>; none?: Accessor<string>; children?: JSX.Element | JSX.Element[] }) {
     /** There can be hundreds, so they wait until somebody looks. */
     const [opened, setOpened] = createState(false)
-    const chip = (id: string, label: string) => (
+    const chip = (id: string, label: string | Accessor<string>) => (
         <button class={image.get((v) => `chip ${v === id ? "active" : ""}`)} onClicked={() => image.set(id)}>
             <label label={label} />
         </button>
     )
-    const name = (v: string) => (!v ? "None" : v === "wallpaper" ? "Wallpaper" : (v.split("/").pop() ?? v))
+    const name = (v: string) => (v === "wallpaper" ? "Wallpaper" : (v.split("/").pop() ?? v))
     return (
         <Disclosure
             title={title}
-            end={(<label class="row-value" label={image.get(name)} ellipsize={3} maxWidthChars={28} />) as JSX.Element}
+            end={(<label class="row-value" label={createComputed(() => (image() ? name(image()) : none()))} ellipsize={3} maxWidthChars={28} />) as JSX.Element}
             onOpen={() => {
                 setOpened(true)
                 refreshWallpapers()
             }}
         >
             <box spacing={6}>
-                {chip("", "None")}
+                {chip("", none)}
                 {chip("wallpaper", "Current wallpaper")}
                 <button class="chip" onClicked={() => choosePicture().then((path) => path && image.set(path))}>
                     <label label="Choose a file…" />
@@ -73,14 +77,13 @@ export function PictureRow({ title, image, children }: { title: string; image: O
     )
 }
 
-/** A picture for a background, with how it is drawn. */
-export function ImageRow({ title, options }: { title: string; options: SurfaceOptions }) {
-    const { image, strength, blur, fit } = options
+/** How a picture is drawn on a background */
+export function ImageOptions({ options: { image, strength, blur, fit } }: { options: SurfaceOptions }) {
     const hasImage: Visible = image.get((v) => v !== "")
     return (
-        <PictureRow title={title} image={image}>
-            <SliderRow title="Strength" option={strength} min={0.05} max={1} step={0.05} format={percent} visible={hasImage} />
-            <SliderRow title="Blur" option={blur} min={0} max={5} step={1} format={(v) => (v ? String(v) : "Off")} visible={hasImage} />
+        <box orientation={Gtk.Orientation.VERTICAL} spacing={10} visible={hasImage}>
+            <SliderRow title="Strength" option={strength} min={0.05} max={1} step={0.05} format={percent} />
+            <SliderRow title="Blur" option={blur} min={0} max={5} step={1} format={(v) => (v ? String(v) : "Off")} />
             <ChoiceRow
                 title="Size"
                 option={fit}
@@ -89,8 +92,17 @@ export function ImageRow({ title, options }: { title: string; options: SurfaceOp
                     { id: "contain", label: "Show all of it" },
                     { id: "tile", label: "Repeat" },
                 ]}
-                visible={hasImage}
             />
+        </box>
+    )
+}
+
+/** A picture for a background. The theme can have one there too. */
+export function ImageRow({ title, id, options }: { title: string; id: Surface; options: SurfaceOptions }) {
+    const none = createComputed(() => (hasThemePicture(id) ? "From the theme" : "None"))
+    return (
+        <PictureRow title={title} image={options.image} none={none}>
+            <ImageOptions options={options} />
         </PictureRow>
     )
 }

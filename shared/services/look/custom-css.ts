@@ -20,6 +20,7 @@ import { deleteOtherWebFiles, otherWebFiles, WebFile, webFileChanges } from "../
 import { animated } from "../../settings/animations"
 import { settings } from "../../settings/options"
 import { notify } from "../desktop/notifications"
+import { CssPicture, picturesInCss, withSwaps } from "./css-pictures"
 import { decorCss } from "./decor"
 import { broughtFonts, installedFonts, isNewFont } from "./fonts"
 import { checkLive, liveVar, samples, useLive, withoutMarks } from "./live-values"
@@ -87,7 +88,7 @@ function writeOwn(file: string, text: string) {
 const texts = new Map<StyleId, string>()
 /** Edited here, but not written yet */
 const unsaved = new Set<StyleId>()
-const loaded = new Map<StyleId, { provider: Gtk.CssProvider; css: string; priority: number }>()
+const loaded = new Map<StyleId, { provider: Gtk.CssProvider; css: string; priority: number; original: string }>()
 
 /** GTK warns about this after the last line of a rule, but CSS doesn't need it there and the line works. */
 const NO_PROBLEM = "Expected ';' at end of block"
@@ -121,6 +122,10 @@ type DecorUse = { used: boolean; touch: boolean; css: string }
 const [decor, setDecor] = createState<DecorUse>({ used: false, touch: false, css: "" }, { equals: (a, b) => a.used === b.used && a.css === b.css })
 /** Whether styles that are on put something next to the bars and move it away from the mouse, see bar/Decor.tsx */
 export { decor }
+
+const [themePictures, setThemePictures] = createState<CssPicture[]>([], { equals: (a, b) => JSON.stringify(a) === JSON.stringify(b) })
+/** Pictures that the styles of the theme draw, also those that were deleted or changed in Customize */
+export { themePictures }
 
 /** The styles that are on, as GTK gets them, the ones that win last */
 export const stylesInUse = () =>
@@ -270,10 +275,12 @@ function mistakes(css: string) {
 function load(id: StyleId, priority: number, errors: Record<StyleId, string[]>, web: Record<StyleId, WebFile[]>) {
     const list: string[] = []
     const files: string[] = []
-    let css = prepared(id, (problem) => list.push(problem), web, files)
+    const original = prepared(id, (problem) => list.push(problem), web, files)
+    let css = isTheme(id) ? withSwaps(original, files) : original
     const display = Gdk.Display.get_default()!
     let entry = loaded.get(id)
     if (entry?.css === css && entry.priority === priority) {
+        entry.original = original
         const all = [...list, ...(problems.peek()[id] ?? []).filter((p) => p.startsWith("Line "))]
         if (all.length) errors[id] = [...new Set(all)]
         return
@@ -298,7 +305,7 @@ function load(id: StyleId, priority: number, errors: Record<StyleId, string[]>, 
         if (entry) Gtk.StyleContext.remove_provider_for_display(display, provider)
         Gtk.StyleContext.add_provider_for_display(display, provider, priority)
     }
-    loaded.set(id, { provider, css, priority })
+    loaded.set(id, { provider, css, priority, original })
 }
 
 /** Those in folders can be switched off together with your styles, because they could hide everything. */
@@ -341,6 +348,7 @@ function apply() {
     active.forEach((id, i) => load(id, isBase(id) ? THEME_PRIORITY : OPTIONS_PRIORITY + 1 + i, errors, web))
     const css = [...loaded.values()].map((s) => s.css).join("\n")
     useLive(css)
+    setThemePictures(picturesInCss([...loaded].filter(([id]) => isTheme(id)).map(([, s]) => s.original).join("\n")))
     setChangesLockClock(LOCK_CLOCK.test(css.replace(/\/\*[^]*?\*\//g, "")))
     const plain = `${css.replace(/\/\*[^]*?\*\//g, "")}\n${decorCss()}`
     const used = /\.decor(?![\w])/.test(plain)
@@ -564,7 +572,7 @@ export function initCss() {
     // Not after crashes, because a font can also be the reason.
     if (!isBroken && !isOff()) themesWithFonts().forEach(loadThemeFonts)
     apply()
-    for (const state of [settings.theme.decor.get, settings.theme.style.get, settings.theme.plain.get, folderOfActive, allowed, enabled.get, own.get, cssVars, asking, webFileChanges]) state.subscribe(apply)
+    for (const state of [settings.theme.decor.get, settings.theme.swapped.get, settings.theme.style.get, settings.theme.plain.get, folderOfActive, allowed, enabled.get, own.get, cssVars, asking, webFileChanges]) state.subscribe(apply)
     monitor = Gio.File.new_for_path(STYLE_DIR).monitor_directory(Gio.FileMonitorFlags.NONE, null)
     monitor.connect("changed", debounce(250, () => (readFiles(), apply())))
     timeout(20_000, deleteUnusedWebFiles)

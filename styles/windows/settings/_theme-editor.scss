@@ -41,6 +41,17 @@
     background-position: center;
 }
 
+// Whole pictures of any shape. Many are dark, and so can be the theme.
+.picture-preview {
+    min-width: 60px;
+    min-height: 40px;
+    border-radius: $r-sm;
+    background-color: ca(on-surface, 0.12);
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
 .theme-file {
     border-radius: $r-md;
     border: 1px solid ca(outline-variant, 0.6);

@@ -45,7 +45,7 @@ export const READY_THEMES: ReadyTheme[] = readyFolders()
 export const readyLook = ({ style, look }: ReadyTheme, { colors, wallpaper }: ThemeVersion): Look => ({
     "theme.style": style,
     // Pictures and colors for single parts would hide those of the theme.
-    ...(style ? { "theme.pictures": {}, "theme.decor": {} } : {}),
+    ...(style ? { "theme.pictures": {}, "theme.decor": {}, "theme.swapped": {} } : {}),
     ...look,
     "theme.source": "color",
     "theme.seed": colors.primary,
