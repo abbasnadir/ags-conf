@@ -35,7 +35,7 @@ const KINDS: Record<string, ConnectionKind> = {
 const [connections, setConnections] = createState<SavedConnection[]>([])
 export { connections }
 
-export const remote = (uuid: string) => client?.get_connection_by_uuid(uuid) ?? null
+const remote = (uuid: string) => client?.get_connection_by_uuid(uuid) ?? null
 
 const watched = new WeakSet<NM.Object>()
 

@@ -5,7 +5,7 @@ import { inhibit, release } from "../../shared/lib/logind"
 import { canLock } from "../../shared/services/power/can-lock"
 import { locked } from "../../shared/services/windows"
 import { lockScreen } from "./lock"
-import { hyprlockActive, unlockHyprlock } from "./run"
+import { hyprlockActive, previewActive, unlockHyprlock } from "./run"
 
 // A "delay" inhibitor makes logind wait (up to InhibitDelayMaxSec) until the
 // lock screen is up, so the desktop never flashes on resume.
@@ -54,12 +54,12 @@ export function watchLogind() {
         (_c, _s, _p, _i, _sig, params) => {
             const [sleeping] = params.deepUnpack() as [boolean]
             if (!sleeping) return takeSleepInhibitor()
-            if (!canLock.peek() || (hyprlockActive() && locked.peek())) return releaseSleepInhibitor()
+            if (!canLock.peek() || (hyprlockActive() && locked.peek() && !previewActive())) return releaseSleepInhibitor()
             lockScreen({ fast: true })
             // give the compositor a moment to show the lock surface, then let sleep proceed
             const started = GLib.get_monotonic_time()
             GLib.timeout_add(GLib.PRIORITY_DEFAULT, 50, () => {
-                if (locked.peek() || GLib.get_monotonic_time() - started > 4_000_000) {
+                if ((locked.peek() && !previewActive()) || GLib.get_monotonic_time() - started > 4_000_000) {
                     GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => (releaseSleepInhibitor(), GLib.SOURCE_REMOVE))
                     return GLib.SOURCE_REMOVE
                 }

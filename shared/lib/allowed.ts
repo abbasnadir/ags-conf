@@ -21,7 +21,7 @@ type Allowed = {
     /** Theme in ~/.config/ags-shell/themes -> the checksum of its files, and whether its commands are fine too. See theme-folders.ts */
     themes?: Record<string, AllowedTheme>
 }
-export type AllowedTheme = { sum: string; commands: boolean }
+type AllowedTheme = { sum: string; commands: boolean }
 
 /** Checked by its option when it is used */
 const anything: Check<any> = (v) => v ?? undefined

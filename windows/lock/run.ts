@@ -8,7 +8,7 @@ import { fontVariables } from "../../shared/services/look/theme-fonts"
 import { settings } from "../../shared/settings/options"
 import { CONFIG, isOutdated, writeConfig, writePlainConfig } from "./config"
 
-export const OWN_CONFIG = `${GLib.get_user_config_dir()}/hypr/hyprlock.conf`
+const OWN_CONFIG = `${GLib.get_user_config_dir()}/hypr/hyprlock.conf`
 export const LOG = `${CACHE_DIR}/hyprlock.log`
 /** After this many crashes it gets a config that is as simple as possible, and more time in between. */
 const PLAIN_AFTER = 2
@@ -30,6 +30,12 @@ export { ownLook }
 
 let active = false
 export const hyprlockActive = () => active
+
+let previewing = false
+/** A preview doesn't ask for the password, so it doesn't count as locked. */
+export const previewActive = () => previewing
+/** It was ended to start again. */
+let replacing = false
 
 const wait = (ms: number) => new Promise<void>((resolve) => void setTimeout(resolve, ms))
 const askLocked = async () => (await json<{ locked?: boolean }>("locked"))?.locked
@@ -121,7 +127,7 @@ async function lookAfter({ covered, gone, failed, ...options }: Options, running
 
     // hyprlock reads its config only once, so it is replaced. Hyprland keeps everything hidden meanwhile.
     setOwnLook(running && wantsOwnConfig())
-    let replacing = false
+    replacing = false
     const checkScreens = debounce(500, async () => {
         if (over || replacing || ownLook.peek() || !isOutdated() || !(await canReplace())) return
         replacing = true
@@ -161,6 +167,7 @@ async function lookAfter({ covered, gone, failed, ...options }: Options, running
                 await watching
                 return fine || running || wasLocked ? gone() : failed()
             }
+            previewing = false
             await watching
             // Still locked, so it crashed, was replaced, or another one was faster.
             running = await isRunning()
@@ -178,6 +185,22 @@ async function lookAfter({ covered, gone, failed, ...options }: Options, running
     }
 }
 
+/** Makes a lock screen that asks for the password out of a preview. Resolves to whether it has to be locked again for that. */
+export async function endPreview(): Promise<boolean> {
+    if (!previewing) return false
+    while (active && !(await isLocked())) await wait(50)
+    if (active && (await canReplace())) {
+        if (!replacing) {
+            replacing = true
+            await signal("TERM")
+        }
+        return false
+    }
+    if (active) await unlockHyprlock()
+    while (active) await wait(50)
+    return true
+}
+
 /** Those that another lock screen replaced */
 async function endLeftovers() {
     if (!(await isRunning())) return
@@ -189,11 +212,12 @@ async function endLeftovers() {
 export async function startHyprlock(options: Options, restore = false) {
     if (active) return
     active = true
+    previewing = !!options.preview
     let next = options.failed
     try {
         const running = await hyprlockLocks()
         // Another program locked it.
-        if (!running && !restore && (await isLocked())) return void (active = false)
+        if (!running && !restore && (await isLocked())) return void (active = previewing = false)
         if (!running) await endLeftovers()
         await lookAfter({ ...options, gone: () => (next = options.gone), failed: () => {} }, running)
     } catch (e) {
@@ -201,5 +225,5 @@ export async function startHyprlock(options: Options, restore = false) {
     }
     next()
     await endLeftovers()
-    active = false
+    active = previewing = false
 }

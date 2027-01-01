@@ -165,7 +165,7 @@ function cleanGif(data: Uint8Array) {
 }
 
 /** Null for formats that aren't known here. */
-export function withoutNotes(data: Uint8Array): Uint8Array | null {
+function withoutNotes(data: Uint8Array): Uint8Array | null {
     if (data[0] === 0xff && data[1] === 0xd8) return cleanJpeg(data)
     if (textAt(data, 0, 8) === "\x89PNG\r\n\x1a\n") return cleanPng(data)
     if (textAt(data, 0, 4) === "RIFF" && textAt(data, 8, 4) === "WEBP") return cleanWebp(data)

@@ -13,7 +13,7 @@ export const battery = AstalBattery.get_default() ?? new AstalBattery.Device()
 
 export const batteryPresent = createBinding(battery, "isPresent")
 export const batteryPercent = createBinding(battery, "percentage")
-export const batteryCharging = createBinding(battery, "charging")
+const batteryCharging = createBinding(battery, "charging")
 
 export const batteryIcon = createComputed(() => {
     const p = batteryPercent()

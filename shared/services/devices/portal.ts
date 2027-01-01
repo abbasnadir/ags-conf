@@ -17,7 +17,7 @@ export function openPortal() {
 }
 
 /** Asks NetworkManager to look again, which it does by itself only every few minutes. */
-export function checkInternet() {
+function checkInternet() {
     client?.check_connectivity_async(null, (_, res) => {
         try {
             client!.check_connectivity_finish(res)

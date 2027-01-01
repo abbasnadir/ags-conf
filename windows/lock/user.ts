@@ -3,7 +3,7 @@ import GLib from "gi://GLib"
 import { isPicture } from "../../shared/lib/image"
 import { settings } from "../../shared/settings/options"
 
-export const userName = GLib.get_user_name()
+const userName = GLib.get_user_name()
 
 export function realName() {
     const name = GLib.get_real_name()

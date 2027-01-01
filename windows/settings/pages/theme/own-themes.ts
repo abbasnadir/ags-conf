@@ -26,6 +26,7 @@ import {
     hasAllowedCommands,
     isAllowed,
     isHarmless,
+    isSameTheme,
     styleOf,
     themeCalled,
 } from "../../../../shared/services/look/theme-folders"
@@ -71,6 +72,11 @@ export function allowAll(commands: boolean) {
     const theme = question.peek()
     setQuestion(null)
     if (!theme) return
+    if (!isSameTheme(theme)) {
+        const now = themeCalled(theme.name)
+        if (now && !isHarmless(now)) setQuestion(now)
+        return tell(`The files of “${theme.name}” have just changed. Check them again`, true)
+    }
     allowTheme(theme, commands)
     apply(theme, { files: true, commands }, true)
 }

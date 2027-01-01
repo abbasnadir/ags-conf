@@ -137,7 +137,7 @@ function Card({ onChoose, onDone }: { onChoose: (code: string) => void; onDone: 
 }
 
 /** Calls `onChoose` with the name that was chosen, or `onEnd` when there was none. */
-export function findOnScreen(onChoose: (code: string) => void, onEnd: () => void) {
+function findOnScreen(onChoose: (code: string) => void, onEnd: () => void) {
     stop?.()
     setFound(null)
     setHeld(false)

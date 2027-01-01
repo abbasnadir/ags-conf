@@ -20,7 +20,7 @@ import { gradientPicture } from "./gradient"
 const { lock } = settings
 
 /** Only you can look into it */
-export const FOLDER = `${GLib.get_user_runtime_dir()}/ags-shell-lock`
+const FOLDER = `${GLib.get_user_runtime_dir()}/ags-shell-lock`
 export const CONFIG = `${FOLDER}/hyprlock.conf`
 
 /** The folder is part of commands and of the config, where other characters mean something. */

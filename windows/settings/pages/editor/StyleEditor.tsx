@@ -61,7 +61,7 @@ function isInAddress(buffer: Gtk.TextBuffer) {
 }
 
 /** Where a state such as :hover goes: right after the selector of the rule at the cursor. -1 = there is none. */
-export function stateAt(text: string, cursor: number) {
+function stateAt(text: string, cursor: number) {
     // Comments keep their length, so that the places stay right.
     const code = text.replace(/\/\*[^]*?\*\//g, (c) => " ".repeat(c.length))
     const before = code.slice(0, cursor)

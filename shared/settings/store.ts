@@ -92,7 +92,7 @@ const PATHS = ["image", "wallpaper.current", "wallpaper.directory", "lock.pictur
 const forFile = (key: string, value: unknown) => (typeof value === "string" && PATHS.includes(key) ? shortPath(value) : value)
 
 let saveFailed = false
-export const save = debounce(300, () => {
+const save = debounce(300, () => {
     if (IS_LOGIN) return
     for (const name of [...unsaved]) {
         const values = content(name)

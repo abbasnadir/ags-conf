@@ -66,8 +66,6 @@ export type BatteryColors = {
     head?: string
 }
 
-export type ScreenPosition = "top-left" | "top" | "top-right" | "bottom-left" | "bottom" | "bottom-right"
-
 export type WallpaperFit = "fill" | "fit" | "center"
 
 export type WorkspaceStyle = "preview" | "numbers" | "dots"
@@ -85,10 +83,9 @@ export type SpecialWorkspace = WorkspaceLook & WorkspaceKeys & { name: string; l
 
 /** "config" leaves it to hyprland.lua */
 export type WorkspaceAnimation = "config" | "slide" | "slidevert" | "glide" | "fade" | "none"
-export type WindowAnimation = "config" | "pop" | "slide" | "unfold" | "none"
 
 export type BarEdge = "top" | "bottom"
-export type BarStyle = "full" | "floating" | "islands"
+type BarStyle = "full" | "floating" | "islands"
 export type EdgeValues = {
     style: BarStyle
     height: number

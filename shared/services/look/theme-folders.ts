@@ -14,7 +14,7 @@ import { createState } from "gnim"
 import { allow, allowed } from "../../lib/allowed"
 import { Check, line, mapOf, matching, shape, text } from "../../lib/check"
 import { ColorOverrides } from "../../lib/color"
-import { cssUrl, fileState, isPicture } from "../../lib/image"
+import { cssUrl, exactState, isPicture } from "../../lib/image"
 import { parseJson } from "../../lib/own-file"
 import { THEME_FOLDER, themeName } from "../../lib/pictures"
 import { linkAnswers, readShared, sharedFiles, sharedFolders, sharedPath } from "../../lib/shared-folder"
@@ -44,7 +44,8 @@ const KINDS = {
 export const DATA = "theme.json"
 export const STYLE = "style.css"
 export const CREDITS = "attribution.txt"
-const MOST_FILES = 200
+/** Of each kind */
+const MOST_FILES = 1000
 
 /** Whether a theme can have a file with this name */
 export function isThemeFile(file: string) {
@@ -79,7 +80,13 @@ function read(name: string): FolderTheme | null {
     if (themeName(name) === undefined) return null
     const data = readData(readShared(at(name, DATA)))
     if (!data) return null
-    const files = (kind: keyof typeof KINDS) => (sharedFiles(at(name, kind)) ?? []).filter((f) => KINDS[kind].test(f) && pathOf(name, `${kind}/${f}`)).slice(0, MOST_FILES)
+    const named = (kind: string) => (sharedFiles(at(name, kind)) ?? []).filter((f) => KINDS[kind as keyof typeof KINDS].test(f))
+    // Leaving some out would hide them from you.
+    if (Object.keys(KINDS).some((kind) => named(kind).length > MOST_FILES)) {
+        console.warn(`The theme “${name}” has too many files, so it isn't used`)
+        return null
+    }
+    const files = (kind: keyof typeof KINDS) => named(kind).filter((f) => pathOf(name, `${kind}/${f}`))
     const sorted = files("css").sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
     const css = [...(pathOf(name, STYLE) ? [STYLE] : []), ...sorted.map((f) => `css/${f}`)]
     const theme = { ...data, name, css, pictures: files("pictures").map((f) => `pictures/${f}`), fonts: files("fonts").map((f) => `fonts/${f}`), state: "" }
@@ -89,7 +96,7 @@ function read(name: string): FolderTheme | null {
 const filesOf = (theme: FolderTheme) => [DATA, ...theme.css, ...theme.pictures, ...theme.fonts].map((file) => ({ file, path: pathOf(theme.name, file) }))
 const stateOf = (theme: FolderTheme) =>
     filesOf(theme)
-        .map(({ file, path }) => `${file} ${path && fileState(path)}`)
+        .map(({ file, path }) => `${file} ${path && exactState(path)}`)
         .join("\n")
 
 /** What a style is called: without its number, which only keeps the order */
@@ -142,11 +149,11 @@ function watch() {
 
 // ---------------------------------------------------------------- what you allowed
 
-/** By path, for as long as the file has the same size and time */
+/** By path, for as long as the file is the same */
 const sums = new Map<string, { state: string; sum: string }>()
 
-function fileSum(path: string) {
-    const state = fileState(path)
+export function fileSum(path: string) {
+    const state = exactState(path)
     const known = sums.get(path)
     if (known?.state === state) return known.sum
     const sum = GLib.compute_checksum_for_bytes(GLib.ChecksumType.SHA256, GLib.MappedFile.new(path, false).get_bytes())!
@@ -178,6 +185,12 @@ export function forgetTheme(name: string) {
     allow({ themes: rest })
 }
 
+/** Whether its files are still those that were shown. They can change while a question is open. */
+export function isSameTheme(shown: FolderTheme) {
+    refreshThemes()
+    return themeCalled(shown.name)?.state === shown.state
+}
+
 /** Whether you can change its files here. Before that, somebody else's have to be allowed. */
 export const canEdit = (theme: FolderTheme) => isAllowed(theme) || isHarmless(theme)
 
@@ -188,6 +201,8 @@ export const canEdit = (theme: FolderTheme) => isAllowed(theme) || isHarmless(th
 export function changeTheme(name: string, change: (folder: string) => void) {
     const [before, folder] = [read(name), sharedPath(`${THEME_FOLDER}/${name}`)]
     if (!before || !folder || !canEdit(before)) return null
+    // A link in there could lead the change to other files of yours.
+    if ([DATA, STYLE, CREDITS, ...Object.keys(KINDS)].some((file) => sharedPath(at(name, file)) === null)) return null
     const commands = hasAllowedCommands(before)
     try {
         change(folder)
@@ -201,9 +216,17 @@ export function changeTheme(name: string, change: (folder: string) => void) {
 
 // ---------------------------------------------------------------- its files
 
+/** What the files of pictures start with. Drawings aren't there, because they can name other files. */
+export const PICTURES = /^(\x89PNG\r\n\x1a\n|\xff\xd8\xff|GIF8[79]a|RIFF[^]{4}WEBP)/
+export const startOf = (bytes: Uint8Array) => String.fromCharCode(...bytes.subarray(0, 12))
+
 export function themePicture(theme: FolderTheme, file: unknown): string | null {
     const path = typeof file === "string" && theme.pictures.includes(file) ? pathOf(theme.name, file) : null
-    return path && isPicture(path) ? path : null
+    if (!path || !isPicture(path)) return null
+    const stream = Gio.File.new_for_path(path).read(null)
+    const start = startOf(stream.read_bytes(12, null).toArray())
+    stream.close(null)
+    return PICTURES.test(start) ? path : null
 }
 /** Where a file of it is, null when there is none */
 export const themeFile = (theme: FolderTheme, file: string) => pathOf(theme.name, file)

@@ -1,8 +1,8 @@
 // Which program does each job.
 import { Gtk } from "ags/gtk4"
 import { createComputed } from "gnim"
+import { endPrograms } from "../../../../shared/lib/end-programs"
 import { currentTool, installedChoices, ownCommand, TOOL_IDS, ToolId, toolInfo } from "../../../../shared/lib/tools"
-import { sh } from "../../../../shared/lib/util"
 import { backlights } from "../../../../shared/services/devices/brightness"
 import { canSwitchGpu } from "../../../../shared/services/devices/gpu"
 import { regenerate } from "../../../../shared/services/look/theme"
@@ -45,13 +45,13 @@ async function restart(id: ToolId) {
     if (id === "palette") regenerate()
     if (id === "wallpaper") {
         const others = ["awww-daemon", "swww-daemon", "hyprpaper", "swaybg"].filter((p) => !p.startsWith(currentTool(id)?.id ?? "-"))
-        await sh(["bash", "-c", `pkill -x '${others.join("|")}' || true`])
+        await endPrograms(others)
         restoreWallpaper()
     }
     if (id === "nightlight") restartNightLight()
 }
 
-export function ToolRow({ id }: { id: ToolId }) {
+function ToolRow({ id }: { id: ToolId }) {
     const info = toolInfo(id)
     const installed = installedChoices(id)
     const missing = info.choices.filter((c) => !installed.includes(c)).map((c) => c.label)

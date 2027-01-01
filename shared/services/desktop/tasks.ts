@@ -130,7 +130,7 @@ function remind(t: Task) {
     n.connect("resolved", () => shown.delete(n))
     shown.add(n)
     AstalNotifd.send_notification(n, null)
-    if (settings.tasks.sound.peek() && SOUND) sh(["bash", "-c", `pw-play ${SOUND} || paplay ${SOUND}`])
+    if (settings.tasks.sound.peek() && SOUND) sh(["bash", "-c", 'pw-play "$0" || paplay "$0"', SOUND])
 }
 
 let timer: number | null = null

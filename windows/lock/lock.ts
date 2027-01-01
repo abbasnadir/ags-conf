@@ -6,7 +6,7 @@ import { closeAllPopups } from "../../shared/services/popups"
 import { checkCanLock } from "../../shared/services/power/can-lock"
 import { setLocked } from "../../shared/services/windows"
 import { readClockRoom } from "./config"
-import { hyprlockActive, hyprlockLocks, LOG, Options, startHyprlock } from "./run"
+import { endPreview, hyprlockActive, hyprlockLocks, LOG, Options, startHyprlock } from "./run"
 
 // Marks that the screen is locked, so a restart after a crash locks it again.
 const LOCK_FLAG = `${GLib.get_user_runtime_dir()}/ags-shell.locked`
@@ -33,7 +33,10 @@ export async function restoreLock() {
 }
 
 export function lockScreen(options: Pick<Options, "fast" | "preview"> = {}, restore = false) {
-    if (hyprlockActive()) return
+    if (hyprlockActive()) {
+        if (!options.preview) endPreview().then((again) => again && lockScreen(options))
+        return
+    }
     if (!checkCanLock()) {
         notify("Your screen is not locked", "Install hyprlock with your package manager to lock your screen.")
         return

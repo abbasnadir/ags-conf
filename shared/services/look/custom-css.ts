@@ -50,7 +50,7 @@ export const STYLE_DIR = `${STATE_DIR}/css`
 const { enabled, own } = settings.css
 
 export const kindOf = (id: StyleId) => id.slice(0, id.indexOf("/")) as StyleKind
-export const fileOf = (id: StyleId) => id.slice(id.indexOf("/") + 1)
+const fileOf = (id: StyleId) => id.slice(id.indexOf("/") + 1)
 const ownIds = () => own.peek().map((s): StyleId => `own/${s.file}`)
 
 const MAX_SIZE = 5 * 1024 * 1024

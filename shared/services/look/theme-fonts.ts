@@ -1,7 +1,8 @@
 // Fonts that came with your themes. They aren't installed, so other programs don't find them by themselves.
+import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { CACHE_DIR, ensureDir, exists, sh, writeText } from "../../lib/util"
-import { folderThemes, isAllowed, themeFile } from "./theme-folders"
+import { fileSum, folderThemes, isAllowed, themeFile } from "./theme-folders"
 
 /** The names that styles use for a font */
 export const familiesOf = async (path: string) =>
@@ -26,13 +27,37 @@ export async function themeFontFiles(name: string) {
     return []
 }
 
+const COPIES = `${CACHE_DIR}/theme-fonts`
+
+/** Puts only the fonts that you allowed into a folder. Other programs would also load everything else that is in the one of the theme. */
+function copiedFonts(): boolean {
+    const wanted = new Map(themesWithFonts().flatMap((t) => t.fonts.flatMap((f) => themeFile(t, f) ?? [])).map((path) => [fileSum(path), path]))
+    if (!wanted.size && !exists(COPIES)) return false
+    ensureDir(COPIES)
+    for (const info of Gio.File.new_for_path(COPIES).enumerate_children("standard::name", 0, null)) {
+        if (!wanted.delete(info.get_name())) GLib.unlink(`${COPIES}/${info.get_name()}`)
+    }
+    for (const [sum, path] of wanted) {
+        // Under another name first, so that half a file is never taken for the font.
+        const unfinished = `${COPIES}/unfinished`
+        Gio.File.new_for_path(path).copy(Gio.File.new_for_path(unfinished), Gio.FileCopyFlags.OVERWRITE, null, null)
+        GLib.rename(unfinished, `${COPIES}/${sum}`)
+    }
+    return themesWithFonts().length > 0
+}
+
 /** The variables that let another program find them too. It still knows all fonts that are installed. */
 export function fontVariables(): Record<string, string> {
-    const folders = new Set(themesWithFonts().flatMap((t) => t.fonts.flatMap((f) => themeFile(t, f) ?? [])).map((path) => GLib.path_get_dirname(path)))
     const usual = GLib.getenv("FONTCONFIG_FILE") || `${GLib.getenv("FONTCONFIG_PATH") || "/etc/fonts"}/fonts.conf`
-    if (!folders.size || !usual.startsWith("/") || !exists(usual)) return {}
+    try {
+        if (!copiedFonts() || !usual.startsWith("/") || !exists(usual)) return {}
+    } catch (e) {
+        // Locking is more important than how it looks.
+        console.error("fonts of themes:", e)
+        return {}
+    }
     const written = (path: string) => GLib.markup_escape_text(path, -1)
-    const lines = [`<include>${written(usual)}</include>`, ...[...folders].map((path) => `<dir>${written(path)}</dir>`)]
+    const lines = [`<include>${written(usual)}</include>`, `<dir>${written(COPIES)}</dir>`]
     const file = `${CACHE_DIR}/fonts.conf`
     ensureDir(CACHE_DIR)
     return writeText(file, `<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "fonts.dtd">\n<fontconfig>\n${lines.join("\n")}\n</fontconfig>\n`) ? { FONTCONFIG_FILE: file } : {}

@@ -43,7 +43,7 @@ export const date: Check<string> = (v) => {
     return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(v) ? v : undefined
 }
 /** How a date is written. The width of a part, as in "%99999d", could make it endless. */
-export const dateFormat: Check<string> = (v) => line(v)?.slice(0, 200).replace(/%([-_0^#+]*)\d+/g, "%$1")
+export const dateFormat: Check<string> = (v) => line(v)?.slice(0, 200).replace(/%[-_0^#+\d]*/g, (start) => start.replace(/\d+/g, (n) => (n.startsWith("0") ? "0" : "")))
 /** A few lines, or they would push away what is below */
 export const note: Check<string> = (v) => text(v)?.split("\n").slice(0, 10).join("\n").slice(0, 1000)
 export const time = matching(/^([01]\d|2[0-3]):[0-5]\d$/)

@@ -54,6 +54,16 @@ export const cssUrl = (path: string) => `url("${GLib.filename_to_uri(path, null)
 export const pictureStyle = (path: string | null | undefined) =>
     isPicture(path) ? `background-image: ${cssUrl(path)};` : ""
 
+/** Something else after every change of a file, also by programs that set its time back. Copies have another one. */
+export function exactState(path: string): string {
+    try {
+        const info = Gio.File.new_for_path(path).query_info("unix::inode,time::changed,time::changed-usec", Gio.FileQueryInfoFlags.NONE, null)
+        return `${fileState(path)} ${info.get_attribute_uint64("unix::inode")} ${info.get_attribute_uint64("time::changed")}.${info.get_attribute_uint32("time::changed-usec")}`
+    } catch {
+        return ""
+    }
+}
+
 /** Something else after every change of a file */
 export function fileState(path: string): string {
     try {

@@ -42,7 +42,7 @@ export const savedCommands = {
     },
 }
 
-export const commandAt = (at: string): Command | undefined => commands()[at]
+const commandAt = (at: string): Command | undefined => commands()[at]
 
 /** Without a command it is removed. */
 export function setCommand(at: string, command: Command | null) {

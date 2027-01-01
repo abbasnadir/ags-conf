@@ -10,7 +10,8 @@ local wav = config .. "/hypr/drop.wav"
 local sound = io.open(wav)
 if sound then
 	sound:close()
-	drop = "; paplay " .. wav .. " || pw-play " .. wav
+	local file = "'" .. wav:gsub("'", "'\\''") .. "'"
+	drop = "; paplay " .. file .. " || pw-play " .. file
 end
 
 -- wpctl comes with PipeWire, pactl also works with PulseAudio

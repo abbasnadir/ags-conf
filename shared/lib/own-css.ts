@@ -15,6 +15,8 @@ type Found = {
     web: WebFile[]
     fonts: FontFile[]
     onProblem: (text: string) => void
+    /** Styles of themes can't import others. Somebody else may have written them, and any file could be called a style. */
+    noImports?: boolean
 }
 
 const MAX_STYLE = 5 * 1024 * 1024
@@ -96,6 +98,10 @@ function withImports(css: string, base: string, found: Found, open: string[], co
             return address ? written(address) : "none"
         }
         const lines = linesOf(match)
+        if (found.noImports) {
+            found.onProblem("The styles of a theme can't import other styles")
+            return lines
+        }
         const address = resolved(textOf(quoted1 ?? text, plain1), base, found.onProblem)
         // A style that brings in itself would never end.
         if (!address || open.includes(address)) return lines
@@ -128,10 +134,10 @@ function withoutFonts(css: string, found: Found) {
 
 /**
  * The style without imports and fonts, and with other addresses, so that it works in the folder of a theme. `take` gets the path of
- * everything that it uses, and says what to write instead. Null leaves it out.
+ * everything that it uses, and says what to write instead. Null leaves it out. `noImports` is for styles that belong to a theme.
  */
-export function packCss(css: string, base: string, take: (path: string, kind: "picture" | "font") => string | null, onProblem: Found["onProblem"]) {
-    const found: Found = { web: [], fonts: [], onProblem }
+export function packCss(css: string, base: string, take: (path: string, kind: "picture" | "font") => string | null, onProblem: Found["onProblem"], noImports: boolean) {
+    const found: Found = { web: [], fonts: [], onProblem, noImports }
     const whole = withoutFonts(withImports(css, base, found, [base], { left: MAX_IMPORTS }), found)
     for (const { path } of found.fonts) take(path, "font")
     const packed = whole.replace(ADDRESSES, (...args) => {

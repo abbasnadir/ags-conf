@@ -8,7 +8,7 @@ import { allowLink, foundLinks, removeLink, sharedName } from "../../../../share
 import { answerShortcuts, describeShortcuts, newShortcuts, takeShortcuts } from "../../../../shared/services/desktop/shared-shortcuts"
 import { themeToCheck } from "../../../../shared/services/desktop/to-check"
 import { loadThemeFonts } from "../../../../shared/services/look/custom-css"
-import { allowTheme, FolderTheme } from "../../../../shared/services/look/theme-folders"
+import { allowTheme, FolderTheme, isSameTheme } from "../../../../shared/services/look/theme-folders"
 import { settings } from "../../../../shared/settings/options"
 import { answer, waiting } from "../../../../shared/settings/store"
 import { tell } from "../../feedback"
@@ -66,14 +66,19 @@ const linkQuestion = (name: string, target: string): Question => ({
     yes: target ? ["Use it", () => allowLink(name)] : undefined,
 })
 
-/** Its commands aren't used from here. For those, pick the theme in Customize > Personalization. */
+const hasCommands = (theme: FolderTheme) => Object.keys(theme.commands ?? {}).length > 0
+
 const themeQuestion = (theme: FolderTheme): Question => ({
     title: `Theme “${theme.name}”`,
-    text: partsOf(theme).map((p) => `${p.title}: ${p.text}`),
+    text: [
+        ...partsOf(theme).map((p) => `${p.title}: ${p.text}`),
+        ...(hasCommands(theme) ? ["Its commands stay off. To use them, pick the theme in Customize > Personalization."] : []),
+    ],
     no: ["Only use the colors", () => settings.theme.style.set("")],
     yes: [
-        "Use everything",
+        hasCommands(theme) ? "Use all but the commands" : "Use everything",
         () => {
+            if (!isSameTheme(theme)) return tell(`The files of “${theme.name}” have just changed. Check them again`, true)
             loadThemeFonts(theme)
             allowTheme(theme, false)
         },

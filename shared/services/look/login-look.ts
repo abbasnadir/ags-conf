@@ -1,11 +1,12 @@
 // Gives the login screen a copy of what it needs to look like the lock screen. It runs before anybody is logged in,
 // as another user who can't read your files. See system/login/setup.sh, which makes the folder.
+import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { createState } from "gnim"
 import { copyWithoutNotes } from "../../lib/clean-picture"
 import { hstate, json } from "../../lib/hyprland"
 import { isPicture } from "../../lib/image"
-import { CACHE_DIR, debounce, HOME, isWritable, SAFE_MODE, sh, writeText } from "../../lib/util"
+import { CACHE_DIR, debounce, exists, HOME, isWritable, SAFE_MODE, sh, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { options } from "../../settings/store"
 import { palette } from "./palette"
@@ -18,7 +19,8 @@ const inUse = () => !SAFE_MODE && isWritable(FOLDER)
 
 /** `restart` is when greetd has to start again before it can show the login screen */
 type LoginState = "missing" | "off" | "on" | "old" | "restart"
-export const [loginState, setLoginState] = createState<LoginState>("off")
+const [loginState, setLoginState] = createState<LoginState>("off")
+export { loginState }
 export async function refreshLoginState() {
     const state = (await sh([LOGIN_SETUP, "status"])).trim() as LoginState
     if (["missing", "off", "on", "old", "restart"].includes(state)) setLoginState(state)
@@ -37,11 +39,21 @@ const copy = (from: string, to: string) => sh(["install", "-Dm644", "--", from, 
 
 /** Fonts that only you have installed, or that came with a theme */
 async function copyFonts(names: string[]) {
+    const copies = new Set<string>()
+    const copyFont = (path: string) => {
+        copies.add(GLib.path_get_basename(path))
+        return copy(path, `${FOLDER}/fonts/${GLib.path_get_basename(path)}`)
+    }
     for (const name of names) {
         const file = (await sh(["fc-match", "-f", "%{file}", "--", name])).trim()
         // Everybody on this PC can read the copy, so never anything else.
-        for (const path of await themeFontFiles(name)) await copy(path, `${FOLDER}/fonts/${GLib.path_get_basename(path)}`)
-        if (file.startsWith(`${HOME}/`) && /\.(ttf|otf|ttc|otc|woff2?|pf[ab]|pcf(\.gz)?|bdf)$/i.test(file)) await copy(file, `${FOLDER}/fonts/${GLib.path_get_basename(file)}`)
+        for (const path of await themeFontFiles(name)) await copyFont(path)
+        if (file.startsWith(`${HOME}/`) && /\.(ttf|otf|ttc|otc|woff2?|pf[ab]|pcf(\.gz)?|bdf)$/i.test(file)) await copyFont(file)
+    }
+    // Those from before
+    if (!exists(`${FOLDER}/fonts`)) return
+    for (const info of Gio.File.new_for_path(`${FOLDER}/fonts`).enumerate_children("standard::name", 0, null)) {
+        if (!copies.has(info.get_name())) GLib.unlink(`${FOLDER}/fonts/${info.get_name()}`)
     }
 }
 

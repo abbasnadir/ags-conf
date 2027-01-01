@@ -141,7 +141,7 @@ export const builtIn = ACTIONS.map(
 )
 
 /** A shortcut of the shell itself, by its id in ACTIONS. */
-export const actionShortcut = (id: string) => builtIn.find((a) => a.id === id)!
+const actionShortcut = (id: string) => builtIn.find((a) => a.id === id)!
 
 // ---------------------------------------------------------------- your own commands, workspaces
 

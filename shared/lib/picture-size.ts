@@ -172,7 +172,7 @@ function sizeOf(read: Read): Size | null {
     if (start.startsWith("qoif")) return [viewOf(d).getUint32(4), viewOf(d).getUint32(8)]
     const text = textOf(d[0] === 0x1f && d[1] === 0x8b ? unpacked(d) : d)
     const beginning = text.slice(0, 4000)
-    const pixels = beginning.match(/^P[1-7]\s(?:\s*#[^\n]*\n|\s)*(?:WIDTH\s+)?(\d+)\s+(?:HEIGHT\s+)?(\d+)/) ?? (/XPM/.test(beginning) && beginning.match(/"\s*(\d+)\s+(\d+)\s+\d+\s+\d+/))
+    const pixels = beginning.match(/^P[1-7]\s(?:#[^\n]*\n|\s)*(?:WIDTH\s+)?(\d+)\s+(?:HEIGHT\s+)?(\d+)/) ?? (/XPM/.test(beginning) && beginning.match(/"\s*(\d+)\s+(\d+)\s+\d+\s+\d+/))
     return pixels ? [Number(pixels[1]), Number(pixels[2])] : svgSize(text)
 }
 
