@@ -3,20 +3,37 @@
 hypr="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
 config=$hypr/hyprland.lua
 
-# Whether a line of the config that isn't a comment has this
-in_config() {
-    find -L "$hypr" -name '*.lua' -type f ! -path "$hypr/ags/*" -exec cat {} + 2>/dev/null | grep -v '^[[:space:]]*--' | grep -qE "$1"
+# All lines of the config that aren't comments
+config_lines() {
+    find -L "$hypr" -name '*.lua' -type f ! -path "$hypr/ags/*" -exec cat {} + 2>/dev/null | grep -v '^[[:space:]]*--'
 }
+
+# Whether one of them has this
+in_config() { config_lines | grep -E "$1" >/dev/null; }
 
 # Whether Hyprland already starts the shell from this folder
 starts_from_here() {
     in_config "$(printf '%s' "${shell#"$HOME"}/system/run.sh" | sed 's/[][\\.*^$+?(){}|]/\\&/g')"
 }
 
+# Whether it starts the shell from a folder that is gone. Only the end of a path that is put together says nothing.
+starts_from_nowhere() {
+    config_lines | grep -o "[^\"'~]*/system/run\.sh" | sed 's/^[^/]*//' | {
+        gone=1
+        while read -r path; do
+            for path in "$path" "${path##* }"; do
+                if [ "$path" = /system/run.sh ] || [ -e "$path" ] || [ -e "$HOME$path" ]; then exit 1; fi
+            done
+            gone=0
+        done
+        exit "$gone"
+    }
+}
+
 config_is_ready() {
     [ "$(readlink -f "$hypr/ags/before.lua")" = "$shell/system/hyprland/before.lua" ] &&
         [ "$(readlink -f "$hypr/ags/shell.lua")" = "$shell/system/hyprland/shell.lua" ] &&
-        in_config 'ags\.before' && in_config 'ags\.shell' && in_config 'system/run\.sh'
+        in_config 'ags\.before' && in_config 'ags\.shell' && in_config 'system/run\.sh' && ! starts_from_nowhere
 }
 
 first_lines() {
@@ -83,10 +100,13 @@ set_up_config() {
     fi
     backup=$config.before-ags
     [ ! -e "$backup" ] || backup=$backup-$(date +%s)
-    cp "$config" "$backup"
-    { first_lines && cat "$backup" && last_lines; } >"$work/hyprland.lua"
+    cp "$config" "$backup" && { first_lines && cat "$backup" && last_lines; } >"$work/hyprland.lua" || return 1
     # Not moved there, because it can be a link to somebody's dotfiles.
-    cat "$work/hyprland.lua" >"$config"
+    cat "$work/hyprland.lua" >"$config" || {
+        cat "$backup" >"$config"
+        say "$config could not be written. It was copied to $backup before."
+        return 1
+    }
     mistakes=$(config_mistakes)
     if [ -n "$mistakes" ]; then
         cat "$backup" >"$config"

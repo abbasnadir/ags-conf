@@ -10,6 +10,8 @@ shell=$(dirname "$(readlink -f "$0")")
 . "$shell/system/install/build.sh"
 . "$shell/system/install/hyprland.sh"
 
+# Everybody has to be able to use what goes into the system, also when your own files are private.
+umask 022
 needed_hyprland=0.57
 answers=/dev/tty
 mode=ask
@@ -22,7 +24,7 @@ esac
 
 # ---------------------------------------------------------------- talking
 
-if [ -t 1 ]; then bold=$(printf '\033[1m') dim=$(printf '\033[2m') normal=$(printf '\033[0m'); else bold= dim= normal=; fi
+if [ -t 1 ]; then bold=$(printf '\033[1m') normal=$(printf '\033[0m'); else bold='' normal=''; fi
 
 # Each argument is a line
 say() { printf '%s\n' "$@"; }
@@ -325,7 +327,7 @@ set_up_extras() {
     fi
     # Ubuntu doesn't let WebKit make its sandbox.
     if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" = 1 ] && have WebKit-6.0 && ! is_file /etc/apparmor.d/bwrap* &&
-        ask "Allow the sandbox that the Web tab needs? It adds /etc/apparmor.d/bwrap." y; then
+        ask "Allow the sandbox that the Web tab needs? Every program can use it then, which Ubuntu normally prevents. It adds /etc/apparmor.d/bwrap." y; then
         printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' 'profile bwrap /usr/bin/bwrap flags=(unconfined) {' '  userns,' '}' |
             as_root tee /etc/apparmor.d/bwrap >/dev/null && as_root systemctl reload apparmor
     fi
@@ -343,6 +345,7 @@ connect_hyprland() {
     # Only the links are missing, for example after the folder of the shell was moved.
     if [ -e "$config" ] && [ -z "$(first_lines && last_lines)" ]; then
         link_files || problem "The links in $hypr/ags could not be made."
+        ! starts_from_nowhere || problem "Hyprland starts the shell from a folder that is gone. Write $shell/system/run.sh in the line with system/run.sh in $config"
         return
     fi
     title "Hyprland"

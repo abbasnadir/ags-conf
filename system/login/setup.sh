@@ -108,8 +108,36 @@ install_login() {
     fi
 }
 
+# The line in [default_session] of a config that says what greetd starts
+command_line() {
+    awk '
+        /^\[/ { inside = ($0 ~ /^\[default_session\]/) }
+        inside && /^[[:space:]]*command[[:space:]]*=/ { print; exit }
+    ' "$1"
+}
+
+# Puts another line there. In one step, because without a whole config nobody could log in.
+set_command_line() {
+    file=$(readlink -f "$config")
+    # Keeps the owner and permissions
+    cp -p "$file" "$file.new"
+    line=$1 awk '
+        /^\[/ { inside = ($0 ~ /^\[default_session\]/) }
+        inside && /^[[:space:]]*command[[:space:]]*=/ { print ENVIRON["line"]; next }
+        { print }
+    ' "$file" >"$file.new" && mv "$file.new" "$file"
+}
+
+# Only that line, because the rest can have changed since then.
+put_back() {
+    old=
+    [ ! -f "$backup" ] || old=$(command_line "$backup")
+    [ -n "$old" ] || old="command = \"$(sed 's/"/\\"/g' "$dir/before")\""
+    set_command_line "$old"
+}
+
 undo() {
-    cat "$backup" >"$config"
+    ! in_use || put_back
     rm -f "$dir/manager"
     fail "$1, so your login stays as it was."
 }
@@ -141,21 +169,15 @@ copy() {
 
     # Last, when everything it needs is there. An unchanged file means that greetd doesn't have to start again.
     if in_use; then return; fi
-    awk -v line="command = \"$dir/start.sh\"" '
-        /^\[/ { inside = ($0 ~ /^\[default_session\]/) }
-        inside && /^[[:space:]]*command[[:space:]]*=/ { print line; next }
-        { print }
-    ' "$config" >"$config.new"
-    # Keeps the owner and permissions
-    cat "$config.new" >"$config"
-    rm "$config.new"
+    set_command_line "command = \"$dir/start.sh\"" || undo "$config could not be written"
     in_use || undo "$config could not be changed"
     [ ! -f "$dir/manager" ] || systemctl enable --force greetd.service || undo "greetd could not be turned on"
 }
 
 # As root
 delete() {
-    [ ! -f "$backup" ] || mv "$backup" "$config"
+    put_back
+    rm -f "$backup"
     if [ -f "$dir/manager" ]; then
         old=$(cat "$dir/manager")
         systemctl disable greetd.service

@@ -65,7 +65,7 @@ tuned-ppd      =                    =                      =                    
 WebKit-6.0     webkitgtk-6.0        webkitgtk6.0           typelib-1_0-WebKit-6_0      gir1.2-webkit-6.0            libwebkitgtk60       webkit2gtk-6.0           net-libs/webkit-gtk:6
 keyring        gnome-keyring        gnome-keyring          gnome-keyring               gnome-keyring                gnome-keyring        gnome-keyring            gnome-base/gnome-keyring
 GtkSource-5    gtksourceview5       gtksourceview5         typelib-1_0-GtkSource-5     gir1.2-gtksource-5           gtksourceview5       gtksourceview5           gui-libs/gtksourceview:5
-greetd         =                    =                      =                           =                            =                    =                        gui-libs/greetd
+greetd         =                    =                      =                           =                            =                    greetd,greetd-agreety,greetd-agreety-config gui-libs/greetd
 '
 
 # What AGS and Astal are built with. AGS also loads one file of gtk4-layer-shell that only its development package has.
@@ -178,7 +178,18 @@ source_offer() {
     [ "$pm" != xbps ] || xbps-query -M --repository="https://mirror.black-hole.dev/$(xbps-uhelper arch)" -p pkgver hyprland 2>/dev/null | sed 's/^hyprland-//'
 }
 
+# Whether you have it already. Then it isn't removed again when it doesn't help.
+has_hyprland_source() {
+    case "$pm" in
+        dnf) is_file /etc/yum.repos.d/*lionheartp*Hyprland*.repo ;;
+        xbps) grep -rqs '^repository=.*mirror\.black-hole\.dev' /etc/xbps.d ;;
+        *) false ;;
+    esac
+}
+
 add_hyprland_source() {
+    had_source=no new_repositories=
+    ! has_hyprland_source || { had_source=yes && return; }
     case "$pm" in
         dnf)
             dnf copr --help >/dev/null 2>&1 || as_root dnf -y install 'dnf-command(copr)'
@@ -191,8 +202,12 @@ add_hyprland_source() {
             ;;
         emerge)
             command -v git >/dev/null && eselect repository help >/dev/null 2>&1 || as_root emerge -q app-eselect/eselect-repository dev-vcs/git
-            as_root eselect repository enable hyproverlay guru &&
-                as_root emaint sync -r hyproverlay && as_root emaint sync -r guru || return 1
+            for name in hyproverlay guru; do
+                eselect repository list -i | grep -w "$name" >/dev/null || new_repositories="$new_repositories $name"
+            done
+            # shellcheck disable=SC2086
+            [ -z "$new_repositories" ] || as_root eselect repository enable $new_repositories || return 1
+            as_root emaint sync -r hyproverlay && as_root emaint sync -r guru || return 1
             # Both only have packages that Gentoo calls testing.
             printf '%s\n' '*/*::hyproverlay ~*' '*/*::guru ~*' | as_root tee /etc/portage/package.accept_keywords/ags-shell >/dev/null
             printf '%s\n' '*/* introspection vala wayland' 'media-video/pipewire sound-server' 'dev-lang/vala valadoc' | as_root tee /etc/portage/package.use/ags-shell >/dev/null
@@ -201,11 +216,13 @@ add_hyprland_source() {
 }
 
 remove_hyprland_source() {
+    [ "$had_source" = no ] || return 0
     case "$pm" in
         dnf) as_root dnf -y copr remove lionheartp/Hyprland ;;
         xbps) as_root rm -f /etc/xbps.d/10-hyprland.conf ;;
         emerge)
-            as_root eselect repository remove -f hyproverlay guru
+            # shellcheck disable=SC2086
+            [ -z "$new_repositories" ] || as_root eselect repository remove -f $new_repositories
             as_root rm -f /etc/portage/package.accept_keywords/ags-shell /etc/portage/package.use/ags-shell
             ;;
     esac
