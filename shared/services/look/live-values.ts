@@ -146,7 +146,7 @@ export { barUses, lockUses }
 export function useLive(css: string) {
     const bar = new Set<string>()
     const lock = new Set<string>()
-    for (const [, selectors, body] of css.includes(MARK) ? css.matchAll(/([^{};]*)\{([^{}]*)\}/g) : []) {
+    for (const [, selectors, body] of css.includes(MARK) ? css.matchAll(/(?<![^{};])([^{};]*)\{([^{}]*)\}/g) : []) {
         const used = usedIn(body)
         // Steps of an animation don't say who uses them.
         const isStep = !/[.#a-z]/i.test(selectors.replace(/\b(from|to)\b/g, ""))

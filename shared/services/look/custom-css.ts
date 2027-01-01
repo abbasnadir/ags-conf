@@ -20,7 +20,8 @@ import { deleteOtherWebFiles, otherWebFiles, WebFile, webFileChanges } from "../
 import { animated } from "../../settings/animations"
 import { settings } from "../../settings/options"
 import { notify } from "../desktop/notifications"
-import { broughtFonts } from "./fonts"
+import { decorCss } from "./decor"
+import { broughtFonts, installedFonts, isNewFont } from "./fonts"
 import { checkLive, liveVar, samples, useLive, withoutMarks } from "./live-values"
 import { OPTIONS_PRIORITY } from "./theme"
 import { READY_THEMES } from "./ready-themes"
@@ -41,7 +42,7 @@ import {
     themeIn,
 } from "./theme-folders"
 import { cssVars, fillVars } from "./stylesheet"
-import { themesWithFonts } from "./theme-fonts"
+import { familiesNow, themesWithFonts } from "./theme-fonts"
 
 export type StyleKind = "own" | "theme"
 /**
@@ -160,6 +161,7 @@ const loadedFonts = new Set<string>()
 
 /** Fonts that were loaded stay until the shell stops. */
 function loadFonts(fonts: FontFile[], onProblem: (text: string) => void) {
+    installedFonts()
     const map = PangoCairo.FontMap.get_default()
     for (const { path, family } of fonts) {
         try {
@@ -227,8 +229,8 @@ export const isInUse = (id: StyleId) =>
         return themeStyles(style).includes(id)
     })
 
-/** Themes follow the speed of the animations in Customize. Other styles decide themselves. */
-const withSpeed = (css: string) => css.replace(/\b(\d+)ms\b/g, (_, ms) => `${animated(Number(ms)).peek()}ms`)
+/** Times in ms follow the speed of the animations in Customize. Those in s stay as they are. */
+const withSpeed = (css: string) => css.replace(/(?<![\w.])(\d+(?:\.\d+)?)ms\b/g, (_, ms) => `${animated(Number(ms)).peek()}ms`)
 
 export function styleText(id: StyleId): string {
     if (!isTheme(id) || unsaved.has(id)) return texts.get(id) ?? ""
@@ -239,7 +241,7 @@ export function styleText(id: StyleId): string {
 /** `files` gets the addresses of the pictures that a theme uses. */
 function prepared(id: StyleId, onProblem: (text: string) => void, web: Record<StyleId, WebFile[]>, files: string[]) {
     const fill = (css: string) => fillVars(css, onProblem, liveVar)
-    const text = isBase(id) ? withSpeed(styleText(id)) : styleText(id)
+    const text = withSpeed(styleText(id))
     const checked = (css: string) => checkLive(withoutUnknownVars(css, isStrict(id), (name) => liveVar(name) === `var(--${name})`), onProblem)
     const own = folderFile(id)
     const loader = own && loaderOf(own.theme, own.file)
@@ -340,7 +342,7 @@ function apply() {
     const css = [...loaded.values()].map((s) => s.css).join("\n")
     useLive(css)
     setChangesLockClock(LOCK_CLOCK.test(css.replace(/\/\*[^]*?\*\//g, "")))
-    const plain = css.replace(/\/\*[^]*?\*\//g, "")
+    const plain = `${css.replace(/\/\*[^]*?\*\//g, "")}\n${decorCss()}`
     const used = /\.decor(?![\w])/.test(plain)
     setDecor({ used, touch: used && /\.touched\b/.test(plain), css: used ? plain : "" })
     for (const id of Object.keys(errors).filter(isTheme)) console.error(`${id}:`, errors[id as StyleId].join("\n"))
@@ -391,7 +393,7 @@ export function themeProblems(theme: FolderTheme) {
 
 /** Has to run before a text with one of these fonts is drawn. */
 export function loadThemeFonts(theme: FolderTheme) {
-    const fonts = theme.fonts.flatMap((file) => themeFile(theme, file) ?? [])
+    const fonts = theme.fonts.flatMap((file) => themeFile(theme, file) ?? []).filter((path) => loadedFonts.has(path) || isNewFont(familiesNow(path)))
     loadFonts(fonts.map((path) => ({ path, family: "" })), (problem) => console.warn(problem))
 }
 
@@ -483,10 +485,10 @@ export function addThemeStyle(theme: FolderTheme, name: string, css = "", fill =
     return now?.css.includes(file) ? `theme/${theme.place}/${file}` : null
 }
 
-/** Your own version of the main style of a ready-made theme, which is used instead. `into` = the folder with your changes */
-export function replaceMainStyle(into: FolderTheme): StyleId | null {
-    const css = readText(themeStyle(into.name))
-    const now = css === null ? null : changeStyles(into, (folder) => void writeText(`${folder}/${STYLE}`, css, false))
+/** A main style for a theme. In the folder with your changes to a ready-made one it starts out like the one there, and is used instead. */
+export function addMainStyle(into: FolderTheme): StyleId | null {
+    const css = (isChanges(into) && readText(themeStyle(into.name))) || ""
+    const now = changeStyles(into, (folder) => void writeText(`${folder}/${STYLE}`, css, false))
     return now?.css.includes(STYLE) ? `theme/${into.place}/${STYLE}` : null
 }
 
@@ -533,13 +535,20 @@ export const setStyleOn = (id: StyleId, on: boolean) => own.set(own.peek().map((
 
 let monitor: Gio.FileMonitor
 
+/** Whether the files of a theme stay out although you allowed them */
+function isOff() {
+    const theme = folderOfActive.peek()
+    return settings.theme.plain.peek() && (!theme || isAllowed(theme))
+}
+
 export function initCss() {
     const often = crashedOften()
-    if (failed >= 2 || often) {
+    const isBroken = failed >= 2 || often
+    if (isBroken) {
         failed = 0
         GLib.unlink(TRYING)
         GLib.unlink(CRASHES)
-        const hadTheme = settings.theme.style.peek() !== ""
+        const hadTheme = settings.theme.style.peek() !== "" || !!folderOfActive.peek()?.fonts.length
         if (enabled.peek() || hadTheme) {
             enabled.set(false)
             settings.theme.plain.set(true)
@@ -552,9 +561,10 @@ export function initCss() {
     ensureDir(STYLE_DIR)
     readFiles()
     // Of all themes, because a font that you chose stays when you pick another theme.
-    themesWithFonts().forEach(loadThemeFonts)
+    // Not after crashes, because a font can also be the reason.
+    if (!isBroken && !isOff()) themesWithFonts().forEach(loadThemeFonts)
     apply()
-    for (const state of [settings.theme.style.get, settings.theme.plain.get, folderOfActive, allowed, enabled.get, own.get, cssVars, asking, webFileChanges]) state.subscribe(apply)
+    for (const state of [settings.theme.decor.get, settings.theme.style.get, settings.theme.plain.get, folderOfActive, allowed, enabled.get, own.get, cssVars, asking, webFileChanges]) state.subscribe(apply)
     monitor = Gio.File.new_for_path(STYLE_DIR).monitor_directory(Gio.FileMonitorFlags.NONE, null)
     monitor.connect("changed", debounce(250, () => (readFiles(), apply())))
     timeout(20_000, deleteUnusedWebFiles)

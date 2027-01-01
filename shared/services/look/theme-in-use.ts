@@ -12,7 +12,7 @@ import { settings } from "../../settings/options"
 import { Group, groupOf, GroupId, GROUPS, isMixed, joined, LOOK_KEYS, partOf } from "../../settings/scopes"
 import { baseValue, baseValues, checkedValue, options, refreshLayer, same, setBaseValues, setLayer } from "../../settings/store"
 import { Changes, Look, Scope } from "../../settings/types"
-import { AnyTheme, checkedLook, COLORS, FROM_WALLPAPER, hasVersions, Mode, themeLook, themeWithId, waitsForOk, WALLPAPER } from "./active-theme"
+import { checkedLook, COLORS, FROM_WALLPAPER, hasVersions, Mode, themeLook, themeWithId, waitsForOk, WALLPAPER } from "./active-theme"
 import { loadThemeFonts } from "./custom-css"
 import { FolderTheme, folderThemes, isAllowed, themeChanges } from "./theme-folders"
 
@@ -29,6 +29,8 @@ const isOfTheme = (group: Group | undefined): group is Group => !!group && (scop
 
 /** The same as activeTheme, which may still be the one from before while the files of a theme change */
 const themeNow = () => themeWithId(selected.peek())
+/** What it says in this mode. Its files don't count while they are off. */
+const lookNow = (mode: Mode) => themeLook(themeNow(), mode, !plain.peek())
 const folderNow = () => themeNow().own ?? themeNow().changes
 
 let holding = 0
@@ -101,7 +103,7 @@ function atOnce(change: () => void) {
 
 function refresh() {
     if (holding) return
-    theme = themeLook(themeNow(), mode.peek())
+    theme = lookNow(mode.peek())
     changed = changesIn(mode.peek())
     refreshLayer()
 }
@@ -156,7 +158,7 @@ export function undoLook() {
 
 /** The layers have to be the new ones already when the values below them change. */
 function refreshAfterBase(base: Look) {
-    theme = themeLook(themeNow(), mode.peek())
+    theme = lookNow(mode.peek())
     changed = changesIn(mode.peek())
     setBaseValues(LOOK_KEYS, base)
 }
@@ -203,8 +205,8 @@ export function changesToSave(): Changes {
  * What a theme says about these options before they are saved in it. Undoing a step from before then still leads back to it, as a
  * change that isn't saved.
  */
-function oldValues(of: AnyTheme, saved: Changes): Changes {
-    const looks = { dark: themeLook(of, "dark"), light: themeLook(of, "light") }
+function oldValues(saved: Changes): Changes {
+    const looks = { dark: lookNow("dark"), light: lookNow("light") }
     const value = (key: string, look: Look) => beforeChanges(key, baseValue(key), look)
     const from = (section: Section, look: Look) => Object.fromEntries(Object.keys(saved[section] ?? {}).map((key) => [key, value(key, look)]))
     const old: Changes = { look: from("look", looks[mode.peek()]), dark: from("dark", looks.dark), light: from("light", looks.light) }
@@ -222,7 +224,7 @@ export const isSaving = () => saving
 /** Runs `save`, which puts these changes into the files of the theme in use. Changes that you make meanwhile stay unsaved. */
 export async function whileSaving<T>(saved: Changes, save: () => Promise<T>): Promise<T> {
     const { id } = themeNow()
-    const old = oldValues(themeNow(), saved)
+    const old = oldValues(saved)
     saving = true
     const result = await save().finally(() => (saving = false))
     const isSaved = (s: Section, [key, value]: [string, unknown]) => saved[s] && key in saved[s] && same(saved[s][key], checkedValue(key, value))
@@ -257,6 +259,15 @@ export function useTheme(id: string, withCommands = false) {
     if (withCommands) useCommands(folderNow())
 }
 
+/** Goes on with a copy of the theme in use. What you changed and didn't save comes along. */
+export function useCopy(id: string) {
+    const changes = unsaved.peek()
+    atOnce(() => {
+        useTheme(id)
+        unsaved.set(changes)
+    })
+}
+
 function useCommands(theme: FolderTheme | undefined) {
     const commands = Object.entries(theme?.commands ?? {}).filter(([place]) => isOfItem(place))
     if (commands.length) savedCommands.set({ ...savedCommands.peek(), ...Object.fromEntries(commands.map(([place, run]) => [place, { run }])) })
@@ -265,8 +276,9 @@ function useCommands(theme: FolderTheme | undefined) {
 /** After the user has allowed what is in the theme that is in use already */
 export function useRest(withCommands: boolean) {
     const folder = folderNow()
-    if (!folder || !isAllowed(folder)) return
-    loadThemeFonts(folder)
+    if (folder && !isAllowed(folder)) return
+    if (folder) loadThemeFonts(folder)
+    if (withCommands) rememberNow(true)
     plain.set(false)
     if (withCommands) useCommands(folder)
 }
@@ -317,7 +329,7 @@ export function resetLook() {
 
 /** What the look is now, in one mode. This is what a new theme gets. */
 export function lookIn(wanted: Mode): Look {
-    const [inTheme, yours] = [themeLook(themeNow(), wanted), changesIn(wanted)]
+    const [inTheme, yours] = [lookNow(wanted), changesIn(wanted)]
     return Object.fromEntries(
         LOOK_KEYS.map((key) => {
             const own = isOfTheme(groupOf(key)) ? (yours[key] ?? inTheme[key]) : undefined
@@ -329,7 +341,7 @@ export function lookIn(wanted: Mode): Look {
 
 /** Has to run before anything is drawn, and after the folders of the themes were read. */
 export function initThemeInUse() {
-    theme = themeLook(themeNow(), mode.peek())
+    theme = lookNow(mode.peek())
     changed = changesIn(mode.peek())
     setLayer({ read, write })
     for (const state of [selected.get, plain.get, unsaved.get, scopes.get, mode.get, folderThemes, themeChanges, allowed]) state.subscribe(refresh)

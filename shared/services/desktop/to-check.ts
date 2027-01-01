@@ -2,6 +2,7 @@
 import { createComputed } from "gnim"
 import { allowed } from "../../lib/allowed"
 import { foundLinks } from "../../lib/shared-folder"
+import { debounce } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { waiting } from "../../settings/store"
 import { folderOfActive, waitsForOk } from "../look/active-theme"
@@ -26,10 +27,12 @@ export function initToCheck() {
         return theme && titleOf(theme)
     }
     let before = nameNow()
-    themeToCheck.subscribe(() => {
+    // Picking a theme changes several settings, one after the other.
+    const check = debounce(100, () => {
         const name = nameNow()
         if (name && name !== before) notify("Your theme has changed", `The files of “${name}” aren't the ones that you allowed, so the styles of this theme are off. Open Customize > System to check the files.`)
         before = name
     })
+    themeToCheck.subscribe(check)
     if (count.peek() || before) notify("Check your settings", "Something in your ags-shell folder needs your OK. Open Customize > System to see it.")
 }

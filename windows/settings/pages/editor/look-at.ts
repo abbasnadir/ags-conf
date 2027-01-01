@@ -3,7 +3,7 @@
 import { Gtk } from "ags/gtk4"
 import { stylesInUse } from "../../../../shared/services/look/custom-css"
 import { optionsCss, shellCss } from "../../../../shared/services/look/theme"
-import { reference } from "./docs"
+import { OTHER_VALUES, reference } from "./docs"
 
 type Compound = { type: string; id: string; classes: string[]; not: Compound[]; places: string[]; states: string[] }
 type Step = { part: Compound; join: string }
@@ -104,7 +104,7 @@ function isMatch(w: Gtk.Widget, steps: Step[], at = steps.length - 1): boolean {
 export type Name = { code: string; text: string }
 
 /** These tables aren't about parts of the shell. */
-const NOT_PARTS = ["States", "Colors", "Sizes and font", "Properties"]
+const NOT_PARTS = ["States", "Colors", "Sizes and font", "Properties", "Live values", OTHER_VALUES]
 const EVERYWHERE = "Used everywhere"
 
 let entries: { code: string; text: string; everywhere: boolean; selector: Selector }[] | null = null

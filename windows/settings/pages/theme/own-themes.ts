@@ -3,7 +3,7 @@ import { Gtk } from "ags/gtk4"
 import Gio from "gi://Gio"
 import { createState } from "gnim"
 import { activeTheme, AnyTheme, checkedLook, folderOfActive, FROM_WALLPAPER, themeWithId, waitsForOk } from "../../../../shared/services/look/active-theme"
-import { addStyle, addThemeStyle, replaceMainStyle, StyleId, styleName, themeOf, titleOf } from "../../../../shared/services/look/custom-css"
+import { addMainStyle, addStyle, addThemeStyle, StyleId, styleName, themeOf, titleOf } from "../../../../shared/services/look/custom-css"
 import {
     addFile,
     addShared,
@@ -20,6 +20,7 @@ import {
     saveTheme,
     Shared,
     ThemeError,
+    updateFromReady,
     updateShared,
 } from "../../../../shared/services/look/theme-files"
 import {
@@ -33,7 +34,7 @@ import {
     isSameTheme,
     themeIn,
 } from "../../../../shared/services/look/theme-folders"
-import { changesToSave, discardChanges, hasChanges, useForAll, useRest, useTheme, whileSaving, withoutStyles } from "../../../../shared/services/look/theme-in-use"
+import { changesToSave, discardChanges, hasChanges, useForAll, useRest, useCopy, useTheme, whileSaving, withoutStyles } from "../../../../shared/services/look/theme-in-use"
 import { settings } from "../../../../shared/settings/options"
 import { GROUPS } from "../../../../shared/settings/scopes"
 import { options, same } from "../../../../shared/settings/store"
@@ -75,13 +76,13 @@ export function pickTheme(id: string) {
     // Picking it again would throw away what you changed.
     if (active.id === id && settings.theme.selected.peek() === id) {
         if (waits) setQuestion(folder)
-        else withCss(() => settings.theme.plain.set(false))
+        else withCss(() => useRest(false))
         return
     }
     const lost = active.id !== id && hasChanges.peek()
     withCss(() => useTheme(id, !!folder && hasAllowedCommands(folder)))
     if (lost) tell(`Your changes to “${active.name}” weren't saved. Click Undo to get them back`)
-    if (waits) setQuestion(folder)
+    setQuestion(waits ? folder : null)
 }
 
 export function allowAll(commands: boolean) {
@@ -154,11 +155,22 @@ export async function saveMine() {
     }
 }
 
-/** Asks for a name, and opens the copy. */
-export const offerThemeCopy = ({ id, name }: AnyTheme) =>
+/** What the pencil of a theme does. Nobody should change a ready-made one without knowing. */
+export function editTheme(id: string) {
+    const theme = themeWithId(id)
+    if (theme.own) return goTo(`theme/${id}`)
+    offer(`Edit “${theme.name}”`, [
+        { icon: "content_copy", title: "Make a copy to edit", hint: `The copy is one of your own themes, and “${theme.name}” stays as it is.`, onChoose: () => offerThemeCopy(theme, true) },
+        { icon: "edit", title: `Change “${theme.name}” itself`, hint: "You can reset it to the original later.", onChoose: () => goTo(`theme/${id}`) },
+    ])
+}
+
+/** Asks for a name, and opens the copy. `toEdit` = you also go on with the copy when you use the theme */
+export const offerThemeCopy = ({ id, name }: AnyTheme, toEdit = false) =>
     offerName(`Copy “${name}”`, `My ${name}`, async (chosen) => {
         try {
             const copy = await copyTheme(id, chosen)
+            if (toEdit && activeTheme.peek().id === id) withCss(() => useCopy(copy.place))
             tell(`“${copy.name}” is one of your themes now`)
             goTo(`theme/${copy.place}`)
         } catch (e) {
@@ -270,6 +282,16 @@ export async function addTheme(path?: string) {
     }
 }
 
+/** For a theme of yours that was made of a ready-made one */
+export async function updateCopy(theme: FolderTheme) {
+    try {
+        await updateFromReady(theme)
+        tell(`“${theme.name}” is up to date`)
+    } catch (e) {
+        failed(e, "This theme can't be updated")
+    }
+}
+
 async function addNew(shared: Shared) {
     try {
         const theme = await addShared(shared)
@@ -361,10 +383,10 @@ export const offerExample = (title: string, css: string) =>
         if (id) tell(`“${title}” is ${where(themeOf(id))}`)
     })
 
-/** Opens your own version of the main style of a ready-made theme. */
+/** Opens a new main style. For a ready-made theme with one it's your own version of that. */
 export async function changeMainStyle(name: string) {
     try {
-        const id = replaceMainStyle(await editableFolder(name))
+        const id = addMainStyle(await editableFolder(name))
         if (id) goTo(`theme/${id}`)
         else tell("The shell can't change this style", true)
     } catch (e) {

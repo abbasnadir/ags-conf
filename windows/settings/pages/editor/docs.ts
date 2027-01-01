@@ -1,6 +1,6 @@
 // Reads the reference from docs/css.md, and what is missing there from the stylesheet.
 import docs from "inline:../../../../docs/css.md"
-import { baseCss } from "../../../../shared/services/look/stylesheet"
+import { baseCss, cssVars } from "../../../../shared/services/look/stylesheet"
 
 type Group = { title: string; text: string; entries: { code: string; text: string }[] }
 
@@ -23,6 +23,7 @@ function parseDocs(md: string) {
 }
 
 const groups = parseDocs(docs)
+export const OTHER_VALUES = "Other values"
 
 /** The login screen and safety questions, which custom CSS doesn't reach. */
 const FIXED = /^(lock-|question$|other-site|ai-web-ask$|web-question)/
@@ -49,9 +50,17 @@ function undescribed() {
     return [...new Set(found.values())].sort()
 }
 
+/** Values that the shell fills in, and docs/css.md doesn't have */
+function undescribedValues() {
+    const known: string[] = docs.match(/--[\w-]+/g) ?? []
+    return Object.keys(cssVars.peek()).map((name) => name.replace(/_/g, "-")).filter((name) => !known.includes(`--${name}`)).sort()
+}
+
 /** Everything that can be styled. */
 export function reference(): Group[] {
+    const values = undescribedValues().map((name) => ({ code: `var(--${name})`, text: "" }))
+    const all = values.length ? [...groups, { title: OTHER_VALUES, text: "", entries: values }] : groups
     const entries = undescribed().map((code) => ({ code, text: "" }))
-    if (!entries.length) return groups
-    return [...groups, { title: "Other parts", text: "You can change these too, but they have no description.", entries }]
+    if (!entries.length) return all
+    return [...all, { title: "Other parts", text: "You can change these too, but they have no description.", entries }]
 }

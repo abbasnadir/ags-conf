@@ -13,12 +13,18 @@ them in your own editor. Changes show up at once, without a restart. A style bel
 
 **Styles of a theme.** Click the pencil of a theme to see its CSS, pictures and fonts. You can add styles to ready-made themes too, and "Make my own version" on their
 main style makes a version of your own that is used instead. The files of the shell stay as they are, so deleting your version or "Reset to original" brings them back.
-Your styles for a ready-made theme can use its pictures, such as `url("../pictures/moss-top.png")`.
+Your styles for a ready-made theme can use its pictures, such as `url("../pictures/moss-top.png")`. A theme without a main style gets one with "Add a main style".
+
+**Ready-made themes have nothing that yours can't have.** Each is a folder in [`assets/themes`](../assets/themes) with one `theme.json`, one `style.css` and its pictures, and there is
+no other CSS for them. Most of what Forest and Panda do is in their pictures, which were cut out with a picture editor, and in the parts [next to the bars](#next-to-the-bars), which are there for every style.
+A copy of a ready-made theme can be updated when that one has changed, and keeps what you changed in it.
 The main style (`style.css`) is what a theme is built on, and the options in Customize win over it. The other ones (`css/`) win over
 both, the lower ones last, and styles for all themes win over everything.
 
 The copy button of a style puts it into another theme or into the styles for all themes, together with its pictures and fonts.
 When you save the current look as a theme, it gets the styles of the theme that you use now. "Save your CSS for all themes too" adds the others.
+
+A theme can't bring a font with the name of one that is installed or of a standard one such as `sans-serif`. Then the installed one is used.
 
 When another program changes a file of a theme, its CSS is off until you use the theme again and allow it. Changes in the editor don't need that.
 
@@ -70,6 +76,8 @@ numbers over 10 in `cubic-bezier()`. A style of a theme can only use variables o
 so the editor has hints for them: names that aren't in the list, a state without a name before it, `@keyframes` and `@colors` that
 don't exist, a `border` without a kind of line, `“curly quotes”`, `//`, a `/*` that is never closed, and names of web pages such as `div`.
 Two colons as in `.clock::hover` would change everything under the mouse, so the shell reads them as one.
+
+**Times.** Times in `ms` follow "Speed of animations" in Customize, and are 0 when that is off. Times in `s` always stay as you write them.
 
 **Speed.** A style is read once when it changes and costs nothing after that. The exceptions are endless
 animations (`infinite`), which redraw all the time, and `blur()` on large areas. The editor warns about
@@ -136,6 +144,7 @@ The bars and what's in them. Every item has a name that starts with #item-, wher
 
 Room for pictures next to a bar, such as plants that hang from it. It's empty until a style uses one of these names, and clicks go
 through it. Give a part a size with min-width and min-height, and a picture with background. The Forest and Panda themes are made with them.
+"Pictures next to the bars" in Customize > Themes fills the same parts without any CSS, and wins over styles there, except for the ones that come after the main style.
 
 | Selector | What it is |
 | --- | --- |
@@ -147,7 +156,7 @@ through it. Give a part a size with min-width and min-height, and a picture with
 | `.decor-parts` | Row with all parts, inside of that layer |
 | `.decor-ground` | Strip in front of the parts and the bar, such as moss that plants grow out of. A negative margin brings it over the edge of the bar |
 | `.decor-left` | Six parts at the left. Also `.decor-center` and `.decor-right` |
-| `.decor-part` | One part, `.part-1` to `.part-6` |
+| `.decor-part` | One part. `.part-1` to `.part-6` are the places in a row, from left to right |
 | `.decor-shape` | The picture of a part |
 | `.decor-drop` | A small thing at the end of a part, such as a leaf that falls |
 | `.decor-part.touched` | Part under the mouse. If a style uses this, the part should move away or fade |
@@ -733,8 +742,18 @@ They follow the theme. Every color has a partner for the text on it, which start
 | `var(--r-md)` | Corners of smaller cards |
 | `var(--r-sm)` | Corners of small buttons |
 | `var(--r-xs)` | Smallest corners |
+| `var(--r-workspace)` | Corners of a workspace in the bar |
+| `var(--r-minimap-window)` | Corners of a window in it |
+| `var(--r-overview-window)` | Corners of a window in the overview |
+| `var(--bar-alpha-top)` | Opacity of the top bar, 0 to 1, for alpha(#142a18, var(--bar-alpha-top)). The other one is `var(--bar-alpha-bottom)` |
+| `var(--bar-height-top)` | Height of the top bar. Also `var(--bar-height-bottom)` |
+| `var(--bar-group-top)` | Height of the items in the top bar. Also `var(--bar-group-bottom)` |
+| `var(--bar-button-top)` | Size of the buttons in the top bar. Also `var(--bar-button-bottom)` |
+| `var(--bar-side-top)` | Space at both ends of the top bar. Also `var(--bar-side-bottom)` |
+| `var(--panel-alpha)` | Opacity of popups, 0 to 1 |
 | `var(--font)` | Font of the shell |
 | `var(--dur)` | How long small animations take |
+| `var(--dur-long)` | How long bigger ones take |
 | `var(--lock-ease)` | Curve of movements on the lock screen |
 
 ## Properties

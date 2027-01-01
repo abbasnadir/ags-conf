@@ -48,6 +48,12 @@ export const activeTheme = createComputed(() => themeWithId(settings.theme.selec
 /** Its folder with everything that isn't ready-made */
 export const folderOfActive = createComputed(() => activeTheme().own ?? activeTheme().changes)
 
+/** Whether a style lies between the one of the shell and what was picked in Customize. Tracks changes like themeWithId(). */
+export const hasStyle = createComputed(() => {
+    const folder = folderOfActive()
+    return settings.theme.style() !== "" || (!settings.theme.plain() && !!folder?.css.length && isAllowed(folder))
+})
+
 /** Whether it has other colors for dark than for light */
 export const hasVersions = ({ ready, own }: AnyTheme) => !!(ready || own?.versions)
 
@@ -74,11 +80,14 @@ export function folderLook(theme: FolderTheme, mode: Mode, useFiles: boolean): L
     return checkedLook(look)
 }
 
-/** What a theme says in this mode, without what you didn't save. Nothing of somebody else's files is used before you allow them. */
-export function themeLook({ ready, own, changes, isUnset }: AnyTheme, mode: Mode): Look {
-    if (own) return { ...folderLook(own, mode, isAllowed(own)), [STYLE]: checkedValue(STYLE, styleOf(own)) ?? "" }
+/**
+ * What a theme says in this mode, without what you didn't save. Nothing of somebody else's files is used before you allow them, or
+ * without `useFiles`.
+ */
+export function themeLook({ ready, own, changes, isUnset }: AnyTheme, mode: Mode, useFiles = true): Look {
+    if (own) return { ...folderLook(own, mode, useFiles && isAllowed(own)), [STYLE]: checkedValue(STYLE, styleOf(own)) ?? "" }
     const look = ready ? readyLook(ready, ready[mode]) : isUnset ? {} : FROM_WALLPAPER_LOOK
-    return changes ? { ...look, ...folderLook(changes, mode, isAllowed(changes)) } : look
+    return changes ? { ...look, ...folderLook(changes, mode, useFiles && isAllowed(changes)) } : look
 }
 
 /** Whether something in it waits for your OK */

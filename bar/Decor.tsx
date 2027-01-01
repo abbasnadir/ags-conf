@@ -9,10 +9,10 @@ import { createComputed, onCleanup } from "gnim"
 import { hstate, json } from "../shared/lib/hyprland"
 import { timeout } from "../shared/lib/util"
 import { decor } from "../shared/services/look/custom-css"
+import { inspecting, PARTS } from "../shared/services/look/decor"
 import { animated } from "../shared/settings/animations"
 import { BARS, Edge } from "../shared/settings/bar"
 
-const PARTS = [1, 2, 3, 4, 5, 6]
 /** Milliseconds between two looks at where the mouse is, only while it is on a part */
 const LOOK = 200
 /** A finger doesn't move the mouse, so a part that was tapped stays away this long. */
@@ -68,7 +68,7 @@ export function Decor({ edge, monitor, bar }: { edge: Edge; monitor: string; bar
         const zone = bar.get_height() + (strip.get_visible() ? strip.get_height() : 0)
         if (LayerShell.get_exclusive_zone(win) !== zone) LayerShell.set_exclusive_zone(win, zone)
         const region = new Cairo.Region()
-        for (const part of [bar, ...(decor.peek().touch ? shapes.filter((s) => !touched.has(s)) : [])]) {
+        for (const part of [bar, ...(decor.peek().touch || inspecting.peek() ? shapes.filter((s) => !touched.has(s)) : [])]) {
             const bounds = boundsOf(part, win)
             if (bounds) region.unionRectangle(bounds)
         }
@@ -92,7 +92,7 @@ export function Decor({ edge, monitor, bar }: { edge: Edge; monitor: string; bar
     /** The mouse or a finger is somewhere in the window. */
     function touchAt(x: number, y: number, first = LOOK) {
         const win = window()
-        if (!win || !decor.peek().touch) return
+        if (!win || !decor.peek().touch || inspecting.peek()) return
         const own = boundsOf(bar, win)
         if (own && y >= own.y && y < own.y + own.height) return
         for (const shape of shapes) {
@@ -181,6 +181,7 @@ export function Decor({ edge, monitor, bar }: { edge: Edge; monitor: string; bar
                         updateSoon()
                     }),
                 )
+                onCleanup(inspecting.subscribe(update))
                 const isOverWindows = createComputed(() => {
                     const { monitors, clients } = hstate()
                     const m = monitors.find(({ name }) => name === monitor)

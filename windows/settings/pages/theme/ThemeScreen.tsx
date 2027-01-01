@@ -15,7 +15,7 @@ import { choosePicture } from "../../rows/ImageRow"
 import { Block, Page, Row, Section } from "../../rows/layout"
 import { ExamplesRow } from "../editor/Examples"
 import { AddStyle, StyleRow } from "../editor/StyleRow"
-import { addStyleTo, addThemeFont, addThemePicture, offerReset, offerThemeCopy, pickTheme, removeThemeFile, shareTheme } from "./own-themes"
+import { addStyleTo, addThemeFont, addThemePicture, changeMainStyle, offerReset, offerThemeCopy, pickTheme, removeThemeFile, shareTheme } from "./own-themes"
 
 const Button = ({ label, onClicked }: { label: string; onClicked: () => void }) => (
     <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={onClicked}>
@@ -114,6 +114,13 @@ function Contents({ theme }: { theme: AnyTheme }) {
                 {stylesIn(theme).map((style) => (
                     <StyleRow {...style} />
                 ))}
+                <Row
+                    title="Add a main style"
+                    hint="What you choose in Customize wins over the main style, but not over the other styles."
+                    visible={!stylesIn(theme).some((s) => s.isMain)}
+                >
+                    <Button label="Add" onClicked={() => void changeMainStyle(id)} />
+                </Row>
                 <AddStyle example="Round clock" onAdd={(name) => addStyleTo(id, name)} />
                 <ExamplesRow />
             </Section>

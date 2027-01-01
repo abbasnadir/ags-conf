@@ -1,14 +1,14 @@
 // Ready-made themes and your own.
 import { Gtk } from "ags/gtk4"
-import { createComputed, createState } from "gnim"
+import { createComputed, createState, For } from "gnim"
 import { allowed } from "../../../../shared/lib/allowed"
 import { ColorOverrides } from "../../../../shared/lib/color"
 import { pictureStyle, thumbnail } from "../../../../shared/lib/image"
 import { activeTheme, COLORS, FROM_WALLPAPER, Mode, themeLook, themeWithId, WALLPAPER } from "../../../../shared/services/look/active-theme"
 import { READY_THEMES } from "../../../../shared/services/look/ready-themes"
 import { hasOwnStyles } from "../../../../shared/services/look/custom-css"
-import { itemCommands } from "../../../../shared/services/look/theme-files"
-import { folderThemes, pictureStates, refreshThemes, themeChanges } from "../../../../shared/services/look/theme-folders"
+import { itemCommands, newerReady } from "../../../../shared/services/look/theme-files"
+import { folderThemes, pictureStates, refreshThemes, themeChanges, themeIn } from "../../../../shared/services/look/theme-folders"
 import { setMode } from "../../../../shared/services/look/theme"
 import { popupOpen } from "../../../../shared/services/popups"
 import { savedCommands } from "../../../../shared/settings/commands"
@@ -18,8 +18,7 @@ import { Flow } from "../../../../shared/ui/Flow"
 import { Icon } from "../../../../shared/ui/Icon"
 import { Segmented } from "../../../../shared/ui/Segmented"
 import { Block, Row, Section } from "../../rows/layout"
-import { goTo } from "../../nav"
-import { addTheme, pickTheme, removeTheme, saveCurrent, shareTheme } from "./own-themes"
+import { addTheme, editTheme, pickTheme, removeTheme, saveCurrent, shareTheme, updateCopy } from "./own-themes"
 
 export const { theme } = settings
 
@@ -61,7 +60,7 @@ function ThemeCard({ id, mode }: { id: string; mode: Mode }) {
             </button>
             {/* Not inside of the card: a button takes every click in it for itself. */}
             <box $type="overlay" halign={Gtk.Align.END} valign={Gtk.Align.START}>
-                <CardButton icon="edit" tip={`Edit ${name}`} onClicked={() => goTo(`theme/${id}`)} />
+                <CardButton icon="edit" tip={`Edit ${name}`} onClicked={() => editTheme(id)} />
                 {own && <CardButton icon="share" tip={`Share ${name}`} onClicked={() => shareTheme(own)} />}
                 {own && <CardButton icon="close" tip={`Delete ${name}`} onClicked={() => void removeTheme(own)} />}
             </box>
@@ -114,6 +113,21 @@ export function ReadyThemes() {
     )
 }
 
+/** Your themes that were made of a ready-made one that is newer now */
+const outdated = folderThemes((all) => all.filter((t) => newerReady(t)).map((t) => t.place))
+
+function UpdateRow({ place }: { place: string }) {
+    const theme = themeIn(place)
+    const ready = theme && newerReady(theme)
+    return (
+        <Row title={`“${theme?.name}” can be updated`} hint={`“${ready?.name}” has changed since you copied it. What you changed yourself stays.`}>
+            <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => theme && void updateCopy(theme)}>
+                <label label="Update" />
+            </button>
+        </Row>
+    )
+}
+
 export function YourThemes() {
     let entry: Gtk.Entry
     const save = () => {
@@ -130,6 +144,9 @@ export function YourThemes() {
             <Block visible={folderThemes((all) => all.length > 0)}>
                 <Cards cards={ownCards} />
             </Block>
+            <box orientation={Gtk.Orientation.VERTICAL} visible={outdated((all) => all.length > 0)}>
+                <For each={outdated}>{(place: string) => <UpdateRow place={place} />}</For>
+            </box>
             <Row title="Add a theme" hint="The shell asks you before it uses pictures, styles, fonts or commands from somebody else.">
                 <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => void addTheme()}>
                     <label label="Choose a file…" />

@@ -8,6 +8,12 @@ import { fileSum, folderThemes, isAllowed, themeChanges, themeFile } from "./the
 export const familiesOf = async (path: string) =>
     [...new Set((await sh(["fc-scan", "-f", "%{family}\\n", path])).split(/[,\n]/).map((f) => f.trim()))].filter(Boolean)
 
+/** The same at once, for when a font is about to be loaded */
+export function familiesNow(path: string) {
+    const [, output] = GLib.spawn_sync(null, ["fc-scan", "-f", "%{family}\\n", path], null, GLib.SpawnFlags.SEARCH_PATH, null)
+    return new TextDecoder().decode(output ?? new Uint8Array()).split(/[,\n]/).map((f) => f.trim()).filter(Boolean)
+}
+
 const plain = (name: string) => name.toLowerCase().replace(/\s+/g, "")
 export const isSameFont = (a: string, b: string) => plain(a) === plain(b)
 

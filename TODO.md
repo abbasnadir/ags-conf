@@ -4,6 +4,9 @@ Nothing open. Add new points here.
 
 # Done
 
+- [x] **Pictures next to the bars without CSS**, in the same places that Forest and Panda use.
+- [x] **Copies of ready-made themes can be updated** when the ready-made one has changed.
+- [x] **Editing a ready-made theme asks first** if you want to make a copy.
 - [x] **Settings belong to a theme or to all themes**: picking a theme copies nothing anymore, and what you change is temporary until you save it in the theme.
 - [x] **Ready-made themes can be changed** without a copy, also their CSS, and reset to the original.
 - [x] **Themes from others can be updated** and keep what you changed in them.

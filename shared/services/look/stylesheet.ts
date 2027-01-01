@@ -4,7 +4,7 @@ import { animated, lockCurve } from "../../settings/animations"
 import { edgeOptions } from "../../settings/bar"
 import { settings } from "../../settings/options"
 import { BarEdge } from "../../settings/types"
-import { fontFamily } from "./fonts"
+import { fontFamily, installedFonts } from "./fonts"
 
 // GTK's CSS variables don't resolve reliably across layer-shell windows (and never inside
 // gradients), so the stylesheet is compiled with var(--name) placeholders and the palette
@@ -14,8 +14,9 @@ export let defaults: Record<string, string> = {}
 
 /** Remembers the compiled stylesheet and the default values in it. */
 export function loadStylesheet(css: string) {
-    baseCss = css
-    defaults = parseDefaults(css)
+    // Of questions. A font of a theme can call itself sans-serif too.
+    baseCss = css.replace(/font-family:\s*sans-serif/g, `font-family: "${installedFonts().usual.replace(/["\\]/g, "")}", sans-serif`)
+    defaults = parseDefaults(baseCss)
 }
 
 function parseDefaults(css: string) {
@@ -43,6 +44,7 @@ export function styleVars() {
     for (const edge of EDGES) {
         vars[`bar-alpha-${edge}`] = String(bars[edge].opacity.peek())
         const group = bars[edge].height.peek() - 2 * bars[edge].padding.peek()
+        vars[`bar-height-${edge}`] = `${bars[edge].height.peek()}px`
         vars[`bar-group-${edge}`] = `${group}px`
         vars[`bar-button-${edge}`] = `${Math.min(34, group)}px`
         vars[`bar-side-${edge}`] = `${bars[edge].sidePadding.peek()}px`

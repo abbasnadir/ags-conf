@@ -7,6 +7,7 @@ import GLib from "gi://GLib"
 import { createComputed, createRoot, createState, With } from "gnim"
 import { ellipsize } from "../../../../shared/lib/util"
 import { styleName, StyleId } from "../../../../shared/services/look/custom-css"
+import { setInspecting } from "../../../../shared/services/look/decor"
 import { closePopup, openPopup } from "../../../../shared/services/popups"
 import { locked } from "../../../../shared/services/windows"
 import { animated } from "../../../../shared/settings/animations"
@@ -184,7 +185,10 @@ function findOnScreen(onChoose: (code: string) => void, onEnd: () => void) {
             if (!native || !ok || held.peek()) return
             pointedAt = win
             const [left, top] = native.get_surface_transform()
-            show((native as unknown as Gtk.Widget).pick(x - left, y - top, Gtk.PickFlags.INSENSITIVE))
+            const at = (flags: Gtk.PickFlags) => (native as unknown as Gtk.Widget).pick(x - left, y - top, flags)
+            // Clicks go through pictures next to a bar, but they have names too.
+            const picture = at(Gtk.PickFlags.INSENSITIVE | Gtk.PickFlags.NON_TARGETABLE)
+            show(picture?.has_css_class("decor-shape") ? picture : at(Gtk.PickFlags.INSENSITIVE))
             // The card goes out of the way.
             const width = win.get_width()
             const { LEFT, RIGHT } = Astal.WindowAnchor
@@ -242,6 +246,7 @@ function findOnScreen(onChoose: (code: string) => void, onEnd: () => void) {
         const end = () => {
             if (!stop) return
             stop = null
+            setInspecting(false)
             windows.disconnect(added)
             unlock()
             GLib.source_remove(menus)
@@ -253,6 +258,7 @@ function findOnScreen(onChoose: (code: string) => void, onEnd: () => void) {
             dispose()
         }
         stop = end
+        setInspecting(true)
         const { BOTTOM, LEFT, RIGHT } = Astal.WindowAnchor
         card = (
             <window

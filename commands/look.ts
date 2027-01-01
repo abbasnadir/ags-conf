@@ -3,7 +3,7 @@ import { screenshot } from "../shared/services/desktop/screenshot"
 import { refreshLoginState } from "../shared/services/look/login-look"
 import { addTheme } from "../shared/services/windows"
 import { setMode, toggleMode } from "../shared/services/look/theme"
-import { undoLook } from "../shared/services/look/theme-in-use"
+import { undoLook, useRest, withoutStyles } from "../shared/services/look/theme-in-use"
 import { randomWallpaper, setWallpaper } from "../shared/services/look/wallpaper"
 import { togglePopup } from "../shared/services/popups"
 import { settings } from "../shared/settings/options"
@@ -23,6 +23,10 @@ export const lookCommands: Commands = {
         else if (path) setWallpaper(path)
         else togglePopup("wallpaper")
     },
-    css: (state) => settings.css.enabled.set(state !== "off"),
+    css(state) {
+        settings.css.enabled.set(state !== "off")
+        if (state === "off") withoutStyles()
+        else useRest(false)
+    },
     screenshot: (area) => void screenshot(area === "screen" ? "screen" : "region"),
 }

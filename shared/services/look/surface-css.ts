@@ -4,6 +4,7 @@ import { blurredImage, cssUrl, isPicture, scaledImage } from "../../lib/image"
 import { settings } from "../../settings/options"
 import { changedKeys, SURFACES, surfaceInfo, surfaceOptions } from "../../settings/surfaces"
 import { BarEdge, Surface, SurfaceLook } from "../../settings/types"
+import { hasStyle } from "./active-theme"
 import { palette } from "./palette"
 
 type Layer = { image: string; size?: string; repeat?: string }
@@ -93,7 +94,7 @@ function rulesOf(id: Surface): string[] {
         if (BACKGROUND.some((key) => changed.has(key))) {
             const { color, layers } = background(id, role, active)
             // A picked color takes the place of the picture that a theme has there.
-            const none = settings.theme.style.peek() && changed.has("color") ? "background-image: none;" : ""
+            const none = hasStyle.peek() && changed.has("color") ? "background-image: none;" : ""
             body.push(`background-color: ${color};`, layers.length ? layersCss(layers) : none)
         }
         const text = active ? null : textColor(id)

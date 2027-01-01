@@ -68,7 +68,24 @@ export function fontFamily(name: string) {
 /** The same for every spelling that finds the font */
 const plain = (name: string) => name.toLowerCase().replace(/\s+/g, "")
 /** Not fonts, but words for the usual one */
-const GENERIC = ["sans", "serif", "monospace", "systemui", "cursive", "fantasy"]
+const GENERIC = ["sans", "sans-serif", "serif", "system-ui", "monospace", "systemui", "cursive", "fantasy"]
+
+let atStart: { names: Set<string>; usual: string } | null = null
+/** The names of all fonts, and the usual one, from before a theme brought any */
+export function installedFonts() {
+    const map = PangoCairo.FontMap.get_default()
+    atStart ??= {
+        names: new Set(map.list_families().map((f) => plain(f.get_name()))),
+        usual: map.create_context().load_font(Pango.FontDescription.from_string("sans-serif 12"))?.describe().get_family() ?? "sans-serif",
+    }
+    return atStart
+}
+
+/**
+ * Whether a theme can bring a font with these names. With the name of one that is there already, it could take its place, and show
+ * other letters in questions than what is really there.
+ */
+export const isNewFont = (names: string[]) => names.length > 0 && !names.map(plain).some((name) => GENERIC.includes(name) || installedFonts().names.has(name))
 
 /** Of themes and styles, which only the shell has */
 const brought = new Set<string>()

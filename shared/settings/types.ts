@@ -55,6 +55,17 @@ export type SurfaceLook = {
     shadow?: boolean
 }
 
+/** One picture next to a bar, which hangs from the top one or stands on the bottom one. In pixels */
+export type DecorPart = {
+    image: string
+    width?: number
+    /** Before it, less than 0 = over the one before */
+    space?: number
+    mouse?: "stay" | "away" | "swing" | "grow" | "glow"
+    /** While windows are open */
+    windows?: "stay" | "half" | "hide"
+}
+
 export type BatterySet = "health" | "theme"
 /** Colors that were picked, the others are the usual ones */
 export type BatteryColors = {

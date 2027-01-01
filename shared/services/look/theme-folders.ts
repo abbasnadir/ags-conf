@@ -21,13 +21,16 @@ import { CHANGES_FOLDER, READY_THEME_FOLDER, readyFolders, THEME_FOLDER, themeNa
 import { linkAnswers, readShared, sharedFiles, sharedFolders, sharedPath } from "../../lib/shared-folder"
 import { ensureDir } from "../../lib/util"
 import { overrides } from "../../settings/schema"
-import { Look, SurfaceLook } from "../../settings/types"
+import { Look } from "../../settings/types"
 
 type Mode = "dark" | "light"
 /** The wallpaper is "" in themes that were shared without files. */
 export type Version = { colors: ColorOverrides; wallpaper: string }
-/** What came in the file of somebody else, to find out later what you changed in it. `files` are checksums. */
-export type Original = { look: Look; versions?: Record<Mode, Version>; files: Record<string, string> }
+/**
+ * What came in the file of somebody else, or what the ready-made theme `from` had when you copied it, to find out later what you
+ * changed in it. `files` are checksums.
+ */
+export type Original = { from?: string; look: Look; versions?: Record<Mode, Version>; files: Record<string, string> }
 export type ThemeData = {
     look: Look
     /** Stays the same in every copy that is shared, so that a newer one can update it */
@@ -71,7 +74,7 @@ const checkData = shape<ThemeData>(
     {
         look: mapOf(line, anything),
         id: matching(/^[\w-]{8,64}$/),
-        original: shape<Original>({ look: mapOf(line, anything), versions, files: mapOf(line, sum) }, ["look", "files"]),
+        original: shape<Original>({ from: matching(/^[a-z0-9-]{1,60}$/), look: mapOf(line, anything), versions, files: mapOf(line, sum) }, ["look", "files"]),
         versions,
         commands: mapOf(matching(/^item:\w{1,40}:(middle|right)$/), text, 100),
     },
@@ -199,7 +202,11 @@ const sumOf = (theme: FolderTheme) =>
 let changing = ""
 
 /** Whether you allowed everything in it, as it is now */
-export const isAllowed = (theme: FolderTheme) => theme.place === changing || allowed.peek().themes?.[keyOf(theme.place)]?.sum === sumOf(theme)
+export function isAllowed(theme: FolderTheme) {
+    const answer = allowed.peek().themes?.[keyOf(theme.place)]
+    // Without one, there is no need to read all of its files, which can be big.
+    return theme.place === changing || (!!answer && answer.sum === sumOf(theme))
+}
 export const hasAllowedCommands = (theme: FolderTheme) => isAllowed(theme) && !!allowed.peek().themes![keyOf(theme.place)].commands
 /** With only colors and a layout, there is nothing to allow. */
 export const isHarmless = (theme: FolderTheme) => ![theme.css, theme.pictures, theme.fonts, Object.keys(theme.commands ?? {})].some((l) => l.length)
@@ -287,14 +294,18 @@ export function loaderOf(theme: FolderTheme, file: string) {
     return { load, addresses }
 }
 
+/** Options with pictures that come along with a theme */
+export const PICTURE_KEYS = ["wallpaper.current", "lock.picture", "theme.pictures", "theme.decor"]
+
 /** Changes the pictures in a look, which are paths, "pictures/…" in themes, "wallpaper" or "" for none. */
 export function withPictures(look: Look, change: (picture: string) => string): Look {
     const result = { ...look }
     for (const key of ["wallpaper.current", "lock.picture"]) if (typeof look[key] === "string") result[key] = change(look[key] as string)
-    const surfaces = look["theme.pictures"]
-    if (surfaces && typeof surfaces === "object") {
-        result["theme.pictures"] = Object.fromEntries(
-            Object.entries(surfaces as Record<string, SurfaceLook>).map(([id, s]) => [id, s && typeof s.image === "string" ? { ...s, image: change(s.image) } : s]),
+    for (const key of ["theme.pictures", "theme.decor"]) {
+        const parts = look[key]
+        if (!parts || typeof parts !== "object") continue
+        result[key] = Object.fromEntries(
+            Object.entries(parts as Record<string, { image?: string }>).map(([id, s]) => [id, s && typeof s.image === "string" ? { ...s, image: change(s.image) } : s]),
         )
     }
     return result

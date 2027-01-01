@@ -5,7 +5,7 @@ import Pango from "gi://Pango"
 import { question, visible } from "../../../../shared/lib/questions"
 import { ellipsize } from "../../../../shared/lib/util"
 import { titleOf } from "../../../../shared/services/look/custom-css"
-import { FolderTheme } from "../../../../shared/services/look/theme-folders"
+import { FolderTheme, isChanges } from "../../../../shared/services/look/theme-folders"
 import { MODULE_INFO } from "../../../../shared/settings/bar"
 import { BarModule } from "../../../../shared/settings/bar-layouts"
 import { popupOpen } from "../../../../shared/services/popups"
@@ -65,7 +65,7 @@ function Question({ theme }: { theme: FolderTheme }) {
             widthRequest={560}
             $={question}
         >
-            <label class="web-question-title" label={`Use everything in “${visible(titleOf(theme))}”?`} xalign={0} maxWidthChars={64} wrap />
+            <label class="web-question-title" label={isChanges(theme) ? `Use the changes to “${visible(titleOf(theme))}”?` : `Use everything in “${visible(titleOf(theme))}”?`} xalign={0} maxWidthChars={64} wrap />
             <label label="The colors and the layout of this theme are already on." xalign={0} />
             <scrolledwindow hscrollbarPolicy={Gtk.PolicyType.NEVER} propagateNaturalHeight maxContentHeight={330}>
                 <box orientation={Gtk.Orientation.VERTICAL} spacing={10}>
@@ -89,7 +89,13 @@ function Question({ theme }: { theme: FolderTheme }) {
                     <switch valign={Gtk.Align.CENTER} onNotifyActive={(self) => setWithCommands(self.active)} />
                 </box>
             )}
-            <label label="Only use everything if you trust the person who made this theme." xalign={0} maxWidthChars={64} wrap />
+            <label
+                label={
+                    isChanges(theme)
+                        ? "These changes are in ~/.config/ags-shell and didn't come with the shell. Only use everything if you made them, or if you trust the person who did."
+                        : "Only use everything if you trust the person who made this theme."
+                }
+                xalign={0} maxWidthChars={64} wrap />
             <box spacing={8} halign={Gtk.Align.END}>
                 <button class="pill-button" onClicked={() => refuseTheme()}>
                     <label label="Only colors and layout" />

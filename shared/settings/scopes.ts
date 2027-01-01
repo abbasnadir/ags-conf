@@ -3,7 +3,7 @@
 import { Look, Scope } from "./types"
 
 export type GroupId =
-    | "colors" | "wallpaper" | "backgrounds" | "shape" | "font" | "bar" | "items" | "battery" | "animations" | "lock" | "media" | "chat"
+    | "colors" | "wallpaper" | "backgrounds" | "decor" | "shape" | "font" | "bar" | "items" | "battery" | "animations" | "lock" | "media" | "chat"
     | "layout" | "sidebar"
 /** `usual` is where a group belongs until the user moves it. */
 export type Group = { id: GroupId; label: string; icon: string; hint?: string; usual: Scope; keys: string[] }
@@ -14,6 +14,7 @@ export const GROUPS: Group[] = [
     { id: "colors", label: "Colors", icon: "palette", usual: "theme", keys: named("theme", "scheme source seed overrides") },
     { id: "wallpaper", label: "Wallpaper", icon: "wallpaper", usual: "theme", keys: ["wallpaper.current"] },
     { id: "backgrounds", label: "Backgrounds", icon: "gradient", hint: "Of windows, bars and the sidebar", usual: "theme", keys: ["theme.pictures", "theme.panelOpacity"] },
+    { id: "decor", label: "Pictures next to the bars", icon: "potted_plant", usual: "theme", keys: ["theme.decor"] },
     { id: "shape", label: "Rounded corners", icon: "rounded_corner", usual: "theme", keys: ["theme.roundness", "corners.enabled", "corners.radius"] },
     { id: "font", label: "Font of the shell", icon: "text_fields", usual: "theme", keys: named("theme", "font fontWeight fontItalic") },
     {

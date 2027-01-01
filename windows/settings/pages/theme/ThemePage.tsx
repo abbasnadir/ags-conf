@@ -20,6 +20,8 @@ import { StyleEditor } from "../editor/StyleEditor"
 import { Animations } from "./Animations"
 import { AllStyles, StylesRow, Tools } from "./AllStyles"
 import { ColorEditor } from "./ColorEditor"
+import { DecorScreen } from "./DecorScreen"
+import { editTheme } from "./own-themes"
 import { ScopesScreen } from "./ScopesScreen"
 import { ReadyThemes, theme, YourThemes } from "./Themes"
 import { ThemeScreen } from "./ThemeScreen"
@@ -27,7 +29,7 @@ import { wallpaperName, WallpaperScreen } from "./Wallpaper"
 
 const { corners, animations } = settings
 
-const SCREENS: Record<string, () => JSX.Element> = { wallpaper: WallpaperScreen, all: AllStyles, examples: ExamplesScreen, scopes: ScopesScreen }
+const SCREENS: Record<string, () => JSX.Element> = { wallpaper: WallpaperScreen, all: AllStyles, examples: ExamplesScreen, scopes: ScopesScreen, decor: DecorScreen }
 /** Those that the search can build */
 export const themeScreens = Object.keys(SCREENS)
 export const ThemeDetail = ({ id }: { id: string }) => (Object.hasOwn(SCREENS, id) ? SCREENS[id]() : isStyle(id) ? <StyleEditor id={id} /> : <ThemeScreen id={id} />)
@@ -41,7 +43,8 @@ export default function ThemePage() {
             <YourThemes />
             <Section title="This theme">
                 <LinkRow title="Wallpaper" hint={wallpaperName} icon="wallpaper" onClicked={() => goTo("theme/wallpaper")} />
-                <LinkRow title={activeTheme((t) => `CSS, pictures and fonts of “${t.name}”`)} icon="format_paint" onClicked={() => goTo(`theme/${activeTheme.peek().id}`)} />
+                <LinkRow title="Pictures next to the bars" hint="Such as plants that hang from the top bar" icon="potted_plant" onClicked={() => goTo("theme/decor")} />
+                <LinkRow title={activeTheme((t) => `CSS, pictures and fonts of “${t.name}”`)} icon="format_paint" onClicked={() => editTheme(activeTheme.peek().id)} />
             </Section>
             <Section title="Colors" end={(<ScopeButton id="colors" />) as JSX.Element}>
                 <Row title="Colors from the wallpaper" visible={theme.source.get((s) => s === "wallpaper")}>

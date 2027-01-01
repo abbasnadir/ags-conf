@@ -3,7 +3,7 @@ import { between, Check, color, date, either, flag, id, keys, line, listOf, MANY
 import { ColorOverrides } from "../lib/color"
 import { picture } from "../lib/pictures"
 import { BarLayout } from "./bar-layouts"
-import { BatteryColors, BatterySet, ButtonAction, Changes, EdgeValues, SpecialWorkspace, SurfaceLook, Task, WorkspaceAnimation, WorkspaceKeys, WorkspaceLook } from "./types"
+import { BatteryColors, BatterySet, ButtonAction, Changes, DecorPart, EdgeValues, SpecialWorkspace, SurfaceLook, Task, WorkspaceAnimation, WorkspaceKeys, WorkspaceLook } from "./types"
 
 export const barStyle = oneOf("full", "floating", "islands")
 export const buttonAction = oneOf<ButtonAction>("system", "menu", "sleep", "lock", "screen-off", "poweroff", "none")
@@ -33,6 +33,21 @@ export const surfaces = mapOf(
         shadow: flag,
     }),
     MANY,
+)
+
+/** By their place, such as "top-left-1" */
+export const decorParts = mapOf(
+    matching(/^(top|bottom)-(left|center|right)-[1-6]$/),
+    shape<DecorPart>(
+        {
+            image: picture,
+            width: between(16, 600),
+            space: between(-400, 2000),
+            mouse: oneOf("stay", "away", "swing", "grow", "glow"),
+            windows: oneOf("stay", "half", "hide"),
+        },
+        ["image"],
+    ),
 )
 
 /** The options check their values themselves, when a theme is used. */

@@ -12,7 +12,7 @@ import { linkAnswers, sharedFiles, sharedPath } from "../../lib/shared-folder"
 import { CACHE_DIR, debounce, ensureDir, exists, expandHome, readText, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { baseValue } from "../../settings/store"
-import { withPictures } from "./theme-folders"
+import { PICTURE_KEYS, withPictures } from "./theme-folders"
 import { wallpapers } from "./wallpaper"
 
 /**
@@ -31,10 +31,9 @@ function readMade(): Record<string, string> {
 }
 
 function usedPictures(): string[] {
-    const keys = ["wallpaper.current", "lock.picture", "theme.pictures"]
     const all: unknown[] = []
     // Also those that a theme hides at the moment
-    const looks = [Object.fromEntries(keys.map((key) => [key, baseValue(key)])), ...Object.values(settings.theme.unsaved.peek())]
+    const looks = [Object.fromEntries(PICTURE_KEYS.map((key) => [key, baseValue(key)])), ...Object.values(settings.theme.unsaved.peek())]
     for (const look of looks) withPictures(look, (picture) => (all.push(expandHome(picture)), picture))
     // Themes have their own.
     const kept = [READY_THEME_FOLDER, sharedPath(THEME_FOLDER), sharedPath(CHANGES_FOLDER)]
@@ -99,7 +98,7 @@ const queueUpdate = debounce(1500, () => {
 
 export function initPictures() {
     const { theme, wallpaper, lock } = settings
-    for (const o of [wallpaper.current, lock.picture, theme.surfaces]) o.get.subscribe(queueUpdate)
+    for (const o of [wallpaper.current, lock.picture, theme.surfaces, theme.decor]) o.get.subscribe(queueUpdate)
     // Also when one was edited
     wallpapers.subscribe(queueUpdate)
     linkAnswers.subscribe(queueUpdate)

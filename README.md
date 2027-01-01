@@ -167,7 +167,10 @@ single option. Until the shell restarts, it opens again where you left it.
   - **Some things are the same in all themes**: what is in the bars and the sidebar, text size, clock format, names of workspaces, and everything that
     isn't about the look. "What changes with the theme" moves groups such as colors, wallpaper, font or the lock screen from one side to the other, and so does
     the small "This theme" button next to them.
-  - **The pencil** on a theme opens what is in it: CSS, pictures and fonts. CSS can also be on for all themes. The editor has a searchable list of
+  - **Pictures next to the bars**: plants, characters or anything else that hangs from the top bar or stands on the bottom one. They can swing, grow, light up or
+    move away from the mouse, and draw back while windows are open. The Forest and Panda themes use the same places.
+  - **The pencil** on a theme opens what is in it: CSS, pictures and fonts. For a ready-made theme, it first asks if you want to edit a copy. When a ready-made theme changes with an
+    update of the shell, you can update your copies of it too, and keep what you changed. CSS can also be on for all themes. The editor has a searchable list of
     every class, and examples to copy from, with the CSS of the Forest and Panda themes. "Inspect CSS" shows the
     name and the CSS of what is under the mouse. A style can also replace the
     clock on the lock screen and draw live values such as the battery. Four examples show how. Styles for all themes can use everything,
@@ -273,7 +276,8 @@ It follows what you change in Customize: the shell copies the look, the picture 
   that you see: colors, layout, and copies of the pictures, styles and fonts of the theme that you use. Your CSS for all themes and commands of
   bar items only come along when you turn that on. The share button of a theme makes one `.agstheme` file for others, who add it with
   "Add a theme" or `ags request theme add <file>`. "For everybody" only puts colors and layout into the file, so you can post it anywhere.
-  "With everything" also has pictures, CSS, fonts and commands, so check that others may have them. A theme that you add gets
+  "With everything" also has pictures, CSS, fonts and commands, so check that others may have them. Pictures and fonts that the theme doesn't use anymore,
+  names of workspaces, notes in photos and your user name in paths are left out. A theme that you add gets
   its own folder, and its colors and layout are on at once. Pictures, styles, fonts and commands wait until you allow them in a
   pop-up that lists them, and the shell asks again when the files change. If it has a layout of its own for the bars, you choose whether you want it.
   When you add a newer version of a theme that you have already, you can update it and keep what you changed in it. Styles of themes can't use the web or files outside their folder.

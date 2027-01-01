@@ -8,6 +8,8 @@ import { CACHE_DIR, clamp, debounce, ensureDir, exists, readText, sh, writeText 
 import { settings } from "../../settings/options"
 import { setGtkMode, setGtkTextSize, writeAppColors } from "./app-colors"
 import { addedFonts, USUAL_WEIGHT } from "./fonts"
+import { hasStyle } from "./active-theme"
+import { decorCss } from "./decor"
 import { itemCss } from "./item-css"
 import { lockCss } from "./lock-css"
 import {
@@ -36,7 +38,6 @@ let data = parsePalette(saved)
 let madeFrom: string | undefined = data && JSON.parse(saved!).from
 
 function source() {
-    addedFonts.subscribe(refreshStyle)
     const { source, seed, scheme } = settings.theme
     return `${scheme.peek()} ${source.peek() === "color" ? seed.peek() : settings.wallpaper.current.peek()}`
 }
@@ -85,9 +86,9 @@ function applyCss(colors: Record<string, string>) {
     }
     css += `\n${cornerCss()}\n`
     // What somebody picked in Customize also wins over the style of a theme.
-    const picked = `\n${surfaceCss()}\n${itemCss()}\n${lockCss()}\n`
-    const hasStyle = settings.theme.style.peek() !== ""
-    const changed = [loadCss(hasStyle ? css : css + picked, Gtk.STYLE_PROVIDER_PRIORITY_USER), loadCss(hasStyle ? picked : "", OPTIONS_PRIORITY)]
+    const picked = `\n${surfaceCss()}\n${itemCss()}\n${lockCss()}\n${decorCss()}\n`
+    const isStyled = hasStyle.peek()
+    const changed = [loadCss(isStyled ? css : css + picked, Gtk.STYLE_PROVIDER_PRIORITY_USER), loadCss(isStyled ? picked : "", OPTIONS_PRIORITY)]
     if (changed.includes(true)) setCssVars(vars)
 }
 
@@ -207,6 +208,7 @@ export function initTheme(css: string) {
         settings.bar.perEdge,
         settings.bar.items,
         settings.theme.surfaces,
+        settings.theme.decor,
         settings.theme.applyToApps,
         settings.animations.speed,
         settings.wallpaper.current,
@@ -215,6 +217,7 @@ export function initTheme(css: string) {
     ]) {
         o.get.subscribe(refreshStyle)
     }
+    for (const state of [hasStyle, addedFonts]) state.subscribe(refreshStyle)
     const { source, seed, scheme } = settings.theme
     for (const o of [source, seed, scheme, settings.wallpaper.current]) o.get.subscribe(regenerateOld)
     apply()

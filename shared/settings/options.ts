@@ -16,6 +16,7 @@ import {
     batterySets,
     buttonAction,
     changes,
+    decorParts,
     edges,
     hyprlandKeys,
     keysOfWorkspaces,
@@ -31,7 +32,7 @@ import {
     workspaceStyle,
 } from "./schema"
 import { finishLoading, opt, optIn, ownFile } from "./store"
-import { Changes, Scope, Surface, SurfaceLook } from "./types"
+import { Changes, DecorPart, Scope, Surface, SurfaceLook } from "./types"
 
 /** "driver/pwm1_enable" or a file in /sys, see shared/services/devices/fans.ts */
 const fanFile = matching(/^$|^\w+\/pwm\d+_enable$|^\/sys\/(?!.*\.\.)[\w/.:-]+$/)
@@ -76,6 +77,8 @@ export const settings = {
         applyToApps: opt("theme.applyToApps", true),
         /** backgrounds, see surfaces.ts */
         surfaces: opt<Partial<Record<Surface, SurfaceLook>>>("theme.pictures", {}, surfaces),
+        /** pictures next to the bars, see shared/services/look/decor.ts */
+        decor: opt<Record<string, DecorPart>>("theme.decor", {}, decorParts),
     },
     animations: {
         /** of the shell itself */

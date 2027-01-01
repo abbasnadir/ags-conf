@@ -98,7 +98,8 @@ An option with a picture uses the check `picture` from `shared/lib/pictures.ts`,
 `shared/services/look/pictures.ts`, which makes the copies, and to `PATHS` in `store.ts`.
 
 Read and write files in `~/.config/ags-shell` only with `shared/lib/shared-folder.ts`, which doesn't follow links. A widget that
-asks whether something is safe gets `$={question}` from `shared/lib/questions.ts`, so that custom CSS can't hide it.
+asks whether something is safe gets `$={question}` from `shared/lib/questions.ts`, so that custom CSS can't hide it. Its font is the
+installed one for `sans-serif`, and `isNewFont()` in `fonts.ts` keeps fonts of themes from taking its name.
 
 Custom CSS has two ways in: `safe-css.ts` for styles of themes, which takes out every way to name a file outside of the theme, and `own-css.ts` for
 the user's styles for all themes, which allows everything but only finds out what they want from the web. `web-files.ts` downloads that, and
@@ -114,7 +115,8 @@ there and keeps the checksum of what was allowed, and `theme-files.ts` saves, co
 through `folderLook()` in `active-theme.ts`, and the styles go through `safe-css.ts`, which only takes pictures of the same folder.
 Fonts of themes aren't installed: `theme-fonts.ts` finds them for the lock screen, the login screen and new themes.
 An option with a picture also needs a place in `withPictures()`. A theme from somebody else has `original` in its `theme.json`, with the values and the checksums of the files that
-came with it. `updateShared()` finds out from that what the user changed.
+came with it. `updateShared()` finds out from that what the user changed. A theme that was made of a ready-made one has the same with `from`, and
+`updateFromReady()` brings it up to date after the shell got a newer version of that one.
 
 Styles can use live values, such as `var(--battery)`. `shared/services/look/live-values.ts` has them: only the ones that a style uses are read, and
 `giveLive()` lets GTK fill them in for the bars, the sidebar and the lock screen, while they can be seen. GTK goes through everything inside at every

@@ -34,6 +34,11 @@
     }
 }
 
+// Pictures next to a bar, see bar/Decor.tsx. Without a bar below them, they stand on the edge of the screen.
+.decor.bottom.islands .decor-front {
+    margin-bottom: calc(0px - var(--bar-height-bottom));
+}
+
 .bar-group {
     @include reset-button;
     background-color: ca(surface-container, 0.82);

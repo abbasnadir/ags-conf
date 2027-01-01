@@ -4,11 +4,11 @@ import { BARS, Edge, edgeValues } from "../../../../shared/settings/bar"
 import { settings } from "../../../../shared/settings/options"
 import { surfaceInfo } from "../../../../shared/settings/surfaces"
 import { tell } from "../../feedback"
-import { goBack } from "../../nav"
+import { goBack, goOn } from "../../nav"
 import { SurfaceButtons, SurfaceRows } from "../../rows/SurfaceRows"
 import { ScopeButton } from "../../rows/ScopeButton"
 import { ChoiceRow, px, SliderRow } from "../../rows/controls"
-import { Disclosure, Page, Row, Section } from "../../rows/layout"
+import { Disclosure, LinkRow, Page, Row, Section } from "../../rows/layout"
 import { edgeName } from "./items"
 
 /** Gives the other bar the same shape, sizes and background. */
@@ -57,6 +57,7 @@ export function EdgeScreen({ edge }: { edge: Edge }) {
             </Section>
             <SurfaceRows id={edge} />
             <Section>
+                <LinkRow title="Pictures next to the bars" icon="potted_plant" onClicked={() => goOn("theme/decor")} />
                 <Row title={`Make the ${edgeName(other).toLowerCase()} look the same`}>
                     <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => (copy(edge, other), tell(`The ${edgeName(other).toLowerCase()} looks the same now`))}>
                         <label label="Copy" />
