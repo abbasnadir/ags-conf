@@ -6,16 +6,37 @@ import { Icon } from "../../shared/ui/Icon"
 import { Texts } from "./rows/layout"
 
 type Choice = { icon: string; title: string; hint?: string; onChoose: () => void }
-type Offer = { title: string; choices: Choice[] }
+/** With a `name`, it asks for one that starts out like this. */
+type Offer = { title: string; choices: Choice[]; name?: string; onName?: (name: string) => void }
 
 const [offered, setOffered] = createState<Offer | null>(null)
 export const offer = (title: string, choices: Choice[]) => setOffered({ title, choices })
+
+export const offerName = (title: string, name: string, onName: (name: string) => void) => setOffered({ title, choices: [], name, onName })
 
 /** False when there was nothing to choose. */
 export function closeOffer() {
     const wasOpen = offered.peek() !== null
     setOffered(null)
     return wasOpen
+}
+
+function NameField({ name, onName }: { name: string; onName: (name: string) => void }) {
+    let entry: Gtk.Entry
+    const done = () => {
+        const text = entry.text.trim()
+        if (!text) return entry.grab_focus()
+        closeOffer()
+        onName(text)
+    }
+    return (
+        <box spacing={6}>
+            <entry hexpand text={name} $={(self) => ((entry = self), self.connect("map", () => self.grab_focus()))} onActivate={done} />
+            <button class="pill-button" onClicked={done}>
+                <label label="Save" />
+            </button>
+        </box>
+    )
 }
 
 export function Offered(_: { $type?: string }) {
@@ -36,7 +57,8 @@ export function Offered(_: { $type?: string }) {
                             widthRequest={460}
                         >
                             <label class="web-question-title" label={open.title} xalign={0} maxWidthChars={50} wrap />
-                            <scrolledwindow hscrollbarPolicy={Gtk.PolicyType.NEVER} propagateNaturalHeight maxContentHeight={330}>
+                            {open.onName && <NameField name={open.name ?? ""} onName={open.onName} />}
+                            <scrolledwindow visible={open.choices.length > 0} hscrollbarPolicy={Gtk.PolicyType.NEVER} propagateNaturalHeight maxContentHeight={330}>
                                 <box orientation={Gtk.Orientation.VERTICAL} spacing={4}>
                                     {open.choices.map(({ icon, title, hint, onChoose }) => (
                                         <button class="list-item" onClicked={() => (closeOffer(), onChoose())}>

@@ -10,8 +10,6 @@ const COLUMNS = 3
 const GAP = 12
 /** Search and margins, which the squares have to leave room for */
 const AROUND = 84
-/** The tile for the theme editor */
-const WIDE_HEIGHT = 60
 
 type TileInfo = { title: string; hint: string; page: PageId; picture: () => JSX.Element }
 
@@ -22,7 +20,7 @@ const colors = ["primary", "secondary", "tertiary", "on_surface"].map((color, i)
 const sidebar = settings.sidebar.side.get((side) => [{ x: side === "left" ? 0.04 : 0.62, y: 0.08, w: 0.34, h: 0.84 }])
 
 const TILES: TileInfo[] = [
-    { title: "Personalization", hint: "Themes, wallpaper, colors", page: "theme", picture: sketch(colors) },
+    { title: "Themes", hint: "Colors, wallpaper, CSS", page: "theme", picture: sketch(colors) },
     {
         title: "Bar",
         hint: "Clock, battery, status icons",
@@ -79,25 +77,10 @@ function Tile({ title, hint, page, picture, size }: TileInfo & { size: Accessor<
     )
 }
 
-/** For experts, so it stays apart from the squares, like in the list of pages. */
-function EditorTile() {
-    return (
-        <button class="home-tile" heightRequest={WIDE_HEIGHT} onClicked={() => goOn("editor")}>
-            <box spacing={14} halign={Gtk.Align.CENTER}>
-                <Icon name="format_paint" size={32} class="accent" />
-                <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER}>
-                    <label class="home-title" label="Theme editor" xalign={0} />
-                    <label class="hint" label="Your own themes, with CSS" xalign={0} />
-                </box>
-            </box>
-        </button>
-    )
-}
-
 /** `height` is that of the window. All squares fit into it, unless the screen is very small. */
 export default function HomePage({ height }: { height: Accessor<number> }) {
     const rows = Math.ceil(TILES.length / COLUMNS)
-    const size = createComputed(() => Math.max(170, Math.floor((height() - AROUND - WIDE_HEIGHT - GAP * rows) / rows)))
+    const size = createComputed(() => Math.max(170, Math.floor((height() - AROUND - GAP * (rows - 1)) / rows)))
     return (
         <scrolledwindow hexpand vexpand hscrollbarPolicy={Gtk.PolicyType.NEVER}>
             <box orientation={Gtk.Orientation.VERTICAL} spacing={GAP} halign={Gtk.Align.CENTER} valign={Gtk.Align.CENTER}>
@@ -108,7 +91,6 @@ export default function HomePage({ height }: { height: Accessor<number> }) {
                         ))}
                     </box>
                 ))}
-                <EditorTile />
             </box>
         </scrolledwindow>
     )

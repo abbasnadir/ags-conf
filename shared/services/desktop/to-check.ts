@@ -4,7 +4,8 @@ import { allowed } from "../../lib/allowed"
 import { foundLinks } from "../../lib/shared-folder"
 import { settings } from "../../settings/options"
 import { waiting } from "../../settings/store"
-import { folderThemes, isAllowed, themeOfStyle } from "../look/theme-folders"
+import { folderOfActive, waitsForOk } from "../look/active-theme"
+import { titleOf } from "../look/custom-css"
 import { notify } from "./notifications"
 import { newShortcuts } from "./shared-shortcuts"
 
@@ -14,16 +15,19 @@ const count = createComputed(
 
 /** The theme that is in use, when you didn't allow it as it is now */
 export const themeToCheck = createComputed(() => {
-    folderThemes()
     allowed()
-    const theme = themeOfStyle(settings.theme.style())
-    return theme && !isAllowed(theme) ? theme : null
+    const theme = folderOfActive()
+    return theme && !settings.theme.plain() && waitsForOk(theme) ? theme : null
 })
 
 export function initToCheck() {
-    let before = themeToCheck.peek()?.name
+    const nameNow = () => {
+        const theme = themeToCheck.peek()
+        return theme && titleOf(theme)
+    }
+    let before = nameNow()
     themeToCheck.subscribe(() => {
-        const name = themeToCheck.peek()?.name
+        const name = nameNow()
         if (name && name !== before) notify("Your theme has changed", `The files of “${name}” aren't the ones that you allowed, so the styles of this theme are off. Open Customize > System to check the files.`)
         before = name
     })

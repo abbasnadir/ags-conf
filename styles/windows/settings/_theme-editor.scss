@@ -106,3 +106,27 @@
 }
 
 // ---------------------------------------------------------------- custom css
+
+// Which theme your changes apply to, above the pages
+.changes-bar {
+    min-height: 32px;
+    margin: 0 14px 8px 0;
+    padding: 5px 6px 5px 14px;
+    border-radius: $r-full;
+    background-color: ca(surface-container-highest, 0.55);
+    font-size: 13px;
+    &.changed {
+        background-color: ca(primary, 0.16);
+    }
+}
+
+// Whether options belong to this theme or to all themes
+.scope-button {
+    @include reset-button;
+    @include state-layer;
+    padding: 3px 8px;
+    border-radius: $r-full;
+    color: c(on-surface-variant);
+    font-size: 12px;
+    font-weight: 500;
+}

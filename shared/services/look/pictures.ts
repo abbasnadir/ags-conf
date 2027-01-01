@@ -7,10 +7,12 @@ import GLib from "gi://GLib"
 import { mapOf, line } from "../../lib/check"
 import { copyWithoutNotes } from "../../lib/clean-picture"
 import { isPicture } from "../../lib/image"
-import { copyName, PICTURE_FOLDER, READY_THEME_FOLDER, THEME_FOLDER } from "../../lib/pictures"
+import { CHANGES_FOLDER, copyName, PICTURE_FOLDER, READY_THEME_FOLDER, THEME_FOLDER } from "../../lib/pictures"
 import { linkAnswers, sharedFiles, sharedPath } from "../../lib/shared-folder"
-import { CACHE_DIR, debounce, ensureDir, exists, readText, writeText } from "../../lib/util"
+import { CACHE_DIR, debounce, ensureDir, exists, expandHome, readText, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
+import { baseValue } from "../../settings/store"
+import { withPictures } from "./theme-folders"
 import { wallpapers } from "./wallpaper"
 
 /**
@@ -29,10 +31,13 @@ function readMade(): Record<string, string> {
 }
 
 function usedPictures(): string[] {
-    const { wallpaper, lock, theme } = settings
-    const all = [wallpaper.current.peek(), lock.picture.peek(), ...Object.values(theme.surfaces.peek()).map((s) => s?.image)]
+    const keys = ["wallpaper.current", "lock.picture", "theme.pictures"]
+    const all: unknown[] = []
+    // Also those that a theme hides at the moment
+    const looks = [Object.fromEntries(keys.map((key) => [key, baseValue(key)])), ...Object.values(settings.theme.unsaved.peek())]
+    for (const look of looks) withPictures(look, (picture) => (all.push(expandHome(picture)), picture))
     // Themes have their own.
-    const kept = [READY_THEME_FOLDER, sharedPath(THEME_FOLDER)]
+    const kept = [READY_THEME_FOLDER, sharedPath(THEME_FOLDER), sharedPath(CHANGES_FOLDER)]
     // The others are "wallpaper" and "" for none.
     return [...new Set(all)].filter((p): p is string => typeof p === "string" && p.startsWith("/") && !kept.some((folder) => folder && p.startsWith(`${folder}/`)))
 }

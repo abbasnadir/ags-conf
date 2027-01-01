@@ -1,4 +1,4 @@
-// The examples in Customize > Theme editor. Each one is a style in examples/, and its first comment says what it does.
+// The examples in Customize > Themes. Each one is a style in examples/, and its first comment says what it does.
 import battery from "inline:./examples/battery-bar.css"
 import clock from "inline:./examples/hand-clock.css"
 import level from "inline:./examples/level-bar.css"

@@ -21,6 +21,7 @@ import { FontRow } from "../rows/FontRow"
 import { choosePicture, PictureRow } from "../rows/ImageRow"
 import { ChipsRow, ChoiceRow, percent, px, SliderRow, SwitchRow, TextRow } from "../rows/controls"
 import { Block, Page, Row, Section } from "../rows/layout"
+import { ScopeButton } from "../rows/ScopeButton"
 
 const { lock } = settings
 const DATES = ["%A, %d %B", "%a %d %b", "%d.%m.%Y", "%Y-%m-%d", "%A", ""]
@@ -77,7 +78,7 @@ function Movement() {
         </button>
     )
     return (
-        <Section title="Animations" hint="You can change the speed in Personalization > Animations.">
+        <Section title="Animations" hint="You can change the speed in Themes > In all themes.">
             <ChoiceRow
                 title="Buttons under the mouse"
                 option={lock.effect}
@@ -127,7 +128,7 @@ function ClockAndDate() {
     return (
         <Section title="Clock and text">
             <Block visible={changesLockClock}>
-                <label class="hint" xalign={0} wrap label="CSS in the theme editor changes this clock, so some of these options may only work on the login screen." />
+                <label class="hint" xalign={0} wrap label="Your CSS changes this clock, so some of these options may only work on the login screen." />
             </Block>
             <SwitchRow title="Clock" option={lock.clock} />
             <ChoiceRow
@@ -273,6 +274,7 @@ export default function LockPage() {
             end={
                 (
                     <box spacing={6}>
+                        <ScopeButton id="lock" visible={used} />
                         <button
                             class="pill-button"
                             valign={Gtk.Align.CENTER}

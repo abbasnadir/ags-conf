@@ -166,13 +166,15 @@ export function setColor(role: ColorRole, color: string | null) {
     if (role === "surface" && color) {
         // A text color picked for another background may be invisible on this one.
         if (colors.on_surface && contrast(colors.on_surface, color) < 4.5) delete colors.on_surface
-        settings.theme.overrides.set(colors)
+        // First, because the colors of a theme can be other ones in dark than in light.
         const mode = hexToHsl(color).l < 0.5 ? "dark" : "light"
-        if (mode !== settings.theme.mode.peek()) return setMode(mode)
-    } else settings.theme.overrides.set(colors)
+        if (mode !== settings.theme.mode.peek()) setMode(mode)
+    }
+    settings.theme.overrides.set(colors)
     refreshStyle()
 }
 
+/** Also changes to the colors and the wallpaper that the theme in use has for this mode */
 export function setMode(mode: "dark" | "light") {
     settings.theme.mode.set(mode)
     sh([
@@ -184,6 +186,8 @@ export function setMode(mode: "dark" | "light") {
     ])
     apply()
 }
+
+export const toggleMode = () => setMode(settings.theme.mode.peek() === "dark" ? "light" : "dark")
 
 /** Takes the compiled stylesheet (with var(--name) color placeholders) and applies it. */
 export function initTheme(css: string) {

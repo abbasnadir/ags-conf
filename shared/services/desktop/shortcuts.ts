@@ -42,7 +42,7 @@ import { lookOf, setLook, workspaceTitle } from "./workspaces"
 export const GROUPS = [
     "Open",
     "Screenshots",
-    "Personalization",
+    "Themes and wallpaper",
     "Power",
     "Your commands",
     "Workspaces",
@@ -99,9 +99,9 @@ const ACTIONS: Action[] = [
     { id: "media", group: "Open", label: "Music player", keys: "", request: "media" },
     { id: "screenshot", group: "Screenshots", label: "Screenshot an area", keys: "Print", request: "screenshot region", tool: "screenshot", program: () => program("screenshot", { mode: "region" }) },
     { id: "screenshot-screen", group: "Screenshots", label: "Screenshot the screen", keys: "SHIFT + Print", request: "screenshot screen", tool: "screenshot", program: () => program("screenshot", { mode: "screen" }) },
-    { id: "wallpaper", group: "Personalization", label: "Wallpapers", keys: "SUPER + W", request: "wallpaper" },
-    { id: "random-wallpaper", group: "Personalization", label: "Random wallpaper", keys: "SUPER + SHIFT + W", request: "wallpaper random" },
-    { id: "theme", group: "Personalization", label: "Switch dark / light", keys: "", request: "theme toggle" },
+    { id: "wallpaper", group: "Themes and wallpaper", label: "Wallpapers", keys: "SUPER + W", request: "wallpaper" },
+    { id: "random-wallpaper", group: "Themes and wallpaper", label: "Random wallpaper", keys: "SUPER + SHIFT + W", request: "wallpaper random" },
+    { id: "theme", group: "Themes and wallpaper", label: "Switch dark / light", keys: "", request: "theme toggle" },
     // `program` is what system/hyprland/shell.lua runs for these
     { id: "volume-up", group: "Sound and brightness", label: "Louder", keys: "XF86AudioRaiseVolume", request: "volume up", level: true, program: () => "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ || pactl set-sink-volume @DEFAULT_SINK@ +5%" },
     { id: "volume-down", group: "Sound and brightness", label: "Quieter", keys: "XF86AudioLowerVolume", request: "volume down", level: true, program: () => "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%- || pactl set-sink-volume @DEFAULT_SINK@ -5%" },

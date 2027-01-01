@@ -90,7 +90,8 @@ A new folder in `assets/themes`, and nothing else. The shell finds it at the nex
 | `style.css` | Only when it is more than colors, see [styling.md](styling.md#styles-that-are-not-in-styles) |
 | `attribution.txt` | Who made the pictures |
 
-Themes that somebody saved are laid out the same way, in `~/.config/ags-shell/themes`.
+Themes that somebody saved are laid out the same way, in `~/.config/ags-shell/themes`. What somebody changed in a ready-made one is in
+`~/.config/ags-shell/changes`, with the name of its folder, and wins over what is in `assets/themes`. So don't rename that folder.
 
 ## An AI service
 
@@ -112,5 +113,5 @@ A service whose address can be changed also belongs in `DEFAULT_URLS`, so that `
 
 ## Its look
 
-Give widgets a class, style it in `styles/`, and add the class to the tables in [css.md](css.md). Customize > Theme editor
+Give widgets a class, style it in `styles/`, and add the class to the tables in [css.md](css.md). Customize > Themes
 shows those tables to the user. More in [styling.md](styling.md).

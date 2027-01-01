@@ -1,54 +1,49 @@
-// Customize > Personalization.
+// Customize > Themes: choosing a theme, and everything that is about the whole shell. What is in one theme is in ThemeScreen.tsx.
 import { Gtk } from "ags/gtk4"
+import { activeTheme } from "../../../../shared/services/look/active-theme"
 import { USUAL_WEIGHT } from "../../../../shared/services/look/fonts"
 import { generating, SCHEMES } from "../../../../shared/services/look/palette"
-import { applyLook, switchMode } from "../../../../shared/services/look/saved-themes"
 import { systemFont, terminalFont } from "../../../../shared/services/look/system-fonts"
 import { regenerate } from "../../../../shared/services/look/theme"
+import { resetLook } from "../../../../shared/services/look/theme-in-use"
 import { settings } from "../../../../shared/settings/options"
 import { Segmented } from "../../../../shared/ui/Segmented"
-import { goOn, goTo } from "../../nav"
+import { tell } from "../../feedback"
+import { goTo } from "../../nav"
 import { FontRow } from "../../rows/FontRow"
-import { UndoButton } from "../../rows/UndoButton"
-import { percent, px, SliderRow, SwitchRow } from "../../rows/controls"
+import { ScopeButton } from "../../rows/ScopeButton"
+import { ChoiceRow, percent, px, SliderRow, SwitchRow } from "../../rows/controls"
 import { LinkRow, Page, Row, Section } from "../../rows/layout"
+import { ExamplesScreen } from "../editor/Examples"
+import { isStyle } from "../editor/state"
+import { StyleEditor } from "../editor/StyleEditor"
 import { Animations } from "./Animations"
+import { AllStyles, StylesRow, Tools } from "./AllStyles"
 import { ColorEditor } from "./ColorEditor"
+import { ScopesScreen } from "./ScopesScreen"
 import { ReadyThemes, theme, YourThemes } from "./Themes"
+import { ThemeScreen } from "./ThemeScreen"
 import { wallpaperName, WallpaperScreen } from "./Wallpaper"
 
-const { corners } = settings
+const { corners, animations } = settings
 
-export const themeScreens = ["wallpaper"]
-export const ThemeScreen = () => <WallpaperScreen />
+const SCREENS: Record<string, () => JSX.Element> = { wallpaper: WallpaperScreen, all: AllStyles, examples: ExamplesScreen, scopes: ScopesScreen }
+/** Those that the search can build */
+export const themeScreens = Object.keys(SCREENS)
+export const ThemeDetail = ({ id }: { id: string }) => (Object.hasOwn(SCREENS, id) ? SCREENS[id]() : isStyle(id) ? <StyleEditor id={id} /> : <ThemeScreen id={id} />)
 
 const points = (v: number) => `${v} pt`
 
 export default function ThemePage() {
     return (
-        <Page
-            title="Personalization"
-            end={(<UndoButton />) as JSX.Element}
-        >
+        <Page title="Themes">
             <ReadyThemes />
             <YourThemes />
-            <Section>
+            <Section title="This theme">
                 <LinkRow title="Wallpaper" hint={wallpaperName} icon="wallpaper" onClicked={() => goTo("theme/wallpaper")} />
-                <LinkRow title="Theme editor" icon="format_paint" onClicked={() => goOn("editor")} />
+                <LinkRow title={activeTheme((t) => `CSS, pictures and fonts of “${t.name}”`)} icon="format_paint" onClicked={() => goTo(`theme/${activeTheme.peek().id}`)} />
             </Section>
-            <Section title="Colors">
-                <Row title="Mode">
-                    <box class="compact-choice" valign={Gtk.Align.CENTER}>
-                        <Segmented
-                            options={[
-                                { id: "dark", label: "Dark", icon: "dark_mode" },
-                                { id: "light", label: "Light", icon: "light_mode" },
-                            ]}
-                            value={theme.mode.get}
-                            onSelect={switchMode}
-                        />
-                    </box>
-                </Row>
+            <Section title="Colors" end={(<ScopeButton id="colors" />) as JSX.Element}>
                 <Row title="Colors from the wallpaper" visible={theme.source.get((s) => s === "wallpaper")}>
                     <box class="compact-choice" valign={Gtk.Align.CENTER}>
                         <Segmented
@@ -63,18 +58,37 @@ export default function ThemePage() {
                     </box>
                 </Row>
                 <ColorEditor />
-                <SwitchRow title="Use the colors in other apps" hint="This also changes the colors of kitty and your window borders." option={theme.applyToApps} />
             </Section>
-            <Section title="Shape and text">
+            <Section title="Corners" end={(<ScopeButton id="shape" />) as JSX.Element}>
                 <SliderRow title="Roundness" option={theme.roundness} min={0} max={1.4} step={0.05} format={percent} />
+                <SwitchRow title="Rounded screen corners" option={corners.enabled} />
+                <SliderRow title="Size of the screen corners" option={corners.radius} min={6} max={40} step={1} format={px} visible={corners.enabled.get} />
+            </Section>
+            <Section title="Font" end={(<ScopeButton id="font" />) as JSX.Element}>
                 <FontRow
                     title="Shell font"
                     option={theme.font}
                     usual="Google Sans Flex"
-                    size={{ option: theme.fontScale, usual: 1, min: 0.8, max: 1.3, step: 0.05, format: percent }}
                     weight={{ option: theme.fontWeight, reset: "", usual: USUAL_WEIGHT }}
                     italic={theme.fontItalic}
                 />
+            </Section>
+            <Animations />
+            <Section title="In all themes">
+                <StylesRow />
+                <LinkRow title="What changes with the theme" hint="Choose what stays the same when you pick another theme." icon="tune" onClicked={() => goTo("theme/scopes")} />
+                <SliderRow title="Text size" option={theme.fontScale} min={0.8} max={1.3} step={0.05} format={percent} />
+                <ChoiceRow
+                    title="Speed of animations"
+                    option={animations.speed}
+                    options={[
+                        { id: "off", label: "Off" },
+                        { id: "fast", label: "Fast" },
+                        { id: "normal", label: "Normal" },
+                        { id: "slow", label: "Slow" },
+                    ]}
+                />
+                <SwitchRow title="Use the colors in other apps" hint="This also changes the colors of kitty and your window borders." option={theme.applyToApps} />
                 <FontRow
                     title="System font"
                     hint="Your other apps use this font, except for those with a font setting of their own. Some open apps only change when you restart them."
@@ -96,34 +110,9 @@ export default function ThemePage() {
                     visible={terminalFont.canSet}
                     even
                 />
-                <SwitchRow title="Rounded screen corners" option={corners.enabled} />
-                <SliderRow title="Size of the screen corners" option={corners.radius} min={6} max={40} step={1} format={px} visible={corners.enabled.get} />
             </Section>
-            <Animations />
-            <button
-                class="pill-button wide"
-                halign={Gtk.Align.START}
-                onClicked={() =>
-                    applyLook("reset", {
-                        "theme.mode": "dark",
-                        "theme.scheme": "scheme-tonal-spot",
-                        "theme.source": "wallpaper",
-                        "theme.overrides": {},
-                        "theme.roundness": 1,
-                        "theme.barOpacity": 0.4,
-                        "theme.panelOpacity": 0.97,
-                        "theme.font": "",
-                        "theme.fontWeight": "",
-                        "theme.fontItalic": false,
-                        "theme.fontScale": 1,
-                        "theme.style": "",
-                        "theme.pictures": {},
-                        "ai.look.background": "",
-                        "ai.look.opacity": 0.97,
-                        "ai.look.radius": 24,
-                    })
-                }
-            >
+            <Tools />
+            <button class="pill-button wide" halign={Gtk.Align.START} onClicked={() => (resetLook(), tell("You see the default look now. Click Undo to go back"))}>
                 <label label="Reset the look" />
             </button>
         </Page>

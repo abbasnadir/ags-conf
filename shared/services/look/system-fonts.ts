@@ -115,7 +115,7 @@ function writeRule(file: string, stands: string[], font: Style | null) {
     const text = [
         '<?xml version="1.0"?>',
         '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">',
-        "<!-- Made by the AGS shell. Choose another font in Customize > Personalization, or delete this file. -->",
+        "<!-- Made by the AGS shell. Choose another font in Customize > Themes, or delete this file. -->",
         "<fontconfig>",
         ...stands.flatMap(styled),
         // GTK only takes the name and the size from the settings of the desktop, and then asks for it in regular.

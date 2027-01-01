@@ -2,7 +2,7 @@
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { CACHE_DIR, ensureDir, exists, sh, writeText } from "../../lib/util"
-import { fileSum, folderThemes, isAllowed, themeFile } from "./theme-folders"
+import { fileSum, folderThemes, isAllowed, themeChanges, themeFile } from "./theme-folders"
 
 /** The names that styles use for a font */
 export const familiesOf = async (path: string) =>
@@ -12,7 +12,7 @@ const plain = (name: string) => name.toLowerCase().replace(/\s+/g, "")
 export const isSameFont = (a: string, b: string) => plain(a) === plain(b)
 
 /** Themes with fonts that you allowed */
-export const themesWithFonts = () => folderThemes.peek().filter((t) => t.fonts.length > 0 && isAllowed(t))
+export const themesWithFonts = () => [...folderThemes.peek(), ...themeChanges.peek()].filter((t) => t.fonts.length > 0 && isAllowed(t))
 
 /** The files of a font that came with one of your themes. Empty when none has it. */
 export async function themeFontFiles(name: string) {

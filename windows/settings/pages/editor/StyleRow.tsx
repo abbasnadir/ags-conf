@@ -31,7 +31,7 @@ export function StyleRow({ id, isMain = false, canCopy = true }: { id: StyleId; 
                     onNotifyActive={(self) => self.active !== on.peek() && setStyleOn(id, self.active)}
                 />
             )}
-            <button class="disclosure" hexpand onClicked={() => goOn(`editor/${id}`)}>
+            <button class="disclosure" hexpand onClicked={() => goOn(`theme/${id}`)}>
                 <box spacing={10}>
                     <label class="settings-title" label={isMain ? "Main style" : styleName(id)} hexpand xalign={0} ellipsize={3} marginStart={isForAll ? 8 : 0} />
                     <label class="hint" label="Files not downloaded" visible={missing((m) => !!m[id])} />
@@ -63,20 +63,19 @@ export function StyleRow({ id, isMain = false, canCopy = true }: { id: StyleId; 
 }
 
 /** `onAdd` gets the name, and says which style to open. */
-export function AddStyle({ example, onAdd }: { example: string; onAdd: (name: string) => StyleId | null }) {
+export function AddStyle({ example, onAdd }: { example: string; onAdd: (name: string) => StyleId | null | Promise<StyleId | null> }) {
     let entry: Gtk.Entry
-    const add = () => {
+    const add = async () => {
         const name = entry.text.trim()
         if (!name) return entry.grab_focus()
         entry.text = ""
-        const id = onAdd(name)
-        if (id) goOn(`editor/${id}`)
-        else tell("The shell can't add a style here", true)
+        const id = await onAdd(name)
+        if (id) goOn(`theme/${id}`)
     }
     return (
         <box class="settings-row" spacing={6}>
-            <entry hexpand placeholderText={`New style, e.g. ${example}`} $={(self) => (entry = self)} onActivate={add} />
-            <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={add}>
+            <entry hexpand placeholderText={`New style, e.g. ${example}`} $={(self) => (entry = self)} onActivate={() => void add()} />
+            <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => void add()}>
                 <label label="Add" />
             </button>
         </box>

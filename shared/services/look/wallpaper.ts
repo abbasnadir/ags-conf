@@ -12,6 +12,7 @@ import { WallpaperFit } from "../../settings/types"
 import { notify } from "../desktop/notifications"
 import { READY_WALLPAPERS } from "./ready-themes"
 import { regenerate } from "./theme"
+import { isSaving, quietly } from "./theme-in-use"
 
 const IMAGE_EXT = /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i
 
@@ -33,24 +34,37 @@ const show = (file: string, transition: string) =>
 
 /** Numbers of the last wallpaper that was picked, and of the newest one that is on the screen */
 let [started, finished] = [0, 0]
+let isSilent = false
 
-export async function setWallpaper(path: string, transition = true) {
+/** Shows the one in the settings. */
+async function showCurrent(transition = true) {
+    const turn = ++started
+    ensureDir(CACHE_DIR)
+    writeText(CHANGED, String(Math.floor(GLib.get_real_time() / 60e6)))
+    await show(settings.wallpaper.current.peek(), transition ? settings.wallpaper.transition.peek() : "none")
+    // A big picture can take longer than the one that was picked after it, and would then hide that one.
+    if (turn < finished) await show(settings.wallpaper.current.peek(), "none")
+    finished = Math.max(finished, turn)
+}
+
+/** It appears on the screen because the setting changes, which also happens when another theme is picked. */
+export function setWallpaper(path: string) {
     if (!isPicture(path)) {
         notify("Wallpaper not found", `${path} was moved or deleted.`)
         refreshWallpapers()
         return
     }
-    const turn = ++started
-    // Before it is on the screen, because undo or another theme can come in the meantime.
-    settings.wallpaper.current.set(path)
-    ensureDir(CACHE_DIR)
-    writeText(CHANGED, String(Math.floor(GLib.get_real_time() / 60e6)))
-    const colors = settings.theme.source.peek() === "wallpaper" ? regenerate() : null
-    await show(path, transition ? settings.wallpaper.transition.peek() : "none")
-    // A big picture can take longer than the one that was picked after it, and would then hide that one.
-    if (turn < finished) await show(settings.wallpaper.current.peek(), "none")
-    finished = Math.max(finished, turn)
-    await colors
+    if (path !== settings.wallpaper.current.peek()) return settings.wallpaper.current.set(path)
+    // It can be another picture now with the same name.
+    if (settings.theme.source.peek() === "wallpaper") void regenerate()
+    void showCurrent()
+}
+
+/** For a file that has another path now and is still the same picture */
+function setPath(path: string) {
+    isSilent = true
+    quietly(() => settings.wallpaper.current.set(path))
+    isSilent = false
 }
 
 /** When the picture is gone: its copy, or else the first other one. */
@@ -58,11 +72,11 @@ function replaceMissing() {
     const current = settings.wallpaper.current.peek()
     if (exists(current)) return
     const copy = findPicture(current)
-    if (copy !== current) return settings.wallpaper.current.set(copy)
+    if (copy !== current) return setPath(copy)
     const other = wallpapers.peek()[0]
     if (!other) return
     notify("Your wallpaper is gone", `${GLib.path_get_basename(current)} was moved or deleted, so you see another one now.`)
-    setWallpaper(other)
+    quietly(() => setWallpaper(other))
 }
 
 function imagesIn(dir: string): string[] {
@@ -110,7 +124,7 @@ function watchFolder() {
     let edited = false
     const follow = debounce(500, () => {
         refreshWallpapers()
-        if (renamed && exists(renamed)) settings.wallpaper.current.set(renamed)
+        if (renamed && exists(renamed)) setPath(renamed)
         else if (edited && exists(settings.wallpaper.current.peek())) setWallpaper(settings.wallpaper.current.peek())
         else replaceMissing()
         renamed = ""
@@ -141,7 +155,7 @@ function changeByItself() {
         const every = Number(settings.wallpaper.every.peek())
         if (!every) return
         timer = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 60, () => {
-            if (GLib.get_real_time() / 60e6 - Number(readText(CHANGED)) >= every) randomWallpaper()
+            if (GLib.get_real_time() / 60e6 - Number(readText(CHANGED)) >= every) quietly(randomWallpaper)
             return GLib.SOURCE_CONTINUE
         })
     }
@@ -152,6 +166,9 @@ function changeByItself() {
 export function initWallpaper() {
     refreshWallpapers()
     restoreWallpaper()
+    settings.wallpaper.current.get.subscribe(() => {
+        if (!isSilent && isPicture(settings.wallpaper.current.peek())) void showCurrent(!isSaving())
+    })
     watchFolder()
     changeByItself()
     settings.wallpaper.fit.get.subscribe(() => void restoreWallpaper())
@@ -161,10 +178,10 @@ export function initWallpaper() {
     })
 }
 
-export async function randomWallpaper() {
+export function randomWallpaper() {
     const list = refreshWallpapers()
     if (list.length === 0) return
     const others = list.filter((w) => w !== settings.wallpaper.current.peek())
     const pick = (others.length ? others : list)[Math.floor(Math.random() * (others.length || list.length))]
-    await setWallpaper(pick)
+    setWallpaper(pick)
 }

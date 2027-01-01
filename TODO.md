@@ -4,6 +4,10 @@ Nothing open. Add new points here.
 
 # Done
 
+- [x] **Settings belong to a theme or to all themes**: picking a theme copies nothing anymore, and what you change is temporary until you save it in the theme.
+- [x] **Ready-made themes can be changed** without a copy, also their CSS, and reset to the original.
+- [x] **Themes from others can be updated** and keep what you changed in them.
+- [x] **One page for themes** instead of Personalization and the theme editor.
 - [x] **One folder for each ready-made theme** in `assets/themes`: colors, wallpapers, style and pictures. The shell finds new ones by itself.
 - [x] **Installer**: `install.sh` asks what you want and installs it, on the distributions listed in the README.
 - [x] **Themes to share**: a saved theme has everything in its own folder, and one file for others. Its pictures, styles, fonts and commands need an OK.
@@ -12,7 +16,7 @@ Nothing open. Add new points here.
 - [x] **Sharing shortcuts**: a switch in Customize > Shortcuts, and whoever gets them chooses "Use these" or "Keep mine".
 - [x] **Live values in custom CSS**: a style can draw the battery, the song and others, and replace the clock on the lock screen.
 - [x] **Home page in Customize**: nine big tiles, one per page, with a drawing of where it is on the screen.
-- [x] **Wallpaper and lock screen** are no longer under Windows, and "Look" is now "Personalization".
+- [x] **Wallpaper and lock screen** are no longer under Windows, and "Look" is now "Personalization", and later "Themes".
 - [x] **Color picker**: a color field with hue, hex and picking from the screen, everywhere a color can be changed.
 - [x] **"Default" and "None"** instead of "Automatic", "Theme", "My config" and others.
 - [x] **Head of the battery**: color, shape and size of the end of the charge, or none.

@@ -1,12 +1,13 @@
 // Which page of the Customize window is open, and which screen of it, e.g. the clock on the Bar page.
 import { createComputed, createState } from "gnim"
 
-export type PageId = "home" | "theme" | "lock" | "bar" | "sidebar" | "windows" | "workspaces" | "shortcuts" | "power" | "system" | "editor"
+export type PageId = "home" | "theme" | "lock" | "bar" | "sidebar" | "windows" | "workspaces" | "shortcuts" | "power" | "system"
 
-const PAGE_IDS: PageId[] = ["home", "theme", "lock", "bar", "sidebar", "windows", "workspaces", "shortcuts", "power", "system", "editor"]
+const PAGE_IDS: PageId[] = ["home", "theme", "lock", "bar", "sidebar", "windows", "workspaces", "shortcuts", "power", "system"]
 
 /** Other names for `ags request settings <name>` */
 const ALIASES: Record<string, string> = {
+    themes: "theme",
     personalization: "theme",
     personalisation: "theme",
     wallpaper: "theme/wallpaper",
@@ -20,7 +21,8 @@ const ALIASES: Record<string, string> = {
     tools: "system",
     pc: "system",
     device: "system",
-    css: "editor",
+    css: "theme/all",
+    editor: "theme",
 }
 
 type Place = { page: PageId; detail: string | null }

@@ -1,7 +1,7 @@
 // Custom CSS. Every style is a file with its own provider, which is only touched when that file or the theme changes.
 // You can also edit them yourself. There are two kinds:
 // - Those for all themes are in ~/.local/state/ags-shell/css. They are only yours and may use everything, see own-css.ts.
-// - Those of one theme: the ready-made ones come with the shell, and yours are in their folders, see theme-folders.ts. People get
+// - Those of one theme: the ready-made ones come with the shell. Yours, and what you add to those, are in folders, see theme-folders.ts. People get
 //   themes from others, so safe-css.ts goes over them first. They may only use pictures of their theme, and wait until you allow them.
 import { Gtk, Gdk } from "ags/gtk4"
 import Gio from "gi://Gio"
@@ -13,7 +13,8 @@ import { FontFile, readOwnCss } from "../../lib/own-css"
 import { asking } from "../../lib/questions"
 import { gtkProblem, safeCss, singleColons, withoutUnknownVars } from "../../lib/safe-css"
 import { sharedPath, writeShared } from "../../lib/shared-folder"
-import { THEME_FOLDER, themeStyle } from "../../lib/pictures"
+import { themeStyle } from "../../lib/pictures"
+import { folderOfActive } from "./active-theme"
 import { CACHE_DIR, debounce, ensureDir, exists, privateDir, readText, STATE_DIR, timeout, writeText } from "../../lib/util"
 import { deleteOtherWebFiles, otherWebFiles, WebFile, webFileChanges } from "../../lib/web-files"
 import { animated } from "../../settings/animations"
@@ -31,18 +32,22 @@ import {
     FolderTheme,
     folderThemes,
     isAllowed,
+    isChanges,
     loaderOf,
     STYLE,
-    styleOf,
+    themeChanges,
     themeCss,
     themeFile,
-    themeOfStyle,
+    themeIn,
 } from "./theme-folders"
 import { cssVars, fillVars } from "./stylesheet"
 import { themesWithFonts } from "./theme-fonts"
 
 export type StyleKind = "own" | "theme"
-/** "own/My clock.css", "theme/forest" for the style of a ready-made theme, or "theme/themes/My theme/css/01 My clock.css" */
+/**
+ * "own/My clock.css", "theme/forest" for the style of a ready-made theme, "theme/themes/My theme/css/01 My clock.css", or
+ * "theme/changes/forest/css/01 My clock.css" for what you added to a ready-made one
+ */
 export type StyleId = `${StyleKind}/${string}`
 
 export const STYLE_DIR = `${STATE_DIR}/css`
@@ -120,11 +125,14 @@ export { decor }
 export const stylesInUse = () =>
     [...loaded].sort(([, a], [, b]) => a.priority - b.priority).map(([name, { css }]) => ({ name, css: withoutMarks(css) }))
 
+/** What the user calls it. Changes to a ready-made theme have its name. */
+export const titleOf = (theme: FolderTheme) => (isChanges(theme) ? (READY_THEMES.find((t) => t.folder === theme.name)?.name ?? "From wallpaper") : theme.name)
+
 /** The style that a theme is built on has the name of its theme. */
 export function styleName(id: StyleId) {
     if (!isTheme(id)) return fileOf(id).replace(/\.css$/, "")
     const theme = folderFile(id)
-    if (theme) return theme.file === STYLE ? theme.theme.name : cssLabel(theme.file)
+    if (theme) return theme.file === STYLE ? titleOf(theme.theme) : cssLabel(theme.file)
     return READY_THEMES.find((t) => t.style === fileOf(id))?.name ?? cssLabel(fileOf(id))
 }
 
@@ -181,11 +189,11 @@ const THEME_PRIORITY = Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
 const isTheme = (id: string) => id.startsWith(THEME)
 const baseOf = (id: StyleId) => GLib.filename_to_uri(isTheme(id) ? themeStyle(fileOf(id)) : `${STYLE_DIR}/${fileOf(id)}`, null)
 
-/** The styles of your own themes, "theme/themes/<name>/<file>". The one that the theme is built on has no others below it. */
-const isBase = (id: string) => isTheme(id) && !/^theme\/themes\/[^/]+\/css\//.test(id)
+/** The styles in a folder, "theme/themes/<name>/<file>". The one that the theme is built on has no others below it. */
+const isBase = (id: string) => isTheme(id) && !/^theme\/(themes|changes)\/[^/]+\/css\//.test(id)
 function folderFile(id: string): { theme: FolderTheme; file: string } | null {
-    const [, style, file] = id.match(/^theme\/(themes\/[^/]+)\/(.+)$/) ?? []
-    const theme = file && themeOfStyle(style)
+    const [, place, file] = id.match(/^theme\/((?:themes|changes)\/[^/]+)\/(.+)$/) ?? []
+    const theme = file && themeIn(place)
     return theme ? { theme, file } : null
 }
 /** They may come from somebody else. */
@@ -194,7 +202,7 @@ const isStrict = (id: StyleId) => folderFile(id) !== null
 /** The ones that a theme has, the ones that win last. Empty for ready-made themes that are only colors. */
 export const stylesOf = (theme: FolderTheme | string): StyleId[] =>
     typeof theme !== "string"
-        ? theme.css.map((file): StyleId => `theme/${THEME_FOLDER}/${theme.name}/${file}`)
+        ? theme.css.map((file): StyleId => `theme/${theme.place}/${file}`)
         : theme
           ? [`theme/${theme}`]
           : []
@@ -212,9 +220,11 @@ export const isInUse = (id: StyleId) =>
         const [isOn, style, list] = [enabled(), settings.theme.style(), own()]
         allowed()
         folderThemes()
+        themeChanges()
+        folderOfActive()
+        settings.theme.plain()
         if (!isTheme(id)) return isOn && !!list.find((s) => s.file === fileOf(id))?.on
-        const theme = themeOf(id)
-        return theme ? isOn && style === styleOf(theme) && isAllowed(theme) : style === fileOf(id)
+        return themeStyles(style).includes(id)
     })
 
 /** Themes follow the speed of the animations in Customize. Other styles decide themselves. */
@@ -289,12 +299,13 @@ function load(id: StyleId, priority: number, errors: Record<StyleId, string[]>, 
     loaded.set(id, { provider, css, priority })
 }
 
-/** Those of your own themes can be switched off together with your styles, because they could hide everything. */
-function themeStyles(): StyleId[] {
-    const style = settings.theme.style.peek()
-    if (!style.includes("/")) return stylesOf(style)
-    const theme = themeOfStyle(style)
-    return theme && enabled.peek() && isAllowed(theme) ? stylesOf(theme) : []
+/** Those in folders can be switched off together with your styles, because they could hide everything. */
+function themeStyles(style = settings.theme.style.peek()): StyleId[] {
+    if (settings.theme.plain.peek()) return []
+    const folder = folderOfActive.peek()
+    const own = folder && enabled.peek() && isAllowed(folder) ? stylesOf(folder) : []
+    // Yours can replace the one of a ready-made theme.
+    return style && !style.includes("/") && !own.some(isBase) ? [...stylesOf(style), ...own] : own
 }
 
 const activeStyles = (): StyleId[] => [
@@ -352,7 +363,7 @@ export type StyleSource = { id: StyleId; name: string; css: string; base: string
 
 export function styleSource(id: StyleId): StyleSource {
     const theme = themeOf(id)
-    const folder = theme ? (sharedPath(`${THEME_FOLDER}/${theme.name}`) ?? "/") : isTheme(id) ? GLib.path_get_dirname(themeStyle(fileOf(id))) : ""
+    const folder = theme ? (sharedPath(theme.place) ?? "/") : isTheme(id) ? GLib.path_get_dirname(themeStyle(fileOf(id))) : ""
     const base = theme ? GLib.filename_to_uri(`${folder}/${folderFile(id)!.file}`, null) : baseOf(id)
     return { id, name: styleName(id), css: styleText(id), base, folder, isBase: isBase(id) }
 }
@@ -390,16 +401,8 @@ const usedAddresses = () =>
         .map((f) => f.address)
 export const deleteUnusedWebFiles = () => deleteOtherWebFiles(usedAddresses())
 
-/** Changes the styles of one of your themes. When it's in use, the change shows at once. */
-function changeStyles(theme: FolderTheme, change: (folder: string) => void) {
-    const { style, selected } = settings.theme
-    const inUse = style.peek() === styleOf(theme) && (theme.css.length > 0 || selected.peek() === `${THEME_FOLDER}/${theme.name}`)
-    return atOnce(() => {
-        const now = changeTheme(theme.name, change)
-        if (now && inUse) style.set(styleOf(now))
-        return now
-    })
-}
+/** Changes the styles of a theme. When it's in use, the change shows at once. */
+const changeStyles = (theme: FolderTheme, change: (folder: string) => void) => atOnce(() => changeTheme(theme.place, change))
 
 function write(id: StyleId, text: string) {
     if (!isTheme(id)) return writeOwn(fileOf(id), text)
@@ -468,7 +471,7 @@ export function addStyle(name: string, css = ""): StyleId {
 
 const ordered = (theme: FolderTheme) => theme.css.filter((file) => file !== STYLE)
 
-/** Adds a style to one of your themes. `fill` puts its pictures and fonts into the folder. Null when the theme can't be changed. */
+/** Adds a style to a theme with a folder. `fill` puts its pictures and fonts into the folder. Null when the theme can't be changed. */
 export function addThemeStyle(theme: FolderTheme, name: string, css = "", fill = (_folder: string) => {}): StyleId | null {
     const numbers = ordered(theme).map((file) => Number(file.match(/^css\/(\d+) /)?.[1] ?? 0))
     const file = cssFile(Math.max(0, ordered(theme).length, ...numbers) + 1, name)
@@ -477,7 +480,14 @@ export function addThemeStyle(theme: FolderTheme, name: string, css = "", fill =
         ensureDir(`${folder}/css`)
         writeText(`${folder}/${file}`, css, false)
     })
-    return now?.css.includes(file) ? `theme/${THEME_FOLDER}/${theme.name}/${file}` : null
+    return now?.css.includes(file) ? `theme/${theme.place}/${file}` : null
+}
+
+/** Your own version of the main style of a ready-made theme, which is used instead. `into` = the folder with your changes */
+export function replaceMainStyle(into: FolderTheme): StyleId | null {
+    const css = readText(themeStyle(into.name))
+    const now = css === null ? null : changeStyles(into, (folder) => void writeText(`${folder}/${STYLE}`, css, false))
+    return now?.css.includes(STYLE) ? `theme/${into.place}/${STYLE}` : null
 }
 
 export function removeStyle(id: StyleId) {
@@ -532,10 +542,10 @@ export function initCss() {
         const hadTheme = settings.theme.style.peek() !== ""
         if (enabled.peek() || hadTheme) {
             enabled.set(false)
-            settings.theme.style.set("")
+            settings.theme.plain.set(true)
             const why = often ? `The shell stopped ${MAX_CRASHES} times within an hour, and one of your styles could be the reason.` : "The shell stopped twice right after loading your styles."
             const themeText = hadTheme ? " The pictures of your theme are off too, until you pick the theme again." : ""
-            notify("Custom CSS is off", `${why} You can turn them on again in Customize > Theme editor.${themeText}`)
+            notify("Custom CSS is off", `${why} You can turn them on again in Customize > Themes.${themeText}`)
         }
     }
     privateDir(STATE_DIR)
@@ -544,7 +554,7 @@ export function initCss() {
     // Of all themes, because a font that you chose stays when you pick another theme.
     themesWithFonts().forEach(loadThemeFonts)
     apply()
-    for (const state of [settings.theme.style.get, folderThemes, allowed, enabled.get, own.get, cssVars, asking, webFileChanges]) state.subscribe(apply)
+    for (const state of [settings.theme.style.get, settings.theme.plain.get, folderOfActive, allowed, enabled.get, own.get, cssVars, asking, webFileChanges]) state.subscribe(apply)
     monitor = Gio.File.new_for_path(STYLE_DIR).monitor_directory(Gio.FileMonitorFlags.NONE, null)
     monitor.connect("changed", debounce(250, () => (readFiles(), apply())))
     timeout(20_000, deleteUnusedWebFiles)

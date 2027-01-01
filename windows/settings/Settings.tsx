@@ -7,6 +7,7 @@ import { closePopup, focusedGdkMonitor } from "../../shared/services/popups"
 import { animated } from "../../shared/settings/animations"
 import { Icon } from "../../shared/ui/Icon"
 import { Lazy, Popup } from "../../shared/ui/Popup"
+import { ChangesBar } from "./ChangesBar"
 import { Told } from "./feedback"
 import { detailOf, goBack, goTo, page, PageId } from "./nav"
 import { closeOffer, Offered } from "./Offer"
@@ -15,7 +16,6 @@ import LockPage from "./pages/LockPage"
 import ShortcutsPage from "./pages/ShortcutsPage"
 import WorkspacesPage from "./pages/WorkspacesPage"
 import BarPage, { BarScreen, barScreens } from "./pages/bar/BarPage"
-import EditorPage, { EditorScreen, editorScreens } from "./pages/editor/EditorPage"
 import { refuseWeb } from "./pages/editor/web"
 import { WebQuestion } from "./pages/editor/WebQuestion"
 import { refreshMonitors } from "./pages/power/Modes"
@@ -24,7 +24,7 @@ import SidebarPage from "./pages/sidebar/SidebarPage"
 import { SidebarScreen, sidebarScreens } from "./pages/sidebar/parts"
 import SystemPage from "./pages/system/SystemPage"
 import { refuseTheme } from "./pages/theme/own-themes"
-import ThemePage, { ThemeScreen, themeScreens } from "./pages/theme/ThemePage"
+import ThemePage, { ThemeDetail, themeScreens } from "./pages/theme/ThemePage"
 import { ThemeQuestion } from "./pages/theme/ThemeQuestion"
 import WindowsPage from "./pages/windows/WindowsPage"
 import { WindowScreen, windowScreens } from "./pages/windows/screens"
@@ -39,10 +39,12 @@ type PageInfo = {
     /** Names of its detail screens, opened with goTo("page/name"). Pages without it take care of theirs themselves. */
     screens?: string[]
     Screen?: (props: { id: any }) => JSX.Element
+    /** It has more than those in the list, such as one for every theme */
+    anyScreen?: boolean
 }
 
 const PAGES: PageInfo[] = [
-    { id: "theme", label: "Personalization", icon: "palette", Page: ThemePage, screens: themeScreens, Screen: ThemeScreen },
+    { id: "theme", label: "Themes", icon: "palette", Page: ThemePage, screens: themeScreens, Screen: ThemeDetail, anyScreen: true },
     { id: "lock", label: "Lock screen", icon: "lock", Page: LockPage },
     { id: "bar", label: "Bar", icon: "toolbar", Page: BarPage, screens: barScreens, Screen: BarScreen },
     { id: "sidebar", label: "Sidebar", icon: "dock_to_right", Page: SidebarPage, screens: sidebarScreens, Screen: SidebarScreen },
@@ -52,10 +54,6 @@ const PAGES: PageInfo[] = [
     { id: "power", label: "Power", icon: "bedtime", Page: PowerPage },
     { id: "system", label: "System", icon: "computer", Page: SystemPage },
 ]
-/** For experts, so it stays apart from the others */
-const EDITOR_PAGE: PageInfo = { id: "editor", label: "Theme editor", icon: "format_paint", Page: EditorPage, screens: editorScreens, Screen: EditorScreen }
-/** What the search reads */
-const ALL_PAGES = [...PAGES, EDITOR_PAGE]
 
 /** Turns true after the first page is known, so only that one is built. */
 const [opened, setOpened] = createState(false)
@@ -82,12 +80,12 @@ const results = createComputed(() => {
  * built first. Screens are only built to be read, and only once.
  */
 function readPages() {
-    const jobs = ALL_PAGES.map(({ id, label }) => () => {
+    const jobs = PAGES.map(({ id, label }) => () => {
         if (!built.peek().includes(id)) setBuilt([...built.peek(), id])
         const found = entriesOf({ path: id, place: label }, mains[id]?.get_first_child() ?? roots[id])
         setEntries({ ...entries.peek(), [id]: [pageEntry(id, label), ...found] })
     })
-    for (const { id, label, screens = [], Screen } of ALL_PAGES) {
+    for (const { id, label, screens = [], Screen } of PAGES) {
         for (const screen of screens) {
             const path = `${id}/${screen}`
             if (entries.peek()[path]) continue
@@ -176,10 +174,10 @@ function Tab({ id, label, icon }: Pick<PageInfo, "id" | "label" | "icon">) {
 }
 
 /** A page, or the screen of it that is open. */
-function PageWithScreens({ id, Page, screens, Screen }: PageInfo) {
+function PageWithScreens({ id, Page, screens, Screen, anyScreen }: PageInfo) {
     if (!screens || !Screen) return <Page />
     const detail = detailOf(id)
-    const open = createComputed(() => (screens.includes(detail() ?? "") ? detail() : null))
+    const open = createComputed(() => (anyScreen || screens.includes(detail() ?? "") ? detail() : null))
     return (
         <box>
             <box visible={open((s) => s === null)} hexpand $={(self) => (mains[id] = self)}>
@@ -229,32 +227,33 @@ export default function Settings() {
                             {PAGES.map((p) => (
                                 <Tab {...p} />
                             ))}
-                            <box vexpand />
-                            <Tab {...EDITOR_PAGE} />
                         </box>
-                        <stack
-                            hexpand
-                            vexpand
-                            // The home page has no list next to it, so it may be wider.
-                            hhomogeneous={false}
-                            transitionType={Gtk.StackTransitionType.CROSSFADE}
-                            transitionDuration={animated(150)}
-                            visibleChildName={createComputed(() => (query() ? "search" : page()))}
-                        >
-                            <box $type="named" name="home">
-                                <Lazy when={opened}>{() => <HomePage height={size((s) => s.height)} />}</Lazy>
-                            </box>
-                            {ALL_PAGES.map((info) => (
-                                <box $type="named" name={info.id} $={(self) => (roots[info.id] = self)}>
-                                    <Lazy when={createComputed(() => opened() && (page() === info.id || built().includes(info.id)))}>
-                                        {() => <PageWithScreens {...info} />}
-                                    </Lazy>
+                        <box orientation={Gtk.Orientation.VERTICAL} hexpand>
+                            <ChangesBar />
+                            <stack
+                                hexpand
+                                vexpand
+                                // The home page has no list next to it, so it may be wider.
+                                hhomogeneous={false}
+                                transitionType={Gtk.StackTransitionType.CROSSFADE}
+                                transitionDuration={animated(150)}
+                                visibleChildName={createComputed(() => (query() ? "search" : page()))}
+                            >
+                                <box $type="named" name="home">
+                                    <Lazy when={opened}>{() => <HomePage height={size((s) => s.height)} />}</Lazy>
                                 </box>
-                            ))}
-                            <box $type="named" name="search">
-                                <Results />
-                            </box>
-                        </stack>
+                                {PAGES.map((info) => (
+                                    <box $type="named" name={info.id} $={(self) => (roots[info.id] = self)}>
+                                        <Lazy when={createComputed(() => opened() && (page() === info.id || built().includes(info.id)))}>
+                                            {() => <PageWithScreens {...info} />}
+                                        </Lazy>
+                                    </box>
+                                ))}
+                                <box $type="named" name="search">
+                                    <Results />
+                                </box>
+                            </stack>
+                        </box>
                     </box>
                 </box>
                 <Offered $type="overlay" />

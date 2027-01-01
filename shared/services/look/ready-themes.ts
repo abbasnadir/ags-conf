@@ -4,6 +4,7 @@
 //   style.css         only for those with more than colors
 //   pictures/         the wallpapers, and what the style uses
 //   attribution.txt   who made the pictures
+import Gio from "gi://Gio"
 import { line, matching, number, shape } from "../../lib/check"
 import { ColorOverrides, ColorRole, hexToHsl, invertOverrides } from "../../lib/color"
 import { parseJson } from "../../lib/own-file"
@@ -50,6 +51,12 @@ export const readyLook = ({ style }: ReadyTheme, { colors, wallpaper }: ThemeVer
     "theme.overrides": colors,
     "wallpaper.current": wallpaper,
 })
+
+/** Named like in its style, such as "pictures/leaf.png" */
+export function picturesOf({ folder }: ReadyTheme): string[] {
+    const all = Gio.File.new_for_path(`${READY_THEME_FOLDER}/${folder}/pictures`).enumerate_children("standard::name", Gio.FileQueryInfoFlags.NONE, null)
+    return Array.from(all, (info) => `pictures/${info.get_name()}`).sort()
+}
 
 export const READY_WALLPAPERS = READY_THEMES.flatMap((t) => [t.dark.wallpaper, t.light.wallpaper])
 

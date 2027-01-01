@@ -1,22 +1,26 @@
-// Using, sharing, adding, copying and deleting themes. What a theme brings besides colors has to be allowed first.
+// Using, saving, sharing, adding, copying and deleting themes. What a theme brings besides colors has to be allowed first.
 import { Gtk } from "ags/gtk4"
 import Gio from "gi://Gio"
 import { createState } from "gnim"
-import { readyLook, ReadyTheme } from "../../../../shared/services/look/ready-themes"
-import { applyLook, applyTheme, folderLook, selectedName, themeInUse } from "../../../../shared/services/look/saved-themes"
-import { addStyle, addThemeStyle, StyleId, styleName, themeOf } from "../../../../shared/services/look/custom-css"
+import { activeTheme, AnyTheme, checkedLook, folderOfActive, FROM_WALLPAPER, themeWithId, waitsForOk } from "../../../../shared/services/look/active-theme"
+import { addStyle, addThemeStyle, replaceMainStyle, StyleId, styleName, themeOf, titleOf } from "../../../../shared/services/look/custom-css"
 import {
     addFile,
+    addShared,
     copyStyle,
     copyTheme,
     deleteTheme,
+    editableFolder,
     ENDING,
     exportTheme,
-    importTheme,
+    olderVersion,
+    readTheme,
     removeFile,
+    saveChanges,
     saveTheme,
+    Shared,
     ThemeError,
-    updateTheme,
+    updateShared,
 } from "../../../../shared/services/look/theme-files"
 import {
     allowTheme,
@@ -24,20 +28,21 @@ import {
     FolderTheme,
     folderThemes,
     hasAllowedCommands,
-    isAllowed,
+    isChanges,
     isHarmless,
     isSameTheme,
-    styleOf,
-    themeCalled,
+    themeIn,
 } from "../../../../shared/services/look/theme-folders"
+import { changesToSave, discardChanges, hasChanges, useForAll, useRest, useTheme, whileSaving, withoutStyles } from "../../../../shared/services/look/theme-in-use"
 import { settings } from "../../../../shared/settings/options"
-import { options } from "../../../../shared/settings/store"
+import { GROUPS } from "../../../../shared/settings/scopes"
+import { options, same } from "../../../../shared/settings/store"
 import { localPath } from "../../../../shared/lib/image"
 import { expandHome } from "../../../../shared/lib/util"
 import { closePopup, openPopup, popupOpen } from "../../../../shared/services/popups"
 import { tell } from "../../feedback"
 import { currentPlace, goTo } from "../../nav"
-import { offer } from "../../Offer"
+import { offer, offerName } from "../../Offer"
 
 const [question, setQuestion] = createState<FolderTheme | null>(null)
 /** The theme whose files and commands wait for an answer. Its colors are in use already. */
@@ -48,24 +53,35 @@ function failed(e: unknown, text: string) {
     tell(e instanceof ThemeError ? e.message : text, true)
 }
 
-function apply(theme: FolderTheme, use: { files: boolean; commands: boolean }, isRest = false) {
-    const wasOff = !settings.css.enabled.peek()
-    applyTheme(theme, use, isRest)
-    if (wasOff && settings.css.enabled.peek()) tell("Custom CSS is on again, because this theme has styles")
+/** Custom CSS that is off would hide what a theme with styles looks like. */
+function withCss(change: () => void) {
+    change()
+    const { enabled } = settings.css
+    if (enabled.peek() || settings.theme.plain.peek() || !folderOfActive.peek()?.css.length) return
+    enabled.set(true)
+    tell("Custom CSS is on again, because this theme has styles")
 }
 
-export function useReadyTheme(theme: ReadyTheme) {
-    const look = readyLook(theme, theme[settings.theme.mode.peek()])
-    const { "wallpaper.current": _, ...rest } = look
-    applyLook(theme.name, settings.theme.withWallpaper.peek() ? look : rest, theme.name)
+const newest = (id: string) => {
+    const theme = themeWithId(id)
+    return theme.own ?? theme.changes
 }
 
-export function useTheme(shown: FolderTheme) {
-    // It may have changed since it was put on the screen.
-    const theme = themeCalled(shown.name) ?? shown
-    if (isAllowed(theme)) return apply(theme, { files: true, commands: hasAllowedCommands(theme) })
-    apply(theme, { files: false, commands: false })
-    if (!isHarmless(theme)) setQuestion(theme)
+/** What a click on a theme does */
+export function pickTheme(id: string) {
+    const active = activeTheme.peek()
+    const folder = newest(id)
+    const waits = folder && waitsForOk(folder)
+    // Picking it again would throw away what you changed.
+    if (active.id === id && settings.theme.selected.peek() === id) {
+        if (waits) setQuestion(folder)
+        else withCss(() => settings.theme.plain.set(false))
+        return
+    }
+    const lost = active.id !== id && hasChanges.peek()
+    withCss(() => useTheme(id, !!folder && hasAllowedCommands(folder)))
+    if (lost) tell(`Your changes to “${active.name}” weren't saved. Click Undo to get them back`)
+    if (waits) setQuestion(folder)
 }
 
 export function allowAll(commands: boolean) {
@@ -73,79 +89,111 @@ export function allowAll(commands: boolean) {
     setQuestion(null)
     if (!theme) return
     if (!isSameTheme(theme)) {
-        const now = themeCalled(theme.name)
+        const now = themeIn(theme.place)
         if (now && !isHarmless(now)) setQuestion(now)
-        return tell(`The files of “${theme.name}” have just changed. Check them again`, true)
+        return tell(`The files of “${titleOf(theme)}” have just changed. Check them again`, true)
     }
     allowTheme(theme, commands)
-    apply(theme, { files: true, commands }, true)
+    withCss(() => useRest(commands))
+    offerLayout(theme)
 }
 
 /** False when there was no question. */
 export function refuseTheme() {
-    const wasAsked = question.peek() !== null
+    const theme = question.peek()
     setQuestion(null)
-    return wasAsked
+    if (theme) offerLayout(theme)
+    return theme !== null
 }
 
-/**
- * For a theme that is a copy of what is on the screen. From now on its own files are used, so that you see changes in them, and
- * that dark and light know their wallpapers. `hasPictures` = also the pictures on the screen are those of the theme
- */
-function becomes(theme: FolderTheme, hasPictures = true) {
-    settings.theme.selected.set(selectedName(theme))
-    if (settings.css.enabled.peek()) settings.theme.style.set(styleOf(theme))
-    if (!hasPictures) return
-    const look = folderLook(theme, true)
-    for (const key of ["wallpaper.current", "lock.picture", "theme.pictures"]) if (look[key] || (look[key] === "" && key !== "wallpaper.current")) options.get(key)?.set(look[key])
-}
+/** A theme that was just added, until you answered whether you also want its bars */
+let added = ""
 
+/** Themes never move the items of your bars by themselves. */
+function offerLayout(theme: FolderTheme) {
+    if (theme.place !== added) return
+    added = ""
+    const look = Object.fromEntries(Object.entries(checkedLook(theme.look)).filter(([key, value]) => LAYOUT.includes(key) && !same(value, options.get(key)?.peek())))
+    if (!Object.keys(look).length) return
+    offer(`“${theme.name}” has its own layout for the bars and the sidebar`, [
+        { icon: "view_week", title: "Use its layout", hint: "This replaces your own layout in all themes. You can undo this.", onChoose: () => useForAll(look) },
+        { icon: "close", title: "Keep my layout", onChoose: () => {} },
+    ])
+}
+const LAYOUT = GROUPS.filter((g) => g.usual === "all").flatMap((g) => g.keys)
+
+// ---------------------------------------------------------------- saving
+
+/** Saves the current look as a new theme, which is in use from then on. */
 export async function saveCurrent(name: string, withCommands: boolean, withYours: boolean) {
     try {
         const { theme, problems } = await saveTheme(name, withCommands, withYours)
-        becomes(theme)
+        useTheme(theme.place)
         tellSaved(theme, problems, "is one of your themes now")
-        return theme
     } catch (e) {
         failed(e, "Your theme can't be saved")
-        return null
     }
 }
 
-function tellSaved({ name }: FolderTheme, problems: string[], done: string) {
+function tellSaved(theme: FolderTheme, problems: string[], done: string) {
+    const name = titleOf(theme)
     if (!problems.length) return tell(`“${name}” ${done}`)
     const more = problems.length > 1 ? ` There are ${problems.length - 1} more like this.` : ""
     console.warn(`theme ${name}:\n${problems.join("\n")}`)
     tell(`“${name}” ${done}, but not everything can be in a theme. ${problems[0]}.${more}`, true)
 }
 
-export const offerUpdate = (theme: FolderTheme) =>
-    offer(`Update “${theme.name}”?`, [
-        {
-            icon: "sync",
-            title: "Put the current look into this theme",
-            hint: "This replaces its colors, bars, lock screen and wallpaper. Its CSS and the pictures that you added stay.",
-            onChoose: () => void update(theme.name),
-        },
-    ])
-
-async function update(name: string) {
+/** Puts what you changed into the theme in use. */
+export async function saveMine() {
+    const changes = changesToSave()
     try {
-        const { theme, problems } = await updateTheme(name)
-        becomes(theme)
-        tellSaved(theme, problems, "has your current look now")
+        const { theme, problems } = await whileSaving(changes, () => saveChanges(changes))
+        tellSaved(theme, problems, "has your changes now")
     } catch (e) {
-        failed(e, "This theme can't be updated")
+        failed(e, "Your changes can't be saved")
     }
 }
 
+/** Asks for a name, and opens the copy. */
+export const offerThemeCopy = ({ id, name }: AnyTheme) =>
+    offerName(`Copy “${name}”`, `My ${name}`, async (chosen) => {
+        try {
+            const copy = await copyTheme(id, chosen)
+            tell(`“${copy.name}” is one of your themes now`)
+            goTo(`theme/${copy.place}`)
+        } catch (e) {
+            failed(e, "This theme can't be copied")
+        }
+    })
+
 export async function removeTheme(theme: FolderTheme) {
     try {
+        // Its pictures would be gone from the screen.
+        if (activeTheme.peek().id === theme.place) useTheme(FROM_WALLPAPER)
         tell(`“${theme.name}” is ${(await deleteTheme(theme)) ? "in the trash" : "deleted"}`)
     } catch (e) {
         failed(e, "This theme can't be deleted")
     }
 }
+
+/** For a ready-made theme that you changed */
+export const offerReset = ({ id, name, changes }: AnyTheme) =>
+    offer(`Reset “${name}” to the original?`, [
+        {
+            icon: "restart_alt",
+            title: "Move everything I saved in it to the trash",
+            hint: "These are your colors, CSS, pictures and fonts in this theme.",
+            onChoose: async () => {
+                try {
+                    if (changes) await deleteTheme(changes)
+                    if (activeTheme.peek().id === id) discardChanges()
+                    tell(`“${name}” is like the original again`)
+                } catch (e) {
+                    failed(e, "This theme can't be reset")
+                }
+            },
+        },
+    ])
 
 /** Opens a file dialog. The settings window has to make room, because it covers everything. */
 async function choose(open: (dialog: Gtk.FileDialog, done: (path: string | null) => void) => void, title: string, endings = [ENDING]) {
@@ -210,11 +258,40 @@ export async function addTheme(path?: string) {
     const chosen = path ?? (await chooseFile("Add a theme", [ENDING]))
     if (!chosen) return
     try {
-        const theme = await importTheme(chosen)
-        tell(`“${theme.name}” added to your themes`)
-        useTheme(theme)
+        const shared = await readTheme(chosen)
+        const older = olderVersion(shared)
+        if (!older) return await addNew(shared)
+        offer(`You have “${older.name}” already`, [
+            { icon: "sync", title: "Update this theme", hint: "What you changed in it stays.", onChoose: () => void update(older, shared) },
+            { icon: "library_add", title: "Keep both", hint: "The new one gets a number behind its name.", onChoose: () => void addNew(shared) },
+        ])
     } catch (e) {
         failed(e, "This theme can't be added")
+    }
+}
+
+async function addNew(shared: Shared) {
+    try {
+        const theme = await addShared(shared)
+        added = theme.place
+        tell(`“${theme.name}” added to your themes`)
+        pickTheme(theme.place)
+        if (!question.peek()) offerLayout(theme)
+    } catch (e) {
+        failed(e, "This theme can't be added")
+    }
+}
+
+async function update(older: FolderTheme, shared: Shared) {
+    try {
+        const theme = await updateShared(older, shared)
+        tell(`“${theme.name}” is up to date`)
+        if (activeTheme.peek().id !== theme.place) return pickTheme(theme.place)
+        if (!waitsForOk(theme)) return
+        withoutStyles()
+        setQuestion(theme)
+    } catch (e) {
+        failed(e, "This theme can't be updated")
     }
 }
 
@@ -227,73 +304,89 @@ export function addFromCommand(path: string) {
     else tell("Write the whole path of the file, which starts with / or ~", true)
 }
 
-/**
- * Makes your own version of a ready-made theme, with a usual name when `name` is empty. When that one is in use, the copy takes its
- * place. Returns null when it didn't work.
- */
-export async function makeCopy(theme: ReadyTheme, name = "") {
-    try {
-        const wasInUse = themeInUse.peek() === theme.name
-        const copy = await copyTheme(theme, name || undefined)
-        if (wasInUse) becomes(copy, settings.wallpaper.current.peek() === theme[settings.theme.mode.peek()].wallpaper)
-        tell(`“${copy.name}” is one of your themes now`)
-        return copy
-    } catch (e) {
-        failed(e, "This theme can't be copied")
-        return null
-    }
-}
+// ---------------------------------------------------------------- styles, pictures and fonts
 
-/** Asks for one of your themes, or null for all themes. `without` = where it is already */
-function offerPlace(title: string, onChoose: (to: FolderTheme | null) => void, without?: FolderTheme | "all" | null) {
-    const themes = folderThemes.peek().filter((t) => canEdit(t) && !(without && without !== "all" && without.name === t.name))
+/** Asks for a theme, or null for all themes. `without` = where it is already */
+function offerPlace(title: string, onChoose: (id: string | null) => void, without = "") {
+    const active = activeTheme.peek()
+    const own = folderThemes.peek().filter(canEdit)
     const choices = [
-        ...themes.map((t) => ({ icon: "palette", title: t.name, onChoose: () => onChoose(t) })),
+        ...(active.own ? [] : [active]),
+        ...own.map((t) => ({ id: t.place, name: t.name })),
+    ].filter(({ id }) => id !== without)
+    offer(title, [
+        ...choices.map(({ id, name }) => ({ icon: "palette", title: name, hint: id === active.id ? "You use this theme" : undefined, onChoose: () => onChoose(id) })),
         ...(without === "all" ? [] : [{ icon: "css", title: "All themes", hint: "It stays on whichever theme you use.", onChoose: () => onChoose(null) }]),
-    ]
-    if (choices.length) offer(title, choices)
-    else tell("Make a theme of your own first, in the theme editor", true)
+    ])
 }
 
-const placeOf = (to: FolderTheme | null) => (to ? `in “${to.name}” now` : "on for all themes now")
+const where = (theme: FolderTheme | null) => (theme ? `in “${titleOf(theme)}” now` : "on for all themes now")
+/** What offerPlace() calls the theme of a style */
+function idOf(id: StyleId) {
+    if (id.startsWith("own/")) return "all"
+    const theme = themeOf(id)
+    if (theme && !isChanges(theme)) return theme.place
+    return theme ? titleOf(theme) : styleName(id)
+}
 
 /** Asks where a copy of a style should go. */
 export function offerCopy(id: StyleId) {
-    const copy = async (to: FolderTheme | null) => {
+    const copy = async (to: string | null) => {
         try {
-            const { name, problems } = await copyStyle(id, to)
-            const done = `“${name}” is ${placeOf(to)}`
+            const theme = to === null ? null : await editableFolder(to)
+            const { name, problems } = await copyStyle(id, theme)
+            const done = `“${name}” is ${where(theme)}`
             if (problems.length) console.warn(`copy of ${id}:\n${problems.join("\n")}`)
             tell(problems.length ? `${done}, but a part is missing. ${problems[0]}` : done, problems.length > 0)
         } catch (e) {
             failed(e, "This style can't be copied")
         }
     }
-    offerPlace(`Copy “${styleName(id)}” to`, (to) => void copy(to), id.startsWith("own/") ? "all" : themeOf(id))
+    offerPlace(`Copy “${styleName(id)}” to`, (to) => void copy(to), idOf(id))
+}
+
+/** Returns the new style, or null. */
+export async function addStyleTo(theme: string, title: string, css = "") {
+    try {
+        return addThemeStyle(await editableFolder(theme), title, css)
+    } catch (e) {
+        failed(e, "The shell can't add a style here")
+        return null
+    }
 }
 
 export const offerExample = (title: string, css: string) =>
-    offerPlace(`Add “${title}” to`, (to) => {
-        const id = to ? addThemeStyle(themeCalled(to.name) ?? to, title, css) : addStyle(title, css)
-        if (id) tell(`“${title}” is ${placeOf(to)}`)
-        else tell("The shell can't change this theme", true)
+    offerPlace(`Add “${title}” to`, async (to) => {
+        const id = to === null ? addStyle(title, css) : await addStyleTo(to, title, css)
+        if (id) tell(`“${title}” is ${where(themeOf(id))}`)
     })
 
-/** Returns the name that styles use for it, or null. */
-export async function addThemePicture(theme: FolderTheme, path: string) {
+/** Opens your own version of the main style of a ready-made theme. */
+export async function changeMainStyle(name: string) {
     try {
-        return await addFile(theme, path, "pictures")
+        const id = replaceMainStyle(await editableFolder(name))
+        if (id) goTo(`theme/${id}`)
+        else tell("The shell can't change this style", true)
+    } catch (e) {
+        failed(e, "The shell can't change this style")
+    }
+}
+
+/** Returns the name that styles use for it, or null. */
+export async function addThemePicture(theme: string, path: string) {
+    try {
+        return await addFile(await editableFolder(theme), path, "pictures")
     } catch (e) {
         failed(e, "This picture can't be added")
         return null
     }
 }
 
-export async function addThemeFont(theme: FolderTheme) {
+export async function addThemeFont(theme: string) {
     const path = await chooseFile("Add a font", [".ttf", ".otf", ".ttc", ".otc", ".woff", ".woff2"])
     if (!path) return
     try {
-        await addFile(theme, path, "fonts")
+        await addFile(await editableFolder(theme), path, "fonts")
     } catch (e) {
         failed(e, "This font can't be added")
     }

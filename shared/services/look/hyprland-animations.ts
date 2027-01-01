@@ -1,4 +1,4 @@
-// Animations of Hyprland that are picked in Customize > Personalization. The rest stays as it is in hyprland.lua.
+// Animations of Hyprland that are picked in Customize > Themes. The rest stays as it is in hyprland.lua.
 import { evalLua, hypr, luaStr, reloadConfig } from "../../lib/hyprland"
 import { settings } from "../../settings/options"
 

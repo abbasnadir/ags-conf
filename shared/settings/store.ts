@@ -3,6 +3,8 @@
 //
 // All of the configuration is in that folder. Deleting it while the shell is stopped brings every default back.
 //
+// A theme can lie above these values, see shared/services/look/theme-in-use.ts. What is in settings.json is then for all themes.
+//
 // What the user would miss then has a file of its own in ~/.local/state/ags-shell, such as shortcuts.json. It is never
 // shared, so nothing in there has to ask.
 import { Accessor, createState, createComputed } from "gnim"
@@ -69,8 +71,26 @@ export const options = new Map<string, Option<any>>()
 const defaults = new Map<string, unknown>()
 const checks = new Map<string, Check<unknown>>()
 const readAgain: (() => void)[] = []
-/** Options that are in the file. The others have their default, also when a new version changes that. */
-const chosen = new Set<string>()
+/** What is in the files. The other options have their default, also when a new version changes that. */
+const values = new Map<string, unknown>()
+
+/** What the theme in use says about an option. `usual` is the value for all themes. */
+export interface Layer {
+    /** Undefined when it says nothing */
+    read(key: string, usual: unknown): unknown
+    /** Takes a new value. Returns what is for all themes then, undefined when that stays. */
+    write(key: string, value: unknown, usual: unknown): unknown
+}
+let layer: Layer | null = null
+/** Puts on the screen what the layers say now */
+const shows = new Map<string, () => void>()
+
+export function setLayer(next: Layer) {
+    layer = next
+    refreshLayer()
+}
+/** After the theme has changed. Options that stay the same don't tell anybody. */
+export const refreshLayer = () => shows.forEach((show) => show())
 
 /** Options that aren't in settings.json -> their own file */
 const homes = new Map<string, string>()
@@ -85,7 +105,7 @@ function ownValues(name: string) {
 
 /** The chosen options of a file. Without a name it's those in settings.json. */
 const content = (name?: string): Values =>
-    Object.fromEntries([...options].filter(([key]) => homes.get(key) === name && chosen.has(key)).map(([key, option]) => [key, option.peek()]))
+    Object.fromEntries([...options.keys()].filter((key) => homes.get(key) === name && values.has(key)).map((key) => [key, values.get(key)]))
 
 /** Options with the path of a file or folder, also inside of others */
 const PATHS = ["image", "wallpaper.current", "wallpaper.directory", "lock.picture", "lock.face"]
@@ -115,12 +135,29 @@ function saved(worked: boolean) {
 /** The value as its option would save it, undefined when it can't be used. */
 export const checkedValue = (key: string, value: unknown) => checks.get(key)?.(value)
 
+/** The value for all themes */
+export const baseValue = (key: string) => (values.has(key) ? values.get(key) : defaults.get(key))
+
+/** The values for all themes that somebody chose, to put them back later with setBaseValues() */
+export const baseValues = (keys: string[]) => Object.fromEntries(keys.filter((key) => values.has(key)).map((key) => [key, values.get(key)]))
+
+/** Those that aren't in `next` get their default. */
+export function setBaseValues(keys: string[], next: Values) {
+    for (const key of keys) {
+        const value = Object.hasOwn(next, key) ? checkedValue(key, next[key]) : undefined
+        if (value === undefined) values.delete(key)
+        else values.set(key, value)
+        shows.get(key)?.()
+    }
+    save()
+}
+
 /** Sets all options whose name starts with this back to their default. */
 export function resetOptions(prefix: string) {
     for (const [key, option] of options) if (key.startsWith(prefix)) option.set(defaults.get(key))
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+export const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
 const remember = (key: string, value: unknown) => allow({ settings: { ...allowed.peek().settings, [key]: value } })
 
 const waitFor = (key: string, value: unknown) => setWaiting({ ...waiting.peek(), [key]: value })
@@ -137,7 +174,7 @@ let unusable: string[] = []
 /** The value in the file, or yours when that one has to wait. */
 function startValue<T>(key: string, fallback: T, check: Check<T>): T {
     const checked = Object.hasOwn(file, key) ? check(file[key]) : undefined
-    if (checked !== undefined) chosen.add(key)
+    if (checked !== undefined) values.set(key, checked)
     if (Object.hasOwn(file, key) && !IS_LOGIN) unusable.push(...leftOut(file[key], checked, key))
     const value = checked ?? fallback
     const asks = ASKS[key]
@@ -159,7 +196,7 @@ function ownStartValue<T>(key: string, fallback: T, check: Check<T>, home: strin
     const own = ownValues(home)
     if (!own) return fallback
     const checked = Object.hasOwn(own, key) ? check(own[key]) : undefined
-    if (checked !== undefined) chosen.add(key)
+    if (checked !== undefined) values.set(key, checked)
     if (Object.hasOwn(own, key)) {
         const values = leftOut(own[key], checked, key)
         if (values.length) {
@@ -175,15 +212,26 @@ function ownStartValue<T>(key: string, fallback: T, check: Check<T>, home: strin
 export function opt<T>(key: string, fallback: T, check: Check<T> = like(fallback), home?: string): Option<T> {
     if (home) homes.set(key, home)
     const start = () => (home ? ownStartValue(key, fallback, check, home) : startValue(key, fallback, check))
-    const [get, setState] = createState<T>(start())
+    /** Can be another one than in the file while that one waits for an OK */
+    let usual = start()
+    const seen = () => {
+        const value = layer?.read(key, usual) as T | undefined
+        return value === undefined ? usual : value
+    }
+    const [get, setState] = createState<T>(seen())
     const option = (() => get()) as Option<T>
     option.get = get
     option.peek = () => get.peek()
     option.set = (value: T) => {
         const checked = value === fallback ? value : check(value)
         if (checked === undefined) return console.warn(`"${key}" can't be set to this:`, value)
-        setState(checked)
-        chosen.add(key)
+        const base = layer ? (layer.write(key, checked, usual) as T | undefined) : checked
+        if (base !== undefined) {
+            usual = base
+            values.set(key, base)
+        }
+        setState(seen())
+        if (base === undefined) return
         if (home) unsaved.add(home)
         else if (ASKS[key]) remember(key, checked)
         stopWaiting(key)
@@ -192,7 +240,17 @@ export function opt<T>(key: string, fallback: T, check: Check<T> = like(fallback
     options.set(key, option)
     defaults.set(key, fallback)
     checks.set(key, check)
-    if (!home) readAgain.push(() => setState(start()))
+    if (home) return option
+    shows.set(key, () => {
+        if (!ASKS[key]) usual = values.has(key) ? (values.get(key) as T) : fallback
+        const now = seen()
+        if (!same(now, get.peek())) setState(now)
+    })
+    readAgain.push(() => {
+        values.delete(key)
+        usual = start()
+        setState(seen())
+    })
     return option
 }
 

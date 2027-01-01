@@ -1,6 +1,8 @@
 // Every saved option with its default. The text in quotes is its name in settings.json, so renaming one
 // makes users lose what they set. The last part is what the file may have there, see store.ts.
 //
+// Those that decide how the shell looks can have another value in every theme, see scopes.ts.
+//
 // Shortcuts and AI services have files of their own, because they aren't part of how the shell looks: nobody loses them with
 // the settings, or shares them.
 import { between, color, dateFormat, either, id, keys, line, listOf, MANY, mapOf, matching, minutes, note, oneOf, path, time, webAddress } from "../lib/check"
@@ -13,6 +15,7 @@ import {
     barStyle,
     batterySets,
     buttonAction,
+    changes,
     edges,
     hyprlandKeys,
     keysOfWorkspaces,
@@ -28,7 +31,7 @@ import {
     workspaceStyle,
 } from "./schema"
 import { finishLoading, opt, optIn, ownFile } from "./store"
-import { Surface, SurfaceLook } from "./types"
+import { Changes, Scope, Surface, SurfaceLook } from "./types"
 
 /** "driver/pwm1_enable" or a file in /sys, see shared/services/devices/fans.ts */
 const fanFile = matching(/^$|^\w+\/pwm\d+_enable$|^\/sys\/(?!.*\.\.)[\w/.:-]+$/)
@@ -56,12 +59,19 @@ export const settings = {
         fontWeight: opt("theme.fontWeight", "", either(oneOf(""), fontWeight)),
         fontItalic: opt("theme.fontItalic", false),
         fontScale: opt("theme.fontScale", 1, between(0.5, 2)),
-        /** A ready-made theme with pictures, a folder in assets/themes, or "themes/" and the name of your own one. "" = only colors */
+        /**
+         * The style of the theme in use, which decides this: a ready-made one with pictures, a folder in assets/themes, or "themes/"
+         * and the name of your own one. "" = only colors
+         */
         style: opt<string>("theme.style", "", either(oneOf(""), either(readyStyle, folderStyle))),
-        /** The theme that you picked last, see themeInUse in shared/services/look/saved-themes.ts */
+        /** The theme in use: the name of a ready-made one, or "themes/" and the name of your own. See shared/services/look/active-theme.ts */
         selected: opt("theme.selected", "", line),
-        /** ready-made themes also change the wallpaper */
-        withWallpaper: opt("theme.withWallpaper", true),
+        /** Without its styles until it is picked again, because they weren't allowed or stopped the shell */
+        plain: opt("theme.plain", false),
+        /** What you changed in this theme but didn't save in it. See shared/services/look/theme-in-use.ts */
+        unsaved: opt<Changes>("theme.unsaved", {}, changes),
+        /** Groups of options that you moved, see scopes.ts */
+        scopes: opt<Record<string, Scope>>("theme.scopes", {}, mapOf(id, oneOf("theme", "all"))),
         /** also writes kitty/hyprland color files */
         applyToApps: opt("theme.applyToApps", true),
         /** backgrounds, see surfaces.ts */
@@ -84,6 +94,8 @@ export const settings = {
     },
     wallpaper: {
         current: opt("wallpaper.current", `${READY_THEME_FOLDER}/midnight/pictures/midnight.jpg`, picture),
+        /** A new one is only for dark or only for light, in themes that have a wallpaper for each */
+        perMode: opt("wallpaper.perMode", false),
         directory: opt("wallpaper.directory", `${PICTURES}/Wallpaper`, path),
         transition: opt("wallpaper.transition", "grow", id),
         fit: opt("wallpaper.fit", "fill", oneOf("fill", "fit", "center")),

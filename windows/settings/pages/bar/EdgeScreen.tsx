@@ -1,13 +1,12 @@
 // Screen of one bar: its shape, sizes and background.
 import { Gtk } from "ags/gtk4"
-import { applyLook } from "../../../../shared/services/look/saved-themes"
 import { BARS, Edge, edgeValues } from "../../../../shared/settings/bar"
 import { settings } from "../../../../shared/settings/options"
 import { surfaceInfo } from "../../../../shared/settings/surfaces"
 import { tell } from "../../feedback"
 import { goBack } from "../../nav"
 import { SurfaceButtons, SurfaceRows } from "../../rows/SurfaceRows"
-import { UndoButton } from "../../rows/UndoButton"
+import { ScopeButton } from "../../rows/ScopeButton"
 import { ChoiceRow, px, SliderRow } from "../../rows/controls"
 import { Disclosure, Page, Row, Section } from "../../rows/layout"
 import { edgeName } from "./items"
@@ -16,10 +15,8 @@ import { edgeName } from "./items"
 function copy(from: Edge, to: Edge) {
     const { perEdge } = settings.bar
     const { surfaces } = settings.theme
-    applyLook(`copying the ${edgeName(from).toLowerCase()}`, {
-        "bar.perEdge": { ...perEdge.peek(), [to]: edgeValues(from) },
-        "theme.pictures": { ...surfaces.peek(), [to]: { ...surfaces.peek()[from] } },
-    })
+    perEdge.set({ ...perEdge.peek(), [to]: edgeValues(from) })
+    surfaces.set({ ...surfaces.peek(), [to]: { ...surfaces.peek()[from] } })
 }
 
 export function EdgeScreen({ edge }: { edge: Edge }) {
@@ -30,16 +27,9 @@ export function EdgeScreen({ edge }: { edge: Edge }) {
             title={edgeName(edge)}
             icon={surfaceInfo(edge).icon}
             onBack={goBack}
-            end={
-                (
-                    <box spacing={6}>
-                        <UndoButton />
-                        <SurfaceButtons ids={[edge]} />
-                    </box>
-                ) as JSX.Element
-            }
+            end={(<SurfaceButtons ids={[edge]} />) as JSX.Element}
         >
-            <Section title="Shape and size">
+            <Section title="Shape and size" end={(<ScopeButton id="bar" />) as JSX.Element}>
                 <ChoiceRow
                     title="Shape"
                     option={options.style}

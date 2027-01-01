@@ -4,6 +4,7 @@ import { createState, With } from "gnim"
 import Pango from "gi://Pango"
 import { question, visible } from "../../../../shared/lib/questions"
 import { ellipsize } from "../../../../shared/lib/util"
+import { titleOf } from "../../../../shared/services/look/custom-css"
 import { FolderTheme } from "../../../../shared/services/look/theme-folders"
 import { MODULE_INFO } from "../../../../shared/settings/bar"
 import { BarModule } from "../../../../shared/settings/bar-layouts"
@@ -64,7 +65,7 @@ function Question({ theme }: { theme: FolderTheme }) {
             widthRequest={560}
             $={question}
         >
-            <label class="web-question-title" label={`Use everything in “${visible(theme.name)}”?`} xalign={0} maxWidthChars={64} wrap />
+            <label class="web-question-title" label={`Use everything in “${visible(titleOf(theme))}”?`} xalign={0} maxWidthChars={64} wrap />
             <label label="The colors and the layout of this theme are already on." xalign={0} />
             <scrolledwindow hscrollbarPolicy={Gtk.PolicyType.NEVER} propagateNaturalHeight maxContentHeight={330}>
                 <box orientation={Gtk.Orientation.VERTICAL} spacing={10}>

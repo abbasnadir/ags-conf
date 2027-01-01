@@ -15,9 +15,11 @@ import {
     styleName,
     styleText,
     themeOf,
+    titleOf,
     unusedWebFiles,
 } from "../../../../shared/services/look/custom-css"
-import { folderThemes, STYLE } from "../../../../shared/services/look/theme-folders"
+import { picturesOf, READY_THEMES } from "../../../../shared/services/look/ready-themes"
+import { folderThemes, isChanges, STYLE, themeChanges } from "../../../../shared/services/look/theme-folders"
 import { allowed } from "../../../../shared/lib/allowed"
 import { settings } from "../../../../shared/settings/options"
 import { Flow } from "../../../../shared/ui/Flow"
@@ -26,7 +28,7 @@ import { tell } from "../../feedback"
 import { goBack } from "../../nav"
 import { choosePicture } from "../../rows/ImageRow"
 import { Block, Page, Row, Section } from "../../rows/layout"
-import { addThemePicture } from "../theme/own-themes"
+import { addThemePicture, changeMainStyle } from "../theme/own-themes"
 import { ExamplesRow } from "./Examples"
 import { findFromSettings } from "./Finder"
 import { hintsFor } from "./hints"
@@ -153,12 +155,18 @@ const isMainStyle = (id: StyleId) => kindOf(id) === "theme" && (!themeOf(id) || 
 
 /** The pictures of the theme that a style belongs to, the only ones that it can use */
 function Pictures({ id, onPick }: { id: StyleId; onPick: (code: string) => void }) {
-    const pictures = folderThemes(() => themeOf(id)?.pictures ?? [])
+    const pictures = createComputed(() => {
+        folderThemes()
+        themeChanges()
+        const theme = themeOf(id)
+        const ready = theme && isChanges(theme) ? READY_THEMES.find((t) => t.folder === theme.name) : undefined
+        return theme ? [...new Set([...theme.pictures, ...(ready ? picturesOf(ready) : [])])] : []
+    })
     // Styles name pictures as seen from their own folder.
     const pick = (name: string) => onPick(`url("${isMainStyle(id) ? "" : "../"}${name}")`)
     const add = async () => {
         const [theme, path] = [themeOf(id), await choosePicture()]
-        const name = theme && path && (await addThemePicture(theme, path))
+        const name = theme && path && (await addThemePicture(isChanges(theme) ? titleOf(theme) : theme.place, path))
         if (name) pick(name)
     }
     return (
@@ -182,9 +190,12 @@ function Pictures({ id, onPick }: { id: StyleId; onPick: (code: string) => void 
 export function StyleEditor({ id }: { id: StyleId }) {
     const isForAll = kindOf(id) === "own"
     const isMain = isMainStyle(id)
+    const theme = themeOf(id)
+    const ready = !isForAll && !theme
     const editable = createComputed(() => {
         allowed()
         folderThemes()
+        themeChanges()
         return isEditable(id)
     })
     let view: Gtk.TextView | null = null
@@ -210,7 +221,7 @@ export function StyleEditor({ id }: { id: StyleId }) {
     }
     onCleanup(take)
     onCleanup(outsideEdit.subscribe(() => outsideEdit.peek().id === id && showText()))
-    if (!isForAll) onCleanup(folderThemes.subscribe(showText))
+    if (!isForAll) for (const themes of [folderThemes, themeChanges]) onCleanup(themes.subscribe(showText))
     onCleanup(editable.subscribe(() => view && (view.editable = editable.peek())))
 
     const setup = (scroller: Gtk.ScrolledWindow) => {
@@ -278,14 +289,14 @@ export function StyleEditor({ id }: { id: StyleId }) {
     )
 
     return (
-        <Page title={isMain ? "Main style" : styleName(id)} hint={isForAll ? "For all themes" : `For the theme “${themeOf(id)?.name ?? styleName(id)}”`} onBack={goBack}>
+        <Page title={isMain ? "Main style" : styleName(id)} hint={isForAll ? "For all themes" : `For the theme “${theme ? titleOf(theme) : styleName(id)}”`} onBack={goBack}>
             <box visible={editable}>
                 <Reference
                     onPick={pick}
                     onFind={() =>
                         findFromSettings((code) => {
                             setChosen({ id, code })
-                            return `editor/${id}`
+                            return `theme/${id}`
                         })
                     }
                 />
@@ -296,6 +307,13 @@ export function StyleEditor({ id }: { id: StyleId }) {
                     <ExamplesRow />
                 </Section>
             </box>
+            <Section visible={ready}>
+                <Row title="This style comes with the shell" hint="The theme can use your own version instead. Delete your version to get this one back.">
+                    <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => void changeMainStyle(styleName(id))}>
+                        <label label="Make my own version" />
+                    </button>
+                </Row>
+            </Section>
             <Section title="Style" hint={editable((e) => (e ? "Your changes are saved while you type." : "You can only look at this style."))}>
                 <Block>
                     <label

@@ -7,9 +7,9 @@ import { question, visible } from "../../../../shared/lib/questions"
 import { allowLink, foundLinks, removeLink, sharedName } from "../../../../shared/lib/shared-folder"
 import { answerShortcuts, describeShortcuts, newShortcuts, takeShortcuts } from "../../../../shared/services/desktop/shared-shortcuts"
 import { themeToCheck } from "../../../../shared/services/desktop/to-check"
-import { loadThemeFonts } from "../../../../shared/services/look/custom-css"
+import { titleOf } from "../../../../shared/services/look/custom-css"
 import { allowTheme, FolderTheme, isSameTheme } from "../../../../shared/services/look/theme-folders"
-import { settings } from "../../../../shared/settings/options"
+import { useRest, withoutStyles } from "../../../../shared/services/look/theme-in-use"
 import { answer, waiting } from "../../../../shared/settings/store"
 import { tell } from "../../feedback"
 import { Block, Section } from "../../rows/layout"
@@ -69,18 +69,18 @@ const linkQuestion = (name: string, target: string): Question => ({
 const hasCommands = (theme: FolderTheme) => Object.keys(theme.commands ?? {}).length > 0
 
 const themeQuestion = (theme: FolderTheme): Question => ({
-    title: `Theme “${theme.name}”`,
+    title: `Theme “${titleOf(theme)}”`,
     text: [
         ...partsOf(theme).map((p) => `${p.title}: ${p.text}`),
-        ...(hasCommands(theme) ? ["Its commands stay off. To use them, pick the theme in Customize > Personalization."] : []),
+        ...(hasCommands(theme) ? ["Its commands stay off. To use them, pick the theme in Customize > Themes."] : []),
     ],
-    no: ["Only use the colors", () => settings.theme.style.set("")],
+    no: ["Only use the colors", withoutStyles],
     yes: [
         hasCommands(theme) ? "Use all but the commands" : "Use everything",
         () => {
-            if (!isSameTheme(theme)) return tell(`The files of “${theme.name}” have just changed. Check them again`, true)
-            loadThemeFonts(theme)
+            if (!isSameTheme(theme)) return tell(`The files of “${titleOf(theme)}” have just changed. Check them again`, true)
             allowTheme(theme, false)
+            useRest(false)
         },
     ],
 })

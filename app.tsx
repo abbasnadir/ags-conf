@@ -22,6 +22,7 @@ import { initLoginLook } from "./shared/services/look/login-look"
 import { initPictures } from "./shared/services/look/pictures"
 import { initTheme } from "./shared/services/look/theme"
 import { initThemes } from "./shared/services/look/theme-files"
+import { initThemeInUse } from "./shared/services/look/theme-in-use"
 import { initWallpaper } from "./shared/services/look/wallpaper"
 import { initPower } from "./shared/services/power/buttons"
 import { initIdle } from "./shared/services/power/idle"
@@ -44,10 +45,12 @@ import WallpaperPicker from "./windows/wallpaper/WallpaperPicker"
 function startServices() {
     initLock()
     initAi()
+    // The theme in use decides what all others find in the settings.
+    initThemes()
+    initThemeInUse()
     initTheme(style)
     initFonts()
     initSystemFonts()
-    initThemes()
     initCss()
     initHyprlandAnimations()
     restorePreset()

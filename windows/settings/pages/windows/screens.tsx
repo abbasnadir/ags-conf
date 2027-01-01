@@ -12,6 +12,7 @@ import { SurfaceButtons, SurfaceRows } from "../../rows/SurfaceRows"
 import { ChipsRow, ChoiceRow, percent, px, seconds, SliderRow } from "../../rows/controls"
 import { Block, Page, Row, Section } from "../../rows/layout"
 import { OrderRows } from "../../rows/lists"
+import { ScopeButton } from "../../rows/ScopeButton"
 import { WebSearch } from "./WebSearch"
 
 /** The windows on the page, in order */
@@ -30,7 +31,7 @@ function Media() {
     const { media } = settings
     const round = media.style.get((s) => s === "round")
     return (
-        <Section title="Player">
+        <Section title="Player" end={(<ScopeButton id="media" />) as JSX.Element}>
             <ChoiceRow
                 title="Style"
                 option={media.style}

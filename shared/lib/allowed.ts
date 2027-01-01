@@ -18,7 +18,7 @@ type Allowed = {
     sites?: string[]
     /** Whether you share your shortcuts, and those in the shared file that you know: written by this PC, or answered */
     shortcuts?: { on: boolean; keys: Record<string, string> }
-    /** Theme in ~/.config/ags-shell/themes -> the checksum of its files, and whether its commands are fine too. See theme-folders.ts */
+    /** Theme in ~/.config/ags-shell/themes, or "changes/<name>" for your changes to a ready-made one -> the checksum of its files, and whether its commands are fine too. See theme-folders.ts */
     themes?: Record<string, AllowedTheme>
 }
 type AllowedTheme = { sum: string; commands: boolean }

@@ -146,15 +146,16 @@ export function FontRow({
     family?: Accessor<string>
     /** First only those where every letter has the same width */
     even?: boolean
-    size: Size
+    /** Without it, the size is somewhere else */
+    size?: Size
     weight: Weight
     italic?: Option<boolean>
     visible?: Visible
 }) {
-    const isChanged = createComputed(() => option() !== "" || size.option() !== size.usual || weight.option() !== weight.reset || !!italic?.())
+    const isChanged = createComputed(() => option() !== "" || (!!size && size.option() !== size.usual) || weight.option() !== weight.reset || !!italic?.())
     const reset = () => {
         option.set("")
-        size.option.set(size.usual)
+        size?.option.set(size.usual)
         weight.option.set(weight.reset)
         italic?.set(false)
     }
@@ -176,7 +177,7 @@ export function FontRow({
             <box orientation={Gtk.Orientation.VERTICAL} spacing={10} $={(self) => (list = self)}>
                 <FontList option={option} even={even} isChanged={isChanged} onReset={reset} />
                 <box orientation={Gtk.Orientation.VERTICAL}>
-                    <SliderRow title="Size" {...size} />
+                    {size && <SliderRow title="Size" {...size} />}
                     <WeightRow {...weight} family={family} />
                     {italic && <SwitchRow title="Italic" option={italic} />}
                 </box>

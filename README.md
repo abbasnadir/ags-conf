@@ -157,10 +157,24 @@ button in the sidebar. Changes apply at once and are saved in `~/.config/ags-she
 It starts with a tile for each page, with a small drawing of where on the screen it is. The search at the top finds every
 single option. Until the shell restarts, it opens again where you left it.
 
-- **Personalization**: the whole shell. Ready-made themes, each in dark and light with matching wallpapers (Forest also has
-  mossy bars with vines, ferns and mushrooms, and Panda bars of bamboo, pandas and a clock with ears), your own themes, which you can share as one file, single colors (also of the boxes behind things, and of what is open), roundness, screen corners, one font
-  each for the shell, other apps and terminals with its size, weight and italics, and animations of the shell and of windows.
-  - **Wallpaper**: the picture, how it fills the screen, its folder, and a new one every hour or day.
+- **Themes**: click a theme to use it. Ready-made ones come in dark and light with matching wallpapers (Forest also has
+  mossy bars with vines, ferns and mushrooms, and Panda bars of bamboo, pandas and a clock with ears), and you can save your own and share them
+  as one file. Below them are single colors (also of the boxes behind things, and of what is open), roundness, screen corners,
+  one font each for the shell, other apps and terminals with its size, weight and italics, and animations of the shell and of windows.
+  - **What you change belongs to the theme that you use.** You see it at once, but it isn't in the theme before you click "Save" at the top of the window.
+    "Discard" goes back to the theme as you saved it, and "Undo" takes back one step. Until you save, your changes stay after a restart, and are gone when you pick another
+    theme, which "Undo" takes back too. Ready-made themes work the same way: "Reset to original" on the screen of a theme brings them back as they came.
+  - **Some things are the same in all themes**: what is in the bars and the sidebar, text size, clock format, names of workspaces, and everything that
+    isn't about the look. "What changes with the theme" moves groups such as colors, wallpaper, font or the lock screen from one side to the other, and so does
+    the small "This theme" button next to them.
+  - **The pencil** on a theme opens what is in it: CSS, pictures and fonts. CSS can also be on for all themes. The editor has a searchable list of
+    every class, and examples to copy from, with the CSS of the Forest and Panda themes. "Inspect CSS" shows the
+    name and the CSS of what is under the mouse. A style can also replace the
+    clock on the lock screen and draw live values such as the battery. Four examples show how. Styles for all themes can use everything,
+    also pictures, fonts and styles from the web, which are only downloaded after you said yes to each address. Styles of
+    a theme can come from somebody else, so they can only use what is in the folder of the theme. The
+    same list is in [docs/css.md](docs/css.md).
+  - **Wallpaper**: the picture, for both modes or only for one, how it fills the screen, its folder, and a new one every hour or day.
 - **Lock screen**: picture, blur and darkness, place, clock, date, your own text and picture, the password field, and
   which parts are shown. "Show it" opens it, and any key closes it.
   `hyprlock` does the locking, on all screens or one, and with a fingerprint reader if you like. It gets its look from
@@ -191,14 +205,6 @@ single option. Until the shell restarts, it opens again where you left it.
 - **Power**: locking, screen off and sleep when nobody uses the PC, what sleep means, what the power button and
   the lid do, and what Gaming and Battery mode change.
 - **System**: which program does each job, and the hardware that was found.
-- **Theme editor**: your own themes, made from the current look or a ready-made theme. Each has a screen with its CSS, pictures and fonts,
-  and takes over changes from the other pages with "Update". CSS can also be on for all themes. The editor has a searchable list of
-  every class, and examples to copy from, with the CSS of the Forest and Panda themes. "Inspect CSS" shows the
-  name and the CSS of what is under the mouse. A style can also replace the
-  clock on the lock screen and draw live values such as the battery. Four examples show how. Styles for all themes can use everything,
-  also pictures, fonts and styles from the web, which are only downloaded after you said yes to each address. Styles of
-  a theme can come from somebody else, so they can only use what is in the folder of the theme. The
-  same list is in [docs/css.md](docs/css.md).
 
 Model thoughts can be turned off in the AI chat's settings, and blur and opacity of the chat are there too.
 
@@ -250,7 +256,7 @@ It follows what you change in Customize: the shell copies the look, the picture 
 
   | Folder | What is in it | When you delete it |
   | --- | --- | --- |
-  | `~/.config/ags-shell` | How the shell looks and works: `settings.json` with the options from the Customize window, your themes with their CSS in `themes/`, `shortcuts.json` with a copy of your shortcuts if you share them, and copies of the pictures that you use in `pictures/` | Those options are back to default |
+  | `~/.config/ags-shell` | How the shell looks and works: `settings.json` with the options from the Customize window, your themes with their CSS in `themes/`, what you saved in ready-made ones in `changes/`, `shortcuts.json` with a copy of your shortcuts if you share them, and copies of the pictures that you use in `pictures/` | Those options are back to default |
   | `~/.local/state/ags-shell` | What is yours: `shortcuts.json` with your shortcuts and magic workspaces, `ai.json` with your AI services, models and addresses, `ai-chats/`, `tasks.json`, `css/` with your styles for all themes, `css.json` with which of them are on, `css-web/` with what they use from the web, `web/` with the logins of the Web tab, `web-chats.json` with its chatbots, `commands.json` with commands that you typed and their shortcuts, and `allowed.json` with your answers to questions | It is gone, so keep it |
   | `~/.cache/ags-shell` | What the shell can make again: logs, thumbnails, colors, and compiled shortcuts | Nothing is lost |
 
@@ -259,17 +265,18 @@ It follows what you change in Customize: the shell copies the look, the picture 
 
   To share your setup, copy `~/.config/ags-shell`. Wallpaper, lock screen picture, backgrounds and your
   themes come along, but not your profile picture, fonts, or your CSS for all themes. To share a style, copy it to one of your themes in
-  Customize > Theme editor. Your shortcuts only come along after you turn on "Share my shortcuts" in
+  Customize > Themes. Your shortcuts only come along after you turn on "Share my shortcuts" in
   Customize > Shortcuts, and only those for what the shell can do itself, never your commands. For a full backup, copy the second folder too, but don't share that one:
   whoever has it is logged in as you in the Web tab. Other accounts on the PC can't open it, but programs that run as you can,
   like all of your files. API keys are in the keyring, and networks in NetworkManager.
-- **Themes**: "Save the current look" in Customize > Personalization makes a folder in `~/.config/ags-shell/themes` with everything
+- **Themes**: "Save the current look as a new theme" in Customize > Themes makes a folder in `~/.config/ags-shell/themes` with everything
   that you see: colors, layout, and copies of the pictures, styles and fonts of the theme that you use. Your CSS for all themes and commands of
   bar items only come along when you turn that on. The share button of a theme makes one `.agstheme` file for others, who add it with
   "Add a theme" or `ags request theme add <file>`. "For everybody" only puts colors and layout into the file, so you can post it anywhere.
   "With everything" also has pictures, CSS, fonts and commands, so check that others may have them. A theme that you add gets
   its own folder, and its colors and layout are on at once. Pictures, styles, fonts and commands wait until you allow them in a
-  pop-up that lists them, and the shell asks again when the files change. Styles of themes can't use the web or files outside their folder.
+  pop-up that lists them, and the shell asks again when the files change. If it has a layout of its own for the bars, you choose whether you want it.
+  When you add a newer version of a theme that you have already, you can update it and keep what you changed in it. Styles of themes can't use the web or files outside their folder.
 - **Folders from others**: put them in the place of `~/.config/ags-shell` while the shell is stopped. Looks and layout are used
   right away. What could do harm waits in Customize > System until you allow it: another web search, shortcuts, the styles
   of a theme, the power button and lid, less locking, other ways to unlock, fan settings,

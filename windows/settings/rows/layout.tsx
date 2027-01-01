@@ -93,21 +93,27 @@ function Fold({ open, onOpen, children }: { open: Accessor<boolean>; onOpen: () 
 export function Section({
     title,
     hint,
+    end,
     folded = false,
     visible = true,
     children,
 }: {
     title?: string
     hint?: Text
+    /** shown at the right of the title */
+    end?: JSX.Element
     folded?: boolean
     visible?: Visible
     children?: Child | Child[]
 }) {
     const [open, setOpen] = createState(!folded)
     const head = (
-        <box orientation={Gtk.Orientation.VERTICAL} class="settings-section-head" hexpand>
-            <label class="settings-section-title" label={title ?? ""} halign={Gtk.Align.START} />
-            {hint && <label class="hint" label={hint} halign={Gtk.Align.START} xalign={0} wrap />}
+        <box class="settings-section-head" spacing={10} hexpand>
+            <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
+                <label class="settings-section-title" label={title ?? ""} halign={Gtk.Align.START} />
+                {hint && <label class="hint" label={hint} halign={Gtk.Align.START} xalign={0} wrap />}
+            </box>
+            {!folded && end}
         </box>
     ) as JSX.Element
     const card = (
@@ -125,12 +131,19 @@ export function Section({
     }
     return (
         <box class="settings-section" orientation={Gtk.Orientation.VERTICAL} visible={visible}>
-            <button class={open((o) => `disclosure section-fold ${o ? "open" : ""}`)} onClicked={() => setOpen(!open.peek())}>
-                <box spacing={10}>
-                    {head}
-                    <Icon name={open((o) => (o ? "expand_less" : "expand_more"))} size={20} class="dim" />
-                </box>
-            </button>
+            <box spacing={6}>
+                <button hexpand class={open((o) => `disclosure section-fold ${o ? "open" : ""}`)} onClicked={() => setOpen(!open.peek())}>
+                    <box spacing={10}>
+                        {head}
+                        <Icon name={open((o) => (o ? "expand_less" : "expand_more"))} size={20} class="dim" />
+                    </box>
+                </button>
+                {end && (
+                    <box visible={open} valign={Gtk.Align.CENTER}>
+                        {end}
+                    </box>
+                )}
+            </box>
             <Fold open={open} onOpen={() => setOpen(true)}>
                 {card}
             </Fold>

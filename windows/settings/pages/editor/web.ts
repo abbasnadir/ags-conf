@@ -33,7 +33,7 @@ export { step as webStep }
 const answered = new Set<string>()
 const keyOf = (id: StyleId, { address }: WebFile) => `${id} ${sourceOf(address)}`
 const setAnswered = (id: StyleId, files: WebFile[]) => files.forEach((f) => answered.add(keyOf(id, f)))
-const isOpen = () => popupOpen("settings").peek() && page.peek() === "editor"
+const isOpen = () => popupOpen("settings").peek() && page.peek() === "theme"
 
 let timer: ReturnType<typeof setTimeout> | null = null
 let readyAt = 0
@@ -50,7 +50,7 @@ function askSoon() {
             if (files.every((f) => answered.has(keyOf(id, f)))) continue
             if (isOpen()) return setQuestion({ id, files })
             setAnswered(id, files)
-            notify(`“${styleName(id)}” needs files from the web`, "Open Customize > Theme editor to choose if you want to download them.")
+            notify(`“${styleName(id)}” needs files from the web`, "Open Customize > Themes to choose if you want to download them.")
         }
     }, Math.max(0, readyAt - Date.now()))
 }

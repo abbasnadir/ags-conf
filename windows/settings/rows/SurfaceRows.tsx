@@ -12,6 +12,7 @@ import { ColorRow } from "./ColorRow"
 import { ImageRow } from "./ImageRow"
 import { ChoiceRow, percent, px, SliderRow, SwitchRow } from "./controls"
 import { Block, Section, Visible } from "./layout"
+import { ScopeButton } from "./ScopeButton"
 
 const isPopup = (id: Surface) => Object.keys(surfaceInfo(id).widgets)[0]?.endsWith(".popup-surface")
 
@@ -50,7 +51,7 @@ export function SurfaceRows({ id, name, folded = false }: { id: Surface; name?: 
     const title = (text: string) => (name ? `${name}: ${text}` : text[0].toUpperCase() + text.slice(1))
     return (
         <box orientation={Gtk.Orientation.VERTICAL} spacing={18}>
-            <Section folded={folded} title={title("background")}>
+            <Section folded={folded} title={title("background")} end={(<ScopeButton id={id === "ai" ? "chat" : "backgrounds"} />) as JSX.Element}>
                 <Block
                     title="This bar has no background"
                     hint="With the Islands shape, you can change the background of the items in Bar > All items."

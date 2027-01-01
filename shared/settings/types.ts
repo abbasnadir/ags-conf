@@ -22,6 +22,10 @@ export type Task = {
 
 /** Value of every option that belongs to a look, by its name in settings.json */
 export type Look = Record<string, unknown>
+/** Changes to a theme: for dark and light, and those that are only for one of them */
+export type Changes = { look?: Look; dark?: Look; light?: Look }
+/** Whether every theme has its own value, or all of them the same */
+export type Scope = "theme" | "all"
 
 /** Parts of the shell with a background, see surfaces.ts. "all" is what windows use without their own. */
 export type Surface =

@@ -161,12 +161,12 @@ function Examples() {
     )
 }
 
-export const ExamplesRow = () => <LinkRow title="Examples" hint="Finished CSS that you can read and copy" icon="school" onClicked={() => goOn("editor/examples")} />
+export const ExamplesRow = () => <LinkRow title="Examples" hint="Finished CSS that you can read and copy" icon="school" onClicked={() => goOn("theme/examples")} />
 
 export function ExamplesScreen() {
     return (
         <Page title="Examples" onBack={goBack}>
-            <Section title="Ready-made themes" hint="You can copy this CSS into your own theme, or only the parts that you like.">
+            <Section title="Ready-made themes" hint="You can copy this CSS to another theme, or only the parts that you like.">
                 {READY_THEMES.filter((t) => t.style).flatMap((t) => stylesOf(t.style).map((id) => <StyleRow id={id} />))}
             </Section>
             <Section title="Small examples" hint="You can click an example to add it to a theme.">

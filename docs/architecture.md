@@ -68,6 +68,22 @@ and only update while that popup is open. Showing one somewhere else means chang
 Each option is one line in `shared/settings/options.ts`, with its name in `settings.json` and its default. Use it like
 any state: `settings.bar.height.get` in a widget, `.peek()` to read it once, `.set(value)` to change and save it.
 
+### Options of a theme
+
+Every option that belongs to the look is in one of the groups in `shared/settings/scopes.ts`, and each group either differs in every theme or is the
+same in all of them. The user can move them. For an option of a theme, the first of these that says something counts:
+
+1. what the user changed in the theme in use and didn't save yet, `theme.unsaved` in `settings.json`
+2. the theme: what the user saved in it, then what came with it
+3. the value for all themes in `settings.json`, then the default
+
+`shared/services/look/theme-in-use.ts` puts these layers over the options, so `.get`, `.peek()` and `.set()` work the same for all of them, and picking a
+theme copies nothing. `.set()` only changes the first layer, `saveChanges()` in `theme-files.ts` moves it into the theme. `active-theme.ts` says which theme is in use and what a theme says
+about the options. Changes that the shell makes by itself go into `quietly()`, so that "Undo" only takes back what the user did. In `bar.items` and
+`workspaces`, only some fields belong to the theme, see `FIELDS`. A new option for the look needs a place in a group, or it is the same in all themes. Options in `ask.ts` can never be in one.
+
+### Files
+
 Three folders have one job each, so that deleting the first one resets the shell without losing anything else:
 `CONFIG_DIR` (`~/.config/ags-shell`) is for configuration, `STATE_DIR` (`~/.local/state/ags-shell`) for what belongs to the user,
 such as chats, tasks and own styles, and `CACHE_DIR` (`~/.cache/ags-shell`) for everything that can be made again. `ownFile()` in `store.ts`
@@ -92,12 +108,13 @@ ways inside of a repeat, or an unfinished style freezes the shell. Never load a 
 hundreds of pieces, and GTK keeps the memory of every style that was never drawn. `atOnce()` in `custom-css.ts` makes one reload out of
 several changes.
 
-Themes of the user are folders in `~/.config/ags-shell/themes`. `theme-folders.ts` in `shared/services/look/` says what can be in
+Themes of the user are folders in `~/.config/ags-shell/themes`, and what they saved in a ready-made one is a folder in `changes` next to it, laid out the same way. `theme-folders.ts` in `shared/services/look/` says what can be in
 there and keeps the checksum of what was allowed, and `theme-files.ts` saves, copies, shares and adds them. Change their files only with
 `changeTheme()`, or `changeStyles()` for CSS, which renew the checksum, or the shell asks the user about their own change. A look only gets to paths
-through `folderLook()` in `saved-themes.ts`, and the styles go through `safe-css.ts`, which only takes pictures of the same folder.
+through `folderLook()` in `active-theme.ts`, and the styles go through `safe-css.ts`, which only takes pictures of the same folder.
 Fonts of themes aren't installed: `theme-fonts.ts` finds them for the lock screen, the login screen and new themes.
-A new option that belongs to the look is saved without doing anything, but when it has a picture, add it to `withPictures()`.
+An option with a picture also needs a place in `withPictures()`. A theme from somebody else has `original` in its `theme.json`, with the values and the checksums of the files that
+came with it. `updateShared()` finds out from that what the user changed.
 
 Styles can use live values, such as `var(--battery)`. `shared/services/look/live-values.ts` has them: only the ones that a style uses are read, and
 `giveLive()` lets GTK fill them in for the bars, the sidebar and the lock screen, while they can be seen. GTK goes through everything inside at every
@@ -133,10 +150,10 @@ Backgrounds are described in `shared/settings/surfaces.ts` and turned into style
 
 ## The Customize window
 
-**Personalization** is for choosing a theme, and **Theme editor** for changing what is in your own ones. Ready-made themes are never
-changed, only copied. All other pages change the look that is on the screen, and "Update" in the editor puts that into a theme.
+`ChangesBar.tsx` above the pages says which theme is changed, and has "Undo", "Discard" and "Save". A section with options of a theme gets a
+`<ScopeButton id="..." />` with the name of their group.
 
-Pages are grouped by where things are, not by kind of option: **Personalization** is for the whole shell, **Bar**, **Sidebar**
+Pages are grouped by where things are, not by kind of option: **Themes** is for the whole shell, **Bar**, **Sidebar**
 and **Windows** have a screen for each of their parts. A screen has everything about its part: content, colors, background and
 shape. Something that belongs to two parts gets one screen, and a `LinkRow` on the other one.
 
@@ -145,8 +162,7 @@ shape. Something that belongs to two parts gets one screen, and a `LinkRow` on t
 `PAGES` in `Settings.tsx` lists the pages and the names of their screens.
 
 The window starts with `pages/HomePage.tsx`, and later opens where it was left. The home page has one tile per page and
-nothing else, to keep it simple; a new page needs one in `TILES`. The theme editor has a wide one
-below them. `Sketch.tsx` draws the small screens from boxes.
+nothing else, to keep it simple; a new page needs one in `TILES`. `Sketch.tsx` draws the small screens from boxes.
 
 The search (`search.ts`) reads the labels of all pages and screens, so new rows are found without doing anything. Screens
 are built for a moment to read them.

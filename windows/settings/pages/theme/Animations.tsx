@@ -3,6 +3,7 @@ import { settings } from "../../../../shared/settings/options"
 import { WorkspaceAnimation } from "../../../../shared/settings/types"
 import { ChoiceRow } from "../../rows/controls"
 import { Section } from "../../rows/layout"
+import { ScopeButton } from "../../rows/ScopeButton"
 
 const { animations } = settings
 
@@ -17,17 +18,7 @@ const WORKSPACES: { id: WorkspaceAnimation; label: string }[] = [
 
 export function Animations() {
     return (
-        <Section folded title="Animations">
-            <ChoiceRow
-                title="Speed of the shell"
-                option={animations.speed}
-                options={[
-                    { id: "off", label: "Off" },
-                    { id: "fast", label: "Fast" },
-                    { id: "normal", label: "Normal" },
-                    { id: "slow", label: "Slow" },
-                ]}
-            />
+        <Section folded title="Animations" end={(<ScopeButton id="animations" />) as JSX.Element}>
             <ChoiceRow
                 title="Sidebar and popups"
                 option={animations.popups}

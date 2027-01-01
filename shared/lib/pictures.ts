@@ -27,6 +27,8 @@ export function readyFolders(): string[] {
 export const PICTURE_FOLDER = "pictures"
 /** Every theme that you saved or added has a folder in there, see shared/services/look/theme-folders.ts. */
 export const THEME_FOLDER = "themes"
+/** What you changed in ready-made themes, with a folder for each that is laid out like those of your own themes */
+export const CHANGES_FOLDER = "changes"
 /** The name of a theme is the one of its folder. */
 export const themeName = matching(/^[^/\p{C}\s.][^/\p{C}]{0,59}$/u)
 /** What theme.style says for one of those */

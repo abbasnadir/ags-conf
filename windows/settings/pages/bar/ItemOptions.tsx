@@ -16,6 +16,7 @@ import { IconRow } from "../../rows/IconRow"
 import { Chips, ChoiceRow, percent, px, SliderRow, SwitchRow, TextField, TextRow } from "../../rows/controls"
 import { Block, Disclosure, LinkRow, Page, Section } from "../../rows/layout"
 import { PartsRow } from "../../rows/lists"
+import { ScopeButton } from "../../rows/ScopeButton"
 
 const ICONS: Partial<Record<BarModule, { fallback: string; icons: string[] }>> = {
     launcher: {
@@ -212,7 +213,7 @@ export function ItemScreen({ id }: { id: BarModule }) {
     return (
         <Page title={label} icon={icon} onBack={goBack}>
             <Section title="Options">{OwnOptions({ id }) as JSX.Element[]}</Section>
-            <Section title="Colors">
+            <Section title="Colors" end={(<ScopeButton id="items" />) as JSX.Element}>
                 <ColorRow title="Color" option={itemOption(id, "color", "")} />
                 <ColorRow title="Background" hint="You can change all items at once in Bar > All items." option={itemOption(id, "background", "")} allowNone />
             </Section>

@@ -2,7 +2,8 @@
 import { screenshot } from "../shared/services/desktop/screenshot"
 import { refreshLoginState } from "../shared/services/look/login-look"
 import { addTheme } from "../shared/services/windows"
-import { switchMode, toggleMode, undoLook } from "../shared/services/look/saved-themes"
+import { setMode, toggleMode } from "../shared/services/look/theme"
+import { undoLook } from "../shared/services/look/theme-in-use"
 import { randomWallpaper, setWallpaper } from "../shared/services/look/wallpaper"
 import { togglePopup } from "../shared/services/popups"
 import { settings } from "../shared/settings/options"
@@ -14,7 +15,7 @@ export const lookCommands: Commands = {
     theme(mode, file) {
         if (mode === "add") return file ? addTheme(file) : "which file?"
         if (mode === "undo") return undoLook() ? "ok" : "nothing to undo"
-        if (mode === "dark" || mode === "light") switchMode(mode)
+        if (mode === "dark" || mode === "light") setMode(mode)
         else toggleMode()
     },
     wallpaper(path) {

@@ -9,6 +9,7 @@ import { goBack } from "../../nav"
 import { ColorRow } from "../../rows/ColorRow"
 import { ChoiceRow, percent, px, SliderRow, SwitchRow } from "../../rows/controls"
 import { Page, Section } from "../../rows/layout"
+import { ScopeButton } from "../../rows/ScopeButton"
 
 const { battery, batteryStrip } = settings
 const hidden = itemOption<string[]>("status", "hidden", [])
@@ -35,14 +36,17 @@ export function BatteryScreen() {
             onBack={goBack}
             end={
                 (
-                    <button
-                        class="pill-button"
-                        valign={Gtk.Align.CENTER}
-                        visible={anyPicked}
-                        onClicked={() => battery.own.set({ ...battery.own.peek(), [battery.colors.peek()]: {} })}
-                    >
-                        <label label="Reset colors" />
-                    </button>
+                    <box spacing={6}>
+                        <ScopeButton id="battery" />
+                        <button
+                            class="pill-button"
+                            valign={Gtk.Align.CENTER}
+                            visible={anyPicked}
+                            onClicked={() => battery.own.set({ ...battery.own.peek(), [battery.colors.peek()]: {} })}
+                        >
+                            <label label="Reset colors" />
+                        </button>
+                    </box>
                 ) as JSX.Element
             }
         >

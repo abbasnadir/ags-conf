@@ -1,18 +1,19 @@
 # Custom CSS
 
-Customize > Theme editor changes the look of any part of the shell with CSS. Each style is a file, so you can also edit
+Customize > Themes changes the look of any part of the shell with CSS. Each style is a file, so you can also edit
 them in your own editor. Changes show up at once, without a restart. A style belongs to all themes or to one theme:
 
 | | For all themes | For one theme |
 | --- | --- | --- |
-| Folder | `~/.local/state/ags-shell/css` | `~/.config/ags-shell/themes/<theme>` |
+| Folder | `~/.local/state/ags-shell/css` | `~/.config/ags-shell/themes/<theme>`, or `changes/<theme>` for ready-made ones |
 | When it is on | With every theme | While you use the theme |
 | Who has it | Only you | Everybody who gets the theme with everything in it |
 | Pictures | From anywhere, also the web | From the folder `pictures` of the theme |
 | `@import`, `@font-face`, the web, `\` | Yes | No |
 
-**Styles of a theme.** Click one of your themes in the theme editor to see its CSS, pictures and fonts. For a ready-made theme, make your own
-version first: with the pencil on its card in Customize > Personalization, or under "New theme" in the editor.
+**Styles of a theme.** Click the pencil of a theme to see its CSS, pictures and fonts. You can add styles to ready-made themes too, and "Make my own version" on their
+main style makes a version of your own that is used instead. The files of the shell stay as they are, so deleting your version or "Reset to original" brings them back.
+Your styles for a ready-made theme can use its pictures, such as `url("../pictures/moss-top.png")`.
 The main style (`style.css`) is what a theme is built on, and the options in Customize win over it. The other ones (`css/`) win over
 both, the lower ones last, and styles for all themes win over everything.
 
@@ -38,7 +39,7 @@ A rule is a selector and the things to change:
 - If a style makes the shell unusable: `ags request css off`, fix it, then `ags request css on`. If the shell stops
   twice right after loading your styles, or three times within an hour, they are switched off at the next start.
 
-**Finding a name.** "Inspect CSS", in the editor or on the page, puts a line around what is under the mouse, and a card
+**Finding a name.** "Inspect CSS", in the editor or under "Tools for CSS" on the page, puts a line around what is under the mouse, and a card
 shows its name, its CSS and the rule each value comes from. Clicks still work, so you can open a popup and look inside. A right click
 holds the part: choose one of its names, and the editor starts a rule for it.
 
@@ -599,7 +600,9 @@ buttons away.
 | `.theme-dot` | One color |
 | `.theme-name` | Its name |
 | `.theme-button` | Its buttons to edit, share and delete it |
-| `.theme-file` | One picture in the theme editor |
+| `.theme-file` | One picture of a theme |
+| `.changes-bar` | Line above the pages with the theme that you change. `.changed` is when something isn't saved |
+| `.scope-button` | Small button for "This theme" or "All themes" |
 | `.settings-offer` | Small pop-up to choose something, such as how to share a theme |
 | `.wallpaper-preview` | Small picture of the wallpaper |
 | `.picture-choice` | Picture to choose. `.active` is the chosen one |
@@ -612,7 +615,7 @@ buttons away.
 | `.css-group` | Title in it |
 | `.css-group-text` | Small text below that |
 | `.css-entry` | One line in it |
-| `.css-example` | One example in the theme editor |
+| `.css-example` | One of the examples |
 | `.css-example-picture` | Its picture |
 | `.css-code` | Selector in the line |
 | `.css-editor-frame` | Frame of the editor |
@@ -797,7 +800,7 @@ A hand is a thin part that turns around the point in `transform-origin`:
 
 ## Examples
 
-"Examples" in Customize > Theme editor shows the CSS of the Forest and Panda themes, and small examples that you can add to a theme with a click and then change. They are files in
+"Examples" in Customize > Themes shows the CSS of the Forest and Panda themes, and small examples that you can add to a theme with a click and then change. They are files in
 [`windows/settings/pages/editor/examples`](../windows/settings/pages/editor/examples):
 
 - **Clock with hands**: hides the time on the lock screen and draws a clock with hands there.
