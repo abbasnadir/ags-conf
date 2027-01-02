@@ -133,8 +133,8 @@ const FIELD_HEIGHT = 50
 const ICONS = "Material Symbols Rounded"
 
 /** Height of the clock that the shell draws itself, with date and text, or null while hyprlock draws it. See LockClock.tsx. */
-let ownClock: () => number | null = () => null
-export const setOwnClock = (height: () => number | null) => void (ownClock = height)
+let ownClock: (() => number | null) | null = null
+export const setOwnClock = (height: typeof ownClock) => void (ownClock = height)
 
 const ROOM = "# Room for the clock of the shell: "
 const [clockRoom, setClockRoom] = createState<number | null>(null)
@@ -367,7 +367,7 @@ export function writeConfig() {
     const squareFace = isPicture(picture) ? link(squareImage(picture, 440), "face") : ""
     const shown = screens()
     written = shown.map((s) => s.name)
-    const height = ownClock()
+    const height = ownClock?.() ?? null
     const parts = [...general(), height ? `${ROOM}${height}\n` : "", ...shown.flatMap((s) => widgets(s.name, s.scale, squareFace, height))]
     save(parts.join("\n"))
 }

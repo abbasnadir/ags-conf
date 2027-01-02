@@ -21,7 +21,7 @@ Gio.DBus.system.signal_subscribe(LOGIND[0], LOGIND[2], "PrepareForSleep", LOGIND
 })
 
 /** The login screen uses this file too, and has no notifications. */
-let onRefused = (_command: string) => {}
+let onRefused: ((command: string) => void) | null = null
 export const onPowerRefused = (tell: typeof onRefused) => void (onRefused = tell)
 
 async function runPowerAction(action: PowerAction, flags: string): Promise<boolean> {
@@ -37,7 +37,7 @@ async function runPowerAction(action: PowerAction, flags: string): Promise<boole
     if (action === "reboot" || action === "poweroff") await forgetCopied()
     const woke = new Promise<void>((resolve) => void onWake.add(resolve))
     const worked = (await sh(["bash", "-c", `(${cmd} ${flags}\n) >&2 && echo worked`])).includes("worked")
-    if (!worked) onRefused(cmd)
+    if (!worked) onRefused?.(cmd)
     // The command is done before the PC sleeps.
     else if (action === "sleep" || action === "hibernate") await Promise.race([woke, wait(20_000)])
     else await wait(10_000)

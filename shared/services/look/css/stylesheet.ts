@@ -95,7 +95,7 @@ function replaceVars(css: string, value: (name: string, instead: string | null, 
  * Fills in var(--name), also with variables that `css` defines itself. `live` says what stays for GTK to fill in, such as
  * --battery.
  */
-export function fillVars(css: string, onProblem: (text: string) => void, live: (name: string) => string | null = () => null) {
+export function fillVars(css: string, onProblem: ((text: string) => void) | null, live: (name: string) => string | null = () => null) {
     const own: Record<string, string> = {}
     for (const [, k, v] of css.matchAll(/(?<![\w-])--([\w-]+)\s*:\s*([^;}]+)/g)) own[k] = v.trim()
     const all = { ...cssVars.peek(), ...own }
@@ -108,20 +108,20 @@ export function fillVars(css: string, onProblem: (text: string) => void, live: (
                 const stays = live(k)
                 if (stays) return stays
                 if (instead !== null) return instead
-                onProblem(`There is no variable called --${k}`)
+                onProblem?.(`There is no variable called --${k}`)
                 return written
             }
             size += all[k].length
             return size > MAX_FILLED ? "" : all[k]
         })
         if (size > MAX_FILLED) {
-            onProblem("This style isn't used, because its variables are too long together")
+            onProblem?.("This style isn't used, because its variables are too long together")
             return ""
         }
         if (next === filled) break
         filled = next
     }
     const circle = [...filled.matchAll(/var\(--([\w-]+)\)/g)].find((m) => Object.hasOwn(all, m[1]))
-    if (circle) onProblem(`You use --${circle[1]} inside of itself`)
+    if (circle) onProblem?.(`You use --${circle[1]} inside of itself`)
     return filled
 }

@@ -26,11 +26,17 @@ installer for running as if it was on other distributions.
 
 ## What you get
 
-It lists the tests that failed and the errors that the shell wrote, and ends with the number of functions that were used.
-More is in `/tmp/ags-shell-tests/out`: `not-run.txt` has all functions that no test used, and each area has a folder with
-its `results.txt` and `shell.log`.
+It lists the tests that failed and the errors that the shell wrote, and ends with the number of functions and cases that were used.
+More is in `/tmp/ags-shell-tests/out`:
 
-A few functions can never run there: one that ends Hyprland, one that needs a real keyboard, and some that do nothing.
+- `not-run.txt`: all functions that no test used
+- `not-tested.txt`: what never happened inside of the others, such as an error, or an `if` that was never false. The
+  functions with the most of that come first. Look there when you want to add a test.
+- a folder for each area, with its `results.txt` and `shell.log`
+
+What has to be checked by a person is in [checklist.md](checklist.md).
+
+A few functions can never run there, such as one that needs a real keyboard.
 
 `TEST_PCS=2` runs fewer areas at once, for a slow PC. `TEST_TIMEOUT=900` gives each area more seconds.
 

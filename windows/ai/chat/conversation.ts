@@ -127,7 +127,7 @@ export async function send(raw: string) {
     stick = true
     stopRequested = false
     setStreaming(true)
-    view.setPending(true)
+    view.setPending?.(true)
     persist()
 
     const apiKey = await getApiKey(provider)
@@ -141,7 +141,7 @@ export async function send(raw: string) {
         cancellable = null
         setStreaming(false)
         stopClock()
-        view.setPending(false)
+        view.setPending?.(false)
         if (result.error) {
             if (reply.content.trim() === "") {
                 reply.error = true
@@ -180,13 +180,13 @@ export async function send(raw: string) {
             onThought(delta) {
                 thoughtStart ||= Date.now()
                 reply.thoughts = (reply.thoughts ?? "") + delta
-                view.setPending(true)
+                view.setPending?.(true)
                 view.schedule()
             },
             onDelta(delta) {
                 stopClock()
                 reply.content += delta
-                view.setPending(true)
+                view.setPending?.(true)
                 view.schedule()
             },
             onDone: done,

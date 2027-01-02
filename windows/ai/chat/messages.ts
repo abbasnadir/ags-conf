@@ -18,7 +18,8 @@ export interface MessageView {
     schedule(): void
     /** immediate re-render */
     render(): void
-    setPending(pending: boolean): void
+    /** only for answers */
+    setPending?(pending: boolean): void
 }
 
 function userView(msg: ChatMessage): MessageView {
@@ -34,7 +35,7 @@ function userView(msg: ChatMessage): MessageView {
     })
     root.append(label)
     const render = () => label.set_label(msg.content)
-    return { msg, root, render, schedule: render, setPending: () => {} }
+    return { msg, root, render, schedule: render }
 }
 
 function assistantView(msg: ChatMessage): MessageView {

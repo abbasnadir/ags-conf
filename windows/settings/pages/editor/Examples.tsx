@@ -19,7 +19,6 @@ const WIDTH = 270
 const HEIGHT = 180
 const BARS = { width: 240, height: 112 }
 const CLOCK = { width: 304, height: 304 }
-const none = () => {}
 /** For values that say nothing at the moment, such as those of the battery on a PC without one */
 const SAMPLES: Record<string, string> = { battery: "80", song: "60", cpu: "35", memory: "60" }
 /** What the bar has, for styles that change it */
@@ -85,7 +84,7 @@ function Picture({ example, name, moves }: { example: Example; name: string; mov
     const load = () => {
         const all = onlyIn(example.css, name)
         const isMoving = moves.peek()
-        const filled = fillVars(isMoving ? all : all.replace(/\banimation\s*:[^;}]*;/g, "animation: none;"), none, (value) => SAMPLES[value] ?? (isMoving ? liveVar(value) : liveValueNow(value)))
+        const filled = fillVars(isMoving ? all : all.replace(/\banimation\s*:[^;}]*;/g, "animation: none;"), null, (value) => SAMPLES[value] ?? (isMoving ? liveVar(value) : liveValueNow(value)))
         setUses([...usedIn(filled)])
         provider.load_from_string(filled)
     }

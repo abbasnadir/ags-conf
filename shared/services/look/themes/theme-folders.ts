@@ -154,7 +154,7 @@ export function refreshThemes() {
     watch()
 }
 
-let onChange = () => {}
+let onChange: (() => void) | null = null
 const monitors = new Map<string, Gio.FileMonitor>()
 
 /** The folders with all themes, and those in it */
@@ -169,7 +169,7 @@ function watch() {
     for (const path of paths) {
         if (monitors.has(path)) continue
         const monitor = Gio.File.new_for_path(path).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null)
-        monitor.connect("changed", () => onChange())
+        monitor.connect("changed", () => onChange?.())
         monitors.set(path, monitor)
     }
 }

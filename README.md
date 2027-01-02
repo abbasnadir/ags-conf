@@ -319,6 +319,7 @@ It follows what you change in Customize: the shell copies the look, the picture 
 - [docs/styling.md](docs/styling.md): change the look
 - [docs/css.md](docs/css.md): every class and color
 - [docs/testing.md](docs/testing.md): test the whole shell in a fake PC
+- [docs/checklist.md](docs/checklist.md): everything that has to be checked, by the tests and by hand
 
 ## Credits
 
