@@ -13,6 +13,7 @@ import { useRest, withoutStyles } from "../../../../shared/services/look/theme-i
 import { answer, waiting } from "../../../../shared/settings/store"
 import { tell } from "../../feedback"
 import { Block, Section } from "../../rows/layout"
+import { BUTTON_ACTIONS } from "../power/PowerPage"
 import { partsOf } from "../theme/ThemeQuestion"
 
 type Question = { title: string; text: string | string[]; no: [string, () => void]; yes?: [string, () => void] }
@@ -37,6 +38,7 @@ const ON_OFF = ["idle.enabled", "idle.whilePlaying", "lock.fingerprint", "lock.o
 function describe(key: string, value: any): string {
     if (ON_OFF.includes(key)) return value ? "On" : "Off"
     if (key === "idle.lock") return value ? `After ${value} minutes` : "Never"
+    if (key.startsWith("power.")) return BUTTON_ACTIONS.find((a) => a.id === value)?.label ?? String(value)
     return String(value) || "Default"
 }
 

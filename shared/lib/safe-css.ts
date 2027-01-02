@@ -202,19 +202,21 @@ export function withoutUnknownVars(css: string, isShared: boolean, isKnown: (nam
 }
 
 /**
- * What is wrong with a style after GTK has read it, or "". It writes calc() as its result, and every address as it is.
+ * What is wrong with a style after GTK has read it, or "". It writes calc() as its result.
  * `files` are the addresses of the pictures that a shared one may load.
  */
 export function gtkProblem(css: string, isShared: boolean, files: string[] = []): string {
     const provider = new Gtk.CssProvider()
     // Without this it writes all mistakes into the log. They are shown when the style is really loaded.
     provider.connect("parsing-error", () => {})
-    provider.load_from_string(css)
+    const isFine = (address: string) => (isShared ? files.includes(address) || /^data:image\/(png|jpeg|gif|webp);base64,/.test(address) : /^(file:\/\/\/|data:|resource:)/i.test(address))
+    provider.load_from_string(css.replace(/url\("([^"]*)"\)/g, (all, address) => (isFine(address) ? "linear-gradient(red, red)" : all)))
     const understood = provider.to_string()
     for (const [, address] of understood.matchAll(/url\(\s*["']?([^"')]*)/gi)) {
-        const isFine = isShared ? files.includes(address) || /^data:image\/(png|jpeg|gif|webp);base64,/.test(address) : /^(file:\/\/\/|data:|resource:)/i.test(address)
-        if (address && !isFine) return `This style isn't used, because GTK would load ${address.slice(0, 80)}`
+        if (address && !isFine(address)) return `This style isn't used, because GTK would load ${address.slice(0, 80)}`
     }
+    // Newer versions don't write the address of a picture, but only "none" with a comment. The ones that may be there aren't in here anymore.
+    if (/none \/\*/.test(understood)) return "This style isn't used, because GTK would load a picture that the shell doesn't know"
     const text = understood.replace(/url\("[^"]*"\)/g, "none")
     // GTK crashes when it has to turn something by a number without an end, such as one that was divided by 0. Very big
     // numbers and curves that go very far get there too.

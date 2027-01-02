@@ -152,7 +152,8 @@ const TOOLS = {
         choices: [
             choice(
                 "pw-record",
-                "exec pw-record -P '{ stream.capture.sink=true }' --rate {rate} --channels 1 --format s16 --latency 20ms -",
+                // Since version 1.4 it writes a file with swapped bytes without --raw, which older ones don't know.
+                "exec pw-record $(pw-record --help 2>&1 | grep -om1 -e --raw) -P '{ stream.capture.sink=true }' --rate {rate} --channels 1 --format s16 --latency 20ms -",
                 "PipeWire",
                 ["pw-record"],
             ),

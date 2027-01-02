@@ -109,8 +109,8 @@ const [unusedWebFiles, setUnusedWebFiles] = createState<{ names: string[]; size:
 /** What was downloaded for an address that no style has anymore */
 export { unusedWebFiles }
 
-const [outsideEdit, setOutsideEdit] = createState<{ id: StyleId | "" }>({ id: "" })
-/** Changes when a file was edited by another program */
+const [outsideEdit, setOutsideEdit] = createState<StyleId[]>([])
+/** Those that another program has edited just now */
 export { outsideEdit }
 
 const LOCK_CLOCK = /\.lock-(clock|dial|marks|hour|minute|second|cap|time|date|text)(?![\w-])/
@@ -454,17 +454,17 @@ function readFiles() {
         ...known.filter((s) => files.includes(s.file) || unsaved.has(`own/${s.file}`)),
         ...files.filter((f) => !known.some((s) => s.file === f)).map((file) => ({ file, on: true })),
     ]
-    let edited: StyleId | "" = ""
+    const edited: StyleId[] = []
     for (const { file } of list) {
         const id: StyleId = `own/${file}`
         if (unsaved.has(id)) continue
         const text = readOwn(file) ?? ""
         if (text === texts.get(id)?.trim()) continue
         texts.set(id, text)
-        edited = id
+        edited.push(id)
     }
     if (JSON.stringify(list) !== JSON.stringify(known)) own.set(list)
-    if (edited) setOutsideEdit({ id: edited })
+    if (edited.length) setOutsideEdit(edited)
 }
 
 /** Adds a style for all themes. */

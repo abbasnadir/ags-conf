@@ -74,7 +74,7 @@ export function setConfig(table: string) {
     return evalLua(`hl.config({ ${table} })`)
 }
 
-type MonitorInfo = HMonitor & {
+export type MonitorInfo = HMonitor & {
     refreshRate: number
     availableModes: string[]
     vrr: boolean
@@ -94,19 +94,23 @@ export async function monitorModes() {
     return list.map((m) => ({ name: m.name, modes: m.availableModes.map(plainMode) }))
 }
 
+/** The mode for this speed, "" when the screen has none that fits. `wanted` counts more, if the screen has it. */
+export function modeFor(mon: MonitorInfo, speed: "high" | "low", wanted: string) {
+    // Anything else could leave you with a black screen.
+    if (mon.availableModes.map(plainMode).includes(wanted)) return wanted
+    const modes = mon.availableModes
+        .filter((m) => m.startsWith(`${mon.width}x${mon.height}@`))
+        .sort((a, b) => rate(a) - rate(b))
+    // below ~60 Hz a screen feels broken rather than economical
+    return plainMode((speed === "high" ? modes.at(-1) : (modes.find((m) => rate(m) >= 59) ?? modes.at(-1))) ?? "")
+}
+
 /** Switches the refresh rate, keeping resolution, position and scale unless `mode` says otherwise. */
 export async function setRefresh(output: string, speed: "high" | "low", mode: string) {
     const list = (await json<MonitorInfo[]>("monitors")) ?? []
     const mon = output ? list.find((m) => m.name === output) : (list.find((m) => /^(eDP|LVDS|DSI)/.test(m.name)) ?? list[0])
     if (!mon || (mon.mirrorOf ?? "none") !== "none") return
-    // Anything else could leave you with a black screen.
-    if (!mon.availableModes.map(plainMode).includes(mode)) {
-        const modes = mon.availableModes
-            .filter((m) => m.startsWith(`${mon.width}x${mon.height}@`))
-            .sort((a, b) => rate(a) - rate(b))
-        // below ~60 Hz a screen feels broken rather than economical
-        mode = plainMode((speed === "high" ? modes.at(-1) : (modes.find((m) => rate(m) >= 59) ?? modes.at(-1))) ?? "")
-    }
+    mode = modeFor(mon, speed, mode)
     const current = `${mon.width}x${mon.height}@`
     if (!mode || (mode.startsWith(current) && Math.abs(rate(mode) - mon.refreshRate) < 1)) return
     // Whatever isn't mentioned goes back to its default.

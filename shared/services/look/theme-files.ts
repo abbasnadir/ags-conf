@@ -654,7 +654,9 @@ const readBytes = (path: string) =>
     )
 
 const writeBytes = (path: string, data: Uint8Array) =>
-    new Promise<void>((resolve, reject) =>
+    new Promise<void>((resolve, reject) => {
+        // GIO never answers when there is nothing to write, such as for a style that is still empty.
+        if (!data.length) return writeText(path, "") ? resolve() : reject(new ThemeError(`${path} can't be written`))
         file(path).replace_contents_bytes_async(new GLib.Bytes(data), null, false, Gio.FileCreateFlags.NONE, null, (f, res) => {
             try {
                 f!.replace_contents_finish(res)
@@ -662,8 +664,8 @@ const writeBytes = (path: string, data: Uint8Array) =>
             } catch (e) {
                 reject(e)
             }
-        }),
-    )
+        })
+    })
 
 /** A picture without the notes of cameras, which one that was put into the folder by hand can still have */
 async function cleanBytes(path: string) {

@@ -220,7 +220,7 @@ export function StyleEditor({ id }: { id: StyleId }) {
         pasted = false
     }
     onCleanup(take)
-    onCleanup(outsideEdit.subscribe(() => outsideEdit.peek().id === id && showText()))
+    onCleanup(outsideEdit.subscribe(() => outsideEdit.peek().includes(id) && showText()))
     if (!isForAll) for (const themes of [folderThemes, themeChanges]) onCleanup(themes.subscribe(showText))
     onCleanup(editable.subscribe(() => view && (view.editable = editable.peek())))
 

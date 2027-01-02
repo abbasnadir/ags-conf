@@ -157,7 +157,7 @@ function splitRow(line: string) {
         .map((c) => c.trim())
 }
 
-const TABLE_SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/
+const TABLE_SEP = /^(?=.*\|)\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/
 
 function renderTable(rows: string[][], opts: RenderOptions) {
     const cols = Math.max(...rows.map((r) => r.length))

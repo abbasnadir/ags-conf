@@ -24,7 +24,7 @@ const SLEEP_KINDS: Record<SleepKind, string> = {
     "hibernate": "Hibernate",
 }
 
-const BUTTON_ACTIONS: { id: ButtonAction; label: string }[] = [
+export const BUTTON_ACTIONS: { id: ButtonAction; label: string }[] = [
     { id: "system", label: "Default" },
     { id: "menu", label: "Power menu" },
     { id: "sleep", label: "Sleep" },

@@ -221,10 +221,8 @@ function findOnScreen(onChoose: (code: string) => void, onEnd: () => void) {
                 return GLib.SOURCE_REMOVE
             })
         })
-        const destroyed = win.connect("destroy", () => watched.delete(win))
         watched.set(win, () => {
             win.disconnect(map)
-            win.disconnect(destroyed)
             win.remove_controller(motion)
             win.remove_controller(click)
         })
