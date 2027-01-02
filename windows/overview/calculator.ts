@@ -1,6 +1,7 @@
 // Math in the search.
+import { copyToClipboard } from "../../shared/lib/clipboard"
 import { runTool } from "../../shared/lib/tools"
-import { copy, Result } from "./result"
+import { Result } from "./result"
 
 const ARITH = /^[\s\d.,+\-*/^%()!]+$/
 const UNITS = /^\s*[-+]?\d[\d.,]*\s*[a-zµ°$€£%]+.*\s(to|in|->)\s+\S+/i
@@ -27,7 +28,7 @@ export async function calcResults(expr: string): Promise<Result[]> {
             title: out,
             subtitle: `${e}  ·  Enter to copy`,
             action: "Copy",
-            activate: () => copy(out),
+            activate: () => copyToClipboard(out),
         },
     ]
 }

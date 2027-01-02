@@ -6,7 +6,7 @@
 // Shortcuts and AI services have files of their own, because they aren't part of how the shell looks: nobody loses them with
 // the settings, or shares them.
 import { between, color, dateFormat, either, id, keys, line, listOf, MANY, mapOf, matching, minutes, note, oneOf, path, time, webAddress } from "../lib/check"
-import { folderStyle, ownPicture, picture, READY_THEME_FOLDER, readyStyle } from "../lib/pictures"
+import { folderStyle, ownPicture, picture, READY_THEME_FOLDER, readyStyle } from "../lib/pictures/pictures"
 import { PICTURES } from "../lib/util"
 import { BAR_LAYOUTS, BarModule } from "./bar-layouts"
 import {
@@ -66,11 +66,11 @@ export const settings = {
          * and the name of your own one. "" = only colors
          */
         style: opt<string>("theme.style", "", either(oneOf(""), either(readyStyle, folderStyle))),
-        /** The theme in use: the name of a ready-made one, or "themes/" and the name of your own. See shared/services/look/active-theme.ts */
+        /** The theme in use: the name of a ready-made one, or "themes/" and the name of your own. See shared/services/look/themes/active-theme.ts */
         selected: opt("theme.selected", "", line),
         /** Without its styles until it is picked again, because they weren't allowed or stopped the shell */
         plain: opt("theme.plain", false),
-        /** What you changed in this theme but didn't save in it. See shared/services/look/theme-in-use.ts */
+        /** What you changed in this theme but didn't save in it. See shared/services/look/themes/theme-in-use.ts */
         unsaved: opt<Changes>("theme.unsaved", {}, changes),
         /** Groups of options that you moved, see scopes.ts */
         scopes: opt<Record<string, Scope>>("theme.scopes", {}, mapOf(id, oneOf("theme", "all"))),
@@ -80,7 +80,7 @@ export const settings = {
         surfaces: opt<Partial<Record<Surface, SurfaceLook>>>("theme.pictures", {}, surfaces),
         /** pictures next to the bars, see shared/services/look/decor.ts */
         decor: opt<Record<string, DecorPart>>("theme.decor", {}, decorParts),
-        /** instead of pictures in the CSS of a theme, see shared/services/look/css-pictures.ts */
+        /** instead of pictures in the CSS of a theme, see shared/services/look/css/css-pictures.ts */
         swapped: opt<Record<string, Swap>>("theme.swapped", {}, swaps),
     },
     animations: {
@@ -92,7 +92,7 @@ export const settings = {
         magic: opt("animations.magic", "config", workspaceAnimation),
         windows: opt("animations.windows", "config", oneOf("config", "pop", "slide", "unfold", "none")),
     },
-    /** see shared/services/look/custom-css.ts */
+    /** see shared/services/look/css/custom-css.ts */
     css: {
         enabled: opt("css.enabled", true),
         /** Those for all themes. The ones of a theme are in its folder. */
@@ -145,7 +145,7 @@ export const settings = {
     /** by workspace number */
     workspaces: opt("workspaces", {}, workspaces),
     workspaceKeys: shortcut("workspaces.keys", {}, keysOfWorkspaces),
-    /** by action id, see shared/services/desktop/shortcuts.ts */
+    /** by action id, see shared/services/desktop/shortcuts/shortcuts.ts */
     shortcuts: shortcut("shortcuts", {}, shortcutKeys),
     /** changed shortcuts of hyprland.lua, "" = off. See system/hyprland/before.lua */
     hyprShortcuts: shortcut<Record<string, string | undefined>>("shortcuts.hyprland", {}, hyprlandKeys),
@@ -286,7 +286,7 @@ export const settings = {
         /** battery, network and Bluetooth */
         status: opt("lock.status", true),
         power: opt("lock.power", true),
-        /** what a button does under the mouse, see shared/services/look/lock-css.ts */
+        /** what a button does under the mouse, see shared/services/look/css/lock-css.ts */
         effect: opt("lock.effect", "morph", oneOf("morph", "grow", "lift", "glow", "none")),
         curve: opt("lock.curve", "springy", oneOf("smooth", "springy", "snappy", "even")),
         /** other users and sessions, and logging out */

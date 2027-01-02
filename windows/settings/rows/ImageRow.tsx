@@ -1,7 +1,7 @@
 // Rows to pick a picture.
 import { Gtk } from "ags/gtk4"
 import { Accessor, createComputed, createState } from "gnim"
-import { pictureStyle, thumbnail } from "../../../shared/lib/image"
+import { pictureStyle, thumbnail } from "../../../shared/lib/pictures/image"
 import { refreshWallpapers, wallpapers } from "../../../shared/services/look/wallpaper"
 import { closePopup, openPopup } from "../../../shared/services/popups"
 import { Option } from "../../../shared/settings/store"

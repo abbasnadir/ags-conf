@@ -3,16 +3,16 @@
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { createState } from "gnim"
-import { isPicture } from "../../lib/image"
-import { findPicture } from "../../lib/pictures"
+import { isPicture } from "../../lib/pictures/image"
+import { findPicture } from "../../lib/pictures/pictures"
 import { runTool } from "../../lib/tools"
 import { CACHE_DIR, debounce, ensureDir, exists, expandHome, readText, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { WallpaperFit } from "../../settings/types"
 import { notify } from "../desktop/notifications"
-import { READY_WALLPAPERS } from "./ready-themes"
+import { READY_WALLPAPERS } from "./themes/ready-themes"
 import { regenerate } from "./theme"
-import { isSaving, quietly } from "./theme-in-use"
+import { isSaving, quietly } from "./themes/theme-in-use"
 
 const IMAGE_EXT = /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i
 

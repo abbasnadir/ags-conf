@@ -3,8 +3,9 @@ import { Gtk } from "ags/gtk4"
 import { createComputed, With } from "gnim"
 import Pango from "gi://Pango"
 import { question, visible } from "../../../../shared/lib/questions"
-import { siteOf, WebFile, WebKind } from "../../../../shared/lib/web-files"
-import { styleName } from "../../../../shared/services/look/custom-css"
+import { siteOf, WebFile, WebKind } from "../../../../shared/lib/css/web-files"
+import { plural } from "../../../../shared/lib/util"
+import { styleName } from "../../../../shared/services/look/css/custom-css"
 import { Icon } from "../../../../shared/ui/Icon"
 import { allowWeb, initWebQuestion, refuseWeb, sourceOf, webQuestion, webStep } from "./web"
 
@@ -14,7 +15,6 @@ export const WEB_KINDS: Record<WebKind, { icon: string; label: string }> = {
     style: { icon: "css", label: "Style" },
 }
 
-const count = (n: number) => (n === 1 ? "1 file" : `${n} files`)
 
 function File({ file }: { file: WebFile }) {
     const source = sourceOf(file.address)
@@ -58,7 +58,7 @@ export function WebQuestion(_: { $type?: string }) {
                         >
                             <label
                                 class="web-question-title"
-                                label={`Download ${count(asked.files.length)} for “${visible(styleName(asked.id))}”?`}
+                                label={`Download ${plural(asked.files.length, "file")} for “${visible(styleName(asked.id))}”?`}
                                 xalign={0}
                                 maxWidthChars={64}
                                 wrap

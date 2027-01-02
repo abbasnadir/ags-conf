@@ -2,9 +2,9 @@
 //
 // A page that looks like ChatGPT could be a fake one that wants your password, so no site is opened before you allowed it.
 import GLib from "gi://GLib"
-import { allow, allowed } from "../../../shared/lib/allowed"
+import { allow, allowed } from "../../../shared/lib/files/allowed"
 import { Check, line, listOf, shape } from "../../../shared/lib/check"
-import { readOwn, writeOwn } from "../../../shared/lib/own-file"
+import { readOwn, writeOwn } from "../../../shared/lib/files/own-file"
 import { debounce, privateDir, STATE_DIR } from "../../../shared/lib/util"
 
 /** Logins, cookies and what websites save */

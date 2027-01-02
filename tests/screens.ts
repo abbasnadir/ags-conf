@@ -1,7 +1,7 @@
 // Uses every control that can be seen in a window, the same way as a click or a key would.
 import { Gdk, Gtk } from "ags/gtk4"
 import Gio from "gi://Gio"
-import { allowed } from "../shared/lib/allowed"
+import { allowed } from "../shared/lib/files/allowed"
 import { savedCommands } from "../shared/settings/commands"
 import { settings } from "../shared/settings/options"
 import { options } from "../shared/settings/store"

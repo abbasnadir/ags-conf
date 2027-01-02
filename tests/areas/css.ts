@@ -1,8 +1,8 @@
 // Styles from others can't load anything, and your own ones can use pictures, fonts and other styles.
 import GLib from "gi://GLib"
-import { cssUrl } from "../../shared/lib/image"
-import { packCss, readOwnCss } from "../../shared/lib/own-css"
-import { gtkProblem, safeCss, singleColons, unescape, withAddresses, withoutUnknownVars } from "../../shared/lib/safe-css"
+import { cssUrl } from "../../shared/lib/pictures/image"
+import { packCss, readOwnCss } from "../../shared/lib/css/own-css"
+import { gtkProblem, safeCss, singleColons, unescape, withAddresses, withoutUnknownVars } from "../../shared/lib/css/safe-css"
 import { readText, writeText } from "../../shared/lib/util"
 import { area, equal, has, ok, test } from "../lib"
 

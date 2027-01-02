@@ -156,6 +156,14 @@ export function timeout(ms: number, fn: () => void) {
     })
 }
 
+/** Resolves after this many milliseconds */
+export const wait = (ms: number) => new Promise<void>((resolve) => void setTimeout(resolve, ms))
+
+export const localNow = () => GLib.DateTime.new_now_local()
+
+/** "1 file", "2 files" */
+export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`
+
 export function clamp(v: number, min: number, max: number) {
     return Math.min(max, Math.max(min, v))
 }
@@ -174,7 +182,7 @@ export function formatDuration(seconds: number) {
 }
 
 export function relativeTime(unixSeconds: number, timeFormat = "%H:%M") {
-    const now = GLib.DateTime.new_now_local()
+    const now = localNow()
     const then = GLib.DateTime.new_from_unix_local(unixSeconds)
     const diff = Number(now.difference(then)) / 1_000_000
     if (diff < 60) return "now"

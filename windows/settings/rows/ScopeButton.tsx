@@ -1,8 +1,8 @@
 // Says whether options belong to the theme in use or to all themes, and changes that.
 import { Gtk } from "ags/gtk4"
 import { createComputed } from "gnim"
-import { activeTheme } from "../../../shared/services/look/active-theme"
-import { scopeOf, setScope } from "../../../shared/services/look/theme-in-use"
+import { activeTheme } from "../../../shared/services/look/themes/active-theme"
+import { scopeOf, setScope } from "../../../shared/services/look/themes/theme-in-use"
 import { groupCalled, GroupId } from "../../../shared/settings/scopes"
 import { Icon } from "../../../shared/ui/Icon"
 import { offer } from "../Offer"

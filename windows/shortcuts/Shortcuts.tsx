@@ -2,7 +2,7 @@
 import { Gdk, Gtk } from "ags/gtk4"
 import { createComputed, createState, For } from "gnim"
 import { keyCaps, prettyKeys } from "../../shared/lib/keys"
-import { GROUPS, keysOf, shortcuts, works } from "../../shared/services/desktop/shortcuts"
+import { GROUPS, keysOf, shortcuts, works } from "../../shared/services/desktop/shortcuts/shortcuts"
 import { closePopup, focusedGdkMonitor, openPopup } from "../../shared/services/popups"
 import { Icon } from "../../shared/ui/Icon"
 import { Popup } from "../../shared/ui/Popup"

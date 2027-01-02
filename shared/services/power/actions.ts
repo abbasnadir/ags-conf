@@ -3,7 +3,7 @@ import Gio from "gi://Gio"
 import { dispatch } from "../../lib/hyprland"
 import { endSession, LOGIND } from "../../lib/logind"
 import { command, runTool } from "../../lib/tools"
-import { SAFE_MODE, sh } from "../../lib/util"
+import { SAFE_MODE, sh, wait } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { forgetCopied } from "../desktop/clipboard-history"
 import { openPopup } from "../popups"
@@ -11,8 +11,6 @@ import { lock, locked } from "../windows"
 import { canLock } from "./can-lock"
 
 type PowerAction = "sleep" | "hibernate" | "reboot" | "poweroff"
-
-const wait = (ms: number) => new Promise<void>((resolve) => void setTimeout(resolve, ms))
 
 const onWake = new Set<() => void>()
 Gio.DBus.system.signal_subscribe(LOGIND[0], LOGIND[2], "PrepareForSleep", LOGIND[1], null, Gio.DBusSignalFlags.NONE, (_c, _s, _p, _i, _sig, params) => {

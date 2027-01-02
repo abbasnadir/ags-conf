@@ -97,7 +97,7 @@ pcall(function()
 	})
 end)
 
--- What a shortcut can do, same as in shared/services/desktop/hyprland-file.ts
+-- What a shortcut can do, same as in shared/services/desktop/shortcuts/hyprland-file.ts
 local KINDS = {
 	request = function(name)
 		assert(name:match("^[%l -]+$"), "not a request")
@@ -118,7 +118,7 @@ local KINDS = {
 	level = ags_level,
 }
 
--- Same in shared/services/desktop/hyprland-file.ts: these also work on the lock screen, whatever command is on them.
+-- Same in shared/services/desktop/shortcuts/hyprland-file.ts: these also work on the lock screen, whatever command is on them.
 local LOCKED = {}
 for name in ("RaiseVolume LowerVolume Mute MicMute Play Pause Stop Next Prev"):gmatch("%a+") do
 	LOCKED["xf86audio" .. name:lower()] = { locked = true, repeating = name:match("Volume$") ~= nil }

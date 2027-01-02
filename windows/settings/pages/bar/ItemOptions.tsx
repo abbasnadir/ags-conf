@@ -13,6 +13,7 @@ import { tell, tellCommand } from "../../feedback"
 import { goBack, goOn } from "../../nav"
 import { ColorRow } from "../../rows/ColorRow"
 import { IconRow } from "../../rows/IconRow"
+import { PillButton } from "../../rows/buttons"
 import { Chips, ChoiceRow, percent, px, SliderRow, SwitchRow, TextField, TextRow } from "../../rows/controls"
 import { Block, Disclosure, LinkRow, Page, Row, Section } from "../../rows/layout"
 import { PartsRow } from "../../rows/lists"
@@ -216,9 +217,7 @@ export function ItemScreen({ id }: { id: BarModule }) {
             <Section visible={modules.get((l) => !slotOf(l, id))}>
                 <Row title="This item is hidden" hint="You only see your changes when it's in a bar.">
                     {(["top", "bottom"] as const).map((edge) => (
-                        <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => place(id, `${edge}-right`)}>
-                            <label label={`Put it in the ${edgeName(edge).toLowerCase()}`} />
-                        </button>
+                        <PillButton label={`Put it in the ${edgeName(edge).toLowerCase()}`} onClicked={() => place(id, `${edge}-right`)} />
                     ))}
                 </Row>
             </Section>

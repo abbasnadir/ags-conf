@@ -4,7 +4,7 @@ import GLib from "gi://GLib"
 import AstalApps from "gi://AstalApps"
 import Gio from "gi://Gio"
 import { appBinary, getApps, onAppsChanged } from "./apps"
-import { isPicture, localPath } from "./image"
+import { isPicture, localPath } from "./pictures/image"
 import { DATA_DIRS } from "./util"
 
 const display = Gdk.Display.get_default()!

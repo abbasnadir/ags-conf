@@ -1,20 +1,14 @@
 // One style in a list, with everything that can be done with it.
 import { Gtk } from "ags/gtk4"
-import { isEditable, kindOf, moveStyle, problems, removeStyle, setStyleOn, StyleId, styleName } from "../../../../shared/services/look/custom-css"
+import { plural } from "../../../../shared/lib/util"
+import { isEditable, kindOf, moveStyle, problems, removeStyle, setStyleOn, StyleId, styleName } from "../../../../shared/services/look/css/custom-css"
 import { Icon } from "../../../../shared/ui/Icon"
 import { tell } from "../../feedback"
 import { goOn } from "../../nav"
+import { PillButton, SmallButton } from "../../rows/buttons"
 import { offerCopy } from "../theme/own-themes"
 import { css } from "./state"
 import { missing } from "./web"
-
-function Small({ icon, tip, onClicked }: { icon: string; tip: string; onClicked: () => void }) {
-    return (
-        <button class="icon-button small" tooltipText={tip} valign={Gtk.Align.CENTER} onClicked={onClicked}>
-            <Icon name={icon} size={18} />
-        </button>
-    )
-}
 
 /** `isMain` = the style that a theme is built on, which is always the first one. `canCopy` = the user may look at it already. */
 export function StyleRow({ id, isMain = false, canCopy = true }: { id: StyleId; isMain?: boolean; canCopy?: boolean }) {
@@ -38,17 +32,17 @@ export function StyleRow({ id, isMain = false, canCopy = true }: { id: StyleId; 
                     <label
                         class="error-text"
                         visible={problems((p) => !!p[id])}
-                        label={problems((p) => `${p[id]?.length ?? 0} problem${p[id]?.length === 1 ? "" : "s"}`)}
+                        label={problems((p) => plural(p[id]?.length ?? 0, "problem"))}
                     />
                     <label class="row-value" label={editable ? "Edit" : "View"} />
                     <Icon name="chevron_right" size={20} class="dim" />
                 </box>
             </button>
-            {canCopy && <Small icon="content_copy" tip="Copy to another place" onClicked={() => offerCopy(id)} />}
-            {editable && !isMain && <Small icon="arrow_upward" tip="Move up" onClicked={() => moveStyle(id, -1)} />}
-            {editable && !isMain && <Small icon="arrow_downward" tip="Move down" onClicked={() => moveStyle(id, 1)} />}
+            {canCopy && <SmallButton icon="content_copy" tip="Copy to another place" onClicked={() => offerCopy(id)} />}
+            {editable && !isMain && <SmallButton icon="arrow_upward" tip="Move up" onClicked={() => moveStyle(id, -1)} />}
+            {editable && !isMain && <SmallButton icon="arrow_downward" tip="Move down" onClicked={() => moveStyle(id, 1)} />}
             {editable && (
-                <Small
+                <SmallButton
                     icon="delete"
                     tip="Move to trash"
                     onClicked={() => {
@@ -75,9 +69,7 @@ export function AddStyle({ example, onAdd }: { example: string; onAdd: (name: st
     return (
         <box class="settings-row" spacing={6}>
             <entry hexpand placeholderText={`New style, e.g. ${example}`} $={(self) => (entry = self)} onActivate={() => void add()} />
-            <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => void add()}>
-                <label label="Add" />
-            </button>
+            <PillButton label="Add" onClicked={() => void add()} />
         </box>
     )
 }

@@ -1,7 +1,7 @@
 // What the options with several values may look like in settings.json. Everything else is left out.
 import { between, Check, color, date, either, flag, id, keys, line, listOf, MANY, mapOf, matching, number, oneOf, shape, text, time } from "../lib/check"
 import { ColorOverrides } from "../lib/color"
-import { picture } from "../lib/pictures"
+import { picture } from "../lib/pictures/pictures"
 import { BarLayout } from "./bar-layouts"
 import { BatteryColors, BatterySet, ButtonAction, Changes, DecorPart, EdgeValues, SpecialWorkspace, SurfaceLook, Swap, Task, WorkspaceAnimation, WorkspaceKeys, WorkspaceLook } from "./types"
 

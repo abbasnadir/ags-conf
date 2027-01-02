@@ -1,18 +1,19 @@
 // Pictures that hang from the top bar or stand on the bottom one. The same parts that styles can use, see "Next to the bars" in docs/css.md.
 import { Gtk } from "ags/gtk4"
 import { createComputed, For, onCleanup } from "gnim"
-import { decor as decorInUse, stylesInUse } from "../../../../../shared/services/look/custom-css"
+import { decor as decorInUse, stylesInUse } from "../../../../../shared/services/look/css/custom-css"
 import { Group, PARTS, mostWidth, partsInCss, play, pointed, setPointed, Shown, spaceSide, USUAL_WIDTH } from "../../../../../shared/services/look/decor"
 import { Edge } from "../../../../../shared/settings/bar"
 import { settings } from "../../../../../shared/settings/options"
 import { field, Option } from "../../../../../shared/settings/store"
 import { DecorPart } from "../../../../../shared/settings/types"
 import { tell } from "../../../feedback"
+import { PillButton, SmallButton } from "../../../rows/buttons"
 import { ChoiceRow, px, SliderRow } from "../../../rows/controls"
 import { choosePicture } from "../../../rows/ImageRow"
 import { Disclosure, Row, Section } from "../../../rows/layout"
 import { ScopeButton } from "../../../rows/ScopeButton"
-import { Buttons, Deleted, FileName, Pill, Preview, Small } from "./parts"
+import { Buttons, Deleted, FileName, Preview } from "./parts"
 
 const { decor } = settings.theme
 const GROUPS: { id: Group; label: string; place: string }[] = [
@@ -101,8 +102,8 @@ function Part({ id }: { id: string }) {
                 onReset={() => reset(id)}
                 onDelete={() => remove(id)}
             >
-                <Small icon="arrow_back" tip="Move to the left" sensitive={canMove(-1)} onClicked={() => move(id, -1)} />
-                <Small icon="arrow_forward" tip="Move to the right" sensitive={canMove(1)} onClicked={() => move(id, 1)} />
+                <SmallButton icon="arrow_back" tip="Move to the left" sensitive={canMove(-1)} onClicked={() => move(id, -1)} />
+                <SmallButton icon="arrow_forward" tip="Move to the right" sensitive={canMove(1)} onClicked={() => move(id, 1)} />
             </Buttons>
             <SliderRow title="Width" option={width} min={16} max={image.get(mostWidth)} step={2} format={px} />
             <SliderRow title={`Space ${side} it`} hint={`Below 0, it covers a part of the picture ${side} it.`} option={shownAt(id, "size", field(parts, id, "space", 0))} min={-200} max={800} step={2} format={px} />
@@ -153,7 +154,7 @@ export function NextToBar({ edge, title }: { edge: Edge; title: string }) {
             <Row title="Add a picture">
                 <box spacing={6} valign={Gtk.Align.CENTER}>
                     {GROUPS.map(({ id, label }) => (
-                        <Pill label={`${label}…`} onClicked={() => void add(edge, id)} />
+                        <PillButton label={`${label}…`} onClicked={() => void add(edge, id)} />
                     ))}
                 </box>
             </Row>

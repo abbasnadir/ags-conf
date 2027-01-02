@@ -4,14 +4,15 @@ import { Gtk } from "ags/gtk4"
 import { createComputed, For } from "gnim"
 import Pango from "gi://Pango"
 import { question, visible } from "../../../../shared/lib/questions"
-import { allowLink, foundLinks, removeLink, sharedName } from "../../../../shared/lib/shared-folder"
-import { answerShortcuts, describeShortcuts, newShortcuts, takeShortcuts } from "../../../../shared/services/desktop/shared-shortcuts"
+import { allowLink, foundLinks, removeLink, sharedName } from "../../../../shared/lib/files/shared-folder"
+import { answerShortcuts, describeShortcuts, newShortcuts, takeShortcuts } from "../../../../shared/services/desktop/shortcuts/shared-shortcuts"
 import { themeToCheck } from "../../../../shared/services/desktop/to-check"
-import { titleOf } from "../../../../shared/services/look/custom-css"
-import { allowTheme, FolderTheme, isSameTheme } from "../../../../shared/services/look/theme-folders"
-import { useRest, withoutStyles } from "../../../../shared/services/look/theme-in-use"
+import { titleOf } from "../../../../shared/services/look/css/custom-css"
+import { allowTheme, FolderTheme, hasCommands, isSameTheme } from "../../../../shared/services/look/themes/theme-folders"
+import { useRest, withoutStyles } from "../../../../shared/services/look/themes/theme-in-use"
 import { answer, waiting } from "../../../../shared/settings/store"
 import { tell } from "../../feedback"
+import { PillButton } from "../../rows/buttons"
 import { Block, Section } from "../../rows/layout"
 import { BUTTON_ACTIONS } from "../power/PowerPage"
 import { partsOf } from "../theme/ThemeQuestion"
@@ -68,7 +69,6 @@ const linkQuestion = (name: string, target: string): Question => ({
     yes: target ? ["Use it", () => allowLink(name)] : undefined,
 })
 
-const hasCommands = (theme: FolderTheme) => Object.keys(theme.commands ?? {}).length > 0
 
 const themeQuestion = (theme: FolderTheme): Question => ({
     title: `Theme “${titleOf(theme)}”`,
@@ -94,12 +94,6 @@ const questions = createComputed((): Question[] => [
     ...Object.entries(waiting()).map(([key, value]) => settingQuestion(key, value)),
 ])
 
-const pill = ([label, onClicked]: [string, () => void]) => (
-    <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={onClicked}>
-        <label label={label} />
-    </button>
-)
-
 export function ToCheck() {
     return (
         <Section
@@ -117,8 +111,8 @@ export function ToCheck() {
                         <Block title={visible(q.title)}>
                             <label label={[q.text].flat().map(visible).join("\n")} xalign={0} wrap wrapMode={Pango.WrapMode.WORD_CHAR} />
                             <box spacing={6} halign={Gtk.Align.END}>
-                                {pill(q.no)}
-                                {q.yes && pill(q.yes)}
+                                <PillButton label={q.no[0]} onClicked={q.no[1]} />
+                                {q.yes && <PillButton label={q.yes[0]} onClicked={q.yes[1]} />}
                             </box>
                         </Block>
                     )}

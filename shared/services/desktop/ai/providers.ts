@@ -6,14 +6,12 @@ interface ProviderInfo {
     id: ProviderId
     name: string
     icon: string
-    /** whether requests fail without a key */
-    needsKey: boolean
 }
 
 export const PROVIDERS: ProviderInfo[] = [
-    { id: "gemini", name: "Gemini", icon: "auto_awesome", needsKey: true },
-    { id: "openai", name: "OpenAI-compatible", icon: "smart_toy", needsKey: false },
-    { id: "ollama", name: "Ollama", icon: "memory", needsKey: false },
+    { id: "gemini", name: "Gemini", icon: "auto_awesome" },
+    { id: "openai", name: "OpenAI-compatible", icon: "smart_toy" },
+    { id: "ollama", name: "Ollama", icon: "memory" },
 ]
 
 export const DEFAULT_MODELS: Record<ProviderId, string> = {

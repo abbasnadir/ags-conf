@@ -3,9 +3,9 @@ import { Gtk } from "ags/gtk4"
 import { createState, With } from "gnim"
 import Pango from "gi://Pango"
 import { question, visible } from "../../../../shared/lib/questions"
-import { ellipsize } from "../../../../shared/lib/util"
-import { titleOf } from "../../../../shared/services/look/custom-css"
-import { FolderTheme, isChanges } from "../../../../shared/services/look/theme-folders"
+import { ellipsize, plural } from "../../../../shared/lib/util"
+import { titleOf } from "../../../../shared/services/look/css/custom-css"
+import { FolderTheme, isChanges } from "../../../../shared/services/look/themes/theme-folders"
 import { MODULE_INFO } from "../../../../shared/settings/bar"
 import { BarModule } from "../../../../shared/settings/bar-layouts"
 import { popupOpen } from "../../../../shared/services/popups"
@@ -15,7 +15,6 @@ import { addFromCommand, allowAll, refuseTheme, themeQuestion } from "./own-them
 
 const SHOWN = 8
 
-const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`
 /** Says how many there are, so that nothing can hide behind a long list. */
 function listed(files: string[]) {
     const names = files.slice(0, SHOWN).map((f) => visible(ellipsize(f.split("/").pop()!, 60)))
@@ -25,9 +24,9 @@ function listed(files: string[]) {
 /** What a theme brings, for this question and the one in Customize > System */
 export function partsOf(theme: FolderTheme) {
     const parts: { icon: string; title: string; text: string }[] = []
-    if (theme.pictures.length) parts.push({ icon: "image", title: count(theme.pictures.length, "picture"), text: listed(theme.pictures) })
-    if (theme.css.length) parts.push({ icon: "css", title: count(theme.css.length, "style"), text: "Styles can't run commands on your PC, but they can change or hide anything in the shell." })
-    if (theme.fonts.length) parts.push({ icon: "text_fields", title: count(theme.fonts.length, "font"), text: listed(theme.fonts) })
+    if (theme.pictures.length) parts.push({ icon: "image", title: plural(theme.pictures.length, "picture"), text: listed(theme.pictures) })
+    if (theme.css.length) parts.push({ icon: "css", title: plural(theme.css.length, "style"), text: "Styles can't run commands on your PC, but they can change or hide anything in the shell." })
+    if (theme.fonts.length) parts.push({ icon: "text_fields", title: plural(theme.fonts.length, "font"), text: listed(theme.fonts) })
     return parts
 }
 

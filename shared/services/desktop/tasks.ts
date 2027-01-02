@@ -1,14 +1,13 @@
 // Tasks from the sidebar calendar, and the reminders for those with a date.
 import GLib from "gi://GLib"
 import AstalNotifd from "gi://AstalNotifd"
-import { DATA_DIRS, exists, sh } from "../../lib/util"
+import { DATA_DIRS, exists, localNow, sh } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { Repeat, Task } from "../../settings/types"
 
 const SNOOZE_MINUTES = 10
 const SOUND = DATA_DIRS.map((dir) => `${dir}/sounds/freedesktop/stereo/complete.oga`).find(exists)
 
-const now = () => GLib.DateTime.new_now_local()
 export const isoDate = (d: GLib.DateTime) => d.format("%Y-%m-%d")!
 
 /** Local date and time from "2026-12-25" and "18:30", or null. */
@@ -41,7 +40,7 @@ const dueKey = (t: Task) => `${t.date} ${t.time || settings.tasks.remindAt.peek(
 
 function nextDate(t: Task): string {
     const first = dueAt(t) ?? parseDate(t.date!)!
-    const after = now()
+    const after = localNow()
     for (let i = 1; ; i++) {
         const d = t.repeat === "daily" ? first.add_days(i) : t.repeat === "weekly" ? first.add_weeks(i) : first.add_months(i)
         if (d!.compare(after) > 0) return isoDate(d!)
@@ -54,16 +53,16 @@ const update = (id: string, change: (t: Task) => Task) =>
 
 /** Whether a day, or a time on it, is already over. */
 export const isPast = (date: string, time = "") =>
-    time ? parseDate(date, time)!.compare(now()) <= 0 : date < isoDate(now())
+    time ? parseDate(date, time)!.compare(localNow()) <= 0 : date < isoDate(localNow())
 
 export function addTask(text: string, date = "", time = "", repeat: Repeat = "") {
     if (time && !date) {
-        const today = parseDate(isoDate(now()), time)!
-        date = isoDate(today.compare(now()) > 0 ? today : today.add_days(1)!)
+        const today = parseDate(isoDate(localNow()), time)!
+        date = isoDate(today.compare(localNow()) > 0 ? today : today.add_days(1)!)
     }
     const task: Task = { id: newId(), text, done: false, ...(date && { date, time, repeat }) }
     const due = dueAt(task)
-    if (date && (due ? due.compare(now()) <= 0 : isPast(date))) {
+    if (date && (due ? due.compare(localNow()) <= 0 : isPast(date))) {
         // A repeating one starts with its next time. For the others it's too late to remind.
         if (repeat) task.date = nextDate(task)
         else task.reminded = dueKey(task)
@@ -93,7 +92,7 @@ export const isOverdue = (t: Task) => {
 /** "Today, 18:30", "Tomorrow", "Fri 2 Jan" ... */
 export function describeDue(t: Task) {
     if (!t.date) return ""
-    const today = now()
+    const today = localNow()
     const d = parseDate(t.date)!
     const day =
         t.date === isoDate(today)
@@ -124,7 +123,7 @@ function remind(t: Task) {
     n.add_action(new AstalNotifd.Action({ id: "snooze", label: `In ${SNOOZE_MINUTES} minutes` }))
     n.connect("invoked", (_, action: string) => {
         if (action === "done") update(id, (x) => ({ ...x, done: true }))
-        if (action === "snooze") update(id, (x) => ({ ...x, snoozedUntil: now().to_unix() + SNOOZE_MINUTES * 60 }))
+        if (action === "snooze") update(id, (x) => ({ ...x, snoozedUntil: localNow().to_unix() + SNOOZE_MINUTES * 60 }))
         n.dismiss()
     })
     n.connect("resolved", () => shown.delete(n))
@@ -139,7 +138,7 @@ let checking = false
 function check() {
     if (timer !== null) GLib.source_remove(timer)
     timer = null
-    const time = now().to_unix()
+    const time = localNow().to_unix()
     let next = Infinity
     const due: Task[] = []
     for (const t of settings.todo.peek()) {

@@ -43,7 +43,7 @@ for the class on the card.
   `item-css.ts`.
 - A ready-made theme that is more than colors has a `style.css` in its folder in `assets/themes`. It is written like
   [custom CSS](css.md#next-to-the-bars), wins over `styles/`, and what somebody picks in Customize wins over it.
-- The charge line and the fill of the bar follow the battery and are in `shared/services/look/charge.ts`.
+- The charge line and the fill of the bar follow the battery and are in `shared/services/look/css/charge.ts`.
 - Album covers and wallpapers are set right on their widget, with `css={pictureStyle(path)}`.
 
 ## How it gets on the screen

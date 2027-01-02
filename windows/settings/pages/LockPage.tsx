@@ -6,7 +6,7 @@ import { hstate } from "../../../shared/lib/hyprland"
 import { currentTool, runTool } from "../../../shared/lib/tools"
 import { exists, shellQuote, which } from "../../../shared/lib/util"
 import { popupOpen } from "../../../shared/services/popups"
-import { changesLockClock } from "../../../shared/services/look/custom-css"
+import { changesLockClock } from "../../../shared/services/look/css/custom-css"
 import { LOGIN_SETUP, loginState, refreshLoginState } from "../../../shared/services/look/login-look"
 import { palette } from "../../../shared/services/look/palette"
 import { canLock } from "../../../shared/services/power/can-lock"
@@ -19,6 +19,7 @@ import { tell } from "../feedback"
 import { ColorRow } from "../rows/ColorRow"
 import { FontRow } from "../rows/FontRow"
 import { choosePicture, PictureRow } from "../rows/ImageRow"
+import { PillButton } from "../rows/buttons"
 import { ChipsRow, ChoiceRow, percent, px, SliderRow, SwitchRow, TextRow } from "../rows/controls"
 import { Block, Page, Row, Section } from "../rows/layout"
 import { ScopeButton } from "../rows/ScopeButton"
@@ -181,11 +182,6 @@ function Password() {
 }
 
 function You() {
-    const pictureButton = (label: string, onClicked: () => void, visible: Parameters<typeof Row>[0]["visible"] = true) => (
-        <button class="pill-button" valign={Gtk.Align.CENTER} visible={visible} onClicked={onClicked}>
-            <label label={label} />
-        </button>
-    )
     return (
         <Section title="You">
             <SwitchRow title="Your picture" option={lock.avatar} />
@@ -194,8 +190,8 @@ function You() {
                 hint={lock.face.get((f) => (f ? f.split("/").pop()! : "The shell uses ~/.face until you choose a file."))}
                 visible={lock.avatar.get}
             >
-                {pictureButton("Default", () => lock.face.set(""), lock.face.get((f) => f !== ""))}
-                {pictureButton("Choose a file…", () => void choosePicture().then((path) => path && lock.face.set(path)))}
+                <PillButton label="Default" visible={lock.face.get((f) => f !== "")} onClicked={() => lock.face.set("")} />
+                <PillButton label="Choose a file…" onClicked={() => void choosePicture().then((path) => path && lock.face.set(path))} />
             </Row>
             <SliderRow title="Size" option={lock.avatarSize} min={48} max={220} step={4} format={px} visible={lock.avatar.get} />
             <SwitchRow title="Your name" option={lock.userName} />
@@ -245,9 +241,7 @@ function Login() {
     onCleanup(isOpen.subscribe(() => isOpen.peek() && refreshLoginState()))
     const canSetup = currentTool("terminal") !== null
     const button = (label: string, what: "install" | "remove", states: string[]) => (
-        <button class="pill-button" valign={Gtk.Align.CENTER} visible={loginState((s) => canSetup && states.includes(s))} onClicked={() => setup(what)}>
-            <label label={label} />
-        </button>
+        <PillButton label={label} visible={loginState((s) => canSetup && states.includes(s))} onClicked={() => setup(what)} />
     )
     return (
         <Section title="Login screen">
@@ -284,9 +278,7 @@ export default function LockPage() {
                         >
                             <label label="Show it" />
                         </button>
-                        <button class="pill-button" valign={Gtk.Align.CENTER} visible={used} onClicked={() => (resetOptions("lock."), tell("The lock screen is back to default"))}>
-                            <label label="Reset" />
-                        </button>
+                        <PillButton label="Reset" visible={used} onClicked={() => (resetOptions("lock."), tell("The lock screen is back to default"))} />
                     </box>
                 ) as JSX.Element
             }

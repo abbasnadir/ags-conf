@@ -2,6 +2,7 @@
 import { Gtk } from "ags/gtk4"
 import AstalNotifd from "gi://AstalNotifd"
 import { For } from "gnim"
+import { plural } from "../../shared/lib/util"
 import { clearAll, notifications } from "../../shared/services/desktop/notifications"
 import { Icon } from "../../shared/ui/Icon"
 import NotificationCard from "../../shared/ui/NotificationCard"
@@ -11,7 +12,7 @@ export function NotificationList() {
     return (
         <box orientation={Gtk.Orientation.VERTICAL} spacing={8} vexpand>
             <box spacing={6}>
-                <label class="section-label" label={notifications((n) => `${n.length} notification${n.length === 1 ? "" : "s"}`)} hexpand halign={Gtk.Align.START} />
+                <label class="section-label" label={notifications((n) => plural(n.length, "notification"))} hexpand halign={Gtk.Align.START} />
                 <button class="pill-button" onClicked={clearAll} sensitive={notifications((n) => n.length > 0)}>
                     <box spacing={4}>
                         <Icon name="clear_all" size={16} />

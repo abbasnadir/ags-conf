@@ -3,10 +3,11 @@ import { Gtk } from "ags/gtk4"
 import { Accessor, createComputed, createState, onCleanup } from "gnim"
 import Pango from "gi://Pango"
 import { timeout } from "../../../shared/lib/util"
-import { ALL_WEIGHTS, findFonts, Font, fonts, isEven, isInstalled, nearest, WEIGHTS, weightsOf } from "../../../shared/services/look/fonts"
+import { ALL_WEIGHTS, findFonts, Font, fonts, isEven, isInstalled, nearest, WEIGHTS, weightsOf } from "../../../shared/services/look/fonts/fonts"
 import { Option } from "../../../shared/settings/store"
 import { SliderRow, SwitchRow } from "./controls"
 import { Disclosure, Row, Visible } from "./layout"
+import { PillButton } from "./buttons"
 
 /** For names that their own font can't write. The font of the shell can be a hard to read one. */
 const NEUTRAL = "Google Sans Flex, Adwaita Sans, Noto Sans, sans-serif"
@@ -95,9 +96,7 @@ function FontList({ option, even, isChanged, onReset }: { option: Option<string>
         <box orientation={Gtk.Orientation.VERTICAL} spacing={8} hexpand>
             <box spacing={8}>
                 <Gtk.SearchEntry $={(self) => (search = self)} hexpand placeholderText="Search" onSearchChanged={fill} />
-                <button class="pill-button" valign={Gtk.Align.CENTER} visible={isChanged} onClicked={onReset}>
-                    <label label="Default" />
-                </button>
+                <PillButton label="Default" visible={isChanged} onClicked={onReset} />
             </box>
             <scrolledwindow class="font-list" heightRequest={240} hscrollbarPolicy={Gtk.PolicyType.NEVER}>
                 <Gtk.ListView

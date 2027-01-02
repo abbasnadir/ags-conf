@@ -5,11 +5,11 @@ import { appIcon, desktopIcon } from "../../shared/lib/app-icons"
 import { appBinary, getApps, launchApp } from "../../shared/lib/apps"
 import { dsp, hstate, refOf } from "../../shared/lib/hyprland"
 import { runTool } from "../../shared/lib/tools"
-import { launch, sh, which } from "../../shared/lib/util"
+import { launch, sh, shellQuote, which } from "../../shared/lib/util"
 import { lookOf, workspaceTitle } from "../../shared/services/desktop/workspaces"
 import { settings } from "../../shared/settings/options"
 import { calcResults, looksLikeMath } from "./calculator"
-import { quote, Result } from "./result"
+import { Result } from "./result"
 
 interface Search {
     sync: Result[]
@@ -37,7 +37,7 @@ function commandResults(cmd: string): Result[] {
             title: `Run: ${cmd}`,
             subtitle: "Run in the background",
             action: "Run",
-            activate: () => launch(`bash -c ${quote(cmd)}`),
+            activate: () => launch(`bash -c ${shellQuote(cmd)}`),
         },
         {
             glyph: "open_in_new",
@@ -90,7 +90,7 @@ async function clipboardResults(filter: string): Promise<Result[]> {
             glyph: binary ? "image" : "content_paste",
             title: preview.replace(/\s+/g, " ").slice(0, 200),
             action: "Copy",
-            activate: () => launch(`bash -c ${quote(`cliphist decode ${id} | wl-copy`)}`),
+            activate: () => launch(`bash -c ${shellQuote(`cliphist decode ${id} | wl-copy`)}`),
         })
         if (results.length >= 60) break
     }

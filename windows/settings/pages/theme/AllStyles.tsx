@@ -1,13 +1,14 @@
 // Your CSS for all themes, and what helps with writing any CSS. Both are parts of Customize > Themes.
 import { Gtk } from "ags/gtk4"
 import { For } from "gnim"
-import { THEME_FOLDER } from "../../../../shared/lib/pictures"
-import { sharedPath } from "../../../../shared/lib/shared-folder"
+import { THEME_FOLDER } from "../../../../shared/lib/pictures/pictures"
+import { sharedPath } from "../../../../shared/lib/files/shared-folder"
 import { runTool } from "../../../../shared/lib/tools"
 import { timeout } from "../../../../shared/lib/util"
-import { addStyle, STYLE_DIR, StyleId } from "../../../../shared/services/look/custom-css"
+import { addStyle, STYLE_DIR, StyleId } from "../../../../shared/services/look/css/custom-css"
 import { closePopup } from "../../../../shared/services/popups"
 import { goBack, goTo } from "../../nav"
+import { PillButton } from "../../rows/buttons"
 import { SwitchRow } from "../../rows/controls"
 import { LinkRow, Page, Row, Section } from "../../rows/layout"
 import { ExamplesRow } from "../editor/Examples"
@@ -44,14 +45,10 @@ export function Tools() {
     return (
         <Section folded title="Tools for CSS">
             <Row title="Inspect CSS" hint="You can move the mouse over any part of the shell to see its name and CSS. Right-click a part to write CSS for it.">
-                <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={find}>
-                    <label label="Start" />
-                </button>
+                <PillButton label="Start" onClicked={find} />
             </Row>
             <Row title="GTK Inspector">
-                <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={inspect}>
-                    <label label="Open" />
-                </button>
+                <PillButton label="Open" onClicked={inspect} />
             </Row>
             <Row title="Open the folders">
                 <box spacing={6} valign={Gtk.Align.CENTER}>

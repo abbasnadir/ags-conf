@@ -2,7 +2,7 @@
 import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
 import { createState, onCleanup } from "gnim"
-import { pictureStyle, thumbnail } from "../../shared/lib/image"
+import { pictureStyle, thumbnail } from "../../shared/lib/pictures/image"
 import { runTool } from "../../shared/lib/tools"
 import { expandHome } from "../../shared/lib/util"
 import { generating, SCHEMES } from "../../shared/services/look/palette"

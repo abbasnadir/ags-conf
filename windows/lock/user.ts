@@ -1,6 +1,6 @@
 // Name and picture of whoever is logged in.
 import GLib from "gi://GLib"
-import { isPicture } from "../../shared/lib/image"
+import { isPicture } from "../../shared/lib/pictures/image"
 import { settings } from "../../shared/settings/options"
 
 const userName = GLib.get_user_name()

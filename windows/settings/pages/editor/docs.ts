@@ -1,6 +1,6 @@
 // Reads the reference from docs/css.md, and what is missing there from the stylesheet.
 import docs from "inline:../../../../docs/css.md"
-import { baseCss, cssVars } from "../../../../shared/services/look/stylesheet"
+import { baseCss, cssVars } from "../../../../shared/services/look/css/stylesheet"
 
 type Group = { title: string; text: string; entries: { code: string; text: string }[] }
 

@@ -65,8 +65,6 @@ export const dsp = {
         dispatch(
             `hl.dsp.window.move({ window = ${luaStr(`address:${address}`)}, workspace = ${lua(ws)}, follow = false })`,
         ),
-    exec: (cmd: string) => dispatch(`hl.dsp.exec_cmd(${luaStr(cmd)})`),
-    exit: () => dispatch("hl.dsp.exit()"),
 }
 
 /** Apply runtime config, e.g. setConfig("decoration = { blur = { enabled = false } }") */
@@ -151,9 +149,6 @@ export interface HClient {
     workspace: WorkspaceInfo
     monitor: number
     floating: boolean
-    fullscreen: number
-    pid: number
-    focusHistoryID: number
     hidden?: boolean
     mapped?: boolean
 }
@@ -162,8 +157,6 @@ interface HWorkspace extends WorkspaceInfo {
     /** stays without windows */
     ispersistent?: boolean
     monitor: string
-    monitorID: number
-    windows: number
 }
 
 export interface HMonitor {
@@ -256,7 +249,6 @@ hypr.connect("event", (_, name: string) => {
 
 refresh()
 
-/** Force an update, e.g. after a layout change that emits no event. */
 export function focusedMonitorName() {
     return state.peek().monitors.find((m) => m.focused)?.name ?? ""
 }

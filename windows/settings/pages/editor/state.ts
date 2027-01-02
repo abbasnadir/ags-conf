@@ -1,7 +1,7 @@
 // What is open on the Themes page: "all" for the CSS of all themes, "examples", a style, or a theme as in theme.selected, such as
 // "Forest" or "themes/My theme".
 import { createState } from "gnim"
-import { StyleId } from "../../../../shared/services/look/custom-css"
+import { StyleId } from "../../../../shared/services/look/css/custom-css"
 import { settings } from "../../../../shared/settings/options"
 import { detailOf } from "../../nav"
 

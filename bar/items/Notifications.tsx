@@ -1,6 +1,7 @@
 // Bell with the number of notifications.
 import { Gtk } from "ags/gtk4"
 import { createComputed } from "gnim"
+import { plural } from "../../shared/lib/util"
 import { dnd, notifications } from "../../shared/services/desktop/notifications"
 import { popupOpen, togglePopup } from "../../shared/services/popups"
 import { itemOption } from "../../shared/settings/bar"
@@ -11,7 +12,7 @@ export function Notifications() {
     return (
         <button
             class={popupOpen("sidebar")((o) => `bar-button bell ${o ? "active" : ""}`)}
-            tooltipText={count((c) => (c ? `${c} notification${c === 1 ? "" : "s"}` : "No notifications"))}
+            tooltipText={count((c) => (c ? plural(c, "notification") : "No notifications"))}
             onClicked={() => togglePopup("sidebar", "notifications")}
         >
             <overlay>

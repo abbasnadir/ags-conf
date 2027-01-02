@@ -1,8 +1,8 @@
 // Power: actions, buttons, staying awake, idle times, night light, and the gaming and battery modes.
 import GLib from "gi://GLib"
-import { dsp, evalLua, hstate, json } from "../../shared/lib/hyprland"
+import { evalLua, hstate, json } from "../../shared/lib/hyprland"
 import { endSession, inhibit, release } from "../../shared/lib/logind"
-import { CACHE_DIR, readText } from "../../shared/lib/util"
+import { CACHE_DIR, readText, sh } from "../../shared/lib/util"
 import { brightness, setBrightness } from "../../shared/services/devices/brightness"
 import { players } from "../../shared/services/desktop/media"
 import { powerProfile } from "../../shared/services/devices/power-profile"
@@ -108,11 +108,11 @@ area("power", () => {
 
     test("a closed lid does nothing while another screen is used", async () => {
         settings.power.lid.set("menu")
-        await dsp.exec("hyprctl output create headless SECOND")
+        await sh(["hyprctl", "output", "create", "headless", "SECOND"])
         await until(() => hstate.peek().monitors.length === 2)
         buttons.pressed("lid")
         ok(!popupOpen("session").peek())
-        await dsp.exec("hyprctl output remove SECOND")
+        await sh(["hyprctl", "output", "remove", "SECOND"])
         await until(() => hstate.peek().monitors.length === 1)
         resetOptions("power.")
         await sleep(500)

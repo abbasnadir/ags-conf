@@ -2,7 +2,7 @@
 // same parts that styles can use, see bar/Decor.tsx, and win over what the theme has there.
 import GdkPixbuf from "gi://GdkPixbuf"
 import { createState } from "gnim"
-import { cssUrl, isPicture, localPath, scaledImage } from "../../lib/image"
+import { cssUrl, isPicture, localPath, scaledImage } from "../../lib/pictures/image"
 import { animated } from "../../settings/animations"
 import { Edge } from "../../settings/bar"
 import { settings } from "../../settings/options"
@@ -25,7 +25,8 @@ export const [pointed, setPointed] = createState("")
 /** What was just changed about a picture in Customize: its size or place, what it does under the mouse, or while windows are open */
 export type Shown = "size" | "mouse" | "windows"
 /** Shows that once on the screen. */
-export const [played, setPlayed] = createState<{ key: string; what: Shown } | null>(null)
+const [played, setPlayed] = createState<{ key: string; what: Shown } | null>(null)
+export { played }
 export const play = (key: string, what: Shown) => setPlayed({ key, what })
 
 export const placeOf = (key: string) => key.split("-") as [Edge, Group, string]

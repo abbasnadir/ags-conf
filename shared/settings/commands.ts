@@ -5,7 +5,7 @@
 // Customize window, or allow those of a theme.
 import { createComputed, createState } from "gnim"
 import { Check, keys, line, mapOf, matching, shape, text } from "../lib/check"
-import { readOwn, writeOwn } from "../lib/own-file"
+import { readOwn, writeOwn } from "../lib/files/own-file"
 import { exists, readText, STATE_DIR, writeText } from "../lib/util"
 import { Option, startsOver } from "./store"
 

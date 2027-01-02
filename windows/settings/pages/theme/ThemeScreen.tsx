@@ -2,27 +2,22 @@
 // while the theme is in use.
 import { Gtk } from "ags/gtk4"
 import { createComputed, createState, With } from "gnim"
-import { allowed } from "../../../../shared/lib/allowed"
-import { pictureStyle, thumbnail } from "../../../../shared/lib/image"
-import { activeTheme, AnyTheme, themeWithId } from "../../../../shared/services/look/active-theme"
-import { StyleId, stylesOf } from "../../../../shared/services/look/custom-css"
-import { familiesOf } from "../../../../shared/services/look/theme-fonts"
-import { canEdit, FolderTheme, folderThemes, pictureStates, STYLE, themeChanges, themeFile, themePicture } from "../../../../shared/services/look/theme-folders"
-import { pictureUse } from "../../../../shared/services/look/theme-files"
+import { allowed } from "../../../../shared/lib/files/allowed"
+import { pictureStyle, thumbnail } from "../../../../shared/lib/pictures/image"
+import { activeTheme, AnyTheme, themeWithId } from "../../../../shared/services/look/themes/active-theme"
+import { StyleId, stylesOf } from "../../../../shared/services/look/css/custom-css"
+import { familiesOf } from "../../../../shared/services/look/themes/theme-fonts"
+import { canEdit, FolderTheme, folderThemes, pictureStates, STYLE, themeChanges, themeFile, themePicture } from "../../../../shared/services/look/themes/theme-folders"
+import { pictureUse } from "../../../../shared/services/look/themes/theme-files"
 import { Flow } from "../../../../shared/ui/Flow"
 import { Icon } from "../../../../shared/ui/Icon"
 import { goBack, goOn } from "../../nav"
 import { choosePicture } from "../../rows/ImageRow"
+import { PillButton } from "../../rows/buttons"
 import { Block, LinkRow, Page, Row, Section } from "../../rows/layout"
 import { ExamplesRow } from "../editor/Examples"
 import { AddStyle, StyleRow } from "../editor/StyleRow"
 import { addStyleTo, addThemeFont, addThemePicture, changeMainStyle, offerReset, offerThemeCopy, pickTheme, removeThemeFile, shareTheme } from "./own-themes"
-
-const Button = ({ label, onClicked }: { label: string; onClicked: () => void }) => (
-    <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={onClicked}>
-        <label label={label} />
-    </button>
-)
 
 function Picture({ theme, name }: { theme: FolderTheme; name: string }) {
     const title = name.replace("pictures/", "")
@@ -78,7 +73,7 @@ function Contents({ theme }: { theme: AnyTheme }) {
             <box orientation={Gtk.Orientation.VERTICAL} spacing={18}>
                 <Section>
                     <Row title="You have to allow this theme first" hint="The shell asks you when you use it. It also asks again after another program has changed the theme.">
-                        <Button label="Use this theme" onClicked={() => pickTheme(id)} />
+                        <PillButton label="Use this theme" onClicked={() => pickTheme(id)} />
                     </Row>
                 </Section>
                 <Section title="Styles" visible={folder.css.length > 0}>
@@ -98,19 +93,19 @@ function Contents({ theme }: { theme: AnyTheme }) {
         <box orientation={Gtk.Orientation.VERTICAL} spacing={18}>
             <Section>
                 <Row title="Use this theme" hint="You only see changes in its CSS on the screen while you use it." visible={activeTheme((t) => t.id !== id)}>
-                    <Button label="Use" onClicked={() => pickTheme(id)} />
+                    <PillButton label="Use" onClicked={() => pickTheme(id)} />
                 </Row>
                 <Row title="Make a copy" hint={own ? undefined : "The copy is one of your own themes, so you can share it."}>
-                    <Button label="Copy…" onClicked={() => offerThemeCopy(theme)} />
+                    <PillButton label="Copy…" onClicked={() => offerThemeCopy(theme)} />
                 </Row>
                 {!!own && (
                     <Row title="Share this theme">
-                        <Button label="Share…" onClicked={() => shareTheme(own)} />
+                        <PillButton label="Share…" onClicked={() => shareTheme(own)} />
                     </Row>
                 )}
                 {!!changes && (
                     <Row title="You have changed this theme">
-                        <Button label="Reset to original…" onClicked={() => offerReset(theme)} />
+                        <PillButton label="Reset to original…" onClicked={() => offerReset(theme)} />
                     </Row>
                 )}
             </Section>
@@ -123,7 +118,7 @@ function Contents({ theme }: { theme: AnyTheme }) {
                     hint="What you choose in Customize wins over the main style, but not over the other styles."
                     visible={!stylesIn(theme).some((s) => s.isMain)}
                 >
-                    <Button label="Add" onClicked={() => void changeMainStyle(id)} />
+                    <PillButton label="Add" onClicked={() => void changeMainStyle(id)} />
                 </Row>
                 <AddStyle example="Round clock" onAdd={(name) => addStyleTo(id, name)} />
                 <ExamplesRow />
@@ -144,7 +139,7 @@ function Contents({ theme }: { theme: AnyTheme }) {
                     </Flow>
                 </Block>
                 <Row title="Add a file">
-                    <Button label="Choose a file…" onClicked={() => void addPicture()} />
+                    <PillButton label="Choose a file…" onClicked={() => void addPicture()} />
                 </Row>
             </Section>
             <Section title="Fonts" hint="Others don't need to install these fonts.">
@@ -152,7 +147,7 @@ function Contents({ theme }: { theme: AnyTheme }) {
                     <Font theme={folder!} name={name} />
                 ))}
                 <Row title="Add a font">
-                    <Button label="Choose a file…" onClicked={() => void addThemeFont(id)} />
+                    <PillButton label="Choose a file…" onClicked={() => void addThemeFont(id)} />
                 </Row>
             </Section>
         </box>

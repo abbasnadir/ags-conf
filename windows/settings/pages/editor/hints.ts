@@ -1,7 +1,7 @@
 // What GTK says nothing about, although it's slow or does something else than it looks like. They are only hints: a style
 // can mean it.
 import { Gtk } from "ags/gtk4"
-import { baseCss } from "../../../../shared/services/look/stylesheet"
+import { baseCss } from "../../../../shared/services/look/css/stylesheet"
 import { reference } from "./docs"
 
 const STRINGS = /"(?:\\[^]|[^"\\\n])*"?|'(?:\\[^]|[^'\\\n])*'?/g

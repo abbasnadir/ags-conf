@@ -2,16 +2,17 @@
 import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
 import { createComputed } from "gnim"
-import { pictureStyle, thumbnail } from "../../../../shared/lib/image"
+import { pictureStyle, thumbnail } from "../../../../shared/lib/pictures/image"
 import { currentTool } from "../../../../shared/lib/tools"
 import { exists, expandHome } from "../../../../shared/lib/util"
-import { activeTheme, hasVersions } from "../../../../shared/services/look/active-theme"
-import { scopeOf } from "../../../../shared/services/look/theme-in-use"
+import { activeTheme, hasVersions } from "../../../../shared/services/look/themes/active-theme"
+import { scopeOf } from "../../../../shared/services/look/themes/theme-in-use"
 import { groupCalled } from "../../../../shared/settings/scopes"
 import { openPopup } from "../../../../shared/services/popups"
 import { settings } from "../../../../shared/settings/options"
 import { goBack } from "../../nav"
 import { SurfaceButtons, SurfaceRows } from "../../rows/SurfaceRows"
+import { PillButton } from "../../rows/buttons"
 import { ChipsRow, ChoiceRow, SwitchRow, TextRow } from "../../rows/controls"
 import { Page, Row, Section } from "../../rows/layout"
 import { ScopeButton } from "../../rows/ScopeButton"
@@ -25,9 +26,7 @@ export function WallpaperScreen() {
             <Section title="Picture" end={(<ScopeButton id="wallpaper" />) as JSX.Element}>
                 <Row title="Current wallpaper" hint={wallpaperName}>
                     <box class="wallpaper-preview" valign={Gtk.Align.CENTER} css={current.get((path) => pictureStyle(thumbnail(path)))} />
-                    <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => openPopup("wallpaper")}>
-                        <label label="Change" />
-                    </button>
+                    <PillButton label="Change" onClicked={() => openPopup("wallpaper")} />
                 </Row>
                 <SwitchRow
                     title="Another wallpaper in dark and light mode"

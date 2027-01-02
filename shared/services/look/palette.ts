@@ -3,9 +3,9 @@ import { execAsync } from "ags/process"
 import GdkPixbuf from "gi://GdkPixbuf"
 import { createState } from "gnim"
 import { applyOverrides, hexToHsl, hslToHex, parseHex } from "../../lib/color"
-import { isPicture } from "../../lib/image"
+import { isPicture } from "../../lib/pictures/image"
 import { settings } from "../../settings/options"
-import { defaults } from "./stylesheet"
+import { defaults } from "./css/stylesheet"
 
 type MatugenColor = Record<"dark" | "light" | "default", { color: string }>
 export type MatugenOutput = { colors: Record<string, MatugenColor> }

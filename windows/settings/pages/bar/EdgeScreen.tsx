@@ -1,5 +1,4 @@
 // Screen of one bar: its shape, sizes and background.
-import { Gtk } from "ags/gtk4"
 import { BARS, Edge, edgeValues } from "../../../../shared/settings/bar"
 import { settings } from "../../../../shared/settings/options"
 import { surfaceInfo } from "../../../../shared/settings/surfaces"
@@ -7,6 +6,7 @@ import { tell } from "../../feedback"
 import { goBack, goOn } from "../../nav"
 import { SurfaceButtons, SurfaceRows } from "../../rows/SurfaceRows"
 import { ScopeButton } from "../../rows/ScopeButton"
+import { PillButton } from "../../rows/buttons"
 import { ChoiceRow, px, SliderRow } from "../../rows/controls"
 import { Disclosure, LinkRow, Page, Row, Section } from "../../rows/layout"
 import { edgeName } from "./items"
@@ -59,9 +59,7 @@ export function EdgeScreen({ edge }: { edge: Edge }) {
             <Section>
                 <LinkRow title="All pictures" hint="Also those next to the bars" icon="image" onClicked={() => goOn("theme/pictures")} />
                 <Row title={`Make the ${edgeName(other).toLowerCase()} look the same`}>
-                    <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => (copy(edge, other), tell(`The ${edgeName(other).toLowerCase()} looks the same now`))}>
-                        <label label="Copy" />
-                    </button>
+                    <PillButton label="Copy" onClicked={() => (copy(edge, other), tell(`The ${edgeName(other).toLowerCase()} looks the same now`))} />
                 </Row>
             </Section>
         </Page>

@@ -1,5 +1,5 @@
 // Tells about mistakes in the files of the shell, which come from editing them by hand.
-import { Mistake, mistakes } from "../../lib/own-file"
+import { Mistake, mistakes } from "../../lib/files/own-file"
 import { notify } from "./notifications"
 
 const MOST = 6

@@ -1,16 +1,17 @@
 // Themes: saving, changing, copying, sharing, adding and updating them, and what has to be allowed first.
 import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
-import { allowed } from "../../shared/lib/allowed"
+import { allowed } from "../../shared/lib/files/allowed"
 import { CONFIG_DIR, exists, HOME, readText, sh, writeText } from "../../shared/lib/util"
-import { activeTheme, FROM_WALLPAPER, themeWithId } from "../../shared/services/look/active-theme"
-import * as css from "../../shared/services/look/custom-css"
-import { READY_THEMES } from "../../shared/services/look/ready-themes"
+import { activeTheme, FROM_WALLPAPER, themeWithId } from "../../shared/services/look/themes/active-theme"
+import * as css from "../../shared/services/look/css/custom-css"
+import { READY_THEMES } from "../../shared/services/look/themes/ready-themes"
 import { setColor } from "../../shared/services/look/theme"
-import * as files from "../../shared/services/look/theme-files"
-import { allowTheme, canEdit, changeTheme, folderThemes, isAllowed, refreshThemes, themeChanges, themeIn } from "../../shared/services/look/theme-folders"
-import { familiesOf } from "../../shared/services/look/theme-fonts"
-import { hasChanges, useTheme } from "../../shared/services/look/theme-in-use"
+import * as sharing from "../../shared/services/look/themes/theme-sharing"
+import * as files from "../../shared/services/look/themes/theme-files"
+import { allowTheme, canEdit, changeTheme, folderThemes, isAllowed, refreshThemes, themeChanges, themeIn } from "../../shared/services/look/themes/theme-folders"
+import { familiesOf } from "../../shared/services/look/themes/theme-fonts"
+import { hasChanges, useTheme } from "../../shared/services/look/themes/theme-in-use"
 import { closePopup } from "../../shared/services/popups"
 import { savedCommands } from "../../shared/settings/commands"
 import { settings } from "../../shared/settings/options"
@@ -215,9 +216,9 @@ area("themes", () => {
         const id = (await own.addStyleTo("themes/My Panda", "Nothing"))!
         const copy = await files.copyTheme("themes/My Panda", "Empty copy")
         ok(copy.css.some((f) => f.endsWith("Nothing.css")), copy.css.join())
-        await files.exportTheme(copy, "/tmp/empty.agstheme", true)
+        await sharing.exportTheme(copy, "/tmp/empty.agstheme", true)
         await files.deleteTheme(copy)
-        const added = await files.addShared(await files.readTheme("/tmp/empty.agstheme"))
+        const added = await sharing.addShared(await sharing.readTheme("/tmp/empty.agstheme"))
         ok(added.css.some((f) => f.endsWith("Nothing.css")), added.css.join())
         await files.deleteTheme(added)
         css.removeStyle(id)
@@ -237,7 +238,7 @@ area("themes", () => {
         await choose("With everything")
         await sleep(300)
         await pickFor("/tmp/shared.agstheme")
-        if (!exists("/tmp/shared.agstheme")) await files.exportTheme(themeIn(place)!, "/tmp/shared.agstheme", true)
+        if (!exists("/tmp/shared.agstheme")) await sharing.exportTheme(themeIn(place)!, "/tmp/shared.agstheme", true)
         const all = json("/tmp/shared.agstheme")
         equal([all.format, all.name], ["ags-shell-theme", "My Panda"])
         const data = JSON.parse(text(all, "theme.json"))
@@ -247,7 +248,7 @@ area("themes", () => {
         has(text(all, "css/01 Paths.css"), "file://~/secret")
         ok(Object.keys(all.files).some((n) => n.startsWith("pictures/")) && !JSON.stringify(all).includes("tester"))
 
-        await files.exportTheme(themeIn(place)!, "/tmp/bare.agstheme", false)
+        await sharing.exportTheme(themeIn(place)!, "/tmp/bare.agstheme", false)
         const bare = json("/tmp/bare.agstheme")
         equal(Object.keys(bare.files), ["theme.json"])
         ok(!/pictures\/|commands/.test(text(bare, "theme.json")))
@@ -270,8 +271,8 @@ area("themes", () => {
             [(all: any) => (all.files["css/a.css"] = 5), "can't have this file"],
             [(all: any) => delete all.files["theme.json"], "damaged"],
             [(all: any) => (all.files = Object.fromEntries(Array.from({ length: 301 }, (_, i) => [`css/${i}.css`, ""]))), "too many files"],
-        ] as const) await fails(() => files.readTheme(bad(edit as never)), why)
-        await fails(() => files.readTheme("/tmp/none.agstheme"), "doesn't exist")
+        ] as const) await fails(() => sharing.readTheme(bad(edit as never)), why)
+        await fails(() => sharing.readTheme("/tmp/none.agstheme"), "doesn't exist")
         own.addFromCommand("none.agstheme")
         await untilTold("Write the whole path")
         own.addFromCommand("/tmp/none.agstheme")
@@ -388,13 +389,13 @@ area("themes", () => {
             writeText(`${to}/theme.json`, JSON.stringify(data), false)
             writeText(`${to}/style.css`, "old", false)
         })
-        ok(files.newerReady(themeIn(place)!))
+        ok(sharing.newerReady(themeIn(place)!))
         goTo("theme")
         await sleep(400)
         press(row("“My Panda” can be updated"), "Update")
         await untilTold("is up to date")
         equal(readText(`${folder(place)}/style.css`)!.trim(), readText(`${SRC}/assets/themes/panda/style.css`)!.trim())
-        equal(files.newerReady(themeIn(place)!), null)
+        equal(sharing.newerReady(themeIn(place)!), null)
         await own.updateCopy(themeIn(place)!)
         has(told(), "nothing to update")
         ok(themeIn(place)!.css.includes("css/01 Paths.css"))

@@ -3,9 +3,10 @@ import { Gtk } from "ags/gtk4"
 import { createComputed, createState, For } from "gnim"
 import { getApps } from "../../../shared/lib/apps"
 import { prettyKeys } from "../../../shared/lib/keys"
-import { keysOf, saveCommand, Shortcut, works } from "../../../shared/services/desktop/shortcuts"
+import { keysOf, saveCommand, Shortcut, works } from "../../../shared/services/desktop/shortcuts/shortcuts"
 import { tell, tellCommand } from "../feedback"
 import { keyRecorder } from "./KeyRecorder"
+import { PillButton } from "./buttons"
 
 type App = { name: string; run: string }
 
@@ -102,12 +103,8 @@ export function CommandForm({ shortcut, more = [], onClose }: Props) {
                 {recorder.button}
                 {recorder.useAnyway}
                 <box hexpand />
-                <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={onClose}>
-                    <label label="Cancel" />
-                </button>
-                <button class="pill-button primary" valign={Gtk.Align.CENTER} onClicked={save}>
-                    <label label="Save" />
-                </button>
+                <PillButton label="Cancel" onClicked={onClose} />
+                <PillButton label="Save" primary onClicked={save} />
             </Line>
             {recorder.notice}
         </box>

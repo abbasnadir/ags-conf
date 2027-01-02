@@ -1,8 +1,8 @@
-// How the login screen looks. It has the options of the lock screen, which shared/services/look/lock-css.ts turns
+// How the login screen looks. It has the options of the lock screen, which shared/services/look/css/lock-css.ts turns
 // into styles. What hyprlock makes of them is in ../config.ts.
 import { Gtk, Gdk } from "ags/gtk4"
 import { Accessor, createComputed, createState, onCleanup } from "gnim"
-import { isPicture, pictureStyle } from "../../../shared/lib/image"
+import { isPicture, pictureStyle } from "../../../shared/lib/pictures/image"
 import { settings } from "../../../shared/settings/options"
 import { Icon } from "../../../shared/ui/Icon"
 import { Clock } from "../Clock"

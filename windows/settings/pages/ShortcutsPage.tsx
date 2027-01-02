@@ -4,7 +4,7 @@ import { Accessor, createComputed, createState, For, With } from "gnim"
 import { runTool } from "../../../shared/lib/tools"
 import { prettyKeys } from "../../../shared/lib/keys"
 import { HYPRLAND_CONFIG } from "../../../shared/lib/util"
-import { bringBack, codeOf, describeKey, HyprKey, hyprKeys, leftovers, submapKeys } from "../../../shared/services/desktop/hyprland-keys"
+import { bringBack, codeOf, describeKey, HyprKey, hyprKeys, leftovers, submapKeys } from "../../../shared/services/desktop/shortcuts/hyprland-keys"
 import {
     deleted,
     Group,
@@ -15,14 +15,15 @@ import {
     resetShortcuts,
     Shortcut,
     shortcuts,
-} from "../../../shared/services/desktop/shortcuts"
-import { askAgain, newShortcuts, otherShortcuts, setSharing, sharing } from "../../../shared/services/desktop/shared-shortcuts"
+} from "../../../shared/services/desktop/shortcuts/shortcuts"
+import { askAgain, newShortcuts, otherShortcuts, setSharing, sharing } from "../../../shared/services/desktop/shortcuts/shared-shortcuts"
 import { closePopup, openPopup } from "../../../shared/services/popups"
 import { Icon } from "../../../shared/ui/Icon"
 import { tell } from "../feedback"
 import { goOn } from "../nav"
 import { CommandForm } from "../rows/CommandForm"
 import ShortcutRow from "../rows/ShortcutRow"
+import { PillButton } from "../rows/buttons"
 import { Block, Disclosure, LinkRow, Page, Row, Section } from "../rows/layout"
 
 /** The command whose form is open: its id, "new", or "" for none */
@@ -96,12 +97,6 @@ function Folded({ group }: { group: Group }) {
     )
 }
 
-const pill = (label: string, onClicked: () => void) => (
-    <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={onClicked}>
-        <label label={label} />
-    </button>
-)
-
 const openFile = (path: string) => {
     closePopup("settings")
     runTool("files", { path })
@@ -116,8 +111,8 @@ function Leftovers() {
                 <For each={leftovers}>
                     {(k: HyprKey) => (
                         <Row title={`Line ${k.line}: ${prettyKeys(k.keys)}`} hint={describeKey(k)}>
-                            {pill("Bring back", () => (bringBack(k), tell(`${prettyKeys(k.keys)} is back`)))}
-                            {pill("Open", () => openFile(k.file))}
+                            <PillButton label="Bring back" onClicked={() => (bringBack(k), tell(`${prettyKeys(k.keys)} is back`))} />
+                            <PillButton label="Open" onClicked={() => openFile(k.file)} />
                         </Row>
                     )}
                 </For>
@@ -134,7 +129,7 @@ function InSubmaps() {
                 <For each={submapKeys}>
                     {(k: HyprKey) => (
                         <Row title={`${k.submap}: ${prettyKeys(k.keys)}`} hint={`${describeKey(k)}\n${codeOf(k)}`}>
-                            {pill("Open", () => openFile(k.file))}
+                            <PillButton label="Open" onClicked={() => openFile(k.file)} />
                         </Row>
                     )}
                 </For>
@@ -156,10 +151,10 @@ function Sharing() {
                 hint="They came from somebody else or another PC. You can look at them before you choose which ones to use."
                 visible={otherShortcuts((o) => o !== null)}
             >
-                {pill("Show", () => {
+                <PillButton label="Show" onClicked={() => {
                     if (!newShortcuts.peek()) askAgain()
                     goOn("system")
-                })}
+                }} />
             </Row>
             <Row
                 title="Share my shortcuts"
@@ -189,7 +184,7 @@ export default function ShortcutsPage() {
                                 <label label={deleted((d) => `${d?.label ?? ""}. Undo`)} ellipsize={2} maxWidthChars={36} />
                             </box>
                         </button>
-                        {pill("Show all at once", () => (closePopup("settings"), openPopup("shortcuts")))}
+                        <PillButton label="Show all at once" onClicked={() => (closePopup("settings"), openPopup("shortcuts"))} />
                     </box>
                 ) as JSX.Element
             }
@@ -220,12 +215,12 @@ export default function ShortcutsPage() {
             <Section>
                 <Disclosure title="hyprland.lua" end={badge(leftovers((l) => (l.length ? `${l.length} switched off` : "")))}>
                     <Row title="Open the file" hint="Your changes on this page never edit this file.">
-                        {pill("Open", () => openFile(HYPRLAND_CONFIG))}
+                        <PillButton label="Open" onClicked={() => openFile(HYPRLAND_CONFIG)} />
                     </Row>
                     <Leftovers />
                     <InSubmaps />
                     <Row title="Undo all changes" hint="You keep your commands and workspaces.">
-                        {pill("Reset", () => (resetShortcuts(), tell("Your changes to shortcuts are undone")))}
+                        <PillButton label="Reset" onClicked={() => (resetShortcuts(), tell("Your changes to shortcuts are undone"))} />
                     </Row>
                 </Disclosure>
             </Section>

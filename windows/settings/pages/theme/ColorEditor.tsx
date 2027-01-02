@@ -1,11 +1,11 @@
 // Changes single colors of the palette.
-import { Gtk } from "ags/gtk4"
 import { createState, createComputed } from "gnim"
 import { ColorRole } from "../../../../shared/lib/color"
 import { palette } from "../../../../shared/services/look/palette"
 import { regenerate, setColor, setSeed, shownOverrides } from "../../../../shared/services/look/theme"
 import { Segmented } from "../../../../shared/ui/Segmented"
 import { ColorPicker } from "../../rows/ColorPicker"
+import { PillButton } from "../../rows/buttons"
 import { Disclosure } from "../../rows/layout"
 import { theme } from "./Themes"
 
@@ -73,9 +73,7 @@ export function ColorEditor() {
                 label={target((t) => HINTS[t] ?? "")}
             />
             <ColorPicker color={color} onPick={commit}>
-                <button class="pill-button" valign={Gtk.Align.CENTER} sensitive={customized} onClicked={reset}>
-                    <label label="Reset" />
-                </button>
+                <PillButton label="Reset" sensitive={customized} onClicked={reset} />
             </ColorPicker>
         </Disclosure>
     )

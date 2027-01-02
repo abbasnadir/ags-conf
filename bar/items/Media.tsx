@@ -1,13 +1,13 @@
 // The song that is playing. Click for the player, middle click to pause, scroll to skip.
 import AstalMpris from "gi://AstalMpris"
 import { With, createBinding, createComputed } from "gnim"
-import { pictureStyle } from "../../shared/lib/image"
+import { pictureStyle } from "../../shared/lib/pictures/image"
 import { oneLine } from "../../shared/lib/outside-text"
 import { activePlayer } from "../../shared/services/desktop/media"
 import { popupOpen, togglePopup } from "../../shared/services/popups"
 import { itemOption } from "../../shared/settings/bar"
 import { Icon } from "../../shared/ui/Icon"
-import { onMiddleClick, onScroll } from "../../shared/ui/gestures"
+import { onMiddleClick, onScroll } from "./gestures"
 
 export function Media() {
     const length = itemOption("media", "length", 36)

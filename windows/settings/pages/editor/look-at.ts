@@ -1,7 +1,7 @@
 // What a part of the shell is called in CSS, and which rules give it its look. GTK doesn't tell where a value comes from, so
 // the rules are compared with the widget here.
 import { Gtk } from "ags/gtk4"
-import { stylesInUse } from "../../../../shared/services/look/custom-css"
+import { stylesInUse } from "../../../../shared/services/look/css/custom-css"
 import { optionsCss, shellCss } from "../../../../shared/services/look/theme"
 import { OTHER_VALUES, reference } from "./docs"
 

@@ -11,26 +11,19 @@ import { tell } from "../feedback"
 import { ColorRow } from "./ColorRow"
 import { ImageRow } from "./ImageRow"
 import { ChoiceRow, percent, px, SliderRow, SwitchRow } from "./controls"
-import { Block, Section, Visible } from "./layout"
+import { Block, Section } from "./layout"
 import { ScopeButton } from "./ScopeButton"
+import { PillButton } from "./buttons"
 
 const isPopup = (id: Surface) => Object.keys(surfaceInfo(id).widgets)[0]?.endsWith(".popup-surface")
-
-function Pill({ label, visible = true, onClicked }: { label: string; visible?: Visible; onClicked: () => void }) {
-    return (
-        <button class="pill-button" valign={Gtk.Align.CENTER} visible={visible} onClicked={onClicked}>
-            <label label={label} />
-        </button>
-    )
-}
 
 /** For the title of the screen: opens the window, and takes back what was changed in the rows below. */
 export function SurfaceButtons({ ids }: { ids: Surface[] }) {
     const [id] = ids
     return (
         <box spacing={6}>
-            <Pill label="Show it" visible={isPopup(id) && id !== "settings" && id !== "wallpaper"} onClicked={() => openPopup(id)} />
-            <Pill
+            <PillButton label="Show it" visible={isPopup(id) && id !== "settings" && id !== "wallpaper"} onClicked={() => openPopup(id)} />
+            <PillButton
                 label="Reset background"
                 visible={createComputed(() => id === "all" || ids.some((s) => isChanged(s)))}
                 onClicked={() => (ids.forEach(resetSurface), tell("The background is back to default"))}

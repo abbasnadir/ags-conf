@@ -2,43 +2,28 @@
 import { Gtk } from "ags/gtk4"
 import Gio from "gi://Gio"
 import { createState } from "gnim"
-import { activeTheme, AnyTheme, checkedLook, folderOfActive, FROM_WALLPAPER, themeWithId, waitsForOk } from "../../../../shared/services/look/active-theme"
-import { addMainStyle, addStyle, addThemeStyle, StyleId, styleName, themeOf, titleOf } from "../../../../shared/services/look/custom-css"
-import {
-    addFile,
-    addShared,
-    copyStyle,
-    copyTheme,
-    deleteTheme,
-    editableFolder,
-    ENDING,
-    exportTheme,
-    olderVersion,
-    readTheme,
-    removeFile,
-    saveChanges,
-    saveTheme,
-    Shared,
-    ThemeError,
-    updateFromReady,
-    updateShared,
-} from "../../../../shared/services/look/theme-files"
+import { activeTheme, AnyTheme, checkedLook, folderOfActive, FROM_WALLPAPER, themeWithId, waitsForOk } from "../../../../shared/services/look/themes/active-theme"
+import { addMainStyle, addStyle, addThemeStyle, StyleId, styleName, themeOf, titleOf } from "../../../../shared/services/look/css/custom-css"
+import { addFile, copyStyle, copyTheme, deleteTheme, editableFolder, removeFile, saveChanges, saveTheme } from "../../../../shared/services/look/themes/theme-files"
 import {
     allowTheme,
     canEdit,
     FolderTheme,
     folderThemes,
     hasAllowedCommands,
+    hasCommands,
     isChanges,
     isHarmless,
     isSameTheme,
     themeIn,
-} from "../../../../shared/services/look/theme-folders"
-import { changesToSave, discardChanges, hasChanges, useForAll, useRest, useCopy, useTheme, whileSaving, withoutStyles } from "../../../../shared/services/look/theme-in-use"
+} from "../../../../shared/services/look/themes/theme-folders"
+import { changesToSave, discardChanges, hasChanges, useForAll, useRest, useCopy, useTheme, whileSaving, withoutStyles } from "../../../../shared/services/look/themes/theme-in-use"
+import { addShared, ENDING, exportTheme, olderVersion, readTheme, Shared, updateFromReady, updateShared } from "../../../../shared/services/look/themes/theme-sharing"
+import { ThemeError } from "../../../../shared/services/look/themes/theme-storage"
 import { settings } from "../../../../shared/settings/options"
 import { GROUPS } from "../../../../shared/settings/scopes"
 import { options, same } from "../../../../shared/settings/store"
-import { localPath } from "../../../../shared/lib/image"
+import { localPath } from "../../../../shared/lib/pictures/image"
 import { expandHome } from "../../../../shared/lib/util"
 import { closePopup, openPopup, popupOpen } from "../../../../shared/services/popups"
 import { tell } from "../../feedback"
@@ -229,7 +214,6 @@ const pathOf = (finish: () => Gio.File | null) => {
 const chooseFile = (title: string, endings: string[]) =>
     choose((dialog, done) => dialog.open(null, null, (_, res) => done(pathOf(() => dialog.open_finish(res)))), title, endings)
 
-const hasCommands = (theme: FolderTheme) => Object.keys(theme.commands ?? {}).length > 0
 const listed = (parts: (string | false)[]) => parts.filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1")
 
 export function shareTheme(theme: FolderTheme) {

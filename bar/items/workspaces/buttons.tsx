@@ -2,14 +2,13 @@
 import { Gtk } from "ags/gtk4"
 import { Accessor, createComputed, With } from "gnim"
 import { dsp, hstate, refOf } from "../../../shared/lib/hyprland"
-import { ellipsize } from "../../../shared/lib/util"
+import { ellipsize, plural } from "../../../shared/lib/util"
 import { shortName, workspaceLook, workspaceTitle } from "../../../shared/services/desktop/workspaces"
 import { settings } from "../../../shared/settings/options"
 import { WorkspaceLook } from "../../../shared/settings/types"
 import { Icon } from "../../../shared/ui/Icon"
 import { Minimap, monitorFor } from "./Minimap"
 
-const plural = (n: number) => `${n} window${n === 1 ? "" : "s"}`
 
 /** Icon if there is one, otherwise the name or number. */
 function Badge({ look, fallback, class: cls }: { look: Accessor<WorkspaceLook>; fallback: Accessor<string>; class: string }) {
@@ -47,7 +46,7 @@ export function WorkspaceButton({ id, monitor, height }: { id: string; monitor: 
     )
     const tooltip = createComputed(() => {
         const title = workspaceTitle(id, look())
-        return count() ? `${title} · ${plural(count())}` : title
+        return count() ? `${title} · ${plural(count(), "window")}` : title
     })
     // Empty, unfocused workspaces collapse to a numbered pill; the rest show a live minimap.
     const expanded = createComputed(() => active() || count() > 0)
@@ -95,7 +94,7 @@ export function SpecialButton({ name, monitor, height }: { name: string; monitor
                 ["workspace", "special", active() ? "active" : "", count() ? "occupied" : "empty"].join(" "),
             )}
             css={colorLine(look)}
-            tooltipText={createComputed(() => `${workspaceTitle(full, look())} · ${plural(count())}`)}
+            tooltipText={createComputed(() => `${workspaceTitle(full, look())} · ${plural(count(), "window")}`)}
             onClicked={() => dsp.toggleSpecial(name)}
         >
             <box>

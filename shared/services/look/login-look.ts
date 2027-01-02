@@ -3,15 +3,15 @@
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { createState } from "gnim"
-import { copyWithoutNotes } from "../../lib/clean-picture"
+import { copyWithoutNotes } from "../../lib/pictures/clean-picture"
 import { hstate, json } from "../../lib/hyprland"
-import { isPicture } from "../../lib/image"
+import { isPicture } from "../../lib/pictures/image"
 import { CACHE_DIR, debounce, exists, HOME, isWritable, SAFE_MODE, sh, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { options } from "../../settings/store"
 import { palette } from "./palette"
 import { shownOverrides } from "./theme"
-import { themeFontFiles } from "./theme-fonts"
+import { themeFontFiles } from "./themes/theme-fonts"
 
 export const LOGIN_SETUP = `${SRC}/system/login/setup.sh`
 const FOLDER = "/var/lib/ags-login/look"

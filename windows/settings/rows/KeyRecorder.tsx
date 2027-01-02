@@ -2,9 +2,10 @@
 import { Gdk, Gtk } from "ags/gtk4"
 import { Accessor, createComputed, createState, onCleanup } from "gnim"
 import { hyprlandName, isEditing, parseKeys, prettyKeys } from "../../../shared/lib/keys"
-import { pauseShortcuts, resumeShortcuts, shortcutUser } from "../../../shared/services/desktop/shortcuts"
+import { pauseShortcuts, resumeShortcuts, shortcutUser } from "../../../shared/services/desktop/shortcuts/shortcuts"
 import { popupOpen } from "../../../shared/services/popups"
 import { tell } from "../feedback"
+import { PillButton } from "./buttons"
 
 const MODIFIERS = /^(Shift|Control|Alt|Meta|Super|Hyper|ISO_Level3|Caps|Num)_?/
 const TIMEOUT = 8000
@@ -104,9 +105,7 @@ export function keyRecorder({ keys: keysNow, mine = "", onKeys }: { keys: Access
             <label class="error-text" label={notice} visible={notice((n) => n !== "")} halign={Gtk.Align.START} xalign={0} wrap />
         ) as JSX.Element,
         useAnyway: (
-            <button class="pill-button" valign={Gtk.Align.CENTER} visible={conflict((c) => c !== null)} onClicked={() => accept(conflict.peek()!)}>
-                <label label="Use anyway" />
-            </button>
+            <PillButton label="Use anyway" visible={conflict((c) => c !== null)} onClicked={() => accept(conflict.peek()!)} />
         ) as JSX.Element,
         button: (
             <button

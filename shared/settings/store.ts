@@ -3,16 +3,16 @@
 //
 // All of the configuration is in that folder. Deleting it while the shell is stopped brings every default back.
 //
-// A theme can lie above these values, see shared/services/look/theme-in-use.ts. What is in settings.json is then for all themes.
+// A theme can lie above these values, see shared/services/look/themes/theme-in-use.ts. What is in settings.json is then for all themes.
 //
 // What the user would miss then has a file of its own in ~/.local/state/ags-shell, such as shortcuts.json. It is never
 // shared, so nothing in there has to ask.
 import { Accessor, createState, createComputed } from "gnim"
-import { allow, allowed, IS_LOGIN } from "../lib/allowed"
+import { allow, allowed, IS_LOGIN } from "../lib/files/allowed"
 import { Check, like } from "../lib/check"
-import { addMistake, leftOut, parseJson, readOwn, writeOwn } from "../lib/own-file"
-import { shortPath } from "../lib/pictures"
-import { linkAnswers, readShared, sharedPath, writeShared } from "../lib/shared-folder"
+import { addMistake, leftOut, parseJson, readOwn, writeOwn } from "../lib/files/own-file"
+import { shortPath } from "../lib/pictures/pictures"
+import { linkAnswers, readShared, sharedPath, writeShared } from "../lib/files/shared-folder"
 import { debounce, exists, STATE_DIR, writeText } from "../lib/util"
 import { notify } from "../services/desktop/notifications"
 import { ASKS, LOCKING } from "./ask"
@@ -75,7 +75,7 @@ const readAgain: (() => void)[] = []
 const values = new Map<string, unknown>()
 
 /** What the theme in use says about an option. `usual` is the value for all themes. */
-export interface Layer {
+interface Layer {
     /** Undefined when it says nothing */
     read(key: string, usual: unknown): unknown
     /** Takes a new value. Returns what is for all themes then, undefined when that stays. */

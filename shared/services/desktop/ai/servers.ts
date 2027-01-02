@@ -1,9 +1,9 @@
 // Which server may get your chats and the API key of a service.
 //
 // The address is in ai.json, which can also be a copy from somewhere else. So another server than the usual one gets nothing
-// until you allow it in the chat, see shared/lib/allowed.ts.
+// until you allow it in the chat, see shared/lib/files/allowed.ts.
 import Soup from "gi://Soup?version=3.0"
-import { allow, allowed } from "../../../lib/allowed"
+import { allow, allowed } from "../../../lib/files/allowed"
 import { DEFAULT_URLS } from "./providers"
 
 type ServiceWithAddress = keyof typeof DEFAULT_URLS

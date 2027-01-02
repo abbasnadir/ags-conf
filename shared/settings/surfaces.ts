@@ -1,12 +1,12 @@
 // Parts of the shell whose background can be changed, and the options of each. What they turn into is in
-// shared/services/look/surface-css.ts.
+// shared/services/look/css/surface-css.ts.
 import { createComputed } from "gnim"
 import { BARS } from "./bar"
 import { settings } from "./options"
 import { field, Option } from "./store"
 import { Surface, SurfaceLook } from "./types"
 
-export type SurfaceInfo = {
+type SurfaceInfo = {
     id: Surface
     label: string
     icon: string

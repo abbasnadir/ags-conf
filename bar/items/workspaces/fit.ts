@@ -22,7 +22,7 @@ function buttonWidth(id: string, height: number, ratio: number, empty: boolean) 
     return Math.max(24, Math.min(label.length, 14) * 7 + (icon ? 21 : 0)) + 6 + GAP
 }
 
-export type Fitting = { first: string[]; second: string[]; menu: string[] }
+type Fitting = { first: string[]; second: string[]; menu: string[] }
 
 /**
  * Splits workspaces into one row, or two with half the height, and the menu. The ones that come first in

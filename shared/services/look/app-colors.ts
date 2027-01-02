@@ -5,7 +5,7 @@ import { parseHex } from "../../lib/color"
 import { setConfig } from "../../lib/hyprland"
 import { debounce, exists, sh, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
-import { writeColors } from "../desktop/hyprland-file"
+import { writeColors } from "../desktop/shortcuts/hyprland-file"
 
 const KITTY = `${GLib.get_user_config_dir()}/kitty`
 

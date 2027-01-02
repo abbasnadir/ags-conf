@@ -3,8 +3,8 @@ import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { createState } from "gnim"
 import { hstate, json } from "../../shared/lib/hyprland"
-import { CACHE_DIR, debounce, ensureDir, exists, sh } from "../../shared/lib/util"
-import { fontVariables } from "../../shared/services/look/theme-fonts"
+import { CACHE_DIR, debounce, ensureDir, exists, sh, wait } from "../../shared/lib/util"
+import { fontVariables } from "../../shared/services/look/themes/theme-fonts"
 import { settings } from "../../shared/settings/options"
 import { CONFIG, isOutdated, writeConfig, writePlainConfig } from "./config"
 
@@ -37,7 +37,6 @@ export const previewActive = () => previewing
 /** It was ended to start again. */
 let replacing = false
 
-const wait = (ms: number) => new Promise<void>((resolve) => void setTimeout(resolve, ms))
 const askLocked = async () => (await json<{ locked?: boolean }>("locked"))?.locked
 const isLocked = async () => (await askLocked()) === true
 /** Not the opposite: Hyprland may also not answer. */

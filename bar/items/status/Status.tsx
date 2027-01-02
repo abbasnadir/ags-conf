@@ -14,7 +14,7 @@ import { preset } from "../../../shared/services/power/presets"
 import { itemOption } from "../../../shared/settings/bar"
 import { settings } from "../../../shared/settings/options"
 import { Icon } from "../../../shared/ui/Icon"
-import { onScroll } from "../../../shared/ui/gestures"
+import { onScroll } from "../gestures"
 import { Battery } from "./Battery"
 
 const PROFILE_ICONS: Record<string, string> = { "performance": "bolt", "power-saver": "eco" }

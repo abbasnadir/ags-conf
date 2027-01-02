@@ -1,7 +1,7 @@
 // Customize > Bar. Its screens: each bar, each item, all items together and the battery.
 import { Gtk } from "ags/gtk4"
 import { batteryPresent } from "../../../../shared/services/devices/battery"
-import { Edge, hasBar, MODULE_INFO, MODULES, slotModules } from "../../../../shared/settings/bar"
+import { Edge, hasBar, MODULES, slotModules } from "../../../../shared/settings/bar"
 import { BAR_LAYOUTS, BAR_SLOTS, BarModule } from "../../../../shared/settings/bar-layouts"
 import { Icon } from "../../../../shared/ui/Icon"
 import { goBack, goTo } from "../../nav"

@@ -1,14 +1,14 @@
 // Tells about things from ~/.config/ags-shell that wait for your OK in Customize > System.
 import { createComputed } from "gnim"
-import { allowed } from "../../lib/allowed"
-import { foundLinks } from "../../lib/shared-folder"
+import { allowed } from "../../lib/files/allowed"
+import { foundLinks } from "../../lib/files/shared-folder"
 import { debounce } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { waiting } from "../../settings/store"
-import { folderOfActive, waitsForOk } from "../look/active-theme"
-import { titleOf } from "../look/custom-css"
+import { folderOfActive, waitsForOk } from "../look/themes/active-theme"
+import { titleOf } from "../look/css/custom-css"
 import { notify } from "./notifications"
-import { newShortcuts } from "./shared-shortcuts"
+import { newShortcuts } from "./shortcuts/shared-shortcuts"
 
 const count = createComputed(
     () => Object.keys(foundLinks()).length + Object.keys(waiting()).length + (newShortcuts() ? 1 : 0),

@@ -3,12 +3,13 @@
 import { Gtk } from "ags/gtk4"
 import { Accessor, createComputed, createState } from "gnim"
 import { prettyKeys } from "../../../shared/lib/keys"
-import { deleteShortcut, keysOf, replacedBy, runs, setKeys, Shortcut, twins, useInstead, works } from "../../../shared/services/desktop/shortcuts"
+import { deleteShortcut, keysOf, replacedBy, runs, setKeys, Shortcut, twins, useInstead, works } from "../../../shared/services/desktop/shortcuts/shortcuts"
 import { animated } from "../../../shared/settings/animations"
 import { Icon } from "../../../shared/ui/Icon"
 import { tell } from "../feedback"
 import { goOn } from "../nav"
 import { keyRecorder } from "./KeyRecorder"
+import { PillButton } from "./buttons"
 
 type Props = {
     /** may change, e.g. with the workspace on the page */
@@ -125,9 +126,7 @@ export default function ShortcutRow({ shortcut, more = [], title, onEdit }: Prop
                             focusable={false}
                         />
                         {shortcut().tool && (
-                            <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => goOn("system")}>
-                                <label label="Change the program" />
-                            </button>
+                            <PillButton label="Change the program" onClicked={() => goOn("system")} />
                         )}
                     </box>
                 </revealer>

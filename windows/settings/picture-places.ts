@@ -1,5 +1,5 @@
 // Says in plain words where the CSS of a theme draws a picture, such as "Clock" for .clock:hover.
-import { themePictures } from "../../shared/services/look/custom-css"
+import { themePictures } from "../../shared/services/look/css/custom-css"
 import { MODULE_INFO } from "../../shared/settings/bar"
 import { BarModule } from "../../shared/settings/bar-layouts"
 import { settings } from "../../shared/settings/options"
@@ -8,7 +8,7 @@ import { Surface } from "../../shared/settings/types"
 import { reference } from "./pages/editor/docs"
 
 /** `surface` is there when Customize has a background for the same part. */
-export type Place = { label: string; surface?: Surface }
+type Place = { label: string; surface?: Surface }
 
 const withoutStates = (selector: string) => selector.replace(/:not\([^)]*\)|:[\w-]+(\([^)]*\))?|\.active\b/g, "").trim()
 const surfaces = new Map(SURFACES.flatMap(({ id, label, widgets }) => Object.keys(widgets).map((s): [string, Place] => [withoutStates(s), { label, surface: id }])))

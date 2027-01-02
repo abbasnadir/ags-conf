@@ -1,6 +1,7 @@
 // What websites may use. Everything is asked first or denied.
 import { createState } from "gnim"
 import { WebKitNS, WebView } from "./webkit"
+import { siteOf } from "./config"
 
 interface Question {
     site: string
@@ -12,8 +13,6 @@ const [questions, setQuestions] = createState<Question[]>([])
 export { questions }
 /** Answers by site and permission, until the shell restarts */
 const answers = new Map<string, boolean>()
-
-const siteOf = (url: string) => url.match(/^https?:\/\/[^/?#]+/i)?.[0].toLowerCase() ?? ""
 
 /** What a page wants, or null for things no chat needs. */
 function describeRequest(W: WebKitNS, request: InstanceType<WebKitNS["PermissionRequest"]>): string | null {

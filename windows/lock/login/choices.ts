@@ -1,6 +1,6 @@
 // Who can log in, and what they chose the last time.
 import GLib from "gi://GLib"
-import { isPicture } from "../../../shared/lib/image"
+import { isPicture } from "../../../shared/lib/pictures/image"
 import { readText, sh, writeText } from "../../../shared/lib/util"
 import { systemFace } from "../user"
 
@@ -24,7 +24,7 @@ export async function findUsers(): Promise<User[]> {
 const LAST = `${GLib.get_home_dir()}/last.json`
 
 /** The last user, and the last desktop of each user */
-export type Last = { user?: string; desktops?: Record<string, string> }
+type Last = { user?: string; desktops?: Record<string, string> }
 
 export function readLast(): Last {
     try {

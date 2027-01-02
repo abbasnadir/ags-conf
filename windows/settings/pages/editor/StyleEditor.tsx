@@ -1,8 +1,8 @@
 // Text editor for one style.
 import { Gtk } from "ags/gtk4"
 import { createState, onCleanup, createComputed, For } from "gnim"
-import { downloadAll, siteOf, WebFile, webFileChanges, webFileProblems, webFileSize } from "../../../../shared/lib/web-files"
-import { timeout } from "../../../../shared/lib/util"
+import { downloadAll, siteOf, WebFile, webFileChanges, webFileProblems, webFileSize } from "../../../../shared/lib/css/web-files"
+import { plural, timeout } from "../../../../shared/lib/util"
 import {
     allWebFiles,
     isEditable,
@@ -17,16 +17,17 @@ import {
     themeOf,
     titleOf,
     unusedWebFiles,
-} from "../../../../shared/services/look/custom-css"
-import { picturesOf, READY_THEMES } from "../../../../shared/services/look/ready-themes"
-import { folderThemes, isChanges, STYLE, themeChanges } from "../../../../shared/services/look/theme-folders"
-import { allowed } from "../../../../shared/lib/allowed"
+} from "../../../../shared/services/look/css/custom-css"
+import { picturesOf, READY_THEMES } from "../../../../shared/services/look/themes/ready-themes"
+import { folderThemes, isChanges, STYLE, themeChanges } from "../../../../shared/services/look/themes/theme-folders"
+import { allowed } from "../../../../shared/lib/files/allowed"
 import { settings } from "../../../../shared/settings/options"
 import { Flow } from "../../../../shared/ui/Flow"
 import { Icon } from "../../../../shared/ui/Icon"
 import { tell } from "../../feedback"
 import { goBack } from "../../nav"
 import { choosePicture } from "../../rows/ImageRow"
+import { PillButton } from "../../rows/buttons"
 import { Block, Page, Row, Section } from "../../rows/layout"
 import { addThemePicture, changeMainStyle } from "../theme/own-themes"
 import { ExamplesRow } from "./Examples"
@@ -76,11 +77,10 @@ const sizeOf = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.rou
 
 /** For the files of addresses that were changed or deleted */
 export function UnusedFiles() {
-    const count = (n: number) => (n === 1 ? "1 file" : `${n} files`)
     return (
         <Row
             title="Files that you no longer use"
-            hint={unusedWebFiles(({ names, size }) => `${count(names.length)}, ${sizeOf(size)}. The shell deletes files that no style uses the next time it starts.`)}
+            hint={unusedWebFiles(({ names, size }) => `${plural(names.length, "file")}, ${sizeOf(size)}. The shell deletes files that no style uses the next time it starts.`)}
             visible={unusedWebFiles(({ names }) => names.length > 0)}
         >
             <button
@@ -89,7 +89,7 @@ export function UnusedFiles() {
                 onClicked={() => {
                     const { length } = unusedWebFiles.peek().names
                     deleteUnused()
-                    tell(`${count(length)} deleted`)
+                    tell(`${plural(length, "file")} deleted`)
                 }}
             >
                 <label label="Delete" />
@@ -141,9 +141,7 @@ function FromWeb({ id }: { id: StyleId }) {
                 </For>
             </box>
             <Row title="You haven't downloaded all files yet" visible={waits((w) => w.length > 0)}>
-                <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => askForWeb(id)}>
-                    <label label="Show files" />
-                </button>
+                <PillButton label="Show files" onClicked={() => askForWeb(id)} />
             </Row>
             <UnusedFiles />
         </Section>
@@ -309,9 +307,7 @@ export function StyleEditor({ id }: { id: StyleId }) {
             </box>
             <Section visible={ready}>
                 <Row title="This style comes with the shell" hint="The theme can use your own version instead. Delete your version to get this one back.">
-                    <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => void changeMainStyle(styleName(id))}>
-                        <label label="Make my own version" />
-                    </button>
+                    <PillButton label="Make my own version" onClicked={() => void changeMainStyle(styleName(id))} />
                 </Row>
             </Section>
             <Section title="Style" hint={editable((e) => (e ? "Your changes are saved while you type." : "You can only look at this style."))}>

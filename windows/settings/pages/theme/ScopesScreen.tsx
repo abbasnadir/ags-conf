@@ -1,7 +1,7 @@
 // Customize > Themes > What changes with the theme.
 import { Gtk } from "ags/gtk4"
 import { createComputed } from "gnim"
-import { scopeOf, setScope } from "../../../../shared/services/look/theme-in-use"
+import { scopeOf, setScope } from "../../../../shared/services/look/themes/theme-in-use"
 import { Group, GROUPS } from "../../../../shared/settings/scopes"
 import { Segmented } from "../../../../shared/ui/Segmented"
 import { goBack } from "../../nav"

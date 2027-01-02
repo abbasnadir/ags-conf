@@ -1,7 +1,7 @@
 // Saves the chats, one file for each. They are only on this PC, and never in ~/.config/ags-shell.
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
-import { addMistake } from "../../../lib/own-file"
+import { addMistake } from "../../../lib/files/own-file"
 import { debounce, exists, privateDir, readText, STATE_DIR, writeText } from "../../../lib/util"
 
 export interface ChatMessage {
@@ -22,7 +22,6 @@ export interface SavedChat {
     title: string
     /** unix seconds */
     updated: number
-    count: number
 }
 
 const DIR = `${STATE_DIR}/ai-chats`
@@ -80,7 +79,7 @@ export function listChats(): SavedChat[] {
             if (!id) continue
             const { messages, updated } = read(fileOf(id))
             const title = messages.find((m) => m.role === "user")?.content.replace(/\s+/g, " ").trim()
-            if (title) chats.push({ id, title, updated, count: messages.length })
+            if (title) chats.push({ id, title, updated })
         }
     } catch {
         // no chats yet

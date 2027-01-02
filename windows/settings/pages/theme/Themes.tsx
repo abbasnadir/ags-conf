@@ -1,15 +1,16 @@
 // Ready-made themes and your own.
 import { Gtk } from "ags/gtk4"
 import { createComputed, createState, For } from "gnim"
-import { allowed } from "../../../../shared/lib/allowed"
+import { allowed } from "../../../../shared/lib/files/allowed"
 import { ColorOverrides } from "../../../../shared/lib/color"
-import { pictureStyle, thumbnail } from "../../../../shared/lib/image"
-import { activeTheme, COLORS, FROM_WALLPAPER, Mode, themeLook, themeWithId, WALLPAPER } from "../../../../shared/services/look/active-theme"
-import { READY_THEMES } from "../../../../shared/services/look/ready-themes"
-import { hasOwnStyles } from "../../../../shared/services/look/custom-css"
-import { itemCommands, newerReady } from "../../../../shared/services/look/theme-files"
-import { folderThemes, pictureStates, refreshThemes, themeChanges, themeIn } from "../../../../shared/services/look/theme-folders"
+import { pictureStyle, thumbnail } from "../../../../shared/lib/pictures/image"
+import { activeTheme, COLORS, FROM_WALLPAPER, Mode, themeLook, themeWithId, WALLPAPER } from "../../../../shared/services/look/themes/active-theme"
+import { READY_THEMES } from "../../../../shared/services/look/themes/ready-themes"
+import { hasOwnStyles } from "../../../../shared/services/look/css/custom-css"
+import { itemCommands } from "../../../../shared/services/look/themes/theme-files"
+import { folderThemes, pictureStates, refreshThemes, themeChanges, themeIn } from "../../../../shared/services/look/themes/theme-folders"
 import { setMode } from "../../../../shared/services/look/theme"
+import { newerReady } from "../../../../shared/services/look/themes/theme-sharing"
 import { popupOpen } from "../../../../shared/services/popups"
 import { savedCommands } from "../../../../shared/settings/commands"
 import { settings } from "../../../../shared/settings/options"
@@ -17,6 +18,7 @@ import { Look } from "../../../../shared/settings/types"
 import { Flow } from "../../../../shared/ui/Flow"
 import { Icon } from "../../../../shared/ui/Icon"
 import { Segmented } from "../../../../shared/ui/Segmented"
+import { PillButton } from "../../rows/buttons"
 import { Block, Row, Section } from "../../rows/layout"
 import { addTheme, editTheme, pickTheme, removeTheme, saveCurrent, shareTheme, updateCopy } from "./own-themes"
 
@@ -121,9 +123,7 @@ function UpdateRow({ place }: { place: string }) {
     const ready = theme && newerReady(theme)
     return (
         <Row title={`“${theme?.name}” can be updated`} hint={`“${ready?.name}” has changed since you copied it. What you changed yourself stays.`}>
-            <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => theme && void updateCopy(theme)}>
-                <label label="Update" />
-            </button>
+            <PillButton label="Update" onClicked={() => theme && void updateCopy(theme)} />
         </Row>
     )
 }
@@ -148,15 +148,11 @@ export function YourThemes() {
                 <For each={outdated}>{(place: string) => <UpdateRow place={place} />}</For>
             </box>
             <Row title="Add a theme" hint="The shell asks you before it uses pictures, styles, fonts or commands from somebody else.">
-                <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => void addTheme()}>
-                    <label label="Choose a file…" />
-                </button>
+                <PillButton label="Choose a file…" onClicked={() => void addTheme()} />
             </Row>
             <Row title="Save the current look as a new theme" hint="The new theme gets a copy of everything that you see now, also of pictures, fonts and CSS.">
                 <entry widthChars={20} valign={Gtk.Align.CENTER} placeholderText="Name" $={(self) => (entry = self)} onActivate={save} />
-                <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={save}>
-                    <label label="Save" />
-                </button>
+                <PillButton label="Save" onClicked={save} />
             </Row>
             <Row
                 title="Save your CSS for all themes too"

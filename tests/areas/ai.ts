@@ -1,6 +1,6 @@
 // The AI chat: what is sent and read, where keys and chats are kept, and its window.
 import { Gdk, Gtk } from "ags/gtk4"
-import { allowed } from "../../shared/lib/allowed"
+import { allowed } from "../../shared/lib/files/allowed"
 import { STATE_DIR, exists, readText, writeText } from "../../shared/lib/util"
 import * as history from "../../shared/services/desktop/ai/history"
 import { getApiKey, setApiKey } from "../../shared/services/desktop/ai/keys"
@@ -157,7 +157,7 @@ area("ai", () => {
         const id = history.newChatId()
         history.saveChat(id, [{ role: "user", content: "First\n question" }, { role: "assistant", content: "Yes", thoughts: "hm", thoughtMs: 5 }])
         history.saveChat("other-1", [{ role: "user", content: "Second" }])
-        equal(history.listChats().map((c) => [c.title, c.count]).sort(), [["First question", 2], ["Second", 1]])
+        equal(history.listChats().map((c) => c.title).sort(), ["First question", "Second"])
         equal(history.loadChat(id)[1].thoughts, "hm")
         equal(history.loadChat("../../etc/passwd"), [])
         history.deleteChat("other-1")

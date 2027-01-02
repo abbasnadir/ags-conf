@@ -1,16 +1,17 @@
 // Pictures in the bars, windows and other parts: those picked as a background in Customize, and those that the CSS of the theme draws.
 import { Gtk } from "ags/gtk4"
 import { createComputed, For } from "gnim"
-import { themePictures } from "../../../../../shared/services/look/custom-css"
+import { themePictures } from "../../../../../shared/services/look/css/custom-css"
 import { settings } from "../../../../../shared/settings/options"
 import { changedKeys, SURFACES, surfaceInfo, surfaceOptions } from "../../../../../shared/settings/surfaces"
 import { Surface } from "../../../../../shared/settings/types"
 import { offer } from "../../../Offer"
 import { placeOf } from "../../../picture-places"
 import { choosePicture, ImageOptions } from "../../../rows/ImageRow"
+import { PillButton } from "../../../rows/buttons"
 import { Disclosure, Row, Section } from "../../../rows/layout"
 import { ScopeButton } from "../../../rows/ScopeButton"
-import { Buttons, Deleted, FileName, Pill, Preview } from "./parts"
+import { Buttons, Deleted, FileName, Preview } from "./parts"
 
 const { swapped, surfaces } = settings.theme
 
@@ -94,7 +95,7 @@ export function Backgrounds() {
                 </For>
             </box>
             <Row title="Add a picture">
-                <Pill label="Choose where…" onClicked={add} />
+                <PillButton label="Choose where…" onClicked={add} />
             </Row>
         </Section>
     )

@@ -1,10 +1,11 @@
 // Fields for a new task.
 import { Gtk } from "ags/gtk4"
 import { createState, onCleanup } from "gnim"
+import { localNow } from "../../shared/lib/util"
 import { addTask, isoDate, isPast, parseDate, parseTime } from "../../shared/services/desktop/tasks"
 import { Repeat } from "../../shared/settings/types"
 import { Icon } from "../../shared/ui/Icon"
-import { localNow, selected } from "./dates"
+import { selected } from "./dates"
 
 const REPEATS: Repeat[] = ["", "daily", "weekly", "monthly"]
 

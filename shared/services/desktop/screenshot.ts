@@ -1,12 +1,12 @@
 // Screenshots and the color picker.
 import GLib from "gi://GLib"
 import { runTool } from "../../lib/tools"
-import { exists, PICTURES, sh } from "../../lib/util"
+import { exists, localNow, PICTURES, sh } from "../../lib/util"
 
 export function screenshot(mode: "region" | "screen" = "region") {
     const dir = `${PICTURES}/Screenshots`
     GLib.mkdir_with_parents(dir, 0o755)
-    const output = `${dir}/${GLib.DateTime.new_now_local().format("%Y-%m-%d_%H-%M-%S")}.png`
+    const output = `${dir}/${localNow().format("%Y-%m-%d_%H-%M-%S")}.png`
     const file = `${GLib.get_user_runtime_dir()}/ags-screenshot.png`
     // small delay so the popup that triggered this is gone before the capture
     GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {

@@ -1,6 +1,6 @@
 // Color math, and the fine-tuning of generated palettes.
 
-export type Hsl = { h: number; s: number; l: number }
+type Hsl = { h: number; s: number; l: number }
 export type Hsv = { h: number; s: number; v: number }
 
 /** Accepts "#rgb", "rrggbb" and "#rrggbb"; returns null for anything else. */

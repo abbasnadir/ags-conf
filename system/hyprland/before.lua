@@ -256,7 +256,7 @@ local function encode(value, depth)
 	end) .. '"'
 end
 
--- Used by shared/services/desktop/shortcuts.ts, hyprland-keys.ts and shared/services/power/buttons.ts
+-- Used by shared/services/desktop/shortcuts/shortcuts.ts, hyprland-keys.ts and shared/services/power/buttons.ts
 ags_keys = {
 	-- For the lid and the power button, which are set on the Power page and aren't in the list
 	bind = raw_bind,

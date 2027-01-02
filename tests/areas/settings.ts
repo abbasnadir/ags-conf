@@ -1,5 +1,5 @@
 // settings.json: what gets in, what has to ask, and what a theme changes.
-import { allow } from "../../shared/lib/allowed"
+import { allow } from "../../shared/lib/files/allowed"
 import { CONFIG_DIR, readText, STATE_DIR } from "../../shared/lib/util"
 import { animated, lockCurve } from "../../shared/settings/animations"
 import { ASKS } from "../../shared/settings/ask"

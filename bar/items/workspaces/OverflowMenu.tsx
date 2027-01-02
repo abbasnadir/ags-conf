@@ -2,7 +2,7 @@
 import { Gtk } from "ags/gtk4"
 import { Accessor, createComputed, createState, For } from "gnim"
 import { dsp, hstate, refOf } from "../../../shared/lib/hyprland"
-import { ellipsize } from "../../../shared/lib/util"
+import { ellipsize, plural } from "../../../shared/lib/util"
 import { workspaceLook, workspaceTitle } from "../../../shared/services/desktop/workspaces"
 import { Edge } from "../../../shared/settings/bar"
 import { Icon } from "../../../shared/ui/Icon"
@@ -16,7 +16,7 @@ export function OverflowMenu({ ids, monitor, edge }: { ids: Accessor<string[]>; 
         <menubutton
             class="workspace-more"
             visible={ids((i) => i.length > 0)}
-            tooltipText={ids((i) => `${i.length} more workspace${i.length === 1 ? "" : "s"}`)}
+            tooltipText={ids((i) => plural(i.length, "more workspace"))}
             direction={edge === "top" ? Gtk.ArrowType.DOWN : Gtk.ArrowType.UP}
             $={(self) => (menu = self)}
         >

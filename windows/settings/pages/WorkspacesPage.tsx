@@ -3,7 +3,7 @@ import { Gtk } from "ags/gtk4"
 import { createComputed, For } from "gnim"
 import { hstate } from "../../../shared/lib/hyprland"
 import { prettyKeys } from "../../../shared/lib/keys"
-import { keysOf, shortcuts, workspaceShortcut, workspacesWithKeys } from "../../../shared/services/desktop/shortcuts"
+import { keysOf, shortcuts, workspaceShortcut, workspacesWithKeys } from "../../../shared/services/desktop/shortcuts/shortcuts"
 import {
     addSpecial,
     lookField,
@@ -25,6 +25,7 @@ import { detailOf, goBack, goOn, goTo } from "../nav"
 import { ColorRow } from "../rows/ColorRow"
 import { IconRow } from "../rows/IconRow"
 import ShortcutRow from "../rows/ShortcutRow"
+import { PillButton } from "../rows/buttons"
 import { ChoiceRow, TextRow } from "../rows/controls"
 import { draggable, dropList, moved } from "../rows/drag"
 import { Block, LinkRow, Page, Section } from "../rows/layout"
@@ -100,9 +101,7 @@ function FoundRow({ id }: { id: string }) {
                 <label class="hint" label="From your hyprland.lua" halign={Gtk.Align.START} />
             </box>
             <label class="row-value" label={keys} />
-            <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => showSpecial(id)}>
-                <label label="Show in the bar" />
-            </button>
+            <PillButton label="Show in the bar" onClicked={() => showSpecial(id)} />
         </box>
     )
 }

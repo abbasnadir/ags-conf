@@ -1,6 +1,6 @@
 // How the time and date are written. Used by the clock in the bar, and everything else that shows a time.
-import GLib from "gi://GLib"
 import { itemOption } from "./bar"
+import { localNow } from "../lib/util"
 
 export const clock = {
     /** see the "Clock" options in windows/settings/pages/bar/ItemOptions.tsx */
@@ -13,7 +13,7 @@ export const clock = {
 }
 
 /** The current time in a strftime format, null when it isn't a valid one. */
-export const formatNow = (format: string) => GLib.DateTime.new_now_local().format(format)?.trim() ?? null
+export const formatNow = (format: string) => localNow().format(format)?.trim() ?? null
 
 /** Hours and minutes, with AM and PM when the clock has them too. */
 export const shortTime = () => (/%(-?[Il]|[rpP])/.test(clock.time.peek()) ? "%-I:%M %p" : "%H:%M")

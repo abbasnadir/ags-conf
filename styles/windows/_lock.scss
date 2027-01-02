@@ -133,7 +133,7 @@ window.lock-window {
     }
 }
 
-// The round corners and what happens under the mouse come from shared/services/look/lock-css.ts.
+// The round corners and what happens under the mouse come from shared/services/look/css/lock-css.ts.
 // The button itself never changes, so that it stays under the mouse and doesn't push the others.
 .lock-power {
     @include reset-button;

@@ -1,12 +1,11 @@
 // Which month is shown, which day is picked, and the days on screen.
 import GLib from "gi://GLib"
 import { createState, createComputed } from "gnim"
-import { sh } from "../../shared/lib/util"
+import { localNow, sh } from "../../shared/lib/util"
 import { isoDate, parseDate } from "../../shared/services/desktop/tasks"
 import { whileOpen } from "../../shared/services/popups"
 import { settings } from "../../shared/settings/options"
 
-export const localNow = () => GLib.DateTime.new_now_local()
 const [today, setToday] = createState(isoDate(localNow()))
 export { today }
 /** First day of the month on screen */

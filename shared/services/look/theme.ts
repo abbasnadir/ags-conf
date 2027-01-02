@@ -1,17 +1,17 @@
 // Puts palette, stylesheet and settings together and applies them.
 import { Gtk, Gdk } from "ags/gtk4"
 import { createComputed } from "gnim"
-import { IS_LOGIN } from "../../lib/allowed"
+import { IS_LOGIN } from "../../lib/files/allowed"
 import { applyOverrides, ColorOverrides, ColorRole, contrast, hexToHsl, refine } from "../../lib/color"
 import { currentTool } from "../../lib/tools"
 import { CACHE_DIR, clamp, debounce, ensureDir, exists, readText, sh, writeText } from "../../lib/util"
 import { settings } from "../../settings/options"
 import { setGtkMode, setGtkTextSize, writeAppColors } from "./app-colors"
-import { addedFonts, USUAL_WEIGHT } from "./fonts"
-import { hasStyle } from "./active-theme"
+import { addedFonts, USUAL_WEIGHT } from "./fonts/fonts"
+import { hasStyle } from "./themes/active-theme"
 import { decorCss } from "./decor"
-import { itemCss } from "./item-css"
-import { lockCss } from "./lock-css"
+import { itemCss } from "./css/item-css"
+import { lockCss } from "./css/lock-css"
 import {
     averageColor,
     MatugenOutput,
@@ -21,9 +21,9 @@ import {
     setPalette,
     simplePalette,
 } from "./palette"
-import { colorsFor } from "./ready-themes"
-import { baseCss, defaults, loadStylesheet, setCssVars, styleVars } from "./stylesheet"
-import { cornerCss, surfaceCss } from "./surface-css"
+import { colorsFor } from "./themes/ready-themes"
+import { baseCss, defaults, loadStylesheet, setCssVars, styleVars } from "./css/stylesheet"
+import { cornerCss, surfaceCss } from "./css/surface-css"
 
 const PALETTE_JSON = `${CACHE_DIR}/palette.json`
 

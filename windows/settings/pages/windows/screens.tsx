@@ -9,6 +9,7 @@ import { surfaceInfo } from "../../../../shared/settings/surfaces"
 import { Surface } from "../../../../shared/settings/types"
 import { goBack } from "../../nav"
 import { SurfaceButtons, SurfaceRows } from "../../rows/SurfaceRows"
+import { PillButton } from "../../rows/buttons"
 import { ChipsRow, ChoiceRow, percent, px, seconds, SliderRow } from "../../rows/controls"
 import { Block, Page, Row, Section } from "../../rows/layout"
 import { OrderRows } from "../../rows/lists"
@@ -118,9 +119,7 @@ function PowerMenu() {
                 <OrderRows option={settings.power.menu} parts={POWER_ACTIONS.filter((a) => a.id !== "hibernate" || canHibernate)} />
             </Block>
             <Row title="See how it looks">
-                <button class="pill-button" valign={Gtk.Align.CENTER} onClicked={() => openPopup("session")}>
-                    <label label="Open" />
-                </button>
+                <PillButton label="Open" onClicked={() => openPopup("session")} />
             </Row>
         </Section>
     )

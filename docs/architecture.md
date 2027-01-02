@@ -22,14 +22,20 @@ Inside `shared/`:
 | Folder | What is in it |
 | --- | --- |
 | `services/devices/` | The PC: network, Bluetooth, sound, battery, brightness, fans, sensors, GPU, power profile |
-| `services/desktop/` | The desktop: workspaces, shortcuts, notifications, media players, tasks, screenshots, AI |
-| `services/look/` | Colors, theme, wallpaper, custom CSS |
+| `services/desktop/` | The desktop: workspaces, notifications, media players, tasks, screenshots. `shortcuts/` and `ai/` have their own folder |
+| `services/look/` | The colors (`palette.ts`), the wallpaper, pictures, and `theme.ts`, which puts everything together |
+| `services/look/themes/` | Themes: which one is in use, what it says, saving, sharing |
+| `services/look/css/` | Everything that becomes CSS: the styles of the user, live values, and the options for backgrounds, items, the battery and the lock screen |
+| `services/look/fonts/` | Fonts of the shell and of other programs |
 | `services/power/` | Sleep and restart, power button and lid, idle, keep awake, Gaming and Battery mode, night light |
 | `services/popups.ts` | Opens and closes popups by name |
 | `services/windows.ts` | Opens the lock screen and the AI chat, for code that may not import them |
 | `ui/` | Building blocks: icon, popup frame, player, notification |
 | `settings/` | The saved options (`options.ts`) and what belongs to them |
-| `lib/` | Small helpers: files, commands, colors, Hyprland |
+| `lib/` | Small helpers: commands, colors, keys, Hyprland |
+| `lib/files/` | Reading and writing the files of the shell, and what the user allowed |
+| `lib/css/` | Checks CSS, and downloads what it wants from the web |
+| `lib/pictures/` | Checks, measures, scales and copies pictures |
 
 Inside `system/`:
 
@@ -44,6 +50,9 @@ Inside `system/`:
 
 1. Used in **one** place: next to the code that uses it.
 2. Used in **two or more** places: in `shared/`.
+3. A service is always in `shared/services/`, and a check that keeps the PC safe in `shared/lib/`, also with one user.
+
+Look for a helper in `shared/lib/util.ts` before you write one, and for a button or row in `windows/settings/rows/`.
 
 `bar/`, `sidebar/` and `windows/` import from `shared/`, but never from each other, and `shared/` never imports
 from them. So a change in the sidebar can't break the bar, and any folder can be taken out without looking through the rest.
@@ -78,7 +87,7 @@ same in all of them. The user can move them. For an option of a theme, the first
 2. the theme: what the user saved in it, then what came with it
 3. the value for all themes in `settings.json`, then the default
 
-`shared/services/look/theme-in-use.ts` puts these layers over the options, so `.get`, `.peek()` and `.set()` work the same for all of them, and picking a
+`shared/services/look/themes/theme-in-use.ts` puts these layers over the options, so `.get`, `.peek()` and `.set()` work the same for all of them, and picking a
 theme copies nothing. `.set()` only changes the first layer, `saveChanges()` in `theme-files.ts` moves it into the theme. `active-theme.ts` says which theme is in use and what a theme says
 about the options. Changes that the shell makes by itself go into `quietly()`, so that "Undo" only takes back what the user did. In `bar.items` and
 `workspaces`, only some fields belong to the theme, see `FIELDS`. A new option for the look needs a place in a group, or it is the same in all themes. Options in `ask.ts` can never be in one.
@@ -89,16 +98,16 @@ Three folders have one job each, so that deleting the first one resets the shell
 `CONFIG_DIR` (`~/.config/ags-shell`) is for configuration, `STATE_DIR` (`~/.local/state/ags-shell`) for what belongs to the user,
 such as chats, tasks and own styles, and `CACHE_DIR` (`~/.cache/ags-shell`) for everything that can be made again. `ownFile()` in `store.ts`
 keeps something in the second one, and `optIn("shortcuts.json")` an option that isn't part of how the shell looks. Read and write its
-files with `shared/lib/own-file.ts`, which keeps the last version that works and tells about mistakes from editing by hand.
+files with `shared/lib/files/own-file.ts`, which keeps the last version that works and tells about mistakes from editing by hand.
 
 People copy the first one from anybody. An option that could do harm, because it sends something to a website or turns off or
-unlocks the PC, needs a line in `shared/settings/ask.ts`. Values that you set yourself are remembered in `shared/lib/allowed.ts`,
+unlocks the PC, needs a line in `shared/settings/ask.ts`. Values that you set yourself are remembered in `shared/lib/files/allowed.ts`,
 and any other value waits for an answer. Name the option for the user in `windows/settings/pages/system/ToCheck.tsx`.
 
-An option with a picture uses the check `picture` from `shared/lib/pictures.ts`, which finds its copy on another PC. Add it to
+An option with a picture uses the check `picture` from `shared/lib/pictures/pictures.ts`, which finds its copy on another PC. Add it to
 `shared/services/look/pictures.ts`, which makes the copies, and to `PATHS` in `store.ts`.
 
-Read and write files in `~/.config/ags-shell` only with `shared/lib/shared-folder.ts`, which doesn't follow links. A widget that
+Read and write files in `~/.config/ags-shell` only with `shared/lib/files/shared-folder.ts`, which doesn't follow links. A widget that
 asks whether something is safe gets `$={question}` from `shared/lib/questions.ts`, so that custom CSS can't hide it. Its font is the
 installed one for `sans-serif`, and `isNewFont()` in `fonts.ts` keeps fonts of themes from taking its name.
 
@@ -111,7 +120,7 @@ hundreds of pieces, and GTK keeps the memory of every style that was never drawn
 several changes.
 
 Themes of the user are folders in `~/.config/ags-shell/themes`, and what they saved in a ready-made one is a folder in `changes` next to it, laid out the same way. `theme-folders.ts` in `shared/services/look/` says what can be in
-there and keeps the checksum of what was allowed, and `theme-files.ts` saves, copies, shares and adds them. Change their files only with
+there and keeps the checksum of what was allowed, `theme-storage.ts` makes and deletes the folders, `theme-files.ts` saves and copies themes, and `theme-sharing.ts` makes one file for others, adds it and updates. Change their files only with
 `changeTheme()`, or `changeStyles()` for CSS, which renew the checksum, or the shell asks the user about their own change. A look only gets to paths
 through `folderLook()` in `active-theme.ts`, and the styles go through `safe-css.ts`, which only takes pictures of the same folder.
 Fonts of themes aren't installed: `theme-fonts.ts` finds them for the lock screen, the login screen and new themes.
@@ -119,7 +128,7 @@ An option with a picture also needs a place in `withPictures()`. Pictures that a
 came with it. `updateShared()` finds out from that what the user changed. A theme that was made of a ready-made one has the same with `from`, and
 `updateFromReady()` brings it up to date after the shell got a newer version of that one.
 
-Styles can use live values, such as `var(--battery)`. `shared/services/look/live-values.ts` has them: only the ones that a style uses are read, and
+Styles can use live values, such as `var(--battery)`. `shared/services/look/css/live-values.ts` has them: only the ones that a style uses are read, and
 `giveLive()` lets GTK fill them in for the bars, the sidebar and the lock screen, while they can be seen. GTK goes through everything inside at every
 change. A live value has a secret ending inside of GTK, so that one style can't change it for the others. `checkLive()` leaves out lines
 that could divide by 0, because GTK crashes when it turns something without an end. A new value needs a line in `LIVE` and in `docs/css.md`.
@@ -139,7 +148,7 @@ Don't rename the text in quotes: everybody who changed that option would lose th
 Options that several places show or change get one function that all of them use, such as `usedWorkspaces()` in
 `shared/services/desktop/workspaces.ts`, or `batteryColor` in `shared/services/devices/battery.ts`.
 
-Shortcuts work the same way: `shared/services/desktop/shortcuts.ts` has one list of all of them, and the Customize
+Shortcuts work the same way: `shared/services/desktop/shortcuts/shortcuts.ts` has one list of all of them, and the Customize
 pages and the list of shortcuts read and change them only with `keysOf()` and `setKeys()`. They are saved in
 `shortcuts.json`, those for own commands in `commands.json` next to the chats, and `hyprland-file.ts` compiles them into the one file that Hyprland loads. It is a table of data, and
 `system/hyprland/before.lua` and `system/hyprland/shell.lua` read it without giving it anything to call. A new kind of shortcut needs an
@@ -149,7 +158,7 @@ entry in `KINDS` in both `hyprland-file.ts` and `system/hyprland/shell.lua`.
 wrote there last, so a file from somebody else is recognized: it is never overwritten or used without asking.
 
 Backgrounds are described in `shared/settings/surfaces.ts` and turned into styles in
-`shared/services/look/surface-css.ts`. Their rows are always the same, `<SurfaceRows id="sidebar" />` puts them on a screen.
+`shared/services/look/css/surface-css.ts`. Their rows are always the same, `<SurfaceRows id="sidebar" />` puts them on a screen.
 
 ## The Customize window
 

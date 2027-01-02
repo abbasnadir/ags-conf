@@ -1,9 +1,9 @@
 // Asks before anything is downloaded that your own styles use from the web.
 import { createComputed, createState } from "gnim"
-import { allWebFiles, deleteUnusedWebFiles, StyleId, styleName, webFiles } from "../../../../shared/services/look/custom-css"
+import { allWebFiles, deleteUnusedWebFiles, StyleId, styleName, webFiles } from "../../../../shared/services/look/css/custom-css"
 import { notify } from "../../../../shared/services/desktop/notifications"
 import { popupOpen } from "../../../../shared/services/popups"
-import { deleteWebFile, downloadAll, isMissing, movedTo, WebFile, webFileChanges, webFileProblems } from "../../../../shared/lib/web-files"
+import { deleteWebFile, downloadAll, isMissing, movedTo, WebFile, webFileChanges, webFileProblems } from "../../../../shared/lib/css/web-files"
 import { tell } from "../../feedback"
 import { page } from "../../nav"
 
