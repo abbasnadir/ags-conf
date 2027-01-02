@@ -1,10 +1,9 @@
 # What has to be checked
 
 - [By the tests](#by-the-tests)
-- [Needs more tests](#needs-more-tests)
 - [By hand](#by-hand)
 
-The first list is checked by `tests/run.sh`, see [testing.md](testing.md). The last one needs a person, because a fake PC
+The first list is checked by `tests/run.sh`, see [testing.md](testing.md). The second one needs a person, because a fake PC
 can't tell whether something looks right, and has no real hardware. Go through what your change could have touched, and
 through all of it before a new version.
 
@@ -28,6 +27,7 @@ The name in front runs only that part: `tests/run.sh bar`.
 - `sidebar`: main page, sound, temperatures, fans, GPU, calendar
 - `network`: finding and joining every kind of network, mistakes, saved ones, fixed addresses, VPN, sign-in pages
 - `bluetooth`: connecting, pairing with codes and PINs, and what goes wrong
+- `devices`: HDR and 10 bit screens, several backlights, every kind of Bluetooth device, the lid, and a network that refuses
 - `tasks`: dates and times, repeating ones, reminders
 
 ### Customize
@@ -38,6 +38,9 @@ The name in front runs only that part: `tests/run.sh bar`.
 - `shortcuts`: reading `hyprland.lua`, changing, adding, recording, sharing, conflicts
 - `power`: sleep, restart, buttons and lid, idle times, night light, Gaming and Battery mode
 - `check`: what came from somebody else waits for an answer
+- `searching`: what a search finds first, also in the overview, and shortcuts that belong together
+- `linked`: settings that are links into another folder, such as dotfiles
+- `damaged`: settings that are broken or come from an older version
 
 ### Look
 
@@ -46,15 +49,19 @@ The name in front runs only that part: `tests/run.sh bar`.
 - `styles`: the CSS editor, its hints, files from the web, pointing at parts
 - `css`: what a style may do and what not
 - `files`: saving, damaged files, links, sizes of pictures, copies without notes
+- `themes-trouble`: a full disk, no trash, links, and themes that are too big or damaged
+- `mouse`: recording keys, pointing at parts, pictures next to the bars, changing sizes, menus of the tray
 
 ### Lock screen and login
 
 - `lock`: every option, locking before sleep, crashes, previews, new screens, installing the login screen
 - `login`: who and which desktop, wrong passwords, more questions, what happens when it breaks
+- `lock-trouble`: a preview while it locks, one left over from before, and no answer from the system
 
 ### AI
 
 - `ai`: answers of all services, keys, chats, Markdown, moving the window
+- `ai-trouble`: the connection breaks, the server gives up, or there is no keyring
 - `ai-web`: addresses, permissions, downloads, list of chatbots
 
 ### The rest
@@ -62,34 +69,9 @@ The name in front runs only that part: `tests/run.sh bar`.
 - `commands`: everything that `ags request` can do
 - `text`: small helpers for text, colors, keys and files
 - `install`: the installer on every distribution, and every function in it
+- `hyprland-config`: `before.lua` and `shell.lua`, which your `hyprland.lua` loads
 - `other-pc`: a PC without battery, Wi-Fi, Bluetooth and most programs
 - `details`: rare cases of all parts
-
-## Needs more tests
-
-These run in the tests, but not everything that can happen in them does. The ones where a mistake would hurt most come first.
-`not-tested.txt` has the exact lines, see [testing.md](testing.md#what-you-get).
-
-- [ ] **Loading and saving settings**: values from before that don't fit anymore, a folder that can't be written, and links.
-  `ownStartValue`, `finishLoading` and `save` in `store.ts`, `removeLink` and `writeShared` in `shared-folder.ts`
-- [ ] **Lock screen after trouble**: a preview that ends while it locks, one left over from before, no answer from the system.
-  `endPreview`, `endLeftovers`, `startHyprlock` and `lookAfter` in `windows/lock/run.ts`, `endSession` in `logind.ts`
-- [ ] **Login screen**: no users, no desktops, several of both, and a desktop that doesn't start. `showLogin`, `enter` and `start` in
-  `login.ts`, `readDesktop` in `desktops.ts`, `writeLook` in `login-look.ts`
-- [ ] **Themes when something fails**: a full disk, no trash, a link, a file that is too big. `makeFolder`, `toTrash` and `rootOf` in
-  `theme-storage.ts`, `exportTheme`, `withYours` and `updateFromReady` in `theme-sharing.ts`, `write` and `copyStyle` in `theme-files.ts`
-- [ ] **Screens with HDR, 10 bit or a changing refresh rate**: `setRefresh` in `hyprland.ts`
-- [ ] **AI when the connection breaks** in the middle of an answer, or the keyring is missing: `streamChat` and `buildRequest` in
-  `stream.ts`, `send` in `conversation.ts`, `KeyEntry` in `SettingsPage.tsx`
-- [ ] **Unusual pictures**: `cleanJpeg`, `cleanWebp` and `turnOf` in `clean-picture.ts`, `jxlSize` in `picture-size.ts`
-- [ ] **CSS with mistakes**: `replaceVars` in `stylesheet.ts`, `withoutFonts` in `own-css.ts`, `load` and `checkContent` in `web-files.ts`
-- [ ] **Devices**: `deviceIcon` for every kind in `BluetoothPage.tsx`, `refresh` in `connections.ts`, `syncButtons` in `buttons.ts`, and
-  `Hardware` in `Hardware.tsx` without fans or with many
-- [ ] **Mouse and keys**: `keyRecorder` in `KeyRecorder.tsx`, `findOnScreen` in `Finder.tsx`, `isAt` in `look-at.ts`, `attachResize` in
-  `AiPanel.tsx`, `Decor` in `bar/Decor.tsx`, `ensureMenu` in `Tray.tsx`
-- [ ] **Searching**: `score` and `openEntry` in `search.ts` of Customize, `clipboardResults` in the one of the overview, `merge` in
-  `Shortcuts.tsx`
-- [ ] **Scripts that nothing measures yet**: `before.lua` and `shell.lua` in `system/hyprland/`, `system/login/start.sh`
 
 ## By hand
 

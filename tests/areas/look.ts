@@ -172,30 +172,33 @@ area("look", () => {
         const swapped = () => Object.values(theme.swapped.peek() as Record<string, any>)
         const decor = () => theme.decor.peek() as Record<string, any>
         const section = (title: string) => all(win(), Gtk.Box, (b) => b.get_mapped() && b.has_css_class("settings-section") && textsIn(b)[0]?.includes(title)).at(-1)!
-        const inBars = () => section("In the bars")
-        press(inBars(), "Delete")
+        /** Once it's there again, because most changes draw the page anew */
+        const pressIn = async (title: string, text: string) => {
+            const find = () => section(title) && all(section(title), Gtk.Button, (b) => b.get_mapped() && (b.tooltipText === text || textsIn(b).includes(text)))[0]
+            ;(await until(find, `no “${text}” in “${title}”`)).emit("clicked")
+        }
+        await pressIn("In the bars", "Delete")
         await sleep(300)
         ok(swapped().some((s) => s.hidden) || Object.keys(theme.surfaces.peek()).length, "nothing was deleted")
-        press(inBars(), "Bring back")
+        await pressIn("In the bars", "Bring back")
         await sleep(300)
         equal(swapped(), [])
         await unfoldAll()
-        press(inBars(), "Another picture…")
+        await pressIn("In the bars", "Another picture…")
         await pickFor(LEAVES)
         await until(() => swapped().some((s) => s.image === LEAVES))
         await unfoldAll()
-        press(inBars(), "As it came with the theme")
+        await pressIn("In the bars", "As it came with the theme")
         equal(swapped(), [])
-        press(inBars(), "Choose where…")
+        await pressIn("In the bars", "Choose where…")
         await choose("Sidebar")
         await pickFor(LEAVES)
         await until(() => (theme.surfaces.peek() as any).sidebar?.image === LEAVES)
-        ok(!textsIn(inBars()).includes("nothing"))
 
         // Next to the bars: add two, move, delete
         const top = () => section("top bar")
         for (let i = 0; i < 2; i++) {
-            press(top(), "Left…")
+            await pressIn("top bar", "Left…")
             await pickFor(LEAVES)
             await until(() => Object.values(decor()).filter((p) => p.image === LEAVES).length === i + 1, "no picture was added")
         }

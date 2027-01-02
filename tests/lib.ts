@@ -3,6 +3,7 @@ import app from "ags/gtk4/app"
 import { Gtk } from "ags/gtk4"
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
+import { hypr } from "../shared/lib/hyprland"
 import { registry } from "../shared/services/popups"
 import { readText, sh, writeText } from "../shared/lib/util"
 
@@ -15,9 +16,13 @@ interface Test {
 const tests: Test[] = []
 let current = ""
 
-/** Starts a list of tests. It has the name of its file, which is also what `tests/run.sh <name>` looks for. */
-export function area(name: string, add: () => void) {
+/**
+ * Starts a list of tests. It has the name of its file, which is also what `tests/run.sh <name>` looks for. The last one is like mayLog(), for
+ * errors that come before the first test.
+ */
+export function area(name: string, add: () => void, mayLogAtStart: string[] = []) {
     current = name
+    if (GLib.getenv("TEST_AREA") === name) mayLog(...mayLogAtStart)
     add()
 }
 
@@ -116,6 +121,27 @@ export const changeDevice = (service: string, path: string, about: string, metho
 /** Lets a fake service tell something, such as that the PC goes to sleep */
 export const signal = (service: string, path: string, about: string, name: string, kind: string, args: GLib.Variant[]) =>
     callMock(service, path, "EmitSignal", new GLib.Variant("(sssav)", [about, name, kind, args]))
+
+/** Hyprland answers some questions with something else, such as `{ "j/cursorpos": { x: 1, y: 2 } }`. `told` is everything that the shell wants from it. */
+export async function withHyprland(answers: Record<string, unknown>, run: (told: string[]) => unknown) {
+    const real = { ask: hypr.message_async, answer: hypr.message_finish }
+    const told: string[] = []
+    Object.assign(hypr, {
+        message_async(message: string, done: (h: unknown, answer: unknown) => void) {
+            told.push(message)
+            const fake = answers[message]
+            if (fake !== undefined) done(hypr, { fake: typeof fake === "string" ? fake : JSON.stringify(fake) })
+            else if (message.startsWith("eval")) done(hypr, { fake: "ok" })
+            else real.ask.call(hypr, message, done as never)
+        },
+        message_finish: (answer: { fake?: string }) => answer.fake ?? real.answer.call(hypr, answer as never),
+    })
+    try {
+        await run(told)
+    } finally {
+        Object.assign(hypr, { message_async: real.ask, message_finish: real.answer })
+    }
+}
 
 /** A font with a name that isn't installed */
 export async function makeFont(path: string, letter: string) {

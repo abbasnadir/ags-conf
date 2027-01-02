@@ -7,7 +7,8 @@ import * as keys from "../../shared/lib/keys"
 import { oneLine, simpleMarkup } from "../../shared/lib/outside-text"
 import { visible } from "../../shared/lib/questions"
 import * as util from "../../shared/lib/util"
-import { area, equal, fails, has, mayLog, ok, sleep, test, until } from "../lib"
+import * as palette from "../../shared/services/look/palette"
+import { area, calls, equal, fails, forgetCalls, has, mayLog, ok, sleep, test, until } from "../lib"
 
 area("text", () => {
     test("checks let the right values in and no others", () => {
@@ -209,5 +210,43 @@ area("text", () => {
         ok(util.exists("/tmp/new/folder") && util.exists("/tmp/private"))
         ok(util.writeSysfs("/tmp/a.txt", "HELLO"))
         ok(!util.writeSysfs("/tmp/missing", "a"))
+    })
+
+    test("colors that matugen makes, also an old one or a broken one", async () => {
+        const names = ["primary", "tertiary", "surface", "on_surface", "surface_container", "surface_container_highest", "outline_variant", "shadow"]
+        const colors = (value: (mode: string) => unknown) => Object.fromEntries(names.map((name) => [name, { dark: value("dark"), light: value("light") }]))
+        const expected = { dark: { color: "#102030" }, light: { color: "#a0b0c0" }, default: { color: "#102030" } }
+        const hex = (mode: string) => (mode === "dark" ? "#102030" : "#a0b0c0")
+        equal(palette.parsePalette(JSON.stringify({ colors: colors(hex) }))!.colors.primary, expected)
+        equal(palette.parsePalette(JSON.stringify({ colors: colors((m) => ({ color: hex(m) })) }))!.colors.shadow, expected)
+        const old = Object.fromEntries(["dark", "light"].map((mode) => [mode, Object.fromEntries([...names, "odd"].map((name) => [name, name === "odd" ? "red?" : hex(mode)]))]))
+        const read = palette.parsePalette(JSON.stringify({ colors: old }))!
+        equal([read.colors.surface, read.colors.odd], [expected, undefined])
+        for (const text of [null, "", "{}", '{"colors":{}}', JSON.stringify({ colors: { ...colors(hex), shadow: undefined } })]) equal(palette.parsePalette(text), null, String(text))
+        mayLog("averageColor", "matugen failed")
+        equal(palette.averageColor("/no/such.png"), "#8ab4f8")
+        ok(/^#[\da-f]{6}$/.test(palette.averageColor(`${SRC}/assets/themes/forest/pictures/forest.jpg`)))
+        // The first version that was asked doesn't know an option, so the old way is used from then on.
+        const path = GLib.getenv("PATH")!
+        await util.sh(["mkdir", "-p", "/tmp/old"])
+        util.writeText("/tmp/old/matugen", `#!/bin/sh\necho "matugen $*" >>/tmp/calls.log\ncase "$*" in *--source-color-index*) exit 1;; esac\necho '${JSON.stringify({ colors: old })}'\n`)
+        await util.sh(["chmod", "+x", "/tmp/old/matugen"])
+        GLib.setenv("PATH", `/tmp/old:${path}`, true)
+        for (const count of [2, 1]) {
+            forgetCalls()
+            equal((await palette.runMatugen(["image", "/a.png"]))?.colors.primary, expected)
+            equal(calls().filter((c) => c.startsWith("matugen")).length, count)
+        }
+        util.writeText("/tmp/old/matugen", "#!/bin/sh\nexit 1\n")
+        equal(await palette.runMatugen(["image", "/a.png"]), null)
+        GLib.setenv("PATH", path, true)
+    })
+
+    test("text with more than fits, and letters that don't exist", () => {
+        has(simpleMarkup("x\n".repeat(100)), "…")
+        has(simpleMarkup("word <b>x</b> ".repeat(500)), "…")
+        equal(simpleMarkup("&#x41;&#65;"), "&#x41;&#65;")
+        equal(simpleMarkup("x\n".repeat(39)), "x\n".repeat(39))
+        for (const wrong of ["&#x0;", "&#xffffff;", "&#xd800;"]) equal(simpleMarkup(`a${wrong}b`), "ab")
     })
 })

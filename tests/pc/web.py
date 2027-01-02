@@ -19,6 +19,17 @@ class Web(BaseHTTPRequestHandler):
         self.note()
         if self.path == "/api/tags": return self.send(json.dumps({"models": [{"name": "tiny:1b"}, {"name": "big:7b"}]}))
         if self.path.endswith("/models"): return self.send(json.dumps({"data": [{"id": "gpt-test"}]}))
+        # What can go wrong with files
+        ways = {"/round.css": "/round.css", "/there.css": "a.css", "/mail.css": "mailto:me@a.b"}
+        if self.path in ways:
+            self.send_response(302); self.send_header("Location", ways[self.path]); self.send_header("Content-Length", "0"); return self.end_headers()
+        if self.path == "/empty.css": return self.send("")
+        if self.path == "/page.css": return self.send("  <!DOCTYPE html><p>Log in", "text/html")
+        if self.path == "/broken.css": return self.send("oops", status=503)
+        if self.path == "/huge.css": return self.send("/* */" * 1100000)
+        if self.path == "/page.png": return self.send("<html>", "text/html")
+        if self.path == "/page.ttf": return self.send("<html>", "text/html")
+        if self.path == "/font.ttf": return self.send(b"\0\x01\0\0 font")
         if self.path == "/moved.css":
             self.send_response(302); self.send_header("Location", "http://localhost:11434/a.css"); self.send_header("Content-Length", "0"); return self.end_headers()
         if self.path.endswith(".css"): return self.send(".clock { color: red; }", "text/css")
@@ -33,6 +44,17 @@ class Web(BaseHTTPRequestHandler):
         self.note(body)
         question = json.loads(body)["messages"][-1]["content"]
         if "fail please" in question: return self.send(json.dumps({"error": {"message": "the model is tired"}}), status=500)
+        if "breaks off" in question:
+            self.send_response(200); self.send_header("Content-Length", "5000"); self.end_headers()
+            self.wfile.write(b'{"message": {"content": "The beginning"}}\n'); self.wfile.flush(); self.connection.shutdown(2); return
+        if "gives up" in question: return self.send('not JSON\n\n{"message": {"content": "Half"}}\r\n{"error": "out of memory"}\n{"message": {"content": "never"}}\n')
+        if "says nothing" in question: return self.send('{"message": {"content": ""}, "done": true}\n')
+        if "without an end" in question: return self.send('data: {"choices": [{"delta": {"content": "all of it"}}]}')
+        if "takes long" in question: time.sleep(3)
+        if "slow error" in question:
+            try: self.send_response(500); self.send_header("Content-Length", "9"); self.end_headers(); self.wfile.write(b"oh"); self.wfile.flush(); time.sleep(3); self.wfile.write(b"no")
+            except OSError: pass
+            return
         if "passed on" in question:
             self.send_response(307); self.send_header("Location", "http://localhost:11434/elsewhere"); self.send_header("Content-Length", "0"); return self.end_headers()
         if "no-thoughts" in body and '"think":true' in body: return self.send(json.dumps({"error": "this model does not support thinking"}), status=400)

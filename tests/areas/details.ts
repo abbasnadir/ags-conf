@@ -248,7 +248,7 @@ area("details", () => {
 
     test("pictures next to a bar move when the mouse is on them, and while they are changed", async () => {
         const picture = `${SRC}/assets/themes/panda/pictures/leaves-2.png`
-        settings.theme.decor.set({ "top-left-1": { image: picture, width: 120, touch: "swing" } } as never)
+        settings.theme.decor.set({ "top-left-1": { image: picture, width: 120, mouse: "swing" } })
         await sleep(500)
         await show("theme/pictures")
         await unfoldAll()

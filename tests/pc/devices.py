@@ -76,7 +76,9 @@ bus = wait("org.freedesktop.login1")
 logind = bus.get_object("org.freedesktop.login1", "/org/freedesktop/login1")
 session = dbus.Interface(logind, "org.freedesktop.DBus.Mock").AddSession("c1", "seat0", dbus.UInt32(os.getuid()), "tester", True)
 mock_logind = dbus.Interface(logind, dbusmock.MOCK_IFACE)
-mock_logind.AddMethod("org.freedesktop.login1.Manager", "GetSessionByPID", "u", "o", f"ret = {str(session)!r}")
+# On some PCs the shell runs as a service, which belongs to no login.
+no_session = "raise dbus.exceptions.DBusException('no session', name='org.freedesktop.login1.NoSessionForPID')"
+mock_logind.AddMethod("org.freedesktop.login1.Manager", "GetSessionByPID", "u", "o", no_session if "TEST_NO_SESSION" in os.environ else f"ret = {str(session)!r}")
 mock_logind.AddMethod("org.freedesktop.login1.Manager", "TerminateSession", "s", "", "open('/tmp/calls.log', 'a').write(f'logind end {args[0]}\\n')")
 # Somebody else who is logged in, and a login manager that can show its own screen
 dbus.Interface(logind, "org.freedesktop.DBus.Mock").AddSession("c2", "seat0", dbus.UInt32(1234), "guest", False)

@@ -11,7 +11,7 @@ case $name in
     grim) for a in "$@"; do last=$a; done; cp /src/assets/themes/midnight/pictures/midnight.jpg "$last" ;;
     hyprlock | hyprsunset | hypridle) exec sleep 1000 ;;
     nvidia-smi) echo 45 ;;
-    cliphist) case $1 in list) printf '1\tfirst copied\n2\tsecond <b>copied</b>\n' ;; decode) cat >/dev/null; printf copied ;; esac ;;
+    cliphist) case $1 in list) cat /tmp/cliphist-list 2>/dev/null || printf '1\tfirst copied\n2\tsecond <b>copied</b>\n' ;; decode) cat >/dev/null; printf copied ;; esac ;;
     envycontrol) [ "$1" != --query ] || echo hybrid ;;
     wl-copy) cat >/tmp/copied ;;
     wl-paste) cat /tmp/copied 2>/dev/null ;;

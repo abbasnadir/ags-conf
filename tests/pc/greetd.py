@@ -20,6 +20,7 @@ def answer(request, state):
         if text != "right": return {"type": "error", "error_type": "auth_error", "description": "no"}
         # The second user also needs a code.
         if state["user"] == "second": state["next"] = "note"; return message("info", "Look at your phone")
+    if kind == "start_session" and "old-desktop" in request["cmd"]: return {"type": "error", "error_type": "error", "description": "old-desktop can't be started"}
     return {"type": "success"}
 
 def serve(client):

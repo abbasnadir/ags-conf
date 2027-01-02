@@ -237,7 +237,8 @@ area("ai", () => {
         await sleep(200)
         const texts = textsIn(win()).join("\n")
         for (const part of ["Hello there", "Hello <b>world</b>", "print(1)", "Ollama · tiny"]) has(texts, part)
-        has(texts, "Thought for")
+        // How long is only there when it took any time.
+        has(texts, /Thought for|Thoughts/)
         all(win(), Gtk.Button, (b) => b.has_css_class("ai-thoughts-header"))[0].emit("clicked")
         await sleep(300)
         has(textsIn(win()).join(), "Let me <b>see</b>")

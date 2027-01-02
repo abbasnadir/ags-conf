@@ -1,6 +1,6 @@
 #!/bin/bash
 # Tests the whole shell in a fake PC, which can't reach the real one: own home folder, programs, hardware, buses and no internet.
-# Needs Hyprland, bubblewrap, cpio, node and python with dbus. See docs/testing.md.
+# Needs Hyprland, bubblewrap, cpio, lua, node and python with dbus. See docs/testing.md.
 #   tests/run.sh            all tests
 #   tests/run.sh themes     only the areas whose name has "themes" in it, see areas/
 set -e
@@ -44,14 +44,14 @@ run_area() {
     echo fakefans >"$sys/hwmon/hwmon1/name"; for n in 1 2; do echo $((n * 1000)) >"$sys/hwmon/hwmon1/fan${n}_input"; echo 2 >"$sys/hwmon/hwmon1/pwm${n}_enable"; echo 120 >"$sys/hwmon/hwmon1/pwm$n"; done
 
     # Desktops that are installed here would be on the login screen.
-    hide=; for dir in /usr/share/wayland-sessions /usr/share/xsessions; do [ ! -d $dir ] || hide="$hide --tmpfs $dir"; done
+    hide=; for dir in /usr{/local,}/share/{wayland-sessions,xsessions}; do [ ! -d $dir ] || hide="$hide --tmpfs $dir"; done
 
     cat >"$pc/start.sh" <<C
 #!/bin/sh
 exec env -i PATH=/usr/local/bin:/usr/bin:/bin LANG=en_US.UTF-8 TERM=xterm bwrap --unshare-pid --unshare-net --unshare-ipc --die-with-parent \\
     --ro-bind /usr /usr $hide --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib /lib64 --symlink usr/bin /sbin --ro-bind /etc /etc \\
     --proc /proc --dev /dev --dev-bind /dev/dri /dev/dri --ro-bind /sys /sys --bind $sys/backlight /sys/class/backlight --bind $sys/hwmon /sys/class/hwmon \\
-    --tmpfs /tmp --tmpfs /run --tmpfs /home --tmpfs /var --dir /run/parent --ro-bind $runtime/$parent /run/parent/wayland --bind $out /out \\
+    --tmpfs /tmp --tmpfs /run --tmpfs /home --tmpfs /var --size 20000000 --tmpfs /small --dir /run/parent --ro-bind $runtime/$parent /run/parent/wayland --bind $out /out \\
     --ro-bind $work/src /src --ro-bind $work/src $work/src --ro-bind $(readlink -f "$repo/node_modules") $(readlink -f "$repo/node_modules") --ro-bind $tools/venv /venv --ro-bind $work/shell /shell --ro-bind $work/login /login-program \\
     --setenv HOME /home/tester --setenv USER tester --setenv XDG_RUNTIME_DIR /run/user/1000 --setenv GSETTINGS_BACKEND keyfile \\
     --setenv XDG_CURRENT_DESKTOP Hyprland --setenv LANG en_US.UTF-8 --setenv TEST_AREA $area \\
