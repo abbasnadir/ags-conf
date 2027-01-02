@@ -11,7 +11,10 @@ import { FolderTheme, folderThemes, isAllowed, isHarmless, styleOf, themeChanges
 
 export type Mode = "dark" | "light"
 
-/** The ready-made theme with the colors of the wallpaper. It has no folder. */
+/**
+ * The theme with the colors of whatever wallpaper you have. It has no folder, so nothing can be saved in it: a new wallpaper is in use
+ * from then on, and everything else can only become a new theme.
+ */
 export const FROM_WALLPAPER = "From wallpaper"
 const FROM_WALLPAPER_LOOK: Look = { "theme.style": "", "theme.source": "wallpaper", "theme.overrides": {} }
 
@@ -23,7 +26,7 @@ export type AnyTheme = {
     own?: FolderTheme
     /** What you saved in a ready-made one */
     changes?: FolderTheme
-    /** Where that is, or would be */
+    /** Where that is, or would be. The one from the wallpaper can't have any. */
     changesPlace?: string
     /** Nobody has picked a theme yet, so the settings decide everything. */
     isUnset?: boolean
@@ -38,10 +41,13 @@ export function themeWithId(id: string): AnyTheme {
     const own = folderThemes().find((t) => t.place === id)
     if (own) return { id, name: own.name, own }
     const ready = READY_THEMES.find((t) => t.name === id)
-    const changesPlace = `${CHANGES_FOLDER}/${ready?.folder ?? "from-wallpaper"}`
+    if (!ready) return { id: FROM_WALLPAPER, name: FROM_WALLPAPER, isUnset: id === "" }
+    const changesPlace = `${CHANGES_FOLDER}/${ready.folder}`
     const changes = themeChanges().find((t) => t.place === changesPlace)
-    return { id: ready?.name ?? FROM_WALLPAPER, name: ready?.name ?? FROM_WALLPAPER, ready, changes, changesPlace, isUnset: id === "" }
+    return { id: ready.name, name: ready.name, ready, changes, changesPlace }
 }
+
+export const isFromWallpaper = ({ ready, own }: AnyTheme) => !ready && !own
 
 /** The theme in use */
 export const activeTheme = createComputed(() => themeWithId(settings.theme.selected()))

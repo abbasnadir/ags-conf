@@ -2,7 +2,7 @@
 import { Gtk } from "ags/gtk4"
 import Gio from "gi://Gio"
 import { createState } from "gnim"
-import { activeTheme, AnyTheme, checkedLook, folderOfActive, FROM_WALLPAPER, themeWithId, waitsForOk } from "../../../../shared/services/look/themes/active-theme"
+import { activeTheme, AnyTheme, checkedLook, folderOfActive, FROM_WALLPAPER, isFromWallpaper, themeWithId, waitsForOk } from "../../../../shared/services/look/themes/active-theme"
 import { addMainStyle, addStyle, addThemeStyle, StyleId, styleName, themeOf, titleOf } from "../../../../shared/services/look/css/custom-css"
 import { addFile, copyStyle, copyTheme, deleteTheme, editableFolder, removeFile, saveChanges, saveTheme } from "../../../../shared/services/look/themes/theme-files"
 import {
@@ -53,21 +53,34 @@ const newest = (id: string) => {
     return theme.own ?? theme.changes
 }
 
-/** What a click on a theme does */
+/** Asks about changes that aren't in the theme in use yet, before something leaves them out. */
+function withSaved(without: string, next: () => void) {
+    const active = activeTheme.peek()
+    if (!hasChanges.peek()) return next()
+    offer(`You changed “${active.name}”`, [
+        { icon: "save", title: isFromWallpaper(active) ? "Save it as a new theme" : "Save the changes", onChoose: () => saveMine(next) },
+        { icon: "close", title: without, onChoose: next },
+    ])
+}
+
+/** What a click on a theme does. Another theme would throw away what you changed, so that asks first. */
 export function pickTheme(id: string) {
     const active = activeTheme.peek()
-    const folder = newest(id)
-    const waits = folder && waitsForOk(folder)
-    // Picking it again would throw away what you changed.
     if (active.id === id && settings.theme.selected.peek() === id) {
-        if (waits) setQuestion(folder)
+        const folder = newest(id)
+        if (folder && waitsForOk(folder)) setQuestion(folder)
         else withCss(() => useRest(false))
         return
     }
-    const lost = active.id !== id && hasChanges.peek()
+    withSaved("Don't save", () => switchTo(id))
+}
+
+function switchTo(id: string) {
+    const folder = newest(id)
     withCss(() => useTheme(id, !!folder && hasAllowedCommands(folder)))
-    if (lost) tell(`Your changes to “${active.name}” weren't saved. Click Undo to get them back`)
-    setQuestion(waits ? folder : null)
+    if (folder && waitsForOk(folder)) return setQuestion(folder)
+    setQuestion(null)
+    if (folder) offerLayout(folder)
 }
 
 export function allowAll(commands: boolean) {
@@ -110,14 +123,16 @@ const LAYOUT = GROUPS.filter((g) => g.usual === "all").flatMap((g) => g.keys)
 
 // ---------------------------------------------------------------- saving
 
-/** Saves the current look as a new theme, which is in use from then on. */
+/** Saves the current look as a new theme, which is in use from then on. Returns whether it worked. */
 export async function saveCurrent(name: string, withCommands: boolean, withYours: boolean) {
     try {
         const { theme, problems } = await saveTheme(name, withCommands, withYours)
         useTheme(theme.place)
         tellSaved(theme, problems, "is one of your themes now")
+        return true
     } catch (e) {
         failed(e, "Your theme can't be saved")
+        return false
     }
 }
 
@@ -129,21 +144,31 @@ function tellSaved(theme: FolderTheme, problems: string[], done: string) {
     tell(`“${name}” ${done}, but not everything can be in a theme. ${problems[0]}.${more}`, true)
 }
 
-/** Puts what you changed into the theme in use. */
-export async function saveMine() {
+/** Puts what you changed into the theme in use, or into a new one when that only follows the wallpaper. `then` only runs when it worked. */
+export async function saveMine(then: () => void = () => {}) {
+    if (isFromWallpaper(activeTheme.peek())) return offerName("Save as a new theme", "My theme", async (name) => void ((await saveCurrent(name, false, false)) && then()))
     const changes = changesToSave()
     try {
         const { theme, problems } = await whileSaving(changes, () => saveChanges(changes))
         tellSaved(theme, problems, "has your changes now")
     } catch (e) {
-        failed(e, "Your changes can't be saved")
+        return failed(e, "Your changes can't be saved")
     }
+    then()
+}
+
+/** The same from another window. The Customize window only opens when there is something to ask or to tell. */
+export async function saveFromElsewhere() {
+    let isSaved = false
+    await saveMine(() => (isSaved = true))
+    if (!isSaved) openPopup("settings", "theme")
 }
 
 /** What the pencil of a theme does. Nobody should change a ready-made one without knowing. */
 export function editTheme(id: string) {
     const theme = themeWithId(id)
     if (theme.own) return goTo(`theme/${id}`)
+    if (isFromWallpaper(theme)) return offerThemeCopy(theme, true)
     offer(`Edit “${theme.name}”`, [
         { icon: "content_copy", title: "Make a copy to edit", hint: `The copy is one of your own themes, and “${theme.name}” stays as it is.`, onChoose: () => offerThemeCopy(theme, true) },
         { icon: "edit", title: `Change “${theme.name}” itself`, hint: "You can reset it to the original later.", onChoose: () => goTo(`theme/${id}`) },
@@ -151,7 +176,12 @@ export function editTheme(id: string) {
 }
 
 /** Asks for a name, and opens the copy. `toEdit` = you also go on with the copy when you use the theme */
-export const offerThemeCopy = ({ id, name }: AnyTheme, toEdit = false) =>
+export function offerThemeCopy(theme: AnyTheme, toEdit = false) {
+    if (toEdit || activeTheme.peek().id !== theme.id) return askCopyName(theme, toEdit)
+    withSaved("Copy without them", () => askCopyName(theme, false))
+}
+
+const askCopyName = ({ id, name }: AnyTheme, toEdit: boolean) =>
     offerName(`Copy “${name}”`, `My ${name}`, async (chosen) => {
         try {
             const copy = await copyTheme(id, chosen)
@@ -216,7 +246,14 @@ const chooseFile = (title: string, endings: string[]) =>
 
 const listed = (parts: (string | false)[]) => parts.filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1")
 
-export function shareTheme(theme: FolderTheme) {
+export function shareTheme({ place }: FolderTheme) {
+    if (activeTheme.peek().id !== place) return offerShare(place)
+    withSaved("Share without them", () => offerShare(place))
+}
+
+function offerShare(place: string) {
+    const theme = themeIn(place)
+    if (!theme) return
     if (isHarmless(theme)) return void share(theme, true)
     const parts = [theme.pictures.length > 0 && "pictures", theme.css.length > 0 && "CSS", theme.fonts.length > 0 && "fonts", hasCommands(theme) && "commands"]
     const madeByOthers = listed(parts.filter((p) => p === "pictures" || p === "fonts"))
@@ -282,7 +319,6 @@ async function addNew(shared: Shared) {
         added = theme.place
         tell(`“${theme.name}” added to your themes`)
         pickTheme(theme.place)
-        if (!question.peek()) offerLayout(theme)
     } catch (e) {
         failed(e, "This theme can't be added")
     }
@@ -317,7 +353,7 @@ function offerPlace(title: string, onChoose: (id: string | null) => void, withou
     const active = activeTheme.peek()
     const own = folderThemes.peek().filter(canEdit)
     const choices = [
-        ...(active.own ? [] : [active]),
+        ...(active.ready ? [active] : []),
         ...own.map((t) => ({ id: t.place, name: t.name })),
     ].filter(({ id }) => id !== without)
     offer(title, [

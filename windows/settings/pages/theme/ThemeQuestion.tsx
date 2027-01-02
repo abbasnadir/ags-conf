@@ -11,7 +11,7 @@ import { BarModule } from "../../../../shared/settings/bar-layouts"
 import { popupOpen } from "../../../../shared/services/popups"
 import { registerWindow } from "../../../../shared/services/windows"
 import { Icon } from "../../../../shared/ui/Icon"
-import { addFromCommand, allowAll, refuseTheme, themeQuestion } from "./own-themes"
+import { addFromCommand, allowAll, refuseTheme, saveFromElsewhere, themeQuestion } from "./own-themes"
 
 const SHOWN = 8
 
@@ -108,7 +108,7 @@ function Question({ theme }: { theme: FolderTheme }) {
 }
 
 export function ThemeQuestion(_: { $type?: string }) {
-    registerWindow({ addTheme: addFromCommand })
+    registerWindow({ addTheme: addFromCommand, saveLook: saveFromElsewhere })
     popupOpen("settings").subscribe(() => popupOpen("settings").peek() || refuseTheme())
     return (
         <box visible={themeQuestion((q) => q !== null)} class="web-question-shade">

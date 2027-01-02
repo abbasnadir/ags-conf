@@ -89,7 +89,9 @@ same in all of them. The user can move them. For an option of a theme, the first
 
 `shared/services/look/themes/theme-in-use.ts` puts these layers over the options, so `.get`, `.peek()` and `.set()` work the same for all of them, and picking a
 theme copies nothing. `.set()` only changes the first layer, `saveChanges()` in `theme-files.ts` moves it into the theme. `active-theme.ts` says which theme is in use and what a theme says
-about the options. Changes that the shell makes by itself go into `quietly()`, so that "Undo" only takes back what the user did. In `bar.items` and
+about the options. Changes that the shell makes by itself go into `quietly()`, so that "Undo" only takes back what the user did. The theme "From wallpaper" has
+no folder: a new wallpaper is a value for all themes there, and everything else can only be saved as a new theme. `wallpaper.cameByItself` is the last picture that nobody picked, so
+it never counts as a change. In `bar.items` and
 `workspaces`, only some fields belong to the theme, see `FIELDS`. A new option for the look needs a place in a group, or it is the same in all themes. Options in `ask.ts` can never be in one.
 
 ### Files

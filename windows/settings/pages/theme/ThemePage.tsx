@@ -1,6 +1,6 @@
 // Customize > Themes: choosing a theme, and everything that is about the whole shell. What is in one theme is in ThemeScreen.tsx.
 import { Gtk } from "ags/gtk4"
-import { activeTheme } from "../../../../shared/services/look/themes/active-theme"
+import { activeTheme, isFromWallpaper } from "../../../../shared/services/look/themes/active-theme"
 import { USUAL_WEIGHT } from "../../../../shared/services/look/fonts/fonts"
 import { generating, SCHEMES } from "../../../../shared/services/look/palette"
 import { systemFont, terminalFont } from "../../../../shared/services/look/fonts/system-fonts"
@@ -44,7 +44,13 @@ export default function ThemePage() {
             <Section title="This theme">
                 <LinkRow title="Wallpaper" hint={wallpaperName} icon="wallpaper" onClicked={() => goTo("theme/wallpaper")} />
                 <LinkRow title="Pictures" hint="All of them, by where you see them" icon="image" onClicked={() => goTo("theme/pictures")} />
-                <LinkRow title={activeTheme((t) => `CSS and files of “${t.name}”`)} hint="To write styles yourself" icon="code" onClicked={() => editTheme(activeTheme.peek().id)} />
+                <LinkRow
+                    title={activeTheme((t) => `CSS and files of “${t.name}”`)}
+                    hint="To write styles yourself"
+                    icon="code"
+                    visible={activeTheme((t) => !isFromWallpaper(t))}
+                    onClicked={() => editTheme(activeTheme.peek().id)}
+                />
             </Section>
             <Section title="Colors" end={(<ScopeButton id="colors" />) as JSX.Element}>
                 <Row title="Colors from the wallpaper" visible={theme.source.get((s) => s === "wallpaper")}>

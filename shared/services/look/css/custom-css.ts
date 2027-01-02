@@ -132,7 +132,7 @@ export const stylesInUse = () =>
     [...loaded].sort(([, a], [, b]) => a.priority - b.priority).map(([name, { css }]) => ({ name, css: withoutMarks(css) }))
 
 /** What the user calls it. Changes to a ready-made theme have its name. */
-export const titleOf = (theme: FolderTheme) => (isChanges(theme) ? (READY_THEMES.find((t) => t.folder === theme.name)?.name ?? "From wallpaper") : theme.name)
+export const titleOf = (theme: FolderTheme) => (isChanges(theme) ? (READY_THEMES.find((t) => t.folder === theme.name)?.name ?? theme.name) : theme.name)
 
 /** The style that a theme is built on has the name of its theme. */
 export function styleName(id: StyleId) {

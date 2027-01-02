@@ -4,7 +4,7 @@ import { createComputed, createState, For } from "gnim"
 import { allowed } from "../../../../shared/lib/files/allowed"
 import { ColorOverrides } from "../../../../shared/lib/color"
 import { pictureStyle, thumbnail } from "../../../../shared/lib/pictures/image"
-import { activeTheme, COLORS, FROM_WALLPAPER, Mode, themeLook, themeWithId, WALLPAPER } from "../../../../shared/services/look/themes/active-theme"
+import { activeTheme, COLORS, FROM_WALLPAPER, isFromWallpaper, Mode, themeLook, themeWithId, WALLPAPER } from "../../../../shared/services/look/themes/active-theme"
 import { READY_THEMES } from "../../../../shared/services/look/themes/ready-themes"
 import { hasOwnStyles } from "../../../../shared/services/look/css/custom-css"
 import { itemCommands } from "../../../../shared/services/look/themes/theme-files"
@@ -62,7 +62,7 @@ function ThemeCard({ id, mode }: { id: string; mode: Mode }) {
             </button>
             {/* Not inside of the card: a button takes every click in it for itself. */}
             <box $type="overlay" halign={Gtk.Align.END} valign={Gtk.Align.START}>
-                <CardButton icon="edit" tip={`Edit ${name}`} onClicked={() => editTheme(id)} />
+                <CardButton {...(isFromWallpaper(shown) ? { icon: "content_copy", tip: `Copy ${name}` } : { icon: "edit", tip: `Edit ${name}` })} onClicked={() => editTheme(id)} />
                 {own && <CardButton icon="share" tip={`Share ${name}`} onClicked={() => shareTheme(own)} />}
                 {own && <CardButton icon="close" tip={`Delete ${name}`} onClicked={() => void removeTheme(own)} />}
             </box>

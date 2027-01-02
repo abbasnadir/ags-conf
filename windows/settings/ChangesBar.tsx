@@ -1,6 +1,6 @@
 // The line above the pages that says which theme your changes apply to. They are only in the theme after you save them.
 import { createComputed } from "gnim"
-import { activeTheme } from "../../shared/services/look/themes/active-theme"
+import { activeTheme, isFromWallpaper } from "../../shared/services/look/themes/active-theme"
 import { canUndo, changedGroups, discardChanges, hasChanges, setScope, undoLook } from "../../shared/services/look/themes/theme-in-use"
 import { Icon } from "../../shared/ui/Icon"
 import { page, PageId } from "./nav"
@@ -30,7 +30,7 @@ export function ChangesBar() {
             <PillButton label="Undo" visible={canUndo} onClicked={undoLook} />
             <PillButton label="Discard" visible={hasChanges} onClicked={discardChanges} />
             <PillButton label="Use in all themes…" visible={hasChanges} onClicked={offerAll} />
-            <PillButton label="Save" primary visible={hasChanges} onClicked={() => void saveMine()} />
+            <PillButton label={activeTheme((t) => (isFromWallpaper(t) ? "Save as a new theme…" : "Save"))} primary visible={hasChanges} onClicked={() => void saveMine()} />
         </box>
     )
 }

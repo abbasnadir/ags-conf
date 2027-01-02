@@ -3,7 +3,7 @@
 // by name with openPopup().
 import { createState } from "gnim"
 
-type Actions = { lock(): void; previewLock(): void; showAi(): void; toggleAi(): void; addTheme(file: string): void }
+type Actions = { lock(): void; previewLock(): void; showAi(): void; toggleAi(): void; addTheme(file: string): void; saveLook(): void }
 
 const actions: Partial<Actions> = {}
 
@@ -22,5 +22,7 @@ export const showAi = () => run("showAi")
 export const toggleAi = () => run("toggleAi")
 /** Unpacks a file from somebody else, and asks before it uses what is in it */
 export const addTheme = (file: string) => run("addTheme", file)
+/** Saves what you changed in the theme that you use, in the Customize window */
+export const saveLook = () => run("saveLook")
 
 export const [locked, setLocked] = createState(false)

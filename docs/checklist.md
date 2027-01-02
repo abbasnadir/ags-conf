@@ -49,6 +49,7 @@ The name in front runs only that part: `tests/run.sh bar`.
 - `styles`: the CSS editor, its hints, files from the web, pointing at parts
 - `css`: what a style may do and what not
 - `files`: saving, damaged files, links, sizes of pictures, copies without notes
+- `theme-wallpapers`: the wallpaper of every kind of theme, "From wallpaper" and its copies, and saving before another theme is picked
 - `themes-trouble`: a full disk, no trash, links, and themes that are too big or damaged
 - `mouse`: recording keys, pointing at parts, pictures next to the bars, changing sizes, menus of the tray
 

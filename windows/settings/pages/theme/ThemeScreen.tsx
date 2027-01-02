@@ -4,7 +4,7 @@ import { Gtk } from "ags/gtk4"
 import { createComputed, createState, With } from "gnim"
 import { allowed } from "../../../../shared/lib/files/allowed"
 import { pictureStyle, thumbnail } from "../../../../shared/lib/pictures/image"
-import { activeTheme, AnyTheme, themeWithId } from "../../../../shared/services/look/themes/active-theme"
+import { activeTheme, AnyTheme, isFromWallpaper, themeWithId } from "../../../../shared/services/look/themes/active-theme"
 import { StyleId, stylesOf } from "../../../../shared/services/look/css/custom-css"
 import { familiesOf } from "../../../../shared/services/look/themes/theme-fonts"
 import { canEdit, FolderTheme, folderThemes, pictureStates, STYLE, themeChanges, themeFile, themePicture } from "../../../../shared/services/look/themes/theme-folders"
@@ -171,7 +171,7 @@ export function ThemeScreen({ id }: { id: string }) {
                 <With value={content}>
                     {() => {
                         const theme = themeWithId(id)
-                        return theme.id === id ? <Contents theme={theme} /> : <label class="dim" label="This theme doesn't exist anymore" hexpand />
+                        return theme.id === id && !isFromWallpaper(theme) ? <Contents theme={theme} /> : <label class="dim" label="This theme doesn't exist anymore" hexpand />
                     }}
                 </With>
             </box>

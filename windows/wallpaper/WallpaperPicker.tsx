@@ -7,8 +7,11 @@ import { runTool } from "../../shared/lib/tools"
 import { expandHome } from "../../shared/lib/util"
 import { generating, SCHEMES } from "../../shared/services/look/palette"
 import { regenerate, setMode } from "../../shared/services/look/theme"
-import { randomWallpaper, refreshWallpapers, setWallpaper, wallpapers } from "../../shared/services/look/wallpaper"
+import { randomWallpaper, refreshWallpapers, setWallpaper, shownWallpaper, wallpapers } from "../../shared/services/look/wallpaper"
+import { activeTheme } from "../../shared/services/look/themes/active-theme"
+import { hasChanges, undoLook } from "../../shared/services/look/themes/theme-in-use"
 import { closePopup } from "../../shared/services/popups"
+import { saveLook } from "../../shared/services/windows"
 import { settings } from "../../shared/settings/options"
 import { Flow } from "../../shared/ui/Flow"
 import { Icon } from "../../shared/ui/Icon"
@@ -26,7 +29,7 @@ function Thumb({ path }: { path: string }) {
 
     return (
         <button
-            class={settings.wallpaper.current.get((c) => `wallpaper-thumb ${c === path ? "active" : ""}`)}
+            class={shownWallpaper((c) => `wallpaper-thumb ${c === path ? "active" : ""}`)}
             tooltipText={name}
             onClicked={() => setWallpaper(path)}
         >
@@ -42,7 +45,7 @@ function Thumb({ path }: { path: string }) {
                     class="wallpaper-check"
                     halign={Gtk.Align.END}
                     valign={Gtk.Align.START}
-                    visible={settings.wallpaper.current.get((c) => c === path)}
+                    visible={shownWallpaper((c) => c === path)}
                 >
                     <Icon name="check" size={16} />
                 </box>
@@ -99,6 +102,16 @@ export default function WallpaperPicker() {
                         visible={wallpapers((w) => w.length === 0)}
                         label={settings.wallpaper.directory.get((d) => `No images in ${d}`)}
                     />
+
+                    <box class="changes-bar changed" spacing={8} visible={hasChanges}>
+                        <label hexpand xalign={0} ellipsize={3} label={activeTheme((t) => `Changes to “${t.name}” aren't saved`)} />
+                        <button class="pill-button" onClicked={undoLook}>
+                            <label label="Undo" />
+                        </button>
+                        <button class="pill-button primary" onClicked={saveLook}>
+                            <label label="Save" />
+                        </button>
+                    </box>
 
                     <box spacing={12} homogeneous>
                         <Segmented

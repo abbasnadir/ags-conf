@@ -4,6 +4,7 @@ import GdkPixbuf from "gi://GdkPixbuf"
 import { createState } from "gnim"
 import { applyOverrides, hexToHsl, hslToHex, parseHex } from "../../lib/color"
 import { isPicture } from "../../lib/pictures/image"
+import { currentTool } from "../../lib/tools"
 import { settings } from "../../settings/options"
 import { defaults } from "./css/stylesheet"
 
@@ -116,4 +117,10 @@ export async function runMatugen(source: string[]): Promise<MatugenOutput | null
         }
     }
     return null
+}
+
+/** The color that the palette of a wallpaper is made of. With it, the palette stays the same without the wallpaper. */
+export async function sourceColor(wallpaper: string) {
+    const colors = currentTool("palette")?.id === "builtin" ? undefined : (await runMatugen(["image", wallpaper]))?.colors
+    return (colors?.source_color ?? colors?.primary)?.default.color ?? averageColor(wallpaper)
 }

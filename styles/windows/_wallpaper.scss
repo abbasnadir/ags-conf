@@ -5,6 +5,10 @@
     padding: 6px;
 }
 
+.wallpaper-picker .changes-bar {
+    margin: 0;
+}
+
 .wallpaper-thumb {
     @include reset-button;
     border-radius: $r-md;

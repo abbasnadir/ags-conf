@@ -162,8 +162,10 @@ single option. Until the shell restarts, it opens again where you left it.
   as one file. Below them are single colors (also of the boxes behind things, and of what is open), roundness, screen corners,
   one font each for the shell, other apps and terminals with its size, weight and italics, and animations of the shell and of windows.
   - **What you change belongs to the theme that you use.** You see it at once, but it isn't in the theme before you click "Save" at the top of the window.
-    "Discard" goes back to the theme as you saved it, and "Undo" takes back one step. Until you save, your changes stay after a restart, and are gone when you pick another
-    theme, which "Undo" takes back too. Ready-made themes work the same way: "Reset to original" on the screen of a theme brings them back as they came.
+    "Discard" goes back to the theme as you saved it, and "Undo" takes back one step. Until you save, your changes stay after a restart, and when you pick another
+    theme, the shell asks whether to save them first. The wallpaper window has "Save" too. Ready-made themes work the same way: "Reset to original" on the screen of a theme brings them back as they came.
+  - **"From wallpaper" is special**: it takes its colors from whatever wallpaper you have, and keeps the one that you see when you click it. It can't be
+    edited. A copy of it, or what you save as a new theme, is a normal theme that keeps its wallpaper and colors.
   - **Some things are the same in all themes**: what is in the bars and the sidebar, text size, clock format, names of workspaces, and everything that
     isn't about the look. "What changes with the theme" moves groups such as colors, wallpaper, font or the lock screen from one side to the other, and so does
     the small "This theme" button next to them.

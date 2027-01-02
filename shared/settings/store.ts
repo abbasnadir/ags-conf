@@ -108,7 +108,7 @@ const content = (name?: string): Values =>
     Object.fromEntries([...options.keys()].filter((key) => homes.get(key) === name && values.has(key)).map((key) => [key, values.get(key)]))
 
 /** Options with the path of a file or folder, also inside of others */
-const PATHS = ["image", "wallpaper.current", "wallpaper.directory", "lock.picture", "lock.face"]
+const PATHS = ["image", "wallpaper.current", "wallpaper.directory", "wallpaper.cameByItself", "lock.picture", "lock.face"]
 const forFile = (key: string, value: unknown) => (typeof value === "string" && PATHS.includes(key) ? shortPath(value) : value)
 
 let saveFailed = false

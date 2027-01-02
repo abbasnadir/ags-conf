@@ -51,6 +51,7 @@ export const readyLook = ({ style, look }: ReadyTheme, { colors, wallpaper }: Th
     ...look,
     "theme.source": "color",
     "theme.seed": colors.primary,
+    "theme.scheme": "scheme-tonal-spot",
     "theme.overrides": colors,
     "wallpaper.current": wallpaper,
 })

@@ -107,6 +107,8 @@ export const settings = {
         fit: opt("wallpaper.fit", "fill", oneOf("fill", "fit", "center")),
         /** minutes until another one is picked */
         every: opt("wallpaper.every", "never", oneOf("never", "15", "60", "180", "1440")),
+        /** The last one that nobody picked */
+        cameByItself: opt("wallpaper.cameByItself", "", path),
     },
     bar: {
         height: opt("bar.height", 46, between(20, 120)),

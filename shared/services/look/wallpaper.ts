@@ -2,7 +2,7 @@
 // name or are edited.
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
-import { createState } from "gnim"
+import { createComputed, createState } from "gnim"
 import { isPicture } from "../../lib/pictures/image"
 import { findPicture } from "../../lib/pictures/pictures"
 import { runTool } from "../../lib/tools"
@@ -54,7 +54,18 @@ export function setWallpaper(path: string) {
         refreshWallpapers()
         return
     }
-    if (path !== settings.wallpaper.current.peek()) return settings.wallpaper.current.set(path)
+    settings.wallpaper.cameByItself.set("")
+    if (path === settings.wallpaper.current.peek()) showAgain()
+    else settings.wallpaper.current.set(path)
+}
+
+/** One that the shell picks. There is nothing to save or to undo then. */
+function changeTo(path: string) {
+    settings.wallpaper.cameByItself.set(path)
+    quietly(() => settings.wallpaper.current.set(path))
+}
+
+function showAgain() {
     // It can be another picture now with the same name.
     if (settings.theme.source.peek() === "wallpaper") void regenerate()
     void showCurrent()
@@ -76,7 +87,7 @@ function replaceMissing() {
     const other = wallpapers.peek()[0]
     if (!other) return
     notify("Your wallpaper is gone", `${GLib.path_get_basename(current)} was moved or deleted, so you see another one now.`)
-    quietly(() => setWallpaper(other))
+    changeTo(other)
 }
 
 function imagesIn(dir: string): string[] {
@@ -125,7 +136,7 @@ function watchFolder() {
     const follow = debounce(500, () => {
         refreshWallpapers()
         if (renamed && exists(renamed)) setPath(renamed)
-        else if (edited && exists(settings.wallpaper.current.peek())) setWallpaper(settings.wallpaper.current.peek())
+        else if (edited && isPicture(settings.wallpaper.current.peek())) showAgain()
         else replaceMissing()
         renamed = ""
         edited = false
@@ -155,7 +166,7 @@ function changeByItself() {
         const every = Number(settings.wallpaper.every.peek())
         if (!every) return
         timer = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 60, () => {
-            if (GLib.get_real_time() / 60e6 - Number(readText(CHANGED)) >= every) quietly(randomWallpaper)
+            if (GLib.get_real_time() / 60e6 - Number(readText(CHANGED)) >= every) changeTo(anyOther())
             return GLib.SOURCE_CONTINUE
         })
     }
@@ -178,10 +189,16 @@ export function initWallpaper() {
     })
 }
 
-export function randomWallpaper() {
-    const list = refreshWallpapers()
-    if (list.length === 0) return
-    const others = list.filter((w) => w !== settings.wallpaper.current.peek())
-    const pick = (others.length ? others : list)[Math.floor(Math.random() * (others.length || list.length))]
-    setWallpaper(pick)
+function anyOther() {
+    const current = settings.wallpaper.current.peek()
+    const others = refreshWallpapers().filter((w) => w !== current)
+    return others[Math.floor(Math.random() * others.length)] ?? current
 }
+
+export const randomWallpaper = () => setWallpaper(anyOther())
+
+/** The picture in the list that is on the screen. A theme has a copy of it with the same name. */
+export const shownWallpaper = createComputed(() => {
+    const [all, current] = [wallpapers(), settings.wallpaper.current()]
+    return all.includes(current) ? current : (all.find((w) => GLib.path_get_basename(w) === GLib.path_get_basename(current)) ?? "")
+})

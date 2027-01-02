@@ -11,7 +11,7 @@ import * as sharing from "../../shared/services/look/themes/theme-sharing"
 import * as files from "../../shared/services/look/themes/theme-files"
 import { allowTheme, canEdit, changeTheme, folderThemes, isAllowed, refreshThemes, themeChanges, themeIn } from "../../shared/services/look/themes/theme-folders"
 import { familiesOf } from "../../shared/services/look/themes/theme-fonts"
-import { hasChanges, useTheme } from "../../shared/services/look/themes/theme-in-use"
+import { discardChanges, hasChanges, useTheme } from "../../shared/services/look/themes/theme-in-use"
 import { closePopup } from "../../shared/services/popups"
 import { savedCommands } from "../../shared/settings/commands"
 import { settings } from "../../shared/settings/options"
@@ -226,6 +226,8 @@ area("themes", () => {
 
     test("it's shared as one file, for everybody or with everything", async () => {
         const place = "themes/My Panda"
+        // The font from the test before
+        discardChanges()
         await own.addStyleTo(place, "Paths", `/* file://${HOME}/secret */ .clock { color: red; }`)
         changeTheme(place, (to) => {
             const data = json(`${to}/theme.json`)

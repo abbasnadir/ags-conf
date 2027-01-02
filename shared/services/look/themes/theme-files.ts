@@ -13,10 +13,11 @@ import { savedCommands } from "../../../settings/commands"
 import { settings } from "../../../settings/options"
 import { baseValues, same, setBaseValues } from "../../../settings/store"
 import { Changes, Look } from "../../../settings/types"
+import { sourceColor } from "../palette"
 import { addStyle, addThemeStyle, loadThemeFonts, STYLE_DIR, StyleId, stylesOf, styleSource, StyleSource, stylesToSave, styleText, themeProblems, titleOf } from "../css/custom-css"
 import { isSameFont } from "../fonts/fonts"
 import { canCopy, keepPicture } from "../pictures"
-import { activeTheme, AnyTheme, COLORS, hasVersions, Mode, readyVersions, themeWithId, WALLPAPER } from "./active-theme"
+import { activeTheme, AnyTheme, COLORS, hasVersions, isFromWallpaper, Mode, readyVersions, themeWithId, WALLPAPER } from "./active-theme"
 import { READY_THEMES, readyData, readyFiles, readyOriginal } from "./ready-themes"
 import { allowTheme, canEdit, changeTheme, CREDITS, cssFile, DATA, FolderTheme, folderThemes, forgetTheme, hasAllowedCommands, initThemeFolders, isThemeFile, Original, PICTURE_KEYS, readyPicture, refreshThemes, STYLE, themeChanges, ThemeData, themeFile, themeIn, Version, withPictures } from "./theme-folders"
 import { familiesOf, themeFontFiles, themesWithFonts } from "./theme-fonts"
@@ -173,12 +174,17 @@ async function write(place: string, { look, versions, styles, commands, fontsOf:
 /** Commands of bar items, which only go into a theme when you want that */
 export const itemCommands = () => Object.fromEntries(Object.entries(savedCommands.peek()).flatMap(([place, c]) => (place.startsWith("item:") ? [[place, c.run]] : [])))
 
+/** Only “From wallpaper” changes its colors with the wallpaper. What is made of it keeps those of the one that you have now. */
+const withFixedColors = async (look: Look): Promise<Look> =>
+    look["theme.source"] === "wallpaper" ? { ...look, "theme.source": "color", "theme.seed": await sourceColor(String(look[WALLPAPER])) } : look
+
 /** Saves everything that the shell looks like now as a new theme. `withYours` = also your styles for all themes */
 export const saveTheme = (name: string, withCommands: boolean, withYours: boolean) =>
-    inTurn(() => {
+    inTurn(async () => {
         refreshThemes()
         const active = activeTheme.peek()
-        const look = lookIn(settings.theme.mode.peek())
+        const now = lookIn(settings.theme.mode.peek())
+        const look = isFromWallpaper(active) ? await withFixedColors(now) : now
         const version = (mode: Mode): Version => {
             const { [COLORS]: colors, [WALLPAPER]: wallpaper } = lookIn(mode)
             return { colors: (colors ?? {}) as ColorOverrides, wallpaper: String(wallpaper ?? "") }
@@ -203,7 +209,8 @@ async function folderFor({ own, changes, changesPlace }: AnyTheme) {
     const known = own ?? changes
     if (known && !canEdit(known)) throw new ThemeError(`Allow what is in “${titleOf(known)}” before you change it. To do that, click the theme again`)
     if (known) return known
-    const made = await makeFolder(changesPlace!, async (folder) => {
+    if (!changesPlace) throw new ThemeError("This theme only follows your wallpaper. Make a copy to change more")
+    const made = await makeFolder(changesPlace, async (folder) => {
         if (!writeText(`${folder}/${DATA}`, JSON.stringify({ look: {} }))) throw new ThemeError("Your changes can't be saved. Your disk may be full")
     })
     allowTheme(made, true)
@@ -280,6 +287,11 @@ export const copyTheme = (id: string, name: string) =>
     inTurn(async () => {
         refreshThemes()
         const theme = themeWithId(id)
+        if (isFromWallpaper(theme)) {
+            const wallpaper = settings.wallpaper.current.peek()
+            const look = await withFixedColors({ "theme.source": "wallpaper", "theme.scheme": settings.theme.scheme.peek(), "theme.overrides": {}, [WALLPAPER]: wallpaper })
+            return (await write(freePlace(nameFor(name)), { look, versions: undefined, styles: [], commands: {}, credits: null }, true)).theme
+        }
         const { ready, own, changes } = theme
         const folder = own ?? changes
         if (folder && !canEdit(folder)) throw new ThemeError(`Allow what is in “${theme.name}” before you copy it. To do that, click the theme`)
@@ -303,7 +315,7 @@ export const copyTheme = (id: string, name: string) =>
                 })
                 data.look = { ...look, ...changes?.look }
                 data.versions = { dark: both("dark"), light: both("light") }
-            } else if (!own) data.look = { "theme.source": "wallpaper", "theme.overrides": {}, ...changes?.look }
+            }
             data.original = originalFor(theme)
             data.id = GLib.uuid_string_random()!
             const credits = creditsOf(theme)

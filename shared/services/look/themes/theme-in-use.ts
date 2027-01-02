@@ -13,11 +13,12 @@ import { Group, groupOf, GroupId, GROUPS, isMixed, joined, LOOK_KEYS, partOf } f
 import { baseValue, baseValues, checkedValue, options, refreshLayer, same, setBaseValues, setLayer } from "../../../settings/store"
 import { Changes, Look, Scope } from "../../../settings/types"
 import { loadThemeFonts } from "../css/custom-css"
-import { checkedLook, COLORS, FROM_WALLPAPER, hasVersions, Mode, themeLook, themeWithId, waitsForOk, WALLPAPER } from "./active-theme"
+import { AnyTheme, checkedLook, COLORS, FROM_WALLPAPER, hasVersions, isFromWallpaper, Mode, themeLook, themeWithId, waitsForOk, WALLPAPER } from "./active-theme"
 import { FolderTheme, folderThemes, isAllowed, themeChanges } from "./theme-folders"
 
 const { selected, plain, unsaved, scopes, mode } = settings.theme
 const STYLE = "theme.style"
+const SCHEME = "theme.scheme"
 type Section = keyof Changes
 const SECTIONS: Section[] = ["look", "dark", "light"]
 
@@ -33,6 +34,11 @@ const themeNow = () => themeWithId(selected.peek())
 const lookNow = (mode: Mode) => themeLook(themeNow(), mode, !plain.peek())
 const folderNow = () => themeNow().own ?? themeNow().changes
 
+/** What the one from the wallpaper has no say in, so a new one counts at once and there is nothing to save */
+const isFollowed = (theme: AnyTheme, key: string) => isFromWallpaper(theme) && (key === WALLPAPER || key === SCHEME)
+/** Whether the theme in use decides this */
+const isInTheme = (key: string) => isOfTheme(groupOf(key)) && !isFollowed(themeNow(), key)
+
 let holding = 0
 
 /** What the theme says now, and what you changed in it */
@@ -42,7 +48,7 @@ const changesIn = (mode: Mode, { look, [mode]: version }: Changes = unsaved.peek
 
 const read = (key: string, usual: unknown) => {
     if (key === STYLE) return plain.peek() ? "" : theme[key]
-    if (!isOfTheme(groupOf(key))) return undefined
+    if (!isInTheme(key)) return undefined
     const value = key in changed ? changed[key] : theme[key]
     return value !== undefined && isMixed(key) ? joined(partOf(key, value, "look"), partOf(key, usual, "rest")) : value
 }
@@ -78,7 +84,7 @@ function write(key: string, value: unknown, usual: unknown): unknown {
     const group = groupOf(key)
     if (!group) return value
     if (!isQuiet && !same(value, options.get(key)?.peek())) remember(key)
-    if (!isOfTheme(group)) return value
+    if (!isInTheme(key)) return value
     const look = isMixed(key) ? partOf(key, value, "look") : value
     // No other option changes with it.
     holding++
@@ -169,13 +175,14 @@ export const forgetUndo = (id: string) => setUndoStack(undoStack.peek().filter((
 
 // ---------------------------------------------------------------- your changes
 
-/** While pictures change by themselves, the one on the screen isn't a change of yours. */
-const counts = (key: string) => key !== WALLPAPER || settings.wallpaper.every() === "never"
-const keysIn = (changes: Changes) => [...new Set(SECTIONS.flatMap((s) => Object.keys(changes[s] ?? {})))]
+/** A wallpaper that came by itself isn't a change of yours. */
+const counts = (key: string, value: unknown) => key !== WALLPAPER || value !== settings.wallpaper.cameByItself()
 
 /** Groups of options with changes that aren't saved */
 export const changedGroups = createComputed(() => {
-    const keys = keysIn(unsaved()).filter((key) => groupOf(key) && counts(key))
+    const theme = themeWithId(selected())
+    const changes = SECTIONS.flatMap((s) => Object.entries(unsaved()[s] ?? {}))
+    const keys = changes.filter(([key, value]) => groupOf(key) && counts(key, value) && !isFollowed(theme, key)).map(([key]) => key)
     return GROUPS.filter((group) => scopeOf(group) === "theme" && group.keys.some((key) => keys.includes(key)))
 })
 export const hasChanges = changedGroups((all) => all.length > 0)
@@ -196,7 +203,7 @@ function rememberNow(commands = false) {
 
 /** What saving puts into the theme */
 export function changesToSave(): Changes {
-    const isWanted = ([key]: [string, unknown]) => isOfTheme(groupOf(key)) && counts(key)
+    const isWanted = ([key, value]: [string, unknown]) => isInTheme(key) && counts(key, value)
     const all = unsaved.peek()
     return Object.fromEntries(SECTIONS.map((s) => [s, Object.fromEntries(Object.entries(checkedLook(all[s] ?? {})).filter(isWanted))]))
 }
@@ -225,6 +232,8 @@ export const isSaving = () => saving
 export async function whileSaving<T>(saved: Changes, save: () => Promise<T>): Promise<T> {
     const { id } = themeNow()
     const old = oldValues(saved)
+    // What comes after saving is a step of its own.
+    last = { what: "", time: 0 }
     saving = true
     const result = await save().finally(() => (saving = false))
     const isSaved = (s: Section, [key, value]: [string, unknown]) => saved[s] && key in saved[s] && same(saved[s][key], checkedValue(key, value))
@@ -243,18 +252,22 @@ export async function whileSaving<T>(saved: Changes, save: () => Promise<T>): Pr
 // ---------------------------------------------------------------- picking a theme
 
 /**
- * Uses a theme. Its styles, pictures and fonts only count when they are allowed, and `withCommands` is only for commands that the
+ * Uses a theme. One without a wallpaper keeps the one that you see. Its styles, pictures and fonts only count when they are allowed, and `withCommands` is only for commands that the
  * user allowed.
  */
 export function useTheme(id: string, withCommands = false) {
     atOnce(() => {
         rememberNow(withCommands)
+        const wallpaper = settings.wallpaper.current.peek()
         const { own, changes } = themeWithId(id)
         const folder = own ?? changes
         if (folder && isAllowed(folder)) loadThemeFonts(folder)
         selected.set(id)
         plain.set(!!folder && waitsForOk(folder))
         unsaved.set({})
+        theme = lookNow(mode.peek())
+        changed = {}
+        if (!(WALLPAPER in theme)) setBaseValues([WALLPAPER], { [WALLPAPER]: wallpaper })
     })
     if (withCommands) useCommands(folderNow())
 }
@@ -332,7 +345,7 @@ export function lookIn(wanted: Mode): Look {
     const [inTheme, yours] = [lookNow(wanted), changesIn(wanted)]
     return Object.fromEntries(
         LOOK_KEYS.map((key) => {
-            const own = isOfTheme(groupOf(key)) ? (yours[key] ?? inTheme[key]) : undefined
+            const own = isInTheme(key) ? (yours[key] ?? inTheme[key]) : undefined
             const value = own === undefined ? baseValue(key) : own
             return [key, isMixed(key) ? partOf(key, value, "look") : value]
         }),
