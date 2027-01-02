@@ -14,6 +14,7 @@
 | `styles/` | The look, in the same folders as the code. See [styling.md](styling.md) |
 | `commands/` | Answers `ags request ...` |
 | `system/` | What works outside of the shell, and `run.sh`, which starts it |
+| `tests/` | Tests of everything in a fake PC, see [testing.md](testing.md) |
 | `assets/themes/` | The ready-made themes. One folder for each, with its colors, wallpapers, style and pictures |
 
 Inside `shared/`:

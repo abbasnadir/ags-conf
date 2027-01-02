@@ -1,0 +1,32 @@
+#!/bin/sh
+# Stands for every package manager and what the installer calls besides. Has all packages, and Hyprland in the version of /tmp/pc/offer.
+name=$(basename "$0")
+echo "$name $*" >>/tmp/calls.log
+offer=$(cat /tmp/pc/offer 2>/dev/null)
+each() { for n in "$@"; do case "$n" in -* | '%'* | repoquery | search | package | policy) ;; *) [ "$n" = "$(cat /tmp/pc/not-packaged 2>/dev/null)" ] || echo "$n" ;; esac; done; }
+all() { . /tmp/pc/shell/system/install/packages.sh; pm=$1; printf '%s\n' "$table" | awk 'NR > 2 { print $1 }' | while read -r t; do packages_of "$t"; done | tr ' ' '\n'; }
+case "$name $*" in
+    "sudo "*) exec "$@" ;;
+    *"$(cat /tmp/pc/fails 2>/dev/null || echo nothing-fails)"*) exit 1 ;;
+    "pacman -Slq") all pacman ;;
+    "pacman -Si "* | "zypper "*" info "*) echo "Version        : $offer" ;;
+    "dnf copr enable "* | "dnf -y copr enable "* | "emaint sync "*guru) cp /tmp/pc/offer-there /tmp/pc/offer ;;
+    "dnf -q repoquery --latest-limit"*) echo "$offer" ;;
+    "dnf "*repoquery*) each "$@" ;;
+    "zypper "*search*) for n in $(each "$@"); do echo "  | $n | x | package"; done ;;
+    "apt-cache policy hyprland") printf 'hyprland:\n  Installed: (none)\n  Candidate: %s\n' "$offer" ;;
+    "apt-cache "*) for n in $(each "$@"); do printf '%s:\n  Installed: (none)\n  Candidate: 1\n' "$n"; done ;;
+    "xbps-uhelper arch") echo x86_64 ;;
+    "xbps-query -M "*) echo "hyprland-$(cat /tmp/pc/offer-there)_1" ;;
+    "xbps-query -R -p "*) echo "hyprland-${offer}_1" ;;
+    "xbps-install -S") [ ! -e /tmp/pc/etc/xbps.d/10-hyprland.conf ] || cp /tmp/pc/offer-there /tmp/pc/offer ;;
+    "apk search -x "*) echo "hyprland-$offer-r0" ;;
+    "apk search "*) each "$@" ;;
+    "portageq "*hyprland) echo "gui-wm/hyprland-$offer" ;;
+    "portageq "*) echo "$4-1" ;;
+    "eselect repository list -i") echo "  [1]   gentoo" ;;
+    # The file that is asked for, if the test has it
+    "curl "*) for last; do :; done; while [ "$1" != -o ]; do shift; done; cp "/tmp/pc/web/$(basename "$last")" "$2" ;;
+    "meson setup "*) mkdir -p build/meson-logs; echo "/usr/local/lib/$(basename "$PWD")" >build/meson-logs/install-log.txt ;;
+    "ldconfig -p") echo nothing ;;
+esac

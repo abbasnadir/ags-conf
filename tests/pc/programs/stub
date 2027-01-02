@@ -1,0 +1,21 @@
+#!/bin/sh
+# Stands for every program that would change something or open a window. Writes down how it was called.
+name=$(basename "$0")
+# All at once, because another one can write at the same time.
+call=$name; for a in "$@"; do call="$call $a"; done
+printf '%s\n' "$call" >>/tmp/calls.log
+case $name in
+    slurp) echo "10,10 100x100" ;;
+    hyprpicker) echo "#12ab34" ;;
+    qalc) for a in "$@"; do last=$a; done; python3 -c 'import re,sys; e=sys.argv[1]; print(eval(e) if re.fullmatch(r"[\d\s.+*/()-]+", e) else "no")' "$last" ;;
+    grim) for a in "$@"; do last=$a; done; cp /src/assets/themes/midnight/pictures/midnight.jpg "$last" ;;
+    hyprlock | hyprsunset | hypridle) exec sleep 1000 ;;
+    nvidia-smi) echo 45 ;;
+    cliphist) case $1 in list) printf '1\tfirst copied\n2\tsecond <b>copied</b>\n' ;; decode) cat >/dev/null; printf copied ;; esac ;;
+    envycontrol) [ "$1" != --query ] || echo hybrid ;;
+    wl-copy) cat >/tmp/copied ;;
+    wl-paste) cat /tmp/copied 2>/dev/null ;;
+    # What is in /tmp/nmcli-fails is its error.
+    nmcli) if [ -s /tmp/nmcli-fails ]; then cat /tmp/nmcli-fails >&2; exit 4; fi; case " $* " in *" -g "*) echo secret123 ;; esac ;;
+esac
+exit 0

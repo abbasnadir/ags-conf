@@ -318,6 +318,7 @@ It follows what you change in Customize: the shell copies the look, the picture 
 - [docs/adding-features.md](docs/adding-features.md): add a bar item, a sidebar part, a window, an option or a command
 - [docs/styling.md](docs/styling.md): change the look
 - [docs/css.md](docs/css.md): every class and color
+- [docs/testing.md](docs/testing.md): test the whole shell in a fake PC
 
 ## Credits
 
