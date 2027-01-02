@@ -116,15 +116,15 @@ const save = debounce(300, () => {
     if (IS_LOGIN) return
     for (const name of [...unsaved]) {
         const values = content(name)
-        if (!writeOwn(name, values)) return saved(false)
+        if (!writeOwn(name, values)) continue
         ownFiles.set(name, values)
         unsaved.delete(name)
     }
-    if (blocked) return
+    if (blocked) return saved(!unsaved.size)
     const text = JSON.stringify({ ...content(), ...waiting.peek() }, forFile, 2)
     const worked = writeShared(NAME, text)
     if (worked) writeShared(BACKUP, text)
-    saved(worked)
+    saved(worked && !unsaved.size)
 })
 
 function saved(worked: boolean) {

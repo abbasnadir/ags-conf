@@ -77,6 +77,7 @@ const writeLook = debounce(1500, async () => {
     const chosen = settings.lock.picture.peek()
     const picture = chosen === "wallpaper" ? settings.wallpaper.current.peek() : chosen
     if (isPicture(picture)) await copyWithoutNotes(picture, `${FOLDER}/picture`)
+    else GLib.unlink(`${FOLDER}/picture`)
     values["lock.picture"] = isPicture(picture) ? `${FOLDER}/picture` : ""
 
     const face = [settings.lock.face.peek(), `${HOME}/.face`].find(isPicture)

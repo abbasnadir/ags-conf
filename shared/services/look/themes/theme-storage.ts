@@ -21,10 +21,10 @@ export class ThemeError extends Error {}
 export const file = (path: string) => Gio.File.new_for_path(path)
 export const sizeOf = (path: string) => file(path).query_info("standard::size", 0, null).get_size()
 
+/** Also for a single file */
 export function deleteFolder(path: string) {
     // What a link leads to isn't in here.
-    if (GLib.file_test(path, GLib.FileTest.IS_SYMLINK)) return void GLib.unlink(path)
-    if (!exists(path)) return
+    if (GLib.file_test(path, GLib.FileTest.IS_SYMLINK) || !GLib.file_test(path, GLib.FileTest.IS_DIR)) return void GLib.unlink(path)
     const all = file(path).enumerate_children("standard::name,standard::type", Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null)
     for (let info = all.next_file(null); info; info = all.next_file(null)) {
         const inside = `${path}/${info.get_name()}`
@@ -40,7 +40,6 @@ export function toTrash(path: string) {
         return file(path).trash(null)
     } catch {
         deleteFolder(path)
-        if (exists(path)) GLib.unlink(path)
         return false
     }
 }

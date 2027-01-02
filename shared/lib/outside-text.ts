@@ -43,6 +43,7 @@ export function simpleMarkup(text: string | null | undefined): string {
     let out = ""
     let letters = MAX_LETTERS
     let lines = MAX_LINES
+    let isCut = false
     /** The same without tags, for when a color or so has a value that doesn't exist */
     let plain = ""
     const add = (part: string) => {
@@ -53,13 +54,11 @@ export function simpleMarkup(text: string | null | undefined): string {
         const escaped = GLib.markup_escape_text(fits, -1)
         plain += escaped
         out += escaped
-        if (fits.length < part.length) lines = 0
+        if (fits.length < part.length) isCut = true
     }
     for (const { 0: token, groups } of (text ?? "").slice(0, MAX_LETTERS * 10).matchAll(TOKENS)) {
-        if (lines <= 0 || letters <= 0) {
-            out += "…"
-            break
-        }
+        if (lines <= 0 || letters <= 0) isCut = true
+        if (isCut) break
         const tag = groups?.tag?.toLowerCase()
         if (tag === "br") add("\n")
         else if (tag === "a" || tag === "img") continue
@@ -77,6 +76,10 @@ export function simpleMarkup(text: string | null | undefined): string {
             plain += token
             letters--
         } else add(token)
+    }
+    if (isCut) {
+        out += "…"
+        plain += "…"
     }
     out += open.reverse().map((tag) => `</${tag}>`).join("")
     try {

@@ -78,11 +78,13 @@ function replaceVars(css: string, value: (name: string, instead: string | null, 
         let end = START.lastIndex
         if (found[2] === ",") {
             const last = Math.min(css.length, end + MAX_INSTEAD)
-            for (let depth = 1; depth && end < last && !/[;{}]/.test(css[end]); end++) {
+            let depth = 1
+            for (; depth && end < last && !/[;{}]/.test(css[end]); end++) {
                 if (css[end] === "(") depth++
                 else if (css[end] === ")") depth--
             }
-            if (css[end - 1] !== ")") continue
+            // Its last bracket is missing.
+            if (depth) continue
         }
         const instead = found[2] === "," ? css.slice(START.lastIndex, end - 1).trim() : null
         out += css.slice(done, found.index) + value(found[1], instead, css.slice(found.index, end))

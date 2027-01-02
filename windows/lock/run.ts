@@ -51,12 +51,21 @@ true`
 const findRunning = async () => (await sh(["bash", "-c", FIND, user])).split(/\s+/).filter(Boolean)
 const isRunning = async () => (await findRunning()).length > 0
 
-async function signal(name: "USR1" | "TERM" | "KILL") {
+async function signal(name: "TERM" | "KILL") {
     const found = await findRunning()
     if (found.length) await sh(["kill", `-${name}`, ...found])
 }
 
-export const unlockHyprlock = () => signal("USR1")
+/** hyprlock ignores this until it is on every screen, so one time may not be enough. One that comes later isn't meant. */
+export async function unlockHyprlock() {
+    const first = await findRunning()
+    for (let i = 0; i < 10; i++) {
+        const left = (await findRunning()).filter((pid) => first.includes(pid))
+        if (!left.length) return
+        await sh(["kill", "-USR1", ...left])
+        await wait(300)
+    }
+}
 
 /** Whether one is there that this shell didn't start, or not since it was restarted. */
 export const hyprlockLocks = async () => (await isLocked()) && (await isRunning())
@@ -184,20 +193,28 @@ async function lookAfter({ covered, gone, failed, ...options }: Options, running
     }
 }
 
+let ending = false
+
 /** Makes a lock screen that asks for the password out of a preview. Resolves to whether it has to be locked again for that. */
 export async function endPreview(): Promise<boolean> {
-    if (!previewing) return false
-    while (active && !(await isLocked())) await wait(50)
-    if (active && (await canReplace())) {
-        if (!replacing) {
-            replacing = true
-            await signal("TERM")
+    // Whoever asked first locks again. A second time would lock the screen once more after you unlocked it.
+    if (!previewing || ending) return false
+    ending = true
+    try {
+        while (active && !(await isLocked())) await wait(50)
+        if (active && (await canReplace())) {
+            if (!replacing) {
+                replacing = true
+                await signal("TERM")
+            }
+            return false
         }
-        return false
+        if (active) await unlockHyprlock()
+        while (active) await wait(50)
+        return true
+    } finally {
+        ending = false
     }
-    if (active) await unlockHyprlock()
-    while (active) await wait(50)
-    return true
 }
 
 /** Those that another lock screen replaced */
